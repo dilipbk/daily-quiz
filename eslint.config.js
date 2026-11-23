@@ -67,4 +67,30 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // The validator is pure (CT-02): only src/node reads files, the clock, the environment or the machine's locale.
+    files: ['packages/content-tools/src/**/*.ts'],
+    ignores: ['packages/content-tools/src/node/**'],
+    rules: {
+      'no-restricted-globals': ['error', 'Date', 'Intl', 'process'],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['node:*'], message: 'Only src/node reaches Node.' }] },
+      ],
+    },
+  },
+  {
+    // Sorting and case folding never read the environment locale, in src/node too.
+    files: ['packages/content-tools/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(toLocaleLowerCase|toLocaleUpperCase|toLocaleString|localeCompare)$/]',
+          message: 'Never read the environment locale: compare code units, pass the locale in.',
+        },
+      ],
+    },
+  },
 );

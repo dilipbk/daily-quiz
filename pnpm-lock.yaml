@@ -74,10 +74,32 @@ importers:
         version: link:../config
 
   packages/content-tools:
+    dependencies:
+      '@repo/content-blocks':
+        specifier: workspace:*
+        version: link:../content-blocks
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@repo/game-rules':
+        specifier: workspace:*
+        version: link:../game-rules
+      '@repo/quiz-engine':
+        specifier: workspace:*
+        version: link:../quiz-engine
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@repo/config':
         specifier: workspace:*
         version: link:../config
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
 
   packages/contracts:
     dependencies:
