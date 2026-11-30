@@ -190,11 +190,17 @@ export function toleranceEntries(file: QuestionFile, built: Question): string[] 
   return built.key.accepted.map((entry) => normalize(entry, file.locale));
 }
 
-/** A copy of a typed key with nothing rejected. */
-function withoutRejected(key: TypedQuestion['key']): TypedQuestion['key'] {
-  const copy = { ...key };
-  delete copy.rejected;
-  return copy;
+/** The question with `entry` as its one accepted entry: rejected, maxTypos and numeric as they are. */
+const acceptingOnly = (question: TypedQuestion, entry: string): TypedQuestion => ({
+  ...question,
+  key: { ...question.key, accepted: [entry] },
+});
+
+/** The question with nothing rejected. */
+function withoutRejected(question: TypedQuestion): TypedQuestion {
+  const key = { ...question.key };
+  delete key.rejected;
+  return { ...question, key };
 }
 
 const quoted = (text: string): string => `"${text}"`;
@@ -217,11 +223,14 @@ const nearPlace = (at: number, entry: string, neighbour: IndexedCandidate): Issu
 
 /**
  * Lint (a) for one question and the question built from it (`buildEngineQuestion`): each real
- * answer in `index` within a typo of an accepted entry that the key grades correct, at most one
- * issue per neighbour. When the entry and the neighbour are both country names, it is graded again
- * with nothing rejected, and correct there is `typed.near_place` (EG-35). A question's own entries
- * are never its neighbours: each equals one of its accepted entries once normalized. An unbuilt
- * typed key throws (`assertBuiltKey`).
+ * answer in `index` that the key grades correct without listing it. Each hit is graded on the key
+ * of the entry whose lookup found it, with that entry alone accepted, so the issue names the entry
+ * it is a typo of; the whole key accepts a text exactly when one of its entries alone does, and
+ * the index reaches every text in reach, so nothing is lost. At most one issue per neighbour, at
+ * the first entry that accepts it. When that entry and the neighbour are both country names, it is
+ * graded again with nothing rejected, and correct there is `typed.near_place` (EG-35), which wins
+ * over `typed.near_neighbour`. A question's own entries are never its neighbours: each equals one
+ * of its accepted entries once normalized. An unbuilt typed key throws (`assertBuiltKey`).
  */
 export function nearNeighbours(
   file: QuestionFile,
@@ -235,7 +244,6 @@ export function nearNeighbours(
   const accepts = (question: TypedQuestion, text: string): boolean =>
     gradeAnswer(mvpRegistry, question, { type: 'type_answer', response: { text } }, context)
       .status === 'correct';
-  const unrejected: TypedQuestion = { ...built, key: withoutRejected(built.key) };
   const own = new Set(entries);
   const reach = built.key.maxTypos ?? 0;
 
@@ -244,14 +252,15 @@ export function nearNeighbours(
     const normalized = entries[at] ?? '';
     if (normalized === '') return;
     const isCountry = countries.has(normalized);
+    const alone = acceptingOnly(built, entry);
     for (const neighbour of candidatesNear(index, normalized, reach)) {
       if (own.has(normalize(neighbour.text, file.locale))) continue;
       const bothPlaces = isCountry && neighbour.source === 'countries';
       const earlier = found.get(neighbour);
       if (earlier !== undefined && (earlier.code === 'typed.near_place' || !bothPlaces)) continue;
-      if (bothPlaces && accepts(unrejected, neighbour.text)) {
+      if (bothPlaces && accepts(withoutRejected(alone), neighbour.text)) {
         found.set(neighbour, nearPlace(at, entry, neighbour));
-      } else if (earlier === undefined && accepts(built, neighbour.text)) {
+      } else if (earlier === undefined && accepts(alone, neighbour.text)) {
         found.set(neighbour, nearNeighbour(at, entry, neighbour));
       }
     }

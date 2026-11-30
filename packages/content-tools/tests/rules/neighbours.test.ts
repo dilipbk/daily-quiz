@@ -154,6 +154,50 @@ describe('lint (a): what counts as a neighbour', () => {
   });
 });
 
+describe('lint (a): the entry a neighbour is a typo of', () => {
+  it('an alias key blames the entry the neighbour is a typo of', () => {
+    // "Bombai" shares a lookup string with "Mumbai" too, but it is two edits from it, and a
+    // six-letter entry forgives one: only "Bombay" accepts it.
+    const typed = typedAt(
+      'example-city-of-seven-islands',
+      { accepted: ['Mumbai', 'Bombay'], maxTypos: 2 },
+      (draft) => draft,
+    );
+    const spelling = questionAt(
+      choiceDraft('example-old-spelling', ['Bombai', 'Delhi', 'Kolkata', 'Chennai']),
+    );
+    const issues = issuesIn([typed, spelling], typed);
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(1),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('"Bombai"');
+    expect(issues[0]?.message).toContain('a typo of "Bombay"');
+  });
+
+  it('a country a typo only of an alias that is no country is no near_place, and blames the alias', () => {
+    // "Irlande" (French for Ireland) is one edit from "Islande", French for Iceland, and three
+    // from "Iceland", whose lookup still reaches it. A hand-built index, as the English list
+    // holds neither French name.
+    const file = fileOf(typedDraft({ accepted: ['Iceland', 'Islande'], maxTypos: 2 }));
+    const index = neighbourIndex([{ text: 'Irlande', source: 'countries' }], 2);
+    const issues = nearNeighbours(file, buildEngineQuestion(file), index);
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(1),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('a typo of "Islande"');
+  });
+});
+
 // The index: sound, and linear in the size of the bank.
 
 const letter = fc.constantFrom(...Array.from('abcdefghijklmnopqrstuvwxyz'));
