@@ -1,9 +1,11 @@
 // The API image's smoke test (FND-07a). The laptop and CI run this same script:
 //   pnpm --filter @repo/api smoke
 // It builds the image, checks its Node and time-zone data, starts Postgres, runs the migration
-// step in its failure and success cases, starts the API, probes /health, stops it with SIGTERM
-// and tears everything down. It stops at the first failure. Docker is needed; nothing else is.
+// step in its failure and success cases (a stop signal and a dropped session among them),
+// starts the API, probes /health, stops it with SIGTERM and tears everything down, the image
+// included. It stops at the first failure. Docker is needed; nothing else is.
 import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,8 +13,10 @@ import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from './check
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const here = fileURLToPath(new URL('.', import.meta.url));
-const image = 'daily-quiz-api:smoke';
-const project = `daily-quiz-smoke-${String(process.pid)}`;
+// Unique to the run, so two checkouts on one machine never test each other's image or containers.
+const runId = `${String(process.pid)}-${randomBytes(3).toString('hex')}`;
+const image = `daily-quiz-api:smoke-${runId}`;
+const project = `daily-quiz-smoke-${runId}`;
 const composeFile = join(root, 'apps/api/compose.yaml');
 const apiUid = '10001';
 // Node is 144 MB and Debian slim about 80 MB; the API's own dependencies are a few tens of MB.
@@ -94,21 +98,40 @@ const compose = (...args: string[]): string[] => [
 ];
 
 /** `migrate` in its own container on the compose network, against `database`. */
-function migrateArgs(database: string, fixture?: string): string[] {
+function migrateArgs(database: string, fixture?: string, containerName?: string): string[] {
   const mount =
     fixture === undefined
       ? []
       : ['-v', `${join(here, 'fixtures', fixture)}:${mountedMigrations}:ro`];
+  const name = containerName === undefined ? [] : ['--name', containerName];
   return compose(
     'run',
     '--rm',
     '--no-deps',
+    ...name,
     '-e',
     `MIGRATION_DATABASE_URL=${urlOf(database)}`,
     ...mount,
     'migrate',
   );
 }
+
+/** Waits until `query` on `database` answers 1: a deadline, not a sleep. */
+async function waitUntil(database: string, query: string, failure: string): Promise<void> {
+  const deadline = performance.now() + 30_000;
+  while (sql(database, query) !== '1') {
+    check(performance.now() < deadline, failure);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+const lockHeld = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted";
+const lockCount = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'";
+/** The sample fixture's third migration is running: the first two are committed. */
+const holdingLock = (database: string): string =>
+  `SELECT count(*) FROM pg_stat_activity WHERE datname = '${database}' AND state = 'active' AND query LIKE '%pg_sleep%' AND application_name = 'daily-quiz-migrate'`;
+const lastLine = (result: Result): string =>
+  (result.stdout + result.stderr).trim().split('\n').at(-1) ?? '';
 
 function sql(database: string, query: string): string {
   return ok(
@@ -230,8 +253,9 @@ async function smoke(): Promise<void> {
 
   await step('start Postgres', () => {
     ok(run('docker', compose('up', '--detach', '--wait', 'postgres')), 'compose up postgres');
-    sql('app', 'CREATE DATABASE broken');
-    sql('app', 'CREATE DATABASE sample');
+    for (const database of ['broken', 'sample', 'stopped', 'dropped']) {
+      sql('app', `CREATE DATABASE ${database}`);
+    }
     detail(sql('app', 'SHOW server_version'));
   });
 
@@ -256,6 +280,14 @@ async function smoke(): Promise<void> {
       `exit ${String(result.code)}: ${(result.stdout + result.stderr).trim().split('\n').at(-1) ?? ''}`,
     );
     check(result.code !== 0, 'migrate exited 0 on a broken migration', result);
+    // The failure must be the broken migration's, rolled back, not an earlier one.
+    const output = result.stdout + result.stderr;
+    check(
+      output.includes('syntax error at or near ")"') &&
+        output.includes('Rolling back attempted migration'),
+      'migrate failed for another reason than the broken migration',
+      result,
+    );
     const left = sql(
       'broken',
       "SELECT concat_ws(',', to_regclass('smoke_ok'), to_regclass('smoke_half'), to_regclass('pgmigrations'))",
@@ -273,14 +305,7 @@ async function smoke(): Promise<void> {
     'an index built concurrently; a second run at the same time is refused; a third changes nothing',
     async () => {
       const first = runAsync('docker', migrateArgs('sample', 'migrations-sample'));
-      const deadline = performance.now() + 30_000;
-      while (
-        sql('sample', "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted") !==
-        '1'
-      ) {
-        check(performance.now() < deadline, 'the first run never took the advisory lock');
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      }
+      await waitUntil('sample', lockHeld, 'the first run never took the advisory lock');
       const second = run('docker', migrateArgs('sample', 'migrations-sample'));
       detail(
         `second run: exit ${String(second.code)}: ${(second.stdout + second.stderr).trim().split('\n').at(-1) ?? ''}`,
@@ -313,6 +338,61 @@ async function smoke(): Promise<void> {
       );
     },
   );
+
+  await step(
+    'SIGTERM mid-migration rolls back, releases the lock and exits 143 at once',
+    async () => {
+      const container = `${project}-migrate-stopped`;
+      const running = runAsync('docker', migrateArgs('stopped', 'migrations-sample', container));
+      await waitUntil(
+        'stopped',
+        holdingLock('stopped'),
+        'the run never reached its third migration',
+      );
+      const started = performance.now();
+      ok(run('docker', ['stop', '--timeout', '10', container]), 'docker stop');
+      const result = await running;
+      const elapsed = performance.now() - started;
+      detail(
+        `exit ${String(result.code)} after ${(elapsed / 1000).toFixed(1)} s: ${lastLine(result)}`,
+      );
+      check(
+        result.code === 143,
+        `migrate exited ${String(result.code)} on SIGTERM, not 143`,
+        result,
+      );
+      check(elapsed < 5_000, 'migrate took longer to stop than Fly allows (5 s)', result);
+      check(sql('stopped', lockCount) === '0', 'the advisory lock is still held', result);
+      const recorded = sql('stopped', 'SELECT count(*) FROM pgmigrations');
+      detail(`committed before the stop: ${recorded} of 3; lock released`);
+      check(recorded === '2', `the stopped run recorded ${recorded} migrations, not 2`, result);
+      ok(run('docker', migrateArgs('stopped', 'migrations-sample')), 'the run after the stop');
+      check(
+        sql('stopped', 'SELECT count(*) FROM pgmigrations') === '3',
+        'the next run did not finish',
+      );
+    },
+  );
+
+  await step('a session the server ends mid-run gives one failure line, not a crash', async () => {
+    const running = runAsync('docker', migrateArgs('dropped', 'migrations-sample'));
+    await waitUntil('dropped', holdingLock('dropped'), 'the run never reached its third migration');
+    sql(
+      'app',
+      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'dropped' AND application_name = 'daily-quiz-migrate'",
+    );
+    const result = await running;
+    const output = result.stdout + result.stderr;
+    detail(`exit ${String(result.code)}: ${lastLine(result)}`);
+    check(result.code === 1, `migrate exited ${String(result.code)}, not 1`, result);
+    check(/^migrate failed: /m.test(output), 'no "migrate failed" line', result);
+    check(
+      !output.includes("Unhandled 'error' event") && !/\n\s+at /.test(output),
+      'migrate crashed with a stack trace',
+      result,
+    );
+    check(sql('dropped', lockCount) === '0', 'the advisory lock is still held', result);
+  });
 
   await step('the real migrations on an empty database, twice: exit 0, then no change', () => {
     const dump = (): string =>
@@ -352,7 +432,9 @@ async function smoke(): Promise<void> {
     );
     summary.push(`healthy ${seconds(started)} after up`);
     const address = ok(run('docker', compose('port', 'api', '3000')), 'compose port');
-    const response = await fetch(`http://${address}/health`);
+    const response = await fetch(`http://${address}/health`, {
+      signal: AbortSignal.timeout(10_000),
+    });
     const body = (await response.json()) as { status?: string; commit?: string };
     detail(
       `GET /health ${String(response.status)} cache-control: ${response.headers.get('cache-control') ?? '-'} ${JSON.stringify(body)}`,
@@ -397,12 +479,18 @@ async function smoke(): Promise<void> {
 
 function teardown(): void {
   run('docker', compose('down', '--volumes', '--remove-orphans', '--timeout', '0'));
+  run('docker', ['image', 'rm', '--force', image]);
 }
 
-process.on('SIGINT', () => {
-  teardown();
-  process.exit(130);
-});
+for (const [signal, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+] as const) {
+  process.on(signal, () => {
+    teardown();
+    process.exit(code);
+  });
+}
 
 const started = performance.now();
 try {
