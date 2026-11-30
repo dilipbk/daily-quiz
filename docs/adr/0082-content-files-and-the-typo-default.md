@@ -73,4 +73,5 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
   - P6: validate with the tunables `/config` serves, once BE-01 exists (`--tunables`).
   - P7: a pointer in ADR 0021 to this ADR. The PM takes it.
   - P8: `contracts` exports a strict `{ title, url }` source-link schema, so content-tools stops restating it. A contract test holds the two together meanwhile.
+  - P9: `content-blocks` exports its text walker, so content-tools stops restating `textsOf` and `codePoints`.
 - Revisit when a second content locale arrives. Neighbour candidates are normalized in their own locale but graded in the file's locale, which is right for English only.

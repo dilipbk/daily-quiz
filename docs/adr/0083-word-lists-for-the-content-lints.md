@@ -32,12 +32,12 @@ Element names use IUPAC's spelling (aluminium, caesium, sulfur). EG-15 asks for 
 
 - **The UN M49 country list.** It is free to read, but it is a statistical list. It covers areas and regions as well, and its codes are not the ISO codes content authors write.
 - **ISO's own platform.** It is the authority, but the data is not freely redistributable, and a repository can't carry it.
-- **A library such as `i18n-iso-countries`.** It would hide the source and version inside `node_modules`, add a dependency to a package whose entry has none, and would not load in the same way everywhere. A generated constant with a header is easier to review.
+- **A library such as `i18n-iso-countries`.** It would hide the source and version inside `node_modules`, add a third dependency to a pure entry that needs only `yaml` and `zod` beside the workspace packages, and would not load in the same way everywhere. A generated constant with a header is easier to review.
 - **JSON files.** They need import attributes in Node and a loader on Hermes.
 
 ## Consequences
 
-- Task 7's near-neighbour lint (a) reads `countryNames`, `elementNames` and `elementNameUsSpellings`. `typed.near_place` uses `countryNames`.
-- CLDR names are modern short English names ("Czechia", "Myanmar (Burma)"). An answer a player types with another common name is not covered; the bank's own answers cover those.
+- The near-neighbour lint, lint (a), reads `countryNames`, `elementNames` and `elementNameUsSpellings`. `typed.near_place` uses `countryNames`.
+- CLDR names are modern short English names ("Czechia", "Myanmar (Burma)"). The lint reads each name in two more forms a player may type: with "&" read as "and" ("Bosnia & Herzegovina" as "Bosnia and Herzegovina"), and each part around a parenthetical on its own ("Myanmar (Burma)" as "Myanmar" and "Burma"). An answer a player types with another common name is not covered; the bank's own answers cover those.
 - Capitals are not in this release. A list of them is proposed ticket P3, which needs its own source and licence check.
 - A refresh is a small pull request: new constants, new header, green tests.
