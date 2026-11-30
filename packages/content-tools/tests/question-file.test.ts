@@ -579,7 +579,8 @@ describe('the strict schema', () => {
 
   it('an example is capped at maxResponseLength UTF-16 units', () => {
     const atCap = 'x'.repeat(maxResponseLength);
-    expect(issuesOf(change('type_answer', ['examples', 'accept', 0], atCap))).toEqual([]);
+    // A must-reject example, so that it also grades as listed (EG-40).
+    expect(issuesOf(change('type_answer', ['examples', 'reject', 0], atCap))).toEqual([]);
     // 129 emoji are 129 code points but 258 UTF-16 units.
     for (const over of [`${atCap}x`, '😀'.repeat(129)]) {
       expect(brief(issuesOf(change('type_answer', ['examples', 'accept', 0], over)))).toEqual([

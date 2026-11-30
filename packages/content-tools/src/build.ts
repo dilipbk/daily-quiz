@@ -1,11 +1,13 @@
 import type { Block } from '@repo/content-blocks';
-import type { QuestionType } from '@repo/quiz-engine';
+import { mvpRegistry } from '@repo/quiz-engine';
+import type { Question, QuestionType } from '@repo/quiz-engine';
 import { setIn, valueAt } from './path.ts';
 import type { Path } from './path.ts';
+import type { QuestionFile } from './schemas.ts';
 import { typeMap } from './types.ts';
 
-// The build step only expands shorthand (format decision B). Content is never rewritten
-// (ADR 0008 §3): text stays exactly as written.
+// The build step only expands shorthand (format decision B) and writes a typed key's `maxTypos`
+// (EG-33). Content is never rewritten (ADR 0008 §3): text stays exactly as written.
 
 /** What the build reads of a question file: where its content stands. */
 export interface ContentHolder {
@@ -72,3 +74,25 @@ export const expandShorthand = <File extends ContentHolder>(file: File): Expande
       },
       { ...file },
     ) as Expanded<File>; // every string at the prompt and the explanation was replaced above
+
+/**
+ * The engine's question for a file that `validateQuestion` passed: the expanded triple and nothing
+ * else. A typed key gets `maxTypos` as an own property, 0 unless the author set it, so a typed
+ * answer forgives no typo by default and the engine's own default is never reached (EG-33). The
+ * result is parsed with the engine's schema; a file that doesn't parse throws, as callers
+ * validate first.
+ */
+export function buildEngineQuestion(file: QuestionFile): Question {
+  const { type, payload, key } = expandShorthand(file).question;
+  const triple =
+    type === 'type_answer'
+      ? { type, payload, key: { ...key, maxTypos: key.maxTypos ?? 0 } }
+      : { type, payload, key };
+  const parsed = mvpRegistry.questionSchema.safeParse(triple);
+  if (!parsed.success) {
+    throw new Error(
+      `buildEngineQuestion: the question of "${file.id}" doesn't parse; validate the file first. ${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
+}

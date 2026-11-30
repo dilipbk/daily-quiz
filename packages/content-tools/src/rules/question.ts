@@ -3,7 +3,7 @@ import type { Block } from '@repo/content-blocks';
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
-import { contentPlaces, expandShorthand } from '../build.ts';
+import { buildEngineQuestion, contentPlaces, expandShorthand } from '../build.ts';
 import type { ContentPlace, ContentRole } from '../build.ts';
 import type { Issue, IssueCode, Severity } from '../issues.ts';
 import { startsWith, valueAt } from '../path.ts';
@@ -24,6 +24,7 @@ import { typeMap } from '../types.ts';
 import { duplicateOptions } from './duplicates.ts';
 import { idContainsAnswer } from './ids.ts';
 import { labelIssues, sourceRules } from './labels.ts';
+import { typedRules } from './typed.ts';
 
 export interface QuestionContext {
   /** The day of the check. `checkBy` is measured from it; nothing here reads a clock. */
@@ -385,7 +386,7 @@ function assetLicence(contents: readonly Content[]): Issue[] {
  * read, the block lists, the engine's triple, and the labels and links are all checked, none
  * hiding another. Once the triple parses too, the file comes back and the rules that read a whole
  * file run: the fact-check gate, `checkBy`, lengths, text and assets, reading only the content
- * that `validateBlocks` passed.
+ * that `validateBlocks` passed, and a typed question's rules, on the question as built.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
   const shape = questionShapeSchema.safeParse(value, { error: plainMessages });
@@ -434,6 +435,7 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
       ...assetLicence(contents),
       ...duplicateOptions(file),
       ...idContainsAnswer(file),
+      ...(file.question.type === 'type_answer' ? typedRules(file, buildEngineQuestion(file)) : []),
     ],
   };
 }
