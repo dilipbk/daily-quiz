@@ -25,5 +25,9 @@ export {
 export type { IndexedCandidate, NeighbourCandidate, NeighbourIndex } from './rules/neighbours.ts';
 export { questionFileSchema } from './schemas.ts';
 export type { QuestionFile } from './schemas.ts';
+export { collectionFileSchema, dailyFileSchema, quizFileSchema } from './set-schemas.ts';
+export type { CollectionFile, DailyFile, QuizFile } from './set-schemas.ts';
+export { collectionRules, dailyIndex, dailyRules, quizRules } from './rules/sets.ts';
+export type { DailyEntry, DailyIndex, QuestionEntry, QuestionLookup } from './rules/sets.ts';
 export { visibleText } from './text.ts';
 export { typeMap } from './types.ts';

@@ -186,7 +186,7 @@ describe('the report', () => {
     ]);
   });
 
-  it("keeps the YAML reader's own places, and gives a file of another kind no issues yet", () => {
+  it("keeps the YAML reader's own places, and reads a file of another kind by its own schema", () => {
     const broken: BankFile = {
       path: 'questions/science/example-broken.yaml',
       kind: 'question',
@@ -200,12 +200,12 @@ describe('the report', () => {
     const report = reportOf([quiz, broken]);
     expect(report.files.map(({ path, kind, level }) => ({ path, kind, level }))).toEqual([
       { path: broken.path, kind: 'question', level: 'invalid' },
-      { path: quiz.path, kind: 'quiz', level: 'ready' },
+      { path: quiz.path, kind: 'quiz', level: 'invalid' },
     ]);
     expect(
       report.files[0]?.issues.map(({ code, line, column }) => ({ code, line, column })),
     ).toEqual([{ code: 'yaml.duplicate_key', line: 2, column: 1 }]);
-    expect(report.files[1]?.issues).toEqual([]);
+    expect(report.files[1]?.issues.map(({ code }) => code)).toContain('schema.unknown_field');
   });
 
   it('sorts files by path in code units, and issues by line, column and code, the same on every run', () => {

@@ -59,8 +59,12 @@ const notHttps = (url: string, path: Path): Issue[] =>
         ),
       ];
 
-/** Locale, domain and topic, tags, region tags, and the sources' count and links. */
-export function labelIssues(file: QuestionShape): Issue[] {
+/** The locale, and the domain with its topic: what a quiz holds beside a question. A topic is optional only where the file's own schema says so. */
+export function categoryIssues(file: {
+  readonly locale: string;
+  readonly domain: string;
+  readonly topic?: string | undefined;
+}): Issue[] {
   const issues: Issue[] = [];
 
   if (!isContentLocale(file.locale)) {
@@ -84,7 +88,7 @@ export function labelIssues(file: QuestionShape): Issue[] {
         `Use ${oneOf(taxonomy.domains.map((known) => known.id))} (taxonomy.md §2).`,
       ),
     );
-  } else if (!domain.topics.some((topic) => topic.id === file.topic)) {
+  } else if (file.topic !== undefined && !domain.topics.some((topic) => topic.id === file.topic)) {
     issues.push(
       error(
         'taxonomy.unknown_topic',
@@ -94,6 +98,12 @@ export function labelIssues(file: QuestionShape): Issue[] {
       ),
     );
   }
+  return issues;
+}
+
+/** Locale, domain and topic, tags, region tags, and the sources' count and links. */
+export function labelIssues(file: QuestionShape): Issue[] {
+  const issues: Issue[] = categoryIssues(file);
 
   const tags = file.tags ?? [];
   tags.forEach((tag, index) => {

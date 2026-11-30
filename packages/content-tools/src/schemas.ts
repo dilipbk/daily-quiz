@@ -16,7 +16,7 @@ import { labelIssues, sourceRules } from './rules/labels.ts';
 // Fields. The labels (locale, domain, topic, tags, region tags) and the links are plain text
 // here: `labelIssues` checks them after the shape, so a wrong label hides no other mistake.
 
-const idSchema = z.string().refine((id) => slugSchema.safeParse(id).success, {
+export const idSchema = z.string().refine((id) => slugSchema.safeParse(id).success, {
   error:
     'Write the id as lowercase words and digits joined by hyphens, up to 64 characters, such as "capital-canberra".',
 });
@@ -35,7 +35,7 @@ const isReadableDate = (value: string): boolean => {
  * A date in contracts' form that game-rules can also read: years 0000 to 0099 pass the first and
  * not the second. Refused here, so no later step meets a date it can't read.
  */
-const dateSchema = z.string().superRefine((value, context) => {
+export const dateSchema = z.string().superRefine((value, context) => {
   if (isReadableDate(value)) return;
   context.addIssue({
     code: 'custom',
@@ -61,7 +61,7 @@ const runPartSchema = z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/, {
 
 // Both fields optional, then exactly one: each mistake is reported at its own field, which a
 // union of two objects can't do.
-const identitySchema = z
+export const identitySchema = z
   .strictObject({
     person: handleSchema.optional(),
     ai: z.strictObject({ model: runPartSchema, run: runPartSchema }).optional(),

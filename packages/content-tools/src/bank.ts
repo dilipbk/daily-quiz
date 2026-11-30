@@ -12,7 +12,11 @@ import {
   toleranceEntries,
 } from './rules/neighbours.ts';
 import { validateQuestion } from './rules/question.ts';
+import { collectionRules, dailyIndex, dailyRules, quizRules } from './rules/sets.ts';
+import type { DailyEntry, QuestionLookup } from './rules/sets.ts';
 import type { QuestionFile } from './schemas.ts';
+import { validateCollection, validateDaily, validateQuiz } from './set-schemas.ts';
+import type { CollectionFile, DailyFile, QuizFile, SetValidation } from './set-schemas.ts';
 import { codePointLength } from './text.ts';
 import { typeMap } from './types.ts';
 import { readYaml } from './yaml.ts';
@@ -212,21 +216,116 @@ function reportOf(source: BankFile, issues: readonly Issue[], yaml: YamlReading)
   return { path: source.path, kind: source.kind, level: levelOf(placed), issues: placed };
 }
 
-/**
- * A quiz, collection or daily file. Their rules come with Task 8 (`quizRules`, `collectionRules`,
- * `dailyRules`); until then each one passes with no issues.
- */
-const setFileReport = (source: BankFile): BankFileReport => ({
-  path: source.path,
-  kind: source.kind,
-  level: 'ready',
-  issues: [],
-});
+// Quizzes, collections and dailies: each read and shape-checked on its own, then the rules that
+// look up the questions (and, for a collection, the quizzes) they name.
+
+/** The id a file is known by: the one it writes, else its file name, so a broken file isn't "missing". */
+const idOfFile = (source: BankFile, yaml: YamlReading, field: string): string => {
+  const written = textAt(yaml.value, field);
+  if (written !== undefined) return written;
+  const name = source.path.slice(source.path.lastIndexOf('/') + 1);
+  return name.endsWith('.yaml') ? name.slice(0, -'.yaml'.length) : name;
+};
+
+/** TX-10 for a set file: `<folder>/<id, slug or date>.yaml`. */
+function setNameMismatch(
+  source: BankFile,
+  yaml: YamlReading,
+  folder: string,
+  field: string,
+): Issue[] {
+  const written = textAt(yaml.value, field);
+  const expected = `${folder}/${written ?? ''}.yaml`;
+  if (written === undefined || source.path === expected) return [];
+  return [
+    issue(
+      'file.name_mismatch',
+      'error',
+      ['TX-10'],
+      [field],
+      `This file is at ${quoted(source.path)}, and its ${field} is ${quoted(written)}. Move it to ${quoted(expected)}.`,
+    ),
+  ];
+}
+
+interface SetReading<File> {
+  readonly source: BankFile;
+  readonly yaml: YamlReading;
+  readonly validation: SetValidation<File>;
+}
+
+function readSet<File>(
+  source: BankFile,
+  validate: (value: unknown) => SetValidation<File>,
+): SetReading<File> {
+  const yaml = readYaml(source.text);
+  const validation: SetValidation<File> =
+    yaml.issues.length > 0 ? { issues: yaml.issues } : validate(yaml.value);
+  return { source, yaml, validation };
+}
+
+const ofKind = (sorted: readonly BankFile[], kind: BankFileKind): BankFile[] =>
+  sorted.filter((source) => source.kind === kind);
+
+/** Adds every set file's report to `reports`, which holds the questions' already. */
+function setReports(
+  sorted: readonly BankFile[],
+  questions: readonly Reading[],
+  reports: Map<BankFile, BankFileReport>,
+): void {
+  const lookup = new Map<string, { file: QuestionFile | undefined; level: Level }>();
+  for (const { source, yaml, file } of questions) {
+    const id = idOfFile(source, yaml, 'id');
+    const report = reports.get(source);
+    if (!lookup.has(id)) lookup.set(id, { file, level: report?.level ?? 'invalid' });
+  }
+  const questionLookup: QuestionLookup = lookup;
+
+  const quizzes = ofKind(sorted, 'quiz').map((source) => readSet(source, validateQuiz));
+  const quizIds = new Set(quizzes.map(({ source, yaml }) => idOfFile(source, yaml, 'id')));
+  const collections = ofKind(sorted, 'collection').map((source) =>
+    readSet(source, validateCollection),
+  );
+  const dailies = ofKind(sorted, 'daily').map((source) => readSet(source, validateDaily));
+  const entries: DailyEntry[] = dailies.flatMap(({ source, validation }) =>
+    validation.file === undefined ? [] : [{ path: source.path, file: validation.file }],
+  );
+  const entryAt = new Map(entries.map((entry) => [entry.path, entry]));
+  const index = dailyIndex(entries);
+
+  const place = <File>(
+    reading: SetReading<File>,
+    folder: string,
+    field: string,
+    rules: (file: File) => Issue[],
+  ) => {
+    const { source, yaml, validation } = reading;
+    const found = [
+      ...validation.issues,
+      ...setNameMismatch(source, yaml, folder, field),
+      ...(validation.file === undefined ? [] : rules(validation.file)),
+    ];
+    reports.set(source, reportOf(source, found, yaml));
+  };
+  for (const reading of quizzes) {
+    place<QuizFile>(reading, 'quizzes', 'id', (file) => quizRules(file, questionLookup));
+  }
+  for (const reading of collections) {
+    place<CollectionFile>(reading, 'collections', 'slug', (file) => collectionRules(file, quizIds));
+  }
+  for (const reading of dailies) {
+    const entry = entryAt.get(reading.source.path);
+    place<DailyFile>(reading, 'dailies', 'date', () =>
+      entry === undefined ? [] : dailyRules(entry, questionLookup, index),
+    );
+  }
+}
 
 /**
  * Validates a whole bank: each question file on its own (`readYaml`, then `validateQuestion` when
  * the YAML is clean), then the rules across files: `file.name_mismatch`, `id.duplicate`,
- * `bank.same_answer` and lint (a). Every issue carries its line and column in its own file.
+ * `bank.same_answer` and lint (a); then each quiz, collection and daily set, whose rules look up
+ * the questions and quizzes they name. Every issue carries its line and column in its own file.
  */
 export function validateBank(
   input: { readonly files: readonly BankFile[] },
@@ -243,5 +342,6 @@ export function validateBank(
     const issues = [...reading.issues, ...found.flatMap((perReading) => perReading[at] ?? [])];
     reports.set(reading.source, reportOf(reading.source, issues, reading.yaml));
   });
-  return { files: sorted.map((source) => reports.get(source) ?? setFileReport(source)) };
+  setReports(sorted, readings, reports);
+  return { files: sorted.flatMap((source) => reports.get(source) ?? []) };
 }
