@@ -9,7 +9,7 @@
 
 ## Context
 
-Launch is in English (L10N-11), but D11 makes localization a foundation: every string is externalized in ICU message format from day one (L10N-01), and a pseudo-locale is used in QA (L10N-02). FND-05 resolved i18next 27.1.2, i18next-icu 2.7.0 and expo-localization 58.0.5.
+Launch is in English (L10N-11), but D11 makes localization a foundation: every string is externalized in ICU message format from day one (L10N-01), and a pseudo-locale is used in QA (L10N-02). The versions FND-05 resolved for i18next, i18next-icu and expo-localization are in `docs/plans/FND-05-evidence/versions.md`.
 
 ## Decision
 

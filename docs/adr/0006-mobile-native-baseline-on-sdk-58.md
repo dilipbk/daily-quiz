@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15, updated 2026-11-23 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, updated 2026-11-23, accepted 2026-12-01 |
 | **Ticket** | `FND-05` (local half) |
 | **Requirements** | Spec §18.2; roadmap §3.1 (mobile table), §9 ("A library isn't ready for React Native 0.88") |
 

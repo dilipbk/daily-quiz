@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-16 |
+| **Status** | Accepted |
+| **Date** | 2026-11-16, accepted 2026-12-01 |
 | **Ticket** | `ENG-02` |
 | **Requirements** | QT-01, QT-02; spec §7.4, §10.1; roadmap §4.3 and the ENG-02 done-when ("a sixth type would touch no engine code") |
 

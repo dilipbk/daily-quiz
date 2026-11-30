@@ -9,7 +9,7 @@
 
 ## Context
 
-Spec D9 is "brand in the content, native in the chrome": sheets, pickers, menus and switches should be the platform's own controls. `@expo/ui`, stable since SDK 56, renders SwiftUI on iOS and Jetpack Compose on Android. FND-05 resolved `@expo/ui` 58.0.28, `expo-symbols` 58.0.5 and `expo-glass-effect` 58.0.5.
+Spec D9 is "brand in the content, native in the chrome": sheets, pickers, menus and switches should be the platform's own controls. `@expo/ui`, stable since SDK 56, renders SwiftUI on iOS and Jetpack Compose on Android. The versions FND-05 resolved for `@expo/ui`, `expo-symbols` and `expo-glass-effect` are in `docs/plans/FND-05-evidence/versions.md`.
 
 ## Decision
 

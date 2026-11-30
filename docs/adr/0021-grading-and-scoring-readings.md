@@ -2,10 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-16 |
+| **Status** | Accepted |
+| **Date** | 2026-11-16, accepted 2026-12-01 |
 | **Ticket** | `ENG-02` |
 | **Requirements** | QT-02, QT-03, D13; spec §7.4, §10.3, §10.5; product principle 3 ("a wrong fact costs more than a missing quiz") |
+
+> **Note, 2026-12-01 (PM).** For authored content, the owner ruled on 2026-11-21 that a typed answer is exact by default and an author switches typo tolerance on per question (editorial guideline EG-33; roadmap CT-02). For authored content that overrules two lines here: R6's "On by default", and the alternative "Typo tolerance off until authors opt in", which this ADR turns down. R6 still describes the engine's own default. Under EG-33 the content pipeline always writes `maxTypos` into the key, 0 unless the author sets it, so that default is never used for authored content. ADR 0082 will record this when CT-02 merges.
 
 ## Context
 

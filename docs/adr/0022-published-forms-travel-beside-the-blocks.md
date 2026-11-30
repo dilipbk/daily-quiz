@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-21 |
+| **Status** | Accepted |
+| **Date** | 2026-11-21, accepted 2026-12-01 |
 | **Ticket** | `ENG-04` |
 | **Requirements** | Spec §11.1, §11.3, §10.1, §10.7, SEC-08, QT-04; ADR 0008 (its second consequence); ADR 0020 |
 

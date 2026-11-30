@@ -9,7 +9,7 @@
 
 ## Context
 
-The server runs Better Auth (ADR 0057). A guest is created at first launch with no screen; signing in with Apple, Google or a magic link is optional and comes later. `@better-auth/expo` 1.7.25 is JavaScript-only. Its guide targets Expo SDK 55, it is tested on SDK 56, and it makes no statement about SDK 58. Issue #10545 reports that `useSession` never updates after sign-in.
+The server runs Better Auth (ADR 0057). A guest is created at first launch with no screen; signing in with Apple, Google or a magic link is optional and comes later. `@better-auth/expo` is JavaScript-only; the version FND-05 pinned is in `docs/plans/FND-05-evidence/versions.md`. Its guide targets Expo SDK 55, it is tested on SDK 56, and it makes no statement about SDK 58. Issue #10545 reports that `useSession` never updates after sign-in.
 
 ## Decision
 
