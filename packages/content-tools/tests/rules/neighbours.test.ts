@@ -1,0 +1,266 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  assertBuiltKey,
+  buildEngineQuestion,
+  candidatesNear,
+  nearNeighbours,
+  neighbourIndex,
+  typedRules,
+  validateBank,
+} from '../../src/index.ts';
+import type { BankFile, Issue } from '../../src/index.ts';
+import { choiceDraft, questionAt, today } from '../bank-files.ts';
+import { fileOf, issuesOf, typedDraft } from '../typed-draft.ts';
+import type { Draft, TypedOptions } from '../typed-draft.ts';
+
+// Lint (a), done-when 5(a): a real answer within a typo of an accepted entry (TA-01, EG-35,
+// EG-36). The index only picks which candidates to grade; `gradeAnswer` decides each verdict.
+
+const brief = (issues: readonly Issue[]) =>
+  issues.map(({ code, severity, path, rules }) => ({ code, severity, path, rules }));
+
+const accepted = (index: number) => ['question', 'key', 'accepted', index];
+
+const art = (draft: Draft): Draft => ({ ...draft, domain: 'arts-literature', topic: 'visual-art' });
+
+const typedAt = (id: string, options: TypedOptions, labels: (draft: Draft) => Draft = art) =>
+  questionAt(labels({ ...typedDraft(options), id }));
+
+/** The issues `validateBank` reports for `file`, in a bank of `files`. */
+function issuesIn(files: readonly BankFile[], file: BankFile): Issue[] {
+  const found = validateBank({ files }, { today }).files.find(({ path }) => path === file.path);
+  if (found === undefined) throw new Error(`no report for ${file.path}`);
+  return found.issues;
+}
+
+describe('done-when 5(a): "Monet" and "Manet"', () => {
+  const olympia = questionAt(
+    art(choiceDraft('example-olympia-painter', ['Manet', 'Degas', 'Renoir', 'Cézanne'])),
+  );
+  const lilies = (options: Partial<TypedOptions>) =>
+    typedAt('example-water-lilies-painter', { accepted: ['Monet'], maxTypos: 1, ...options });
+
+  it('"Monet" with maxTypos 1, in a bank where a single_choice question offers "Manet", warns typed.near_neighbour', () => {
+    const typed = lilies({});
+    const issues = issuesIn([typed, olympia], typed);
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(0),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+    const message = issues[0]?.message ?? '';
+    expect(message).toContain('"Manet"');
+    expect(message).toContain('question example-olympia-painter');
+    expect(message).toContain('rejected');
+    expect(message).toContain('maxTypos to 0');
+    expect(issuesIn([typed, olympia], olympia)).toEqual([]);
+  });
+
+  it('twin: with rejected: [Manet] it is clean', () => {
+    const typed = lilies({ rejected: ['Manet'] });
+    expect(issuesIn([typed, olympia], typed)).toEqual([]);
+  });
+
+  it('the same pair through the API: nearNeighbours on the built key and a one-entry index', () => {
+    const file = fileOf(typedDraft({ accepted: ['Monet'], maxTypos: 1 }));
+    const index = neighbourIndex([{ text: 'Manet', source: 'question example-olympia' }], 2);
+    expect(brief(nearNeighbours(file, buildEngineQuestion(file), index))).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(0),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+  });
+});
+
+describe('done-when 5(a): "Iceland" and "Ireland"', () => {
+  const sagas = (options: TypedOptions) =>
+    typedAt('example-land-of-sagas', options, (draft) => draft);
+
+  it.each<[string, string[] | undefined]>([
+    ['with nothing rejected', undefined],
+    ['even with rejected: [Ireland]', ['Ireland']],
+  ])('"Iceland" with maxTypos 1 is typed.near_place, %s', (_, rejected) => {
+    const typed = sagas({ accepted: ['Iceland'], maxTypos: 1, ...(rejected ? { rejected } : {}) });
+    const issues = issuesIn([typed], typed);
+    expect(brief(issues)).toEqual([
+      { code: 'typed.near_place', severity: 'error', path: accepted(0), rules: ['EG-35'] },
+    ]);
+    const message = issues[0]?.message ?? '';
+    expect(message).toContain('"Ireland"');
+    expect(message).toContain('countries');
+    expect(message).toContain("rejected doesn't clear");
+    expect(message).toContain('maxTypos to 0');
+  });
+
+  it('twin: "Iceland" with maxTypos 0 is clean', () => {
+    const typed = sagas({ accepted: ['Iceland'], maxTypos: 0 });
+    expect(issuesIn([typed], typed)).toEqual([]);
+  });
+
+  it('a country reached first from an alias that is no country is still typed.near_place, at the country', () => {
+    const typed = sagas({ accepted: ['Ísland', 'Iceland'], maxTypos: 1 });
+    expect(brief(issuesIn([typed], typed))).toEqual([
+      { code: 'typed.near_place', severity: 'error', path: accepted(1), rules: ['EG-35'] },
+    ]);
+  });
+
+  it('a country name read around its parenthetical: "Burma" reaches "Myanmar (Burma)"', () => {
+    const typed = sagas({ accepted: ['Burmah'], maxTypos: 1 });
+    const issues = issuesIn([typed], typed);
+    expect(brief(issues).map(({ code }) => code)).toEqual(['typed.near_neighbour']);
+    expect(issues[0]?.message).toContain('"Burma"');
+  });
+
+  it('outside a bank, validateQuestion does not run lint (a)', () => {
+    const codes = issuesOf(typedDraft({ accepted: ['Iceland'], maxTypos: 1 })).map(
+      ({ code }) => code,
+    );
+    expect(codes).not.toContain('typed.near_place');
+  });
+});
+
+describe('lint (a): what counts as a neighbour', () => {
+  it("a question's own entries are never its own neighbours", () => {
+    const typed = typedAt('example-nutcracker-composer', {
+      accepted: ['Tchaikovsky', 'Tchaikovski'],
+      maxTypos: 1,
+    });
+    expect(issuesIn([typed], typed)).toEqual([]);
+  });
+
+  it('one issue per neighbour, however many accepted entries reach it', () => {
+    const typed = typedAt('example-nutcracker-composer', {
+      accepted: ['Tchaikovsky', 'Tchaikovski'],
+      maxTypos: 2,
+    });
+    const other = questionAt(
+      art(choiceDraft('example-polish-spelling', ['Tchaikowsky', 'Chopin', 'Liszt', 'Brahms'])),
+    );
+    expect(brief(issuesIn([typed, other], typed))).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(0),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+  });
+});
+
+// The index: sound, and linear in the size of the bank.
+
+const letter = fc.constantFrom(...Array.from('abcdefghijklmnopqrstuvwxyz'));
+const entry = fc.string({ unit: letter, minLength: 5, maxLength: 20 });
+
+type Edit =
+  | { kind: 'substitute' | 'insert'; at: number; letter: string }
+  | { kind: 'delete' | 'swap'; at: number };
+
+const edit: fc.Arbitrary<Edit> = fc.oneof(
+  fc.record({
+    kind: fc.constantFrom('substitute' as const, 'insert' as const),
+    at: fc.nat(),
+    letter,
+  }),
+  fc.record({ kind: fc.constantFrom('delete' as const, 'swap' as const), at: fc.nat() }),
+);
+
+/** `text` with one edit, at a position taken modulo its length. */
+function applied(text: string, change: Edit): string {
+  const at = change.at % text.length;
+  switch (change.kind) {
+    case 'substitute':
+      return text.slice(0, at) + change.letter + text.slice(at + 1);
+    case 'insert':
+      return text.slice(0, at) + change.letter + text.slice(at);
+    case 'delete':
+      return text.slice(0, at) + text.slice(at + 1);
+    case 'swap': {
+      const first = Math.min(at, text.length - 2);
+      return (
+        text.slice(0, first) + text.charAt(first + 1) + text.charAt(first) + text.slice(first + 2)
+      );
+    }
+  }
+}
+
+describe('neighbourIndex', () => {
+  it('never misses a pair gradeAnswer calls a typo: every string within k ≤ 2 edits finds the original', () => {
+    const edits = fc
+      .constantFrom(1 as const, 2 as const)
+      .chain((k) => fc.tuple(fc.constant(k), fc.array(edit, { maxLength: k })));
+    fc.assert(
+      fc.property(
+        entry,
+        edits,
+        fc.array(entry, { maxLength: 5 }),
+        (original, [k, changes], others) => {
+          const typedText = changes.reduce(applied, original);
+          const candidates = [...others, original].map((text) => ({ text, source: 'test' }));
+          const found = candidatesNear(neighbourIndex(candidates, k), typedText, k);
+          expect(found.map(({ text }) => text)).toContain(original);
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
+  it('the candidates returned for 2n distinct entries are under 2.2 times those for n', () => {
+    const n = 1000;
+    // Without fast-check's bias, which favours the first letters and so makes look-alikes common.
+    const entries = fc.noBias(fc.uniqueArray(entry, { minLength: 2 * n, maxLength: 2 * n }));
+    const [pool = []] = fc.sample(entries, { seed: 20261201, numRuns: 1 });
+    const returned = (entries: readonly string[]): number => {
+      const index = neighbourIndex(
+        entries.map((text) => ({ text, source: 'test' })),
+        2,
+      );
+      return entries.reduce((sum, text) => sum + candidatesNear(index, text, 2).length, 0);
+    };
+    const forN = returned(pool.slice(0, n));
+    const for2N = returned(pool);
+    expect(forN).toBeGreaterThanOrEqual(n);
+    expect(for2N).toBeLessThan(2.2 * forN);
+  });
+
+  it('keeps only candidates whose length is within maxEdits of a length it will be asked for', () => {
+    const index = neighbourIndex(
+      ['abcde', 'abcdefg', 'abcdefgh', 'abcdefghijk'].map((text) => ({ text, source: 'test' })),
+      2,
+      [6],
+    );
+    expect(index.candidates.map(({ text }) => text)).toEqual(['abcde', 'abcdefg', 'abcdefgh']);
+  });
+});
+
+describe('assertBuiltKey: rules grade only the key a player meets (Task 6 review)', () => {
+  const file = fileOf(typedDraft({ accepted: ['Kilimanjaro'] }));
+
+  it("the file's own key has no maxTypos of its own", () => {
+    expect(Object.hasOwn(file.question.key, 'maxTypos')).toBe(false);
+  });
+
+  it('typedRules on an unbuilt key throws', () => {
+    expect(() => typedRules(file, file.question)).toThrow(/maxTypos/);
+  });
+
+  it('nearNeighbours on an unbuilt key throws', () => {
+    expect(() => nearNeighbours(file, file.question, neighbourIndex([], 2))).toThrow(/maxTypos/);
+  });
+
+  it('a built key passes, and so does a question of another type', () => {
+    expect(() => {
+      assertBuiltKey(buildEngineQuestion(file));
+    }).not.toThrow();
+    expect(() => {
+      assertBuiltKey({ type: 'true_false', payload: {}, key: { value: true } });
+    }).not.toThrow();
+  });
+});

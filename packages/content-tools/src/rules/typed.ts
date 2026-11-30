@@ -8,6 +8,7 @@ import {
   specMvpTunables,
 } from '@repo/quiz-engine';
 import type { Grade, GradingFixture, Question } from '@repo/quiz-engine';
+import { assertBuiltKey } from '../build.ts';
 import type { Issue, IssueCode, Severity } from '../issues.ts';
 import { valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
@@ -354,9 +355,11 @@ function unitFullStops({ question }: Typed): Issue[] {
 /**
  * The typed-answer rules for a file and the question built from it (`buildEngineQuestion`), so
  * that every grade is taken on the key a player meets, with its `maxTypos` written. Grading reads
- * the file's locale, never the machine's. A question of another type has none.
+ * the file's locale, never the machine's. A question of another type has none. An unbuilt typed
+ * key throws (`assertBuiltKey`).
  */
 export function typedRules(file: QuestionFile, built: Question): Issue[] {
+  assertBuiltKey(built);
   if (built.type !== 'type_answer') return [];
   const context = { locale: file.locale, tunables: specMvpTunables };
   const typed: Typed = {

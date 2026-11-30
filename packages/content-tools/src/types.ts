@@ -32,6 +32,13 @@ export interface TypeEntry {
   readonly entries: (question: LooseQuestion) => { path: Path; blocks: readonly unknown[] }[];
   /** The text answers the question accepts: what an id must not give away (TX-10). */
   readonly answerTexts: (question: LooseQuestion) => string[];
+  /**
+   * The one answer `bank.same_answer` compares (EG-12), as written: the first accepted entry, or
+   * the correct option's visible text, which the bank normalizes; the correct image as
+   * `asset:<id>`, which no normalized text can equal, as normalizing drops every colon.
+   * `undefined` for a type with no single answer.
+   */
+  readonly answerOf: (question: LooseQuestion) => string | undefined;
 }
 
 const fieldOf = (value: unknown, name: string): unknown =>
@@ -82,6 +89,16 @@ const correctOptionText = (question: LooseQuestion): string[] => {
     .map((option) => visibleText(blocksOf(fieldOf(option, 'content')) as Block[]));
 };
 
+/** The asset of the correct option of an `image_choice`, marked apart from any text. */
+const correctImage = (question: LooseQuestion): string | undefined => {
+  const correct = fieldOf(question.key, 'correctOptionId');
+  const option = listOf(question.payload, 'options').find(
+    (entry) => fieldOf(entry, 'id') === correct,
+  );
+  const assetId = fieldOf(fieldOf(option, 'image'), 'assetId');
+  return typeof assetId === 'string' ? `asset:${assetId}` : undefined;
+};
+
 const acceptedAnswers = (question: LooseQuestion): string[] => {
   const accepted = fieldOf(question.key, 'accepted');
   return Array.isArray(accepted) ? accepted.filter((text) => typeof text === 'string') : [];
@@ -96,6 +113,8 @@ const choiceParts = (question: LooseQuestion): string[] => {
 
 const keyAndExplanation = (): string[] => ['key', 'explanation'];
 
+const noAnswer = (): undefined => undefined;
+
 export const typeMap = Object.freeze({
   single_choice: {
     blockLists: eachEntry('options', 'content'),
@@ -104,6 +123,7 @@ export const typeMap = Object.freeze({
     lengthKind: 'option',
     entries: contentEntries('options'),
     answerTexts: correctOptionText,
+    answerOf: (question) => correctOptionText(question)[0],
   },
   true_false: {
     blockLists: none,
@@ -112,6 +132,7 @@ export const typeMap = Object.freeze({
     lengthKind: null,
     entries: noEntries,
     answerTexts: noAnswers,
+    answerOf: noAnswer,
   },
   image_choice: {
     blockLists: none,
@@ -120,6 +141,7 @@ export const typeMap = Object.freeze({
     lengthKind: null,
     entries: imageEntries,
     answerTexts: noAnswers,
+    answerOf: correctImage,
   },
   type_answer: {
     blockLists: none,
@@ -128,6 +150,7 @@ export const typeMap = Object.freeze({
     lengthKind: null,
     entries: noEntries,
     answerTexts: acceptedAnswers,
+    answerOf: (question) => acceptedAnswers(question)[0],
   },
   ordering: {
     blockLists: eachEntry('items', 'content'),
@@ -140,5 +163,6 @@ export const typeMap = Object.freeze({
     lengthKind: 'item',
     entries: contentEntries('items'),
     answerTexts: noAnswers,
+    answerOf: noAnswer,
   },
 } satisfies Record<QuestionType, TypeEntry>);

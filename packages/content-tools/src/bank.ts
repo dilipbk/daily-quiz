@@ -1,0 +1,247 @@
+import type { LocalDate } from '@repo/game-rules';
+import { normalizeAnswerText, specMvpTunables } from '@repo/quiz-engine';
+import { buildEngineQuestion } from './build.ts';
+import { levelOf } from './issues.ts';
+import type { Issue, IssueCode, Level, Severity } from './issues.ts';
+import { valueAt } from './path.ts';
+import type { Path } from './path.ts';
+import {
+  nearNeighbours,
+  neighbourCandidates,
+  neighbourIndex,
+  toleranceEntries,
+} from './rules/neighbours.ts';
+import { validateQuestion } from './rules/question.ts';
+import type { QuestionFile } from './schemas.ts';
+import { codePointLength } from './text.ts';
+import { typeMap } from './types.ts';
+import { readYaml } from './yaml.ts';
+import type { YamlReading } from './yaml.ts';
+
+// The whole bank at once: each question file read and validated on its own, then the rules that
+// compare files (TX-10, EG-12, lint (a)), then each issue placed at its line and column. Nothing
+// here reads a disk: the folder walker hands the files in. Files come out in path order and issues
+// in place order, both compared in code units, so two runs on two machines print the same.
+
+export type BankFileKind = 'question' | 'quiz' | 'collection' | 'daily';
+
+export interface BankFile {
+  /** From the content root, with forward slashes: `questions/geography/example-capital-canberra.yaml`. */
+  readonly path: string;
+  readonly kind: BankFileKind;
+  readonly text: string;
+}
+
+export interface BankFileReport {
+  path: string;
+  kind: BankFileKind;
+  level: Level;
+  /** Each with its `line` and `column`, sorted by line, then column, then code. */
+  issues: Issue[];
+}
+
+export interface BankReport {
+  /** Sorted by path, in code units. */
+  files: BankFileReport[];
+}
+
+export interface BankContext {
+  /** The day of the check, as `validateQuestion` takes it. */
+  readonly today: LocalDate;
+}
+
+/** One question file once read: its YAML (its value when clean, and its places), and its file once valid. */
+interface Reading {
+  readonly source: BankFile;
+  readonly yaml: YamlReading;
+  readonly file: QuestionFile | undefined;
+  readonly issues: readonly Issue[];
+}
+
+/** A rule across the bank: one list of issues per reading, in the readings' order. */
+type BankRule = (readings: readonly Reading[]) => Issue[][];
+
+const issue = (
+  code: IssueCode,
+  severity: Severity,
+  rules: readonly string[],
+  path: Path,
+  message: string,
+): Issue => ({ code, severity, path, message, rules: [...rules] });
+
+const quoted = (text: string): string => `"${text}"`;
+
+const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const byPlace = (a: Issue, b: Issue): number =>
+  (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0) || byCodeUnits(a.code, b.code);
+
+function readQuestion(source: BankFile, context: BankContext): Reading {
+  const yaml = readYaml(source.text);
+  if (yaml.issues.length > 0) return { source, yaml, file: undefined, issues: yaml.issues };
+  const { file, issues } = validateQuestion(yaml.value, context);
+  return { source, yaml, file, issues };
+}
+
+/** A field of the file as read, when it is text: identity rules run even on a file that fails. */
+const textAt = (value: unknown, field: string): string | undefined => {
+  const found = valueAt(value, [field]);
+  return typeof found === 'string' ? found : undefined;
+};
+
+// TX-10: one file per question, named by its id, in its domain's folder.
+
+const nameMismatches: BankRule = (readings) =>
+  readings.map(({ source, yaml }) => {
+    const id = textAt(yaml.value, 'id');
+    const domain = textAt(yaml.value, 'domain');
+    const slash = source.path.lastIndexOf('/');
+    const folder = source.path.slice(0, Math.max(slash, 0));
+    const name = source.path.slice(slash + 1);
+    const issues: Issue[] = [];
+    if (id !== undefined && name !== `${id}.yaml`) {
+      issues.push(
+        issue(
+          'file.name_mismatch',
+          'error',
+          ['TX-10'],
+          ['id'],
+          `This file is named ${quoted(name)}, and its id is ${quoted(id)}. Rename the file ${quoted(`${id}.yaml`)}.`,
+        ),
+      );
+    }
+    if (domain !== undefined && folder !== `questions/${domain}`) {
+      issues.push(
+        issue(
+          'file.name_mismatch',
+          'error',
+          ['TX-10'],
+          ['domain'],
+          `This file is in ${quoted(`${folder}/`)}, and its domain is ${quoted(domain)}. Move it to ${quoted(`questions/${domain}/`)}.`,
+        ),
+      );
+    }
+    return issues;
+  });
+
+/** Every file after the first with an id, in path order, names the first. */
+const duplicateIds: BankRule = (readings) => {
+  const first = new Map<string, string>();
+  return readings.map(({ source, yaml }) => {
+    const id = textAt(yaml.value, 'id');
+    if (id === undefined) return [];
+    const earlier = first.get(id);
+    if (earlier === undefined) {
+      first.set(id, source.path);
+      return [];
+    }
+    return [
+      issue(
+        'id.duplicate',
+        'error',
+        ['TX-10'],
+        ['id'],
+        `${quoted(earlier)} already has the id ${quoted(id)}. Rename one: every question has an id of its own.`,
+      ),
+    ];
+  });
+};
+
+// EG-12: two questions with one answer may be one fact asked twice.
+
+/** A question's answer as EG-12 compares it: text normalized in the file's locale, an image as its asset. */
+function comparableAnswer({ question, locale }: QuestionFile): string | undefined {
+  const answer = typeMap[question.type].answerOf(question);
+  // The image's `asset:` form holds a colon, which no normalized text holds: it stays as it is.
+  if (answer === undefined || question.type === 'image_choice') return answer;
+  return normalizeAnswerText(answer, locale, specMvpTunables.type_answer.articles);
+}
+
+const sameAnswers: BankRule = (readings) => {
+  const first = new Map<string, string>();
+  return readings.map(({ file }) => {
+    const answer = file === undefined ? undefined : comparableAnswer(file);
+    if (file === undefined || answer === undefined || answer === '') return [];
+    const earlier = first.get(answer);
+    if (earlier === undefined) {
+      first.set(answer, file.id);
+      return [];
+    }
+    return [
+      issue(
+        'bank.same_answer',
+        'warning',
+        ['EG-12'],
+        ['question', 'key'],
+        `Question ${quoted(earlier)} has the same answer, ${quoted(answer)}. Confirm that this one asks about another fact.`,
+      ),
+    ];
+  });
+};
+
+// Lint (a): one index of the bank's real answers, looked up by each typed key with tolerance on.
+
+/** EG-34 caps maxTypos at 2, and the spec's typo thresholds forgive no more than 2 edits. */
+const typoReach = 2;
+
+const neighbourLint: BankRule = (readings) => {
+  const typed = readings.map(({ file }) =>
+    file?.question.type === 'type_answer' ? { file, built: buildEngineQuestion(file) } : undefined,
+  );
+  const lengths = typed.flatMap((question) =>
+    question === undefined
+      ? []
+      : toleranceEntries(question.file, question.built).map(codePointLength),
+  );
+  if (lengths.length === 0) return readings.map(() => []);
+
+  const files = readings.flatMap(({ file }) => (file === undefined ? [] : [file]));
+  const index = neighbourIndex(neighbourCandidates(files), typoReach, lengths);
+  return typed.map((question) =>
+    question === undefined ? [] : nearNeighbours(question.file, question.built, index),
+  );
+};
+
+const bankRules: readonly BankRule[] = [nameMismatches, duplicateIds, sameAnswers, neighbourLint];
+
+/** The file's issues, each placed by its path; the YAML reader's own issues keep their place. */
+function reportOf(source: BankFile, issues: readonly Issue[], yaml: YamlReading): BankFileReport {
+  const placed = issues
+    .map((found) => (found.line === undefined ? { ...found, ...yaml.locate(found.path) } : found))
+    .sort(byPlace);
+  return { path: source.path, kind: source.kind, level: levelOf(placed), issues: placed };
+}
+
+/**
+ * A quiz, collection or daily file. Their rules come with Task 8 (`quizRules`, `collectionRules`,
+ * `dailyRules`); until then each one passes with no issues.
+ */
+const setFileReport = (source: BankFile): BankFileReport => ({
+  path: source.path,
+  kind: source.kind,
+  level: 'ready',
+  issues: [],
+});
+
+/**
+ * Validates a whole bank: each question file on its own (`readYaml`, then `validateQuestion` when
+ * the YAML is clean), then the rules across files: `file.name_mismatch`, `id.duplicate`,
+ * `bank.same_answer` and lint (a). Every issue carries its line and column in its own file.
+ */
+export function validateBank(
+  input: { readonly files: readonly BankFile[] },
+  context: BankContext,
+): BankReport {
+  const sorted = [...input.files].sort((a, b) => byCodeUnits(a.path, b.path));
+  const readings = sorted
+    .filter(({ kind }) => kind === 'question')
+    .map((source) => readQuestion(source, context));
+  const found = bankRules.map((rule) => rule(readings));
+
+  const reports = new Map<BankFile, BankFileReport>();
+  readings.forEach((reading, at) => {
+    const issues = [...reading.issues, ...found.flatMap((perReading) => perReading[at] ?? [])];
+    reports.set(reading.source, reportOf(reading.source, issues, reading.yaml));
+  });
+  return { files: sorted.map((source) => reports.get(source) ?? setFileReport(source)) };
+}

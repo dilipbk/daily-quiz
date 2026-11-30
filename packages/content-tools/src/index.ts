@@ -1,5 +1,7 @@
 // The pure entry: no Node, no clock, no locale. The folder walker and CLI live in ./node.
-export { buildEngineQuestion, expandShorthand } from './build.ts';
+export { assertBuiltKey, buildEngineQuestion, expandShorthand } from './build.ts';
+export { validateBank } from './bank.ts';
+export type { BankContext, BankFile, BankFileKind, BankFileReport, BankReport } from './bank.ts';
 export { levelOf } from './issues.ts';
 export type { Issue, IssueCode, Level, Severity } from './issues.ts';
 export { contentPolicy } from './policy.ts';
@@ -14,6 +16,13 @@ export { validateQuestion } from './rules/question.ts';
 export { duplicateOptions, scriptSignature } from './rules/duplicates.ts';
 export { idContainsAnswer } from './rules/ids.ts';
 export { typedRules } from './rules/typed.ts';
+export {
+  candidatesNear,
+  nearNeighbours,
+  neighbourCandidates,
+  neighbourIndex,
+} from './rules/neighbours.ts';
+export type { IndexedCandidate, NeighbourCandidate, NeighbourIndex } from './rules/neighbours.ts';
 export { questionFileSchema } from './schemas.ts';
 export type { QuestionFile } from './schemas.ts';
 export { visibleText } from './text.ts';

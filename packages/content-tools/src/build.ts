@@ -96,3 +96,16 @@ export function buildEngineQuestion(file: QuestionFile): Question {
   }
   return parsed.data;
 }
+
+/**
+ * Throws unless `built` is a question as `buildEngineQuestion` returns it, with a typed key's
+ * `maxTypos` as an own property. A rule that grades an unbuilt key would meet the engine's own
+ * default typos instead of the author's 0 (EG-33), and judge a key no player meets.
+ */
+export function assertBuiltKey(built: Question): void {
+  if (built.type === 'type_answer' && !Object.hasOwn(built.key, 'maxTypos')) {
+    throw new Error(
+      'assertBuiltKey: this typed key has no maxTypos of its own, so the engine would grade it with its own default. Pass the question buildEngineQuestion returns.',
+    );
+  }
+}

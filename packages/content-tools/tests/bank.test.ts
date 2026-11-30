@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { validateBank } from '../src/index.ts';
+import type { BankFile, BankReport, Issue } from '../src/index.ts';
+import { choiceDraft, imageDraft, questionAt, today } from './bank-files.ts';
+import { typedDraft } from './typed-draft.ts';
+import type { Draft } from './typed-draft.ts';
+
+// The bank-wide rules (TX-10, EG-12) and the report's shape: every issue placed in its file, the
+// files in path order, and the same report from the same files however they arrive.
+
+const brief = (issues: readonly Issue[]) =>
+  issues.map(({ code, severity, path, rules }) => ({ code, severity, path, rules }));
+
+const reportOf = (files: readonly BankFile[]): BankReport => validateBank({ files }, { today });
+
+function issuesIn(files: readonly BankFile[], path: string): Issue[] {
+  const found = reportOf(files).files.find((file) => file.path === path);
+  if (found === undefined) throw new Error(`no report for ${path}`);
+  return found.issues;
+}
+
+const space = (draft: Draft): Draft => ({ ...draft, domain: 'science', topic: 'space' });
+
+const planets = (id: string) => choiceDraft(id, ['Mars', 'Venus', 'Jupiter', 'Saturn']);
+const giants = (id: string) => choiceDraft(id, ['Jupiter', 'Saturn', 'Uranus', 'Neptune']);
+
+describe('id.duplicate (TX-10)', () => {
+  it('the same id in two domain folders: the second file, in path order, names the first', () => {
+    const first = questionAt(planets('example-planet-question'));
+    const second = questionAt(space(giants('example-planet-question')));
+    const files = [second, first];
+    expect(first.path < second.path).toBe(true);
+    expect(issuesIn(files, first.path)).toEqual([]);
+    const issues = issuesIn(files, second.path);
+    expect(brief(issues)).toEqual([
+      { code: 'id.duplicate', severity: 'error', path: ['id'], rules: ['TX-10'] },
+    ]);
+    expect(issues[0]?.message).toContain(`"${first.path}"`);
+  });
+});
+
+describe('file.name_mismatch (TX-10)', () => {
+  it('a file name that is not the id', () => {
+    const file = questionAt(planets('example-red-planet'), 'questions/geography/red-planet.yaml');
+    const issues = issuesIn([file], file.path);
+    expect(brief(issues)).toEqual([
+      { code: 'file.name_mismatch', severity: 'error', path: ['id'], rules: ['TX-10'] },
+    ]);
+    expect(issues[0]?.message).toContain('"example-red-planet.yaml"');
+  });
+
+  it('a folder that is not the domain', () => {
+    const file = questionAt(
+      planets('example-red-planet'),
+      'questions/science/example-red-planet.yaml',
+    );
+    const issues = issuesIn([file], file.path);
+    expect(brief(issues)).toEqual([
+      { code: 'file.name_mismatch', severity: 'error', path: ['domain'], rules: ['TX-10'] },
+    ]);
+    expect(issues[0]?.message).toContain('questions/geography/');
+  });
+
+  it('a file at its place is clean', () => {
+    const file = questionAt(planets('example-red-planet'));
+    expect(file.path).toBe('questions/geography/example-red-planet.yaml');
+    expect(issuesIn([file], file.path)).toEqual([]);
+  });
+});
+
+describe('bank.same_answer (EG-12)', () => {
+  it('a typed answer and a correct option equal once normalized: the later file names the earlier', () => {
+    const typed = questionAt({
+      ...typedDraft({ accepted: ['Mars.'] }),
+      id: 'example-fourth-planet',
+    });
+    const choice = questionAt(space(planets('example-red-planet')));
+    const files = [choice, typed];
+    expect(typed.path < choice.path).toBe(true);
+    expect(issuesIn(files, typed.path)).toEqual([]);
+    const issues = issuesIn(files, choice.path);
+    expect(brief(issues)).toEqual([
+      {
+        code: 'bank.same_answer',
+        severity: 'warning',
+        path: ['question', 'key'],
+        rules: ['EG-12'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('"example-fourth-planet"');
+  });
+
+  it('an image is never the same answer as a text, even one that reads as its asset id', () => {
+    const typed = questionAt({ ...typedDraft({ accepted: ['flag-np'] }), id: 'example-flag-code' });
+    const image = questionAt(imageDraft('example-flag-nepal', ['flag-np', 'flag-jp', 'flag-bt']));
+    const codes = reportOf([typed, image]).files.flatMap((file) => file.issues.map((i) => i.code));
+    expect(codes).not.toContain('bank.same_answer');
+  });
+
+  it('two images with the same correct asset are the same answer', () => {
+    const one = questionAt(imageDraft('example-flag-nepal', ['flag-np', 'flag-jp', 'flag-bt']));
+    const two = questionAt(imageDraft('example-flag-himalaya', ['flag-np', 'flag-in', 'flag-cn']));
+    expect(brief(issuesIn([one, two], one.path)).map(({ code }) => code)).toContain(
+      'bank.same_answer',
+    );
+  });
+});
+
+// A file written by hand, so each issue's place can be read off the text.
+const redPlanetYaml = `id: example-red-planet
+locale: en
+domain: science
+topic: space
+difficulty: easy
+drafter: { person: example-drafter }
+prompt: Which planet is known as the Red Planet?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Mars }
+      - { id: b, content: Venus }
+      - { id: c, content: Jupiter }
+      - { id: d, content: Saturn }
+  key: { correctOptionId: a }
+explanation: Iron oxide dust on its surface gives the planet its colour.
+sources:
+  - { title: "Example Publisher: the facts", url: "https://www.example.org/facts" }
+factCheck:
+  result: pass
+  checker: { ai: { model: example-model-1, run: check-0001 } }
+  checkedOn: 2026-11-23
+  sources:
+    - { url: "https://www.example.org/facts", publisher: Example Publisher, tier: A, openedOn: 2026-11-23, quote: "Mars is red." }
+  checked:
+    - { part: key, source: 1 }
+    - { part: "option:b", source: 1 }
+    - { part: "option:c", source: 1 }
+    - { part: "option:d", source: 1 }
+    - { part: explanation, source: 1 }
+`;
+
+/** The order a report promises within a file: line, then column, then code in code units. */
+const byPlace = (a: Issue, b: Issue): number =>
+  (a.line ?? 0) - (b.line ?? 0) ||
+  (a.column ?? 0) - (b.column ?? 0) ||
+  (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+
+/** The line and column (from 1) where `needle` first appears in `text`. */
+function placeOf(text: string, needle: string) {
+  const lines = text.split('\n');
+  const line = lines.findIndex((row) => row.includes(needle));
+  if (line === -1) throw new Error(`"${needle}" is not in the text`);
+  return { line: line + 1, column: (lines[line] ?? '').indexOf(needle) + 1 };
+}
+
+describe('the report', () => {
+  const misplaced: BankFile = {
+    path: 'questions/geography/red-planet.yaml',
+    kind: 'question',
+    text: redPlanetYaml,
+  };
+  const sameAnswer: BankFile = {
+    path: 'questions/science/example-red-planet-again.yaml',
+    kind: 'question',
+    text: redPlanetYaml.replace('id: example-red-planet', 'id: example-red-planet-again'),
+  };
+
+  it('places every issue at its line and column in its own file', () => {
+    const report = reportOf([misplaced, sameAnswer]);
+    const [first, second] = report.files;
+    expect(
+      first?.issues.map(({ code, path, line, column }) => ({ code, path, line, column })),
+    ).toEqual([
+      { code: 'file.name_mismatch', path: ['id'], ...placeOf(redPlanetYaml, 'example-red-planet') },
+      { code: 'file.name_mismatch', path: ['domain'], ...placeOf(redPlanetYaml, 'science') },
+    ]);
+    expect(
+      second?.issues.map(({ code, path, line, column }) => ({ code, path, line, column })),
+    ).toEqual([
+      {
+        code: 'bank.same_answer',
+        path: ['question', 'key'],
+        ...placeOf(redPlanetYaml, '{ correctOptionId'),
+      },
+    ]);
+  });
+
+  it("keeps the YAML reader's own places, and gives a file of another kind no issues yet", () => {
+    const broken: BankFile = {
+      path: 'questions/science/example-broken.yaml',
+      kind: 'question',
+      text: 'id: example-broken\nid: again\n',
+    };
+    const quiz: BankFile = {
+      path: 'quizzes/example-quiz.yaml',
+      kind: 'quiz',
+      text: 'not: checked',
+    };
+    const report = reportOf([quiz, broken]);
+    expect(report.files.map(({ path, kind, level }) => ({ path, kind, level }))).toEqual([
+      { path: broken.path, kind: 'question', level: 'invalid' },
+      { path: quiz.path, kind: 'quiz', level: 'ready' },
+    ]);
+    expect(
+      report.files[0]?.issues.map(({ code, line, column }) => ({ code, line, column })),
+    ).toEqual([{ code: 'yaml.duplicate_key', line: 2, column: 1 }]);
+    expect(report.files[1]?.issues).toEqual([]);
+  });
+
+  it('sorts files by path in code units, and issues by line, column and code, the same on every run', () => {
+    const files: BankFile[] = [
+      sameAnswer,
+      { path: 'quizzes/example-quiz.yaml', kind: 'quiz', text: '' },
+      misplaced,
+      questionAt(planets('Zebra-question'), 'questions/geography/Zebra-question.yaml'),
+      { path: 'dailies/2026-12-01.yaml', kind: 'daily', text: '' },
+      { path: 'collections/example-collection.yaml', kind: 'collection', text: '' },
+    ];
+    const report = reportOf(files);
+    expect(report.files.map(({ path }) => path)).toEqual([
+      'collections/example-collection.yaml',
+      'dailies/2026-12-01.yaml',
+      'questions/geography/Zebra-question.yaml',
+      'questions/geography/red-planet.yaml',
+      'questions/science/example-red-planet-again.yaml',
+      'quizzes/example-quiz.yaml',
+    ]);
+    for (const file of report.files) {
+      expect(file.issues).toEqual([...file.issues].sort(byPlace));
+    }
+    expect(reportOf([...files].reverse())).toEqual(report);
+    expect(reportOf(files)).toEqual(report);
+  });
+});
