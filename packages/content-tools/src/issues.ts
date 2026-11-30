@@ -100,3 +100,9 @@ export const levelOf = (issues: readonly Issue[]): Level => {
   if (issues.some((issue) => issue.severity === 'pending')) return 'draft';
   return 'ready';
 };
+
+/** How a message names what to use: `"en"`, or `one of "easy", "medium", "hard"`. */
+export const oneOf = (values: readonly string[]): string => {
+  const quoted = values.map((value) => `"${value}"`).join(', ');
+  return values.length === 1 ? quoted : `one of ${quoted}`;
+};

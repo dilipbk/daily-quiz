@@ -1,35 +1,21 @@
-import type { Block } from '@repo/content-blocks';
-import { httpsUrlSchema, localDateSchema, localeSchema, slugSchema } from '@repo/contracts';
+import { localDateSchema, slugSchema } from '@repo/contracts';
+import { parseLocalDate } from '@repo/game-rules';
 import { maxResponseLength, mvpRegistry } from '@repo/quiz-engine';
 import type { Question } from '@repo/quiz-engine';
 import { stringify } from 'yaml';
 import * as z from 'zod';
-import { regionCodes } from './data/region-codes.ts';
-import { taxonomy } from './data/taxonomy.ts';
+import type { Expanded } from './build.ts';
+import { oneOf } from './issues.ts';
 import type { Issue, IssueCode } from './issues.ts';
 import { valueAt } from './path.ts';
 import type { Path } from './path.ts';
 import { contentPolicy } from './policy.ts';
 import type { Difficulty } from './policy.ts';
+import { labelIssues, sourceRules } from './rules/labels.ts';
 
 // The shapes of a content file as authors write them (shared context, "The file format"). The
 // primitives come from contracts and the question triple from the engine: nothing here restates
 // them. A rule with a code of its own carries it in `params`, where `issuesFromZod` reads it.
-
-export const sourceRules: readonly string[] = ['SAFE-07', 'PLAY-06', 'EG-44'];
-const taxonomyRules = ['TX-01', 'TX-08'];
-
-const quotedList = (values: readonly string[]): string =>
-  values.map((value) => `"${value}"`).join(', ');
-
-const oneOf = (values: readonly string[]): string =>
-  values.length === 1 ? quotedList(values) : `one of ${quotedList(values)}`;
-
-/** Refinement options for a rule with its own code and rule IDs. */
-const coded = (issueCode: IssueCode, rules: readonly string[], message: string) => ({
-  error: message,
-  params: { issueCode, rules },
-});
 
 interface CodedParams {
   readonly issueCode: IssueCode;
@@ -78,81 +64,40 @@ export const plainMessages: z.core.$ZodErrorMap = (issue) => {
     }
     case 'invalid_value':
       return `Use ${oneOf(issue.values.map(String))}.`;
-    case 'invalid_format':
-      return issue.format === 'date'
-        ? 'Write a calendar date as YYYY-MM-DD, such as 2027-06-01.'
-        : undefined;
     default:
       return undefined;
   }
 };
 
-// Labels
+// Fields. The labels (locale, domain, topic, tags, region tags) and the links are plain text
+// here: `labelIssues` checks them after the shape, so a wrong label hides no other mistake.
 
-/** Text that one of contracts' schemas accepts; any refusal reads as `message`. */
-const conforming = (schema: z.ZodType<string>, message: string) =>
-  z.string().refine((value) => schema.safeParse(value).success, { error: message });
-
-const idSchema = conforming(
-  slugSchema,
-  'Write the id as lowercase words and digits joined by hyphens, up to 64 characters, such as "capital-canberra".',
-);
-
-const contentLocaleSchema = z
-  .string()
-  .refine(
-    (locale) => localeSchema.safeParse(locale).success && contentPolicy.locales.includes(locale),
-    coded(
-      'locale.unsupported',
-      ['L10N-11', 'TA-17'],
-      `Use ${oneOf(contentPolicy.locales)}. No other content locale is supported yet.`,
-    ),
-  );
-
-const domainIds = taxonomy.domains.map((domain) => domain.id);
-
-const domainSchema = z
-  .string()
-  .refine(
-    (id) => domainIds.includes(id),
-    coded('taxonomy.unknown_domain', taxonomyRules, `Use ${oneOf(domainIds)} (taxonomy.md §2).`),
-  );
-
-const tagSchema = z
-  .string()
-  .refine(
-    (tag) => taxonomy.tags.includes(tag),
-    coded('taxonomy.unknown_tag', taxonomyRules, `Use ${oneOf(taxonomy.tags)} (taxonomy.md §4).`),
-  );
-
-const regionHint = (code: string): string => {
-  if (code === 'UK') return ' The United Kingdom is "GB".';
-  const upper = code.toUpperCase();
-  return regionCodes.has(upper) ? ` Write it in upper case: "${upper}".` : '';
-};
-
-const regionSchema = z.string().superRefine((code, context) => {
-  if (regionCodes.has(code)) return;
-  context.addIssue({
-    code: 'custom',
-    message: `Use an assigned ISO 3166-1 alpha-2 code in upper case, such as "GB" or "NO".${regionHint(code)}`,
-    params: { issueCode: 'region.invalid_code', rules: ['L10N-06', 'TX-09'] },
-  });
+const idSchema = z.string().refine((id) => slugSchema.safeParse(id).success, {
+  error:
+    'Write the id as lowercase words and digits joined by hyphens, up to 64 characters, such as "capital-canberra".',
 });
 
-/** A list in which each value appears once; a repeat is reported where it repeats. */
-const listedOnce = (item: z.ZodType<string>, noun: string) =>
-  z.array(item).superRefine((values, context) => {
-    values.forEach((value, index) => {
-      if (values.indexOf(value) < index) {
-        context.addIssue({
-          code: 'custom',
-          path: [index],
-          message: `List each ${noun} once: "${value}" is already listed.`,
-        });
-      }
-    });
+const isReadableDate = (value: string): boolean => {
+  if (!localDateSchema.safeParse(value).success) return false;
+  try {
+    parseLocalDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * A date in contracts' form that game-rules can also read: years 0000 to 0099 pass the first and
+ * not the second. Refused here, so no later step meets a date it can't read.
+ */
+const dateSchema = z.string().superRefine((value, context) => {
+  if (isReadableDate(value)) return;
+  context.addIssue({
+    code: 'custom',
+    message: `"${value}" is not a calendar date that can be read. Write it as YYYY-MM-DD, such as 2027-06-01.`,
   });
+});
 
 const difficulties = ['easy', 'medium', 'hard'] as const satisfies readonly Difficulty[];
 
@@ -183,44 +128,24 @@ const identitySchema = z
 
 // Sources: what a player is shown (SAFE-07, PLAY-06, EG-44), and the fact-check record behind it.
 
-const urlSchema = z
-  .string()
-  .refine(
-    (url) => httpsUrlSchema.safeParse(url).success,
-    coded(
-      'source.not_https',
-      sourceRules,
-      'Link to the page by its https:// address: lowercase "https://", a named host, no port and no spaces.',
-    ),
-  );
-
-const maxSources = 10;
-
 export const noSourceMessage =
   'List at least one source a player can open, with its title and https:// address.';
 
 const sourceLinkSchema = z.strictObject({
   title: z.string().min(1).max(200),
-  url: urlSchema,
+  url: z.string(),
 });
 
-const sourcesSchema = z
-  .array(sourceLinkSchema)
-  .refine((sources) => sources.length > 0, coded('source.missing', sourceRules, noSourceMessage))
-  .refine(
-    (sources) => sources.length <= maxSources,
-    coded(
-      'source.too_many',
-      sourceRules,
-      `List at most ${String(maxSources)} sources: the ones a player most needs.`,
-    ),
-  );
+const sourcesSchema = z.array(sourceLinkSchema).refine((sources) => sources.length > 0, {
+  error: noSourceMessage,
+  params: { issueCode: 'source.missing', rules: sourceRules },
+});
 
 const recordSourceSchema = z.strictObject({
-  url: urlSchema,
+  url: z.string(),
   publisher: z.string().min(1).max(200),
   tier: z.enum(contentPolicy.recordTiers),
-  openedOn: localDateSchema,
+  openedOn: dateSchema,
   quote: z.string().min(1).max(500),
 });
 
@@ -229,7 +154,7 @@ const factCheckSchema = z
   .strictObject({
     result: z.enum(['pass', 'fix', 'fail']),
     checker: identitySchema,
-    checkedOn: localDateSchema,
+    checkedOn: dateSchema,
     sources: z.array(recordSourceSchema).min(1),
     /** What was checked: a part of the question and the record source (1-based) it was checked against. */
     checked: z.array(z.strictObject({ part: z.string().min(1), source: z.int().min(1) })).min(1),
@@ -263,20 +188,21 @@ const exampleSchema = z.string().refine((text) => text.length <= maxResponseLeng
 const typedOnlyFields = ['toleranceNote', 'examples'] as const;
 
 /**
- * A question file as authored: block lists may be shorthand, and `question.payload` and
- * `question.key` are left to the engine. `validateQuestion` checks everything else in turn.
+ * The shape of a question file as authored: the first stage of `validateQuestion`. Block lists
+ * may be shorthand, `question.payload` and `question.key` are left to the engine, and the labels
+ * and links are plain text that `labelIssues` checks later.
  */
-export const questionFileSchema = z
+export const questionShapeSchema = z
   .strictObject({
     id: idSchema,
-    locale: contentLocaleSchema,
-    domain: domainSchema,
+    locale: z.string(),
+    domain: z.string(),
     topic: z.string(),
-    tags: listedOnce(tagSchema, 'tag').optional(),
-    regionTags: listedOnce(regionSchema, 'region tag').optional(),
+    tags: z.array(z.string()).optional(),
+    regionTags: z.array(z.string()).optional(),
     difficulty: z.enum(difficulties),
     flags: z.array(z.enum(contentPolicy.flags)).optional(),
-    checkBy: localDateSchema.optional(),
+    checkBy: dateSchema.optional(),
     drafter: identitySchema,
     prompt: contentSchema,
     question: z.strictObject({
@@ -292,21 +218,10 @@ export const questionFileSchema = z
     sources: sourcesSchema,
     factCheck: factCheckSchema.optional(),
   })
-  // Rules across fields. They run even when another field failed, so one pass reports them all,
-  // and so they read the value as unknown.
+  // Fields only a typed question may have. This runs even when another field failed, so one pass
+  // reports them all, and so it reads the value as unknown.
   .superRefine(
     (value: unknown, context) => {
-      const domain = taxonomy.domains.find((known) => known.id === valueAt(value, ['domain']));
-      const topic = valueAt(value, ['topic']);
-      if (domain && typeof topic === 'string' && !domain.topics.some((t) => t.id === topic)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['topic'],
-          message: `Use a topic of ${domain.id}: ${oneOf(domain.topics.map((t) => t.id))} (taxonomy.md §3).`,
-          params: { issueCode: 'taxonomy.unknown_topic', rules: taxonomyRules },
-        });
-      }
-
       const type = valueAt(value, ['question', 'type']);
       if (typeof type !== 'string' || type === 'type_answer' || !mvpRegistry.get(type)) return;
       for (const field of typedOnlyFields) {
@@ -323,27 +238,46 @@ export const questionFileSchema = z
   );
 
 /** A question file as authored and shape-checked: what `expandShorthand` takes. */
-export type AuthoredQuestionFile = z.output<typeof questionFileSchema>;
+export type QuestionShape = z.output<typeof questionShapeSchema>;
 
-/** A question file once valid: shorthand expanded, every block list checked, the triple parsed. */
-export type QuestionFile = Omit<AuthoredQuestionFile, 'prompt' | 'explanation' | 'question'> & {
-  prompt: Block[];
-  explanation: Block[];
-  question: Question;
-};
+/**
+ * The whole schema of a question file, for an editor or an importer (CMS-01, BE-04): the shape,
+ * then the label and link rules, with the same codes and messages `validateQuestion` gives.
+ * Blocks, the triple and the rules that read a whole file are `validateQuestion`'s.
+ */
+export const questionFileSchema = questionShapeSchema.superRefine((file, context) => {
+  for (const found of labelIssues(file)) {
+    context.addIssue({
+      code: 'custom',
+      path: found.path,
+      message: found.message,
+      params: { issueCode: found.code, rules: found.rules },
+    });
+  }
+});
+
+/**
+ * A question file whose shape and triple parse, with shorthand expanded. Its prompt and
+ * explanation are lists that `validateBlocks` has checked: sound blocks unless a `blocks.*` issue
+ * lies under them, and then the file is invalid.
+ */
+export type QuestionFile = Omit<Expanded<QuestionShape>, 'question'> & { question: Question };
 
 // Reading zod's issues
 
-/** A number or `true`/`false` where text belongs: YAML read an unquoted value as something else. */
+/**
+ * A number or `true`/`false` where text belongs: YAML read an unquoted value as something else.
+ * The message says what YAML read, and never offers that value as the text to write: `007` read
+ * as 7, and writing "7" would keep the change.
+ */
 export const notTextIssue = (path: Path, value: number | boolean): Issue => ({
   code: 'schema.not_text',
   severity: 'error',
   path,
-  message: `Write this as text in quotes: "${stringify(value).trim()}". Unquoted, YAML reads it as ${
+  message:
     typeof value === 'number'
-      ? 'a number, which can change it (1.50 reads as 1.5)'
-      : 'true or false'
-  }.`,
+      ? `Put this in quotes exactly as you meant it, for example "007" or "1.50". YAML read it as the number ${stringify(value).trim()}.`
+      : `Put this in quotes exactly as you meant it. YAML read it as the value ${String(value)}, not as text.`,
   rules: [],
 });
 

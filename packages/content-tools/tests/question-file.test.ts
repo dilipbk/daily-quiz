@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   expandShorthand,
   levelOf,
+  questionFileSchema,
   readYaml,
   typeMap,
   validateQuestion,
@@ -198,7 +199,7 @@ describe('validateQuestion: the valid base files', () => {
       const result = validate(base(type));
       expect(result.issues).toEqual([]);
       expect(result.file?.question.type).toBe(type);
-      expect(result.file?.prompt[0]?.type).toBe('paragraph');
+      expect(result.file?.prompt).toEqual([paragraph(base(type).prompt as string)]);
     },
   );
 
@@ -246,9 +247,11 @@ describe('sources (SAFE-07, PLAY-06, EG-44)', () => {
 
   it('refuses a question whose source is not https', () => {
     const file = change('true_false', ['sources', 0, 'url'], 'http://www.example.org/facts');
-    expect(brief(issuesOf(file))).toEqual([
+    const issues = issuesOf(file);
+    expect(brief(issues.filter((found) => found.code.startsWith('source.')))).toEqual([
       { code: 'source.not_https', severity: 'error', path: ['sources', 0, 'url'] },
     ]);
+    expect(levelOf(issues)).toBe('invalid');
   });
 
   it('refuses a question with more than ten sources', () => {
@@ -281,7 +284,8 @@ describe('blocks (A11Y-10, ADR 0008)', () => {
       [paragraph('Is this the flag of Nepal?'), { type: 'image', assetId: 'flag-np' }],
     );
     const result = validate(file);
-    expect(result.file).toBeUndefined();
+    // The shape and the triple parse, so the file comes back and the later rules run.
+    expect(result.file).toBeDefined();
     expect(brief(result.issues)).toEqual([
       { code: 'blocks.missing_field', severity: 'error', path: ['prompt', 1, 'alt'] },
     ]);
@@ -414,6 +418,73 @@ describe('labels', () => {
       'schema.invalid_value',
     ]);
   });
+
+  it('refuses a date in years 0000 to 0099 at the shape, wherever it is, and never throws', () => {
+    const cases: [Path, string][] = [
+      [['checkBy'], '0027-06-01'],
+      [['factCheck', 'checkedOn'], '0050-01-01'],
+      [['factCheck', 'sources', 0, 'openedOn'], '0000-01-01'],
+    ];
+    for (const [path, date] of cases) {
+      const issues = issuesOf(change('true_false', path, date));
+      expect(brief(issues), path.join('.')).toEqual([
+        { code: 'schema.invalid_value', severity: 'error', path },
+      ]);
+      expect(issues[0]?.message).toContain(date);
+    }
+  });
+});
+
+describe('labels and sources run after the shape, beside the other rules', () => {
+  it('locale fr and an image with no alt report both, and the file comes back', () => {
+    const file = changed(
+      change(
+        'true_false',
+        ['prompt'],
+        [paragraph('Is this the flag of Nepal?'), { type: 'image', assetId: 'flag-np' }],
+      ),
+      ['locale'],
+      'fr',
+    );
+    const result = validate(file);
+    expect(brief(result.issues)).toEqual([
+      { code: 'blocks.missing_field', severity: 'error', path: ['prompt', 1, 'alt'] },
+      { code: 'locale.unsupported', severity: 'error', path: ['locale'] },
+    ]);
+    expect(result.file).toBeDefined();
+  });
+
+  it('an http:// source and correctOptionId zz report both', () => {
+    const file = changed(
+      change('single_choice', ['sources', 0, 'url'], 'http://www.example.org/facts'),
+      ['question', 'key', 'correctOptionId'],
+      'zz',
+    );
+    const result = validate(file);
+    expect(brief(result.issues)).toEqual([
+      { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'correctOptionId'] },
+      { code: 'source.not_https', severity: 'error', path: ['sources', 0, 'url'] },
+    ]);
+    expect(result.file).toBeUndefined();
+  });
+
+  it('the label rules do not hold back the fact-check gate', () => {
+    const file = changed(change('true_false', ['domain'], 'astrology'), ['factCheck'], undefined);
+    expect(codesOf(file)).toEqual(['taxonomy.unknown_domain', 'factcheck.missing']);
+  });
+
+  it('questionFileSchema says what validateQuestion says about the labels', () => {
+    const file = change('true_false', ['locale'], 'fr');
+    const parsed = questionFileSchema.safeParse(file);
+    expect(parsed.success).toBe(false);
+    const [found] = parsed.error?.issues ?? [];
+    expect(found).toMatchObject({
+      path: ['locale'],
+      message: issuesOf(file)[0]?.message,
+      params: { issueCode: 'locale.unsupported', rules: ['L10N-11', 'TA-17'] },
+    });
+    expect(questionFileSchema.safeParse(base('true_false')).success).toBe(true);
+  });
 });
 
 describe('the strict schema', () => {
@@ -434,28 +505,51 @@ describe('the strict schema', () => {
     ]);
   });
 
-  it('accepted: [12] is schema.not_text, and the message shows it in quotes', () => {
+  it('accepted: [12] is schema.not_text, and the message says what YAML read', () => {
     const issues = issuesOf(change('type_answer', ['question', 'key', 'accepted'], [12]));
     expect(brief(issues)).toEqual([
       { code: 'schema.not_text', severity: 'error', path: ['question', 'key', 'accepted', 0] },
     ]);
-    expect(issues[0]?.message).toContain('"12"');
+    expect(issues[0]?.message).toContain('YAML read it as the number 12');
+    expect(issues[0]?.message).not.toContain('"12"');
+  });
+
+  it('the not_text message never asks for the value YAML changed: 007 is not "7"', () => {
+    const accepted = readYaml('[007, 1.50, 0x10]\n').value;
+    expect(accepted).toEqual([7, 1.5, 16]);
+    const issues = issuesOf(change('type_answer', ['question', 'key', 'accepted'], accepted));
+    expect(issues.map((found) => found.code)).toEqual([
+      'schema.not_text',
+      'schema.not_text',
+      'schema.not_text',
+    ]);
+    const [seven, oneAndHalf, sixteen] = issues.map((found) => found.message);
+    expect(seven).toContain('the number 7');
+    for (const [message, changed] of [
+      [seven, '"7"'],
+      [oneAndHalf, '"1.5"'],
+      [sixteen, '"16"'],
+    ] as const) {
+      expect(message).toContain('exactly as you meant it');
+      expect(message).not.toContain(changed);
+    }
   });
 
   it('a number or true/false where text belongs is schema.not_text everywhere', () => {
     const cases: [BaseType, Path, unknown, string][] = [
-      ['true_false', ['prompt'], 12, '"12"'],
-      ['single_choice', ['question', 'payload', 'options', 0, 'content'], 1.5, '"1.5"'],
-      ['single_choice', ['question', 'payload', 'options', 0, 'id'], 1, '"1"'],
-      ['true_false', ['sources', 0, 'title'], true, '"true"'],
-      ['type_answer', ['examples', 'reject', 0], false, '"false"'],
+      ['true_false', ['prompt'], 12, 'the number 12'],
+      ['single_choice', ['question', 'payload', 'options', 0, 'content'], 1.5, 'the number 1.5'],
+      ['single_choice', ['question', 'payload', 'options', 0, 'id'], 1, 'the number 1'],
+      ['true_false', ['sources', 0, 'title'], true, 'the value true'],
+      ['type_answer', ['examples', 'reject', 0], false, 'the value false'],
     ];
-    for (const [type, path, value, quoted] of cases) {
+    for (const [type, path, value, read] of cases) {
       const issues = issuesOf(change(type, path, value));
       expect(brief(issues), path.join('.')).toEqual([
         { code: 'schema.not_text', severity: 'error', path },
       ]);
-      expect(issues[0]?.message).toContain(quoted);
+      expect(issues[0]?.message).toContain(`YAML read it as ${read}`);
+      expect(issues[0]?.message).not.toContain(`"${String(value)}"`);
     }
   });
 

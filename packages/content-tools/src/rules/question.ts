@@ -15,13 +15,13 @@ import {
   noSourceMessage,
   notTextIssue,
   plainMessages,
-  questionFileSchema,
-  sourceRules,
+  questionShapeSchema,
 } from '../schemas.ts';
-import type { AuthoredQuestionFile, Identity, QuestionFile } from '../schemas.ts';
+import type { Identity, QuestionFile, QuestionShape } from '../schemas.ts';
 import { blockStrings, codePointLength, visibleText } from '../text.ts';
 import type { BlockString } from '../text.ts';
 import { typeMap } from '../types.ts';
+import { labelIssues, sourceRules } from './labels.ts';
 
 export interface QuestionContext {
   /** The day of the check. `checkBy` is measured from it; nothing here reads a clock. */
@@ -29,7 +29,7 @@ export interface QuestionContext {
 }
 
 export interface QuestionValidation {
-  /** The file with shorthand expanded: present once its shape, every block list and the triple parse. */
+  /** The file with shorthand expanded: present once its shape and its triple parse. */
   file?: QuestionFile;
   /** Paths run from the file's root; the caller places them with `readYaml().locate`. */
   issues: Issue[];
@@ -65,7 +65,7 @@ const shapeIssues = (issues: Parameters<typeof issuesFromZod>[0], value: unknown
 const MARKUP = /\*\*|__|`|<[^\s<>][^<>]*>|\[[^\]]*\]\([^)]*\)/u;
 
 /** Shorthand is plain text, so Markdown or HTML in it would show as typed. */
-const markupWarnings = (file: AuthoredQuestionFile): Issue[] =>
+const markupWarnings = (file: QuestionShape): Issue[] =>
   contentPlaces(file).flatMap(({ path, role }) => {
     const value = valueAt(file, path);
     if (role === 'media' || typeof value !== 'string' || !MARKUP.test(value)) return [];
@@ -379,13 +379,14 @@ function assetLicence(contents: readonly Content[]): Issue[] {
 }
 
 /**
- * Checks one question file, in stages: the shape and the labels; then, with shorthand expanded,
- * every block list and the engine's triple; then, once all of those parse, the fact-check gate,
- * `checkBy`, lengths, text and assets. A stage that fails returns its issues without running the
- * stages after it, so the later rules always read a well-formed file.
+ * Checks one question file in stages. A shape that fails is reported alone. Once the shape is
+ * read, the block lists, the engine's triple, and the labels and links are all checked, none
+ * hiding another. Once the triple parses too, the file comes back and the rules that read a whole
+ * file run: the fact-check gate, `checkBy`, lengths, text and assets, reading only the content
+ * that `validateBlocks` passed.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
-  const shape = questionFileSchema.safeParse(value, { error: plainMessages });
+  const shape = questionShapeSchema.safeParse(value, { error: plainMessages });
   if (!shape.success) return { issues: shapeIssues(shape.error.issues, value) };
 
   const authored = shape.data;
@@ -413,23 +414,16 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
         fallback: 'question.invalid',
       }).filter((found) => !covered.some((path) => startsWith(found.path, path)));
 
-  if (blockIssues.length > 0 || !engine.success) {
-    return { issues: [...warnings, ...blockIssues, ...engineIssues] };
-  }
+  const labels = labelIssues(authored);
+  if (!engine.success) return { issues: [...warnings, ...blockIssues, ...engineIssues, ...labels] };
 
-  const blocksOf = (role: ContentRole): Block[] =>
-    contents.find((content) => content.role === role)?.blocks ?? [];
-  const file: QuestionFile = {
-    ...expanded,
-    prompt: blocksOf('prompt'),
-    explanation: blocksOf('explanation'),
-    question: engine.data,
-  };
-
+  const file: QuestionFile = { ...expanded, question: engine.data };
   return {
     file,
     issues: [
       ...warnings,
+      ...blockIssues,
+      ...labels,
       ...checkerIsDrafter(file),
       ...factCheckGate(file),
       ...checkBy(file, context.today),

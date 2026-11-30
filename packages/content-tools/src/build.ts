@@ -51,12 +51,18 @@ const paragraphOf = (text: string): Block[] => [
   { type: 'paragraph', children: [{ type: 'text', text }] },
 ];
 
+/** A file as `expandShorthand` returns it: its prompt and explanation are no longer text. */
+export type Expanded<File extends ContentHolder> = Omit<File, 'prompt' | 'explanation'> & {
+  prompt: Exclude<File['prompt'], string>;
+  explanation: Exclude<File['explanation'], string>;
+};
+
 /**
  * The file with each string that stands where a block list belongs (the prompt, the explanation
  * and the payload's lists) turned into one paragraph. It returns a new object and leaves its
  * input as it was. It checks nothing: `validateQuestion` does.
  */
-export const expandShorthand = <File extends ContentHolder>(file: File): File =>
+export const expandShorthand = <File extends ContentHolder>(file: File): Expanded<File> =>
   contentPlaces(file)
     .filter((place) => place.role !== 'media')
     .reduce<File>(
@@ -65,4 +71,4 @@ export const expandShorthand = <File extends ContentHolder>(file: File): File =>
         return typeof value === 'string' ? setIn(expanded, path, paragraphOf(value)) : expanded;
       },
       { ...file },
-    );
+    ) as Expanded<File>; // every string at the prompt and the explanation was replaced above
