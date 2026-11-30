@@ -48,7 +48,7 @@ Checked on 2026-11-23, on Node 26.13.1, pnpm 11.28.9 and Docker 28.0.4:
 
 - To move Node, change `devEngines.runtime.version` and run `pnpm install`; the image follows the lockfile. The smoke fails if the image's Node, ICU or zone data differ from the workspace's.
 - The image's zone data changes only when Node does (tz 2026e in Node 26.13.1, while Debian already ships 2026f). Keeping Node current is BE-06's concern (ADR 0005).
-- The image carries every workspace package's source (about 1 MB) and pnpm's store layout; 308 MB on arm64, of which Node is 144 MB.
+- The image carries every workspace package's source (about 1 MB) and only the production dependencies of `@repo/api`, in pnpm's store layout: 262 MB on arm64, of which Node is 144 MB. The install runs without `pnpm fetch`, which fills the store with every workspace project's dependencies; once the mobile app joined the workspace, fetch made the image 1,777 MB. The smoke holds the image to a 400 MB budget.
 - Startup includes type stripping. The container was healthy about 1.7 s after `docker compose up` in the smoke.
 - **FND-07b will probably change:**
   - pushing the image to a registry, with its tags;

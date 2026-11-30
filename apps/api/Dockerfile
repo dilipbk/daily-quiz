@@ -26,12 +26,13 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --filter . \
 # outside any node_modules, which is the only place Node strips types. Never use `pnpm deploy`,
 # `injectWorkspacePackages` or `--preserve-symlinks` for this image (ADR 0079): the smoke
 # script's time-zone check imports @repo/game-rules inside the image to catch it.
+# No `pnpm fetch` first: it fills node_modules/.pnpm with every workspace project's
+# dependencies, the mobile app's included, and all of that would reach the runtime.
 FROM pnpm AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm fetch --prod
 COPY packages packages
 COPY apps/api apps/api
-RUN pnpm install --offline --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/api..."
+RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/api..."
 
 # debian:trixie-slim, digest checked 2026-11-23
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime

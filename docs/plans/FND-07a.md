@@ -31,6 +31,7 @@ The plan below is as approved. These are the places where what was built differs
 4. **The smoke's command helper is `run`, not `exec`.** Every command is a program with an argument array and no shell. The new name keeps it from being mistaken for `child_process.exec`.
 5. **`pnpm verify` without Docker was proven with a `docker` shim, not by stopping Docker Desktop.** The shim records any call and `DOCKER_HOST` points nowhere. Verify passed with no call recorded, and other sessions' containers kept running.
 6. **ADR 0080 adds a note for BE-02:** start a concurrent-index migration with `DROP INDEX CONCURRENTLY IF EXISTS`, because a failed concurrent build leaves an invalid index. Where it rests on node-pg-migrate's source and wasn't tested here, the ADR says so.
+7. **After FND-05 merged (2026-11-30), the image dropped `pnpm fetch`.** Fetch fills `node_modules/.pnpm` with every workspace project's production dependencies. Once `apps/mobile` was in the workspace, the image grew to 1,777 MB, with 820 packages including Expo and React Native. The filtered install alone gives 262 MB and 40 packages, and builds in 16 s instead of 55 s. The smoke now fails an image over 400 MB; it went red on the 1,777 MB image before the fix.
 
 ---
 
