@@ -10,14 +10,9 @@ import { startsWith, valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { LengthLimit } from '../policy.ts';
-import {
-  issuesFromZod,
-  noSourceMessage,
-  notTextIssue,
-  plainMessages,
-  questionShapeSchema,
-} from '../schemas.ts';
+import { noSourceMessage, questionShapeSchema } from '../schemas.ts';
 import type { Identity, QuestionFile, QuestionShape } from '../schemas.ts';
+import { issuesFromZod, notTextIssue, plainMessages } from '../zod-issues.ts';
 import { blockStrings, codePointLength, visibleText } from '../text.ts';
 import type { BlockString } from '../text.ts';
 import { typeMap } from '../types.ts';
