@@ -45,7 +45,7 @@ describe('the taxonomy data', () => {
       const heading = `### ${domain.name} (\`${domain.id}\`)`;
       const start = topics.split('\n').indexOf(heading);
       expect(start, heading).toBeGreaterThanOrEqual(0);
-      return { ...domain, topics: tableRows(section(new RegExp(`^${escape(heading)}$`), 3)) };
+      return { ...domain, topics: tableRows(section(new RegExp(`^${escapeRegExp(heading)}$`), 3)) };
     });
     // The §3 sections must be the whole of §3: one heading per domain, in order.
     expect([...topics.matchAll(/^### .+\((`[^`]+`)\)$/gm)].map((m) => m[1])).toEqual(
@@ -63,6 +63,6 @@ describe('the taxonomy data', () => {
   });
 });
 
-function escape(text: string): string {
+function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
