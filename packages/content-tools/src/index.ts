@@ -7,3 +7,5 @@ export { taxonomy } from './data/taxonomy.ts';
 export type { Domain, Topic } from './data/taxonomy.ts';
 export { countryNames, regionCodes } from './data/region-codes.ts';
 export { elementNameUsSpellings, elementNames } from './data/word-lists.ts';
+export { readYaml } from './yaml.ts';
+export type { Place, YamlReading } from './yaml.ts';
