@@ -59,7 +59,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PLAY-03 | Sessions follow spec §10 | FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
 | PLAY-06 | Explanation and sources on every question | FE-02, CT-02 | todo |
-| PLAY-07 | Leave confirmation; resume | FE-03, FE-15 | todo |
+| PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
 | QT-01 | Question types as registry modules | ENG-02, FE-04 | todo |
 | QT-02 | Deterministic graders on shared fixtures | ENG-02, FND-05b | todo |
 | QT-03 | `type_answer` normalization; exact by default | ENG-02, CT-02 | todo |
