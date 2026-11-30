@@ -6,7 +6,7 @@ import { contentPolicy } from '../policy.ts';
 import type { Difficulty } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
 import type { CollectionFile, DailyFile, QuizFile } from '../set-schemas.ts';
-import { typeMap } from '../types.ts';
+import { answersAsWritten, comparableAnswer, typeMap } from '../types.ts';
 
 // The rules of the files that group questions: a quiz (EG-68, EG-69), a collection, and a daily
 // set (DLY-01, EG-63 to EG-66, L10N-06, TX-13). Each is one pass over the file's list with a Map;
@@ -98,23 +98,22 @@ function listed(ids: readonly string[], lookup: QuestionLookup): Listed {
   return { issues, known };
 }
 
-const answerOf = ({ file }: Known): string | undefined =>
-  typeMap[file.question.type].answerOf(file.question);
-
-/** Two questions with one answer: each later one, at its own place, names the earlier. */
+/** Two questions with one answer, compared normalized: each later one, at its own place, names the earlier. */
 function sharedAnswers(
   known: readonly Known[],
   code: 'quiz.shared_answer' | 'daily.shared_answer',
   rules: readonly string[],
   severity: Severity,
 ): Issue[] {
-  const first = new Map<string, Known>();
+  const first = new Map<string, { known: Known; written: string }>();
   return known.flatMap((question) => {
-    const answer = answerOf(question);
+    const { file } = question;
+    const answer = comparableAnswer(file);
     if (answer === undefined) return [];
+    const written = typeMap[file.question.type].answerOf(file.question) ?? answer;
     const earlier = first.get(answer);
     if (earlier === undefined) {
-      first.set(answer, question);
+      first.set(answer, { known: question, written });
       return [];
     }
     return [
@@ -123,7 +122,7 @@ function sharedAnswers(
         severity,
         rules,
         ['questions', question.index],
-        `${quoted(question.id)} has the same answer, ${quoted(answer)}, as ${quoted(earlier.id)}. Swap one of them.`,
+        `${quoted(question.id)} has the same answer as ${quoted(earlier.known.id)}: ${answersAsWritten(written, earlier.written)}. Swap one of them.`,
       ),
     ];
   });
@@ -270,6 +269,10 @@ export function dailyIndex(entries: readonly DailyEntry[]): DailyIndex {
 
 const dailyRuleIds = ['DLY-01', 'EG-63'];
 
+/** "on the same day", "1 day earlier" or "12 days earlier". */
+const daysEarlier = (days: number): string =>
+  days === 0 ? 'on the same day' : `${String(days)} ${days === 1 ? 'day' : 'days'} earlier`;
+
 /** The date repeated, and each question that another daily used within `reuseDays`. */
 function dailyDates(entry: DailyEntry, index: DailyIndex): Issue[] {
   const issues: Issue[] = [];
@@ -304,7 +307,7 @@ function dailyDates(entry: DailyEntry, index: DailyIndex): Issue[] {
         'error',
         ['EG-66'],
         ['questions', at],
-        `${quoted(id)} was in the set for ${before.file.date}, ${String(apart)} days ${apart === 0 ? 'the same day' : 'earlier'}. Leave ${String(contentPolicy.daily.reuseDays)} days before a question comes back: swap it.`,
+        `${quoted(id)} was in the set for ${before.file.date}, ${daysEarlier(apart)}. Leave ${String(contentPolicy.daily.reuseDays)} days before a question comes back: swap it.`,
       ),
     );
   });

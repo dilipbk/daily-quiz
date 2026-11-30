@@ -64,32 +64,53 @@ export const scriptSignature = (blocks: readonly Block[]): string =>
     ]),
   );
 
+/** A hyphen, a dash or the minus sign at the end of a text, as in "A−". */
+const TRAILING_DASH = /\s*[-\u2010-\u2015\u2212]$/u;
+
+/**
+ * When two texts differ only by a trailing dash or minus ("A" and "A−"), the text without it: the
+ * known false positive of normalization (addition A), which the author writes out as "A minus".
+ */
+function trailingMinusBase(one: string, other: string): string | undefined {
+  const bare = (text: string) => text.trim().replace(TRAILING_DASH, '');
+  const base = bare(one);
+  return one.trim() !== other.trim() && base === bare(other) && base !== '' ? base : undefined;
+}
+
+interface Seen {
+  readonly id: string;
+  readonly written: string;
+}
+
 /** One option or item per key; a later one that matches an earlier one is refused. */
 export function duplicateOptions(file: QuestionFile): Issue[] {
   const { question } = file;
   const word = question.type === 'ordering' ? 'item' : 'option';
-  const seen = new Map<string, { index: number; form: string }>();
+  const Word = question.type === 'ordering' ? 'Item' : 'Option';
+  const seen = new Map<string, Seen>();
   const issues: Issue[] = [];
 
-  typeMap[question.type].entries(question).forEach(({ path, blocks }, index) => {
-    const form = normalizeAnswerText(
-      visibleText(blocks as Block[]),
-      file.locale,
-      specMvpTunables.type_answer.articles,
-    );
+  typeMap[question.type].entries(question).forEach(({ id = '', path, blocks }, index) => {
+    const written = visibleText(blocks as Block[]);
+    const form = normalizeAnswerText(written, file.locale, specMvpTunables.type_answer.articles);
     const key = JSON.stringify([form, scriptSignature(blocks as Block[])]);
     const first = seen.get(key);
     if (first === undefined) {
-      seen.set(key, { index, form });
+      seen.set(key, { id, written });
       return;
     }
-    const reads = form === '' ? 'both show the same media' : `both read "${form}"`;
+    const minus = trailingMinusBase(written, first.written);
+    const message =
+      written === '' && first.written === ''
+        ? `${Word} "${id}" shows the same media as ${word} "${first.id}". Change one of them.`
+        : `${Word} "${id}" ("${written}") reads the same as ${word} "${first.id}" ("${first.written}"): both normalize to "${form}". Change one of them.` +
+          (minus === undefined ? '' : ` For a trailing minus, write "${minus} minus".`);
     issues.push({
       code: 'options.duplicate',
       severity: 'error',
       rules: [],
       path: ['question', 'payload', word === 'item' ? 'items' : 'options', index, ...path.slice(2)],
-      message: `This ${word} reads the same as ${word} ${String(first.index + 1)} once case, accents, spaces, punctuation and a leading article are ignored: ${reads}.`,
+      message,
     });
   });
   return issues;

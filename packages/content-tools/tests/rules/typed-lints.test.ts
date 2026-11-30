@@ -212,6 +212,17 @@ describe('EG-35: tolerance is never switched on for a single letter or a number'
     expect(briefFor({ accepted: [answer], maxTypos: 1 })).toEqual([forbidden(accepted(0))]);
   });
 
+  it('a one-letter part is named in the message', () => {
+    const [found] = issuesFor({ accepted: ['Vitamin A'], maxTypos: 1 });
+    expect(found?.message).toBe(
+      '"Vitamin A" has a part of one letter or digit, "a", and a typo there gives another answer, as "Vitamin E" is not "Vitamin A". Set maxTypos to 0.',
+    );
+  });
+
+  it('"Marks & Spencer" with maxTypos 1: "&" is not a letter or a digit, so it is allowed', () => {
+    expect(issuesFor({ accepted: ['Marks & Spencer'], maxTypos: 1 })).toEqual([]);
+  });
+
   it('a digit in a later accepted entry is found there', () => {
     expect(briefFor({ accepted: ['Catch Twenty Two', 'Catch 22'], maxTypos: 1 })).toEqual([
       forbidden(accepted(1)),

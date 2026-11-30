@@ -105,6 +105,8 @@ const factCheckSchema = z
     notes: z.string().max(1000).optional(),
   })
   .superRefine((record, context) => {
+    // With no sources, `min(1)` has said so once: no entry is told to point at "1 to 0".
+    if (record.sources.length === 0) return;
     record.checked.forEach((entry, index) => {
       if (entry.source > record.sources.length) {
         context.addIssue({

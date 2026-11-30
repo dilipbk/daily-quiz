@@ -1,5 +1,4 @@
 import type { LocalDate } from '@repo/game-rules';
-import { normalizeAnswerText, specMvpTunables } from '@repo/quiz-engine';
 import { buildEngineQuestion } from './build.ts';
 import { levelOf } from './issues.ts';
 import type { Issue, IssueCode, Level, Severity } from './issues.ts';
@@ -18,7 +17,7 @@ import type { QuestionFile } from './schemas.ts';
 import { validateCollection, validateDaily, validateQuiz } from './set-schemas.ts';
 import type { CollectionFile, DailyFile, QuizFile, SetValidation } from './set-schemas.ts';
 import { codePointLength } from './text.ts';
-import { typeMap } from './types.ts';
+import { answersAsWritten, comparableAnswer, typeMap } from './types.ts';
 import { readYaml } from './yaml.ts';
 import type { YamlReading } from './yaml.ts';
 
@@ -153,22 +152,15 @@ const duplicateIds: BankRule = (readings) => {
 
 // EG-12: two questions with one answer may be one fact asked twice.
 
-/** A question's answer as EG-12 compares it: text normalized in the file's locale, an image as its asset. */
-function comparableAnswer({ question, locale }: QuestionFile): string | undefined {
-  const answer = typeMap[question.type].answerOf(question);
-  // The image's `asset:` form holds a colon, which no normalized text holds: it stays as it is.
-  if (answer === undefined || question.type === 'image_choice') return answer;
-  return normalizeAnswerText(answer, locale, specMvpTunables.type_answer.articles);
-}
-
 const sameAnswers: BankRule = (readings) => {
-  const first = new Map<string, string>();
+  const first = new Map<string, { id: string; written: string }>();
   return readings.map(({ file }) => {
     const answer = file === undefined ? undefined : comparableAnswer(file);
-    if (file === undefined || answer === undefined || answer === '') return [];
+    if (file === undefined || answer === undefined) return [];
+    const written = typeMap[file.question.type].answerOf(file.question) ?? answer;
     const earlier = first.get(answer);
     if (earlier === undefined) {
-      first.set(answer, file.id);
+      first.set(answer, { id: file.id, written });
       return [];
     }
     return [
@@ -177,7 +169,7 @@ const sameAnswers: BankRule = (readings) => {
         'warning',
         ['EG-12'],
         ['question', 'key'],
-        `Question ${quoted(earlier)} has the same answer, ${quoted(answer)}. Confirm that this one asks about another fact.`,
+        `Question ${quoted(earlier.id)} has the same answer: ${answersAsWritten(written, earlier.written)}. Confirm that this one asks about another fact.`,
       ),
     ];
   });

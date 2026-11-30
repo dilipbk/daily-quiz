@@ -61,6 +61,9 @@ function typoCap({ question }: Typed): Issue[] {
   ];
 }
 
+/** A part that is one letter or one digit, in any script: "A" in "Vitamin A", never "&". */
+const ONE_LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
+
 /** Why EG-35 forbids a typo on this answer, and where: the first reason found. */
 function forbiddenReason({ question, normalize }: Typed): { path: Path; why: string } | undefined {
   if (question.payload.format === 'number') {
@@ -82,11 +85,11 @@ function forbiddenReason({ question, normalize }: Typed): { path: Path; why: str
     };
   }
   for (const { entry, index, words } of entries) {
-    const single = words.find((word) => codePointLength(word) === 1);
+    const single = words.find((word) => ONE_LETTER_OR_DIGIT.test(word));
     if (single === undefined) continue;
     return {
       path: keyPath('accepted', index),
-      why: `One character, ${quoted(single)}, tells ${quoted(entry)} from answers like it, and a typo there would pass one of them, as "Vitamin E" would pass for "Vitamin A".`,
+      why: `${quoted(entry)} has a part of one letter or digit, ${quoted(single)}, and a typo there gives another answer, as "Vitamin E" is not "Vitamin A".`,
     };
   }
   return undefined;

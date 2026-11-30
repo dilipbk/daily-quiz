@@ -276,6 +276,38 @@ describe('a daily set', () => {
     ]);
   });
 
+  it('compares answers normalized: a typed "CANBERRA" shares the choice answer "Canberra" (EG-66)', () => {
+    const found = dailyIssues({
+      'set-typed': placed(
+        'set-typed',
+        'math-logic',
+        'numbers',
+        'medium',
+        typedDraft({ accepted: ['CANBERRA'] }),
+      ),
+    }).filter(({ code }) => code === 'daily.shared_answer');
+    expect(brief(found)).toEqual([
+      { code: 'daily.shared_answer', severity: 'error', path: ['questions', 5] },
+    ]);
+    expect(found[0]?.message).toBe(
+      '"set-typed" has the same answer as "set-capital": "CANBERRA" here and "Canberra" there. Swap one of them.',
+    );
+  });
+
+  it('compares answers normalized: "The Nile" shares the answer "Nile" (EG-66)', () => {
+    const found = dailyIssues({
+      'set-planet': {
+        ...baseDrafts()['set-planet'],
+        ...choiceDraft('x', ['The Nile', 'Venus', 'Mars']),
+        id: 'set-planet',
+      },
+    }).filter(({ code }) => code === 'daily.shared_answer');
+    expect(brief(found)).toEqual([
+      { code: 'daily.shared_answer', severity: 'error', path: ['questions', 6] },
+    ]);
+    expect(found[0]?.message).toContain('"Nile" here and "The Nile" there');
+  });
+
   describe('reuse (EG-66)', () => {
     const reuse = (later: string) =>
       reportFor([...questionFiles(), dailyAt(dailyDate), dailyAt(later)], `dailies/${later}.yaml`);
@@ -286,6 +318,12 @@ describe('a daily set', () => {
       expect(found[0]?.message).toContain('2027-01-01');
       expect(found[0]?.rules).toEqual(['EG-66']);
       expect(contentPolicy.daily.reuseDays).toBe(365);
+    });
+
+    it('says "1 day earlier", in the singular', () => {
+      const message = reuse('2027-01-02').issues[0]?.message ?? '';
+      expect(message).toContain('2027-01-01, 1 day earlier.');
+      expect(message).not.toContain('1 days');
     });
 
     it('passes 365 days later, and 366', () => {
@@ -309,6 +347,9 @@ describe('a daily set', () => {
     const later = reportFor(files, 'dailies/2027-01-01a.yaml').issues;
     expect(later.map(({ code }) => code)).toContain('daily.date_repeated');
     expect(later.find(({ code }) => code === 'daily.date_repeated')?.rules).toEqual(['DLY-01']);
+    const reused = later.find(({ code }) => code === 'daily.reused_within_year')?.message ?? '';
+    expect(reused).toContain('2027-01-01, on the same day.');
+    expect(reused).not.toContain('0 days');
   });
 
   it('refuses a date that is not the file name (TX-10)', () => {
@@ -374,6 +415,46 @@ describe('a quiz', () => {
     expect(brief(found)).toEqual([
       { code: 'quiz.shared_answer', severity: 'error', path: ['questions', 1] },
     ]);
+  });
+
+  it('compares answers normalized: a typed "CANBERRA" and "Canberra" (EG-68)', () => {
+    const found = quizIssues(ids, {
+      'set-typed': placed(
+        'set-typed',
+        'math-logic',
+        'numbers',
+        'medium',
+        typedDraft({ accepted: ['CANBERRA'] }),
+      ),
+    }).issues;
+    expect(brief(found)).toEqual([
+      { code: 'quiz.shared_answer', severity: 'error', path: ['questions', 5] },
+    ]);
+    expect(found[0]?.message).toContain('"CANBERRA" here and "Canberra" there');
+  });
+
+  it('compares answers normalized: "The Nile" and "Nile" (EG-68)', () => {
+    const found = quizIssues(ids, {
+      'set-planet': {
+        ...choiceDraft('x', ['The Nile', 'Venus', 'Mars']),
+        ...{ domain: 'science', topic: 'physics' },
+      },
+    }).issues;
+    expect(brief(found)).toEqual([
+      { code: 'quiz.shared_answer', severity: 'error', path: ['questions', 6] },
+    ]);
+  });
+
+  it('prints one answer once when both are written alike', () => {
+    const found = quizIssues(ids, {
+      'set-planet': {
+        ...choiceDraft('x', ['Canberra', 'Venus', 'Mars']),
+        ...{ domain: 'science', topic: 'physics' },
+      },
+    }).issues;
+    expect(found[0]?.message).toBe(
+      '"set-planet" has the same answer as "set-capital": "Canberra". Swap one of them.',
+    );
   });
 
   it('warns about a region-tagged question and stays ready (EG-69, TX-14)', () => {

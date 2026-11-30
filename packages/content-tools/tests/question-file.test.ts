@@ -772,6 +772,14 @@ describe('the fact-check record (checklist §4)', () => {
     );
   });
 
+  it('a record with no sources is refused once, and no checked entry is told "1 to 0"', () => {
+    const issues = issuesOf(change('true_false', ['factCheck', 'sources'], []));
+    expect(brief(issues)).toEqual([
+      { code: 'schema.invalid_value', severity: 'error', path: ['factCheck', 'sources'] },
+    ]);
+    expect(issues.filter((issue) => issue.message.includes('1 to 0'))).toEqual([]);
+  });
+
   it('a record source url that is not https is source.not_https', () => {
     expect(
       codesOf(change('true_false', ['factCheck', 'sources', 0, 'url'], 'ftp://example.org')),

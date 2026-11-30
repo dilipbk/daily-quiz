@@ -13,7 +13,7 @@ export { elementNameUsSpellings, elementNames } from './data/word-lists.ts';
 export { readYaml } from './yaml.ts';
 export type { Place, YamlReading } from './yaml.ts';
 export { validateQuestion } from './rules/question.ts';
-export { duplicateOptions, scriptSignature } from './rules/duplicates.ts';
+export { duplicateOptions } from './rules/duplicates.ts';
 export { idContainsAnswer } from './rules/ids.ts';
 export { typedRules } from './rules/typed.ts';
 export {

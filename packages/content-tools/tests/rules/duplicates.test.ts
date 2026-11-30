@@ -1,7 +1,8 @@
 import { parseLocalDate } from '@repo/game-rules';
 import { describe, expect, it } from 'vitest';
-import { duplicateOptions, scriptSignature, validateQuestion } from '../../src/index.ts';
+import { duplicateOptions, validateQuestion } from '../../src/index.ts';
 import type { QuestionFile } from '../../src/index.ts';
+import { scriptSignature } from '../../src/rules/duplicates.ts';
 
 // Each test starts from a valid file of one type and changes its options or items.
 
@@ -129,7 +130,15 @@ describe('duplicateOptions: refused (question 1, addition A)', () => {
       path: optionPath(1),
       rules: [],
     });
-    expect(found[0]?.message).toContain('option 1');
+    expect(found[0]?.message).toContain('Option "b" (');
+    expect(found[0]?.message).toContain(') reads the same as option "a" (');
+    expect(found[0]?.message).not.toContain('minus');
+  });
+
+  it('names both options by id, shows each as written and the form they share', () => {
+    expect(duplicates(choice(['Mars', 'mars', 'Jupiter']))[0]?.message).toBe(
+      'Option "b" ("mars") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
+    );
   });
 
   it('image options with one assetId and two alt texts', () => {
@@ -143,6 +152,9 @@ describe('duplicateOptions: refused (question 1, addition A)', () => {
     expect(found.map(({ code, path }) => ({ code, path }))).toEqual([
       { code: 'options.duplicate', path: ['question', 'payload', 'options', 1, 'image'] },
     ]);
+    expect(found[0]?.message).toBe(
+      'Option "b" shows the same media as option "a". Change one of them.',
+    );
   });
 
   it('ordering items Mars / mars', () => {
@@ -150,13 +162,18 @@ describe('duplicateOptions: refused (question 1, addition A)', () => {
     expect(found.map(({ code, path }) => ({ code, path }))).toEqual([
       { code: 'options.duplicate', path: ['question', 'payload', 'items', 1, 'content'] },
     ]);
-    expect(found[0]?.message).toContain('item 1');
+    expect(found[0]?.message).toBe(
+      'Item "i1" ("mars") reads the same as item "i0" ("Mars"): both normalize to "mars". Change one of them.',
+    );
   });
 
   it('names the earlier entry for a third copy, one issue each', () => {
     const found = duplicates(choice(['Mars', 'Venus', 'mars', 'MARS']));
     expect(found.map((issue) => issue.path)).toEqual([optionPath(2), optionPath(3)]);
-    expect(found.every((issue) => issue.message.includes('option 1'))).toBe(true);
+    expect(found.map((issue) => issue.message)).toEqual([
+      'Option "c" ("mars") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
+      'Option "d" ("MARS") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
+    ]);
   });
 });
 
@@ -189,15 +206,16 @@ describe('duplicateOptions: clean twins', () => {
 });
 
 describe('duplicateOptions: the known case', () => {
-  it('A / A− / A- is refused, and the message shows both normalized forms', () => {
+  it('A / A− / A- is refused; the message shows both as written and says to write "A minus"', () => {
     const found = duplicates(choice(['A', 'A\u2212', 'A-']));
     expect(found.map((issue) => issue.path)).toEqual([optionPath(1), optionPath(2)]);
     for (const issue of found) {
       expect(issue).toMatchObject({ code: 'options.duplicate', severity: 'error', rules: [] });
-      expect(issue.message).toBe(
-        'This option reads the same as option 1 once case, accents, spaces, punctuation and a leading article are ignored: both read "a".',
-      );
     }
+    expect(found.map((issue) => issue.message)).toEqual([
+      'Option "b" ("A\u2212") reads the same as option "a" ("A"): both normalize to "a". Change one of them. For a trailing minus, write "A minus".',
+      'Option "c" ("A-") reads the same as option "a" ("A"): both normalize to "a". Change one of them. For a trailing minus, write "A minus".',
+    ]);
   });
 });
 

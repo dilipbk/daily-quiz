@@ -87,7 +87,9 @@ describe('bank.same_answer (EG-12)', () => {
         rules: ['EG-12'],
       },
     ]);
-    expect(issues[0]?.message).toContain('"example-fourth-planet"');
+    expect(issues[0]?.message).toBe(
+      'Question "example-fourth-planet" has the same answer: "Mars" here and "Mars." there. Confirm that this one asks about another fact.',
+    );
   });
 
   it('an image is never the same answer as a text, even one that reads as its asset id', () => {

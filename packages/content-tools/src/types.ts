@@ -1,3 +1,4 @@
+import { normalizeAnswerText, specMvpTunables } from '@repo/quiz-engine';
 import type { QuestionType } from '@repo/quiz-engine';
 import type { Block } from '@repo/content-blocks';
 import type { Path } from './path.ts';
@@ -26,19 +27,26 @@ export interface TypeEntry {
   /** Which EG-20 limit the payload's block lists are held to, if any. */
   readonly lengthKind: 'option' | 'item' | null;
   /**
-   * The options or items a reader tells apart, each with the path of its content from the payload
-   * and its blocks (an image is the one-block list `[image]`). Empty for the types that have none.
+   * The options or items a reader tells apart, each with its id, the path of its content from the
+   * payload and its blocks (an image is the one-block list `[image]`). Empty for the types that
+   * have none.
    */
-  readonly entries: (question: LooseQuestion) => { path: Path; blocks: readonly unknown[] }[];
+  readonly entries: (question: LooseQuestion) => Entry[];
   /** The text answers the question accepts: what an id must not give away (TX-10). */
   readonly answerTexts: (question: LooseQuestion) => string[];
   /**
-   * The one answer `bank.same_answer` compares (EG-12), as written: the first accepted entry, or
-   * the correct option's visible text, which the bank normalizes; the correct image as
-   * `asset:<id>`, which no normalized text can equal, as normalizing drops every colon.
-   * `undefined` for a type with no single answer.
+   * The one answer a question has, as written: the first accepted entry, or the correct option's
+   * visible text; the correct image as `asset:<id>`. `undefined` for a type with no single answer.
+   * `comparableAnswer` is the form two questions are compared in.
    */
   readonly answerOf: (question: LooseQuestion) => string | undefined;
+}
+
+/** An option or item: its id (`undefined` before the engine has checked it), its path and blocks. */
+export interface Entry {
+  readonly id: string | undefined;
+  readonly path: Path;
+  readonly blocks: readonly unknown[];
 }
 
 const fieldOf = (value: unknown, name: string): unknown =>
@@ -54,6 +62,11 @@ const listOf = (payload: unknown, name: 'options' | 'items'): unknown[] => {
 const idsOf = (entries: readonly unknown[]): string[] =>
   entries.map((entry) => fieldOf(entry, 'id')).filter((id) => typeof id === 'string');
 
+const idOf = (entry: unknown): string | undefined => {
+  const id = fieldOf(entry, 'id');
+  return typeof id === 'string' ? id : undefined;
+};
+
 /** The path of one member of every entry in a payload list. */
 const eachEntry =
   (list: 'options' | 'items', member: 'content' | 'image') =>
@@ -61,7 +74,7 @@ const eachEntry =
     listOf(question.payload, list).map((_, index) => [list, index, member]);
 
 const none = (): Path[] => [];
-const noEntries = (): { path: Path; blocks: readonly unknown[] }[] => [];
+const noEntries = (): Entry[] => [];
 const noAnswers = (): string[] => [];
 
 const blocksOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
@@ -69,14 +82,16 @@ const blocksOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ?
 /** The block lists of `eachEntry(list, 'content')`, with their blocks. */
 const contentEntries =
   (list: 'options' | 'items') =>
-  (question: LooseQuestion): { path: Path; blocks: readonly unknown[] }[] =>
+  (question: LooseQuestion): Entry[] =>
     listOf(question.payload, list).map((entry, index) => ({
+      id: idOf(entry),
       path: [list, index, 'content'],
       blocks: blocksOf(fieldOf(entry, 'content')),
     }));
 
-const imageEntries = (question: LooseQuestion): { path: Path; blocks: readonly unknown[] }[] =>
+const imageEntries = (question: LooseQuestion): Entry[] =>
   listOf(question.payload, 'options').map((entry, index) => ({
+    id: idOf(entry),
     path: ['options', index, 'image'],
     blocks: [fieldOf(entry, 'image')],
   }));
@@ -166,3 +181,27 @@ export const typeMap = Object.freeze({
     answerOf: noAnswer,
   },
 } satisfies Record<QuestionType, TypeEntry>);
+
+/** A question in its file's locale: what `comparableAnswer` reads. */
+export interface AnswerSource {
+  readonly locale: string;
+  readonly question: LooseQuestion & { readonly type: QuestionType };
+}
+
+/**
+ * A question's answer in the form two questions are compared in (`bank.same_answer`,
+ * `quiz.shared_answer`, `daily.shared_answer`): text normalized in the file's locale, so "France"
+ * and "FRANCE", or "The Beatles" and "Beatles", are one answer. An image stays `asset:<id>`, which
+ * no normalized text can equal, as normalizing drops every colon. `undefined` for a type with no
+ * single answer, and for text that normalizes to nothing.
+ */
+export function comparableAnswer({ question, locale }: AnswerSource): string | undefined {
+  const answer = typeMap[question.type].answerOf(question);
+  if (answer === undefined || question.type === 'image_choice') return answer;
+  const form = normalizeAnswerText(answer, locale, specMvpTunables.type_answer.articles);
+  return form === '' ? undefined : form;
+}
+
+/** Two answers that compare equal, as a message shows them: once when written alike, else both. */
+export const answersAsWritten = (here: string, there: string): string =>
+  here === there ? `"${here}"` : `"${here}" here and "${there}" there`;
