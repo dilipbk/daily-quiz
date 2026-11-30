@@ -26,7 +26,18 @@ async function api(): Promise<void> {
 // Runs before new machines take traffic (FND-07b), from the same image (ADR 0080).
 async function migrate(): Promise<void> {
   const dir = fileURLToPath(new URL('../migrations', import.meta.url));
-  process.exitCode = await runMigrate({ env: process.env, dir, log });
+  // Node is PID 1 in the container, where a signal with no handler is ignored.
+  const stop = new AbortController();
+  process.once('SIGTERM', () => {
+    stop.abort('SIGTERM');
+  });
+  process.once('SIGINT', () => {
+    stop.abort('SIGINT');
+  });
+  const code = await runMigrate({ env: process.env, dir, log, signal: stop.signal });
+  // A stopped run may leave a connection attempt that pg can't interrupt; don't wait for it.
+  if (stop.signal.aborted) process.exit(code);
+  process.exitCode = code;
 }
 
 // One image, one process type per command (ADR 0051). `worker` arrives with the first job ticket.

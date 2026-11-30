@@ -36,7 +36,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0022–0024 | ENG-04 |
 | 0025–0029 | not assigned |
 | 0030–0078 | FND-03 |
-| 0081 | FND-07b (reserved) |
+| 0079–0081 | FND-07a and FND-07b (0079 and 0080 are FND-07a's; 0081 is kept for FND-07b) |
 | 0082–0083 | CT-02 (reserved) |
 | 0084 onward | not assigned; 0084 is the next free number |
 
@@ -97,3 +97,10 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | A11 | 0076 | The birth-year age screen stays; age assurance is a question for counsel |
 | A12 | 0077 | The brand name and mascot are decided in DS-01, with a trademark check before any store upload |
 | A13 | 0078 | Five prototype sessions before G1, not ten to fifteen interviews |
+
+## The API image and migrations (FND-07a)
+
+| ADR | Decision |
+|---|---|
+| 0079 | The API image: Debian slim, the lockfile's Node, TypeScript run as source |
+| 0080 | Migrations run from the API image with node-pg-migrate on `pg`, under their own connection |
