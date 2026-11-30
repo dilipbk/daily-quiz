@@ -1,0 +1,1008 @@
+import { parseLocalDate } from '@repo/game-rules';
+import { maxResponseLength } from '@repo/quiz-engine';
+import { describe, expect, it } from 'vitest';
+import {
+  expandShorthand,
+  levelOf,
+  readYaml,
+  typeMap,
+  validateQuestion,
+  visibleText,
+  type Issue,
+} from '../src/index.ts';
+
+// Each test starts from a valid question of one type and changes one thing.
+
+const today = parseLocalDate('2026-11-30');
+
+type Draft = Record<string, unknown>;
+type Path = (string | number)[];
+
+const sourceUrl = 'https://www.example.org/facts';
+
+const record = (checked: string[]) => ({
+  result: 'pass',
+  checker: { ai: { model: 'example-model-1', run: 'check-0001' } },
+  checkedOn: '2026-11-23',
+  sources: [
+    {
+      url: sourceUrl,
+      publisher: 'Example Publisher',
+      tier: 'A',
+      openedOn: '2026-11-23',
+      quote: 'A sentence from the page that supports the key.',
+    },
+  ],
+  checked: checked.map((part) => ({ part, source: 1 })),
+});
+
+const labels = (id: string, domain: string, topic: string) => ({
+  id,
+  locale: 'en',
+  domain,
+  topic,
+  difficulty: 'easy',
+  drafter: { person: 'example-drafter' },
+});
+
+const sources = [{ title: 'Example Publisher: the facts', url: sourceUrl }];
+
+// The file format's own example (shared context, "The file format"), read as YAML.
+const typeAnswerYaml = `
+id: example-capital-canberra
+locale: en
+domain: geography
+topic: countries-capitals
+tags: []
+regionTags: []
+difficulty: easy
+flags: []
+checkBy: 2027-06-01
+drafter: { person: example-drafter }
+prompt: Which country has Canberra as its capital?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Australia, Commonwealth of Australia]
+    rejected: [Austria]
+examples: { accept: [australia, AUSTRALIA, Commonwealth of Australia], reject: [Austria, Austral, Canberra] }
+explanation: Canberra was built as a compromise between Sydney and Melbourne.
+sources:
+  - { title: "Example Publisher: the facts", url: "${sourceUrl}" }
+factCheck:
+  result: pass
+  checker: { ai: { model: example-model-1, run: check-0001 } }
+  checkedOn: 2026-11-23
+  sources:
+    - { url: "${sourceUrl}", publisher: Example Publisher, tier: A, openedOn: 2026-11-23, quote: "Canberra is the capital of Australia." }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }
+`;
+
+const bases = {
+  single_choice: (): Draft => ({
+    ...labels('example-red-planet', 'science', 'space'),
+    prompt: 'Which planet is known as the Red Planet?',
+    question: {
+      type: 'single_choice',
+      payload: {
+        options: [
+          { id: 'a', content: 'Mars' },
+          { id: 'b', content: 'Venus' },
+          { id: 'c', content: 'Jupiter' },
+          { id: 'd', content: 'Saturn' },
+        ],
+      },
+      key: { correctOptionId: 'a' },
+    },
+    explanation: 'Iron oxide dust on its surface gives the planet its colour.',
+    sources,
+    factCheck: record(['key', 'option:b', 'option:c', 'option:d', 'explanation']),
+  }),
+  true_false: (): Draft => ({
+    ...labels('example-largest-ocean', 'geography', 'physical'),
+    prompt: 'The Pacific is the largest ocean on Earth.',
+    question: { type: 'true_false', payload: {}, key: { value: true } },
+    explanation: 'The Pacific covers about a third of the surface of the planet.',
+    sources,
+    factCheck: record(['key', 'explanation']),
+  }),
+  image_choice: (): Draft => ({
+    ...labels('example-flag-nepal', 'geography', 'flags-symbols'),
+    prompt: 'Which of these is the flag of Nepal?',
+    question: {
+      type: 'image_choice',
+      payload: {
+        options: [
+          {
+            id: 'a',
+            image: { type: 'image', assetId: 'flag-np', alt: 'Two stacked red pennants' },
+          },
+          { id: 'b', image: { type: 'image', assetId: 'flag-jp', alt: 'A red disc on white' } },
+          { id: 'c', image: { type: 'image', assetId: 'flag-bt', alt: 'A white dragon' } },
+        ],
+      },
+      key: { correctOptionId: 'a' },
+    },
+    explanation: 'It is the only national flag that is not a rectangle.',
+    sources,
+    factCheck: record(['key', 'option:b', 'option:c', 'explanation']),
+  }),
+  type_answer: (): Draft => readYaml(typeAnswerYaml).value as Draft,
+  ordering: (): Draft => ({
+    ...labels('example-planets-from-sun', 'science', 'space'),
+    difficulty: 'medium',
+    prompt: 'Put these planets in order from the Sun, nearest first.',
+    question: {
+      type: 'ordering',
+      payload: {
+        items: [
+          { id: 'earth', content: 'Earth' },
+          { id: 'mercury', content: 'Mercury' },
+          { id: 'mars', content: 'Mars' },
+          { id: 'venus', content: 'Venus' },
+        ],
+      },
+      key: { order: ['mercury', 'venus', 'earth', 'mars'] },
+    },
+    explanation: 'Mercury orbits closest, then Venus, Earth and Mars.',
+    sources,
+    factCheck: record([
+      'key',
+      'item:earth',
+      'item:mercury',
+      'item:mars',
+      'item:venus',
+      'explanation',
+    ]),
+  }),
+};
+
+type BaseType = keyof typeof bases;
+
+/** A copy of `file` with the value at `path` replaced; `undefined` removes the field. */
+const changed = (file: Draft, path: Path, value: unknown): Draft => {
+  // A JSON round trip drops a field whose value is undefined.
+  const copy = JSON.parse(JSON.stringify(file)) as Draft;
+  let parent: Record<string | number, unknown> = copy;
+  for (const key of path.slice(0, -1)) parent = parent[key] as Record<string | number, unknown>;
+  parent[path.at(-1) ?? ''] = value;
+  return JSON.parse(JSON.stringify(copy)) as Draft;
+};
+
+const base = (type: BaseType): Draft => bases[type]();
+const change = (type: BaseType, path: Path, value: unknown): Draft =>
+  changed(base(type), path, value);
+
+const validate = (file: unknown) => validateQuestion(file, { today });
+const issuesOf = (file: unknown): Issue[] => validate(file).issues;
+
+/** What a test pins down: the code, the severity and where. */
+const brief = (issues: readonly Issue[]) =>
+  issues.map(({ code, severity, path }) => ({ code, severity, path }));
+
+const codesOf = (file: unknown): string[] => issuesOf(file).map((issue) => issue.code);
+
+/** `expandShorthand` on a test file, which is plain data in the authored shape. */
+const expand = (file: Draft): unknown =>
+  expandShorthand(file as unknown as Parameters<typeof expandShorthand>[0]);
+
+const paragraph = (text: string) => ({ type: 'paragraph', children: [{ type: 'text', text }] });
+
+describe('validateQuestion: the valid base files', () => {
+  it.each(['single_choice', 'true_false', 'type_answer', 'ordering'] as const)(
+    'a valid %s file has no issues and comes back expanded',
+    (type) => {
+      const result = validate(base(type));
+      expect(result.issues).toEqual([]);
+      expect(result.file?.question.type).toBe(type);
+      expect(result.file?.prompt[0]?.type).toBe('paragraph');
+    },
+  );
+
+  it('the image_choice file is a draft whose only issue is asset.licence_unrecorded', () => {
+    const result = validate(base('image_choice'));
+    expect(brief(result.issues)).toEqual([
+      {
+        code: 'asset.licence_unrecorded',
+        severity: 'pending',
+        path: ['question', 'payload', 'options', 0, 'image'],
+      },
+    ]);
+    expect(levelOf(result.issues)).toBe('draft');
+    expect(result.file).toBeDefined();
+  });
+
+  it('the file format example reads from YAML with no YAML issue', () => {
+    expect(readYaml(typeAnswerYaml).issues).toEqual([]);
+  });
+
+  it('a value that is not a mapping is schema.invalid_value at the root, with no file', () => {
+    for (const value of ['text', [], null, 12]) {
+      const result = validate(value);
+      expect(result.file).toBeUndefined();
+      expect(brief(result.issues)).toEqual([
+        { code: 'schema.invalid_value', severity: 'error', path: [] },
+      ]);
+    }
+  });
+});
+
+describe('sources (SAFE-07, PLAY-06, EG-44)', () => {
+  it('refuses a question with no source (SAFE-07, PLAY-06)', () => {
+    for (const file of [
+      change('true_false', ['sources'], []),
+      change('true_false', ['sources'], undefined),
+    ]) {
+      const issues = issuesOf(file);
+      expect(brief(issues)).toEqual([
+        { code: 'source.missing', severity: 'error', path: ['sources'] },
+      ]);
+      expect(issues[0]?.rules).toEqual(['SAFE-07', 'PLAY-06', 'EG-44']);
+    }
+  });
+
+  it('refuses a question whose source is not https', () => {
+    const file = change('true_false', ['sources', 0, 'url'], 'http://www.example.org/facts');
+    expect(brief(issuesOf(file))).toEqual([
+      { code: 'source.not_https', severity: 'error', path: ['sources', 0, 'url'] },
+    ]);
+  });
+
+  it('refuses a question with more than ten sources', () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        title: `Source ${String(index + 1)}`,
+        url: sourceUrl,
+      }));
+    expect(brief(issuesOf(change('true_false', ['sources'], many(11))))).toEqual([
+      { code: 'source.too_many', severity: 'error', path: ['sources'] },
+    ]);
+    expect(issuesOf(change('true_false', ['sources'], many(10)))).toEqual([]);
+  });
+
+  it('refuses a source with no title or a title over 200 characters', () => {
+    expect(codesOf(change('true_false', ['sources', 0, 'title'], ''))).toEqual([
+      'schema.invalid_value',
+    ]);
+    expect(codesOf(change('true_false', ['sources', 0, 'title'], 'x'.repeat(201)))).toEqual([
+      'schema.invalid_value',
+    ]);
+  });
+});
+
+describe('blocks (A11Y-10, ADR 0008)', () => {
+  it('refuses an image block with no alt (A11Y-10)', () => {
+    const file = change(
+      'true_false',
+      ['prompt'],
+      [paragraph('Is this the flag of Nepal?'), { type: 'image', assetId: 'flag-np' }],
+    );
+    const result = validate(file);
+    expect(result.file).toBeUndefined();
+    expect(brief(result.issues)).toEqual([
+      { code: 'blocks.missing_field', severity: 'error', path: ['prompt', 1, 'alt'] },
+    ]);
+    expect(result.issues[0]?.rules).toEqual(['A11Y-10', 'ADR 0008']);
+  });
+
+  it('refuses an image_choice option with blank alt (A11Y-10)', () => {
+    const file = change(
+      'image_choice',
+      ['question', 'payload', 'options', 0, 'image', 'alt'],
+      '  ',
+    );
+    // One issue: the engine's report of the same image is dropped.
+    expect(brief(issuesOf(file))).toEqual([
+      {
+        code: 'blocks.empty',
+        severity: 'error',
+        path: ['question', 'payload', 'options', 0, 'image', 'alt'],
+      },
+    ]);
+  });
+
+  it('refuses an audio block with no transcript (A11Y-10)', () => {
+    const file = change(
+      'true_false',
+      ['explanation'],
+      [paragraph('Listen to the clip.'), { type: 'audio', assetId: 'clip-1' }],
+    );
+    expect(brief(issuesOf(file))).toEqual([
+      { code: 'blocks.missing_field', severity: 'error', path: ['explanation', 1, 'transcript'] },
+    ]);
+  });
+
+  it('reports a bad option content once, from the file root, with no question.invalid', () => {
+    const file = change(
+      'single_choice',
+      ['question', 'payload', 'options', 1, 'content'],
+      [{ type: 'paragraph', children: [{ type: 'text', text: 'Venus', style: 'red' }] }],
+    );
+    expect(brief(issuesOf(file))).toEqual([
+      {
+        code: 'blocks.unknown_field',
+        severity: 'error',
+        path: ['question', 'payload', 'options', 1, 'content', 0, 'children', 0, 'style'],
+      },
+    ]);
+  });
+
+  it('refuses a mapping where a block list belongs as blocks.not_a_block_list', () => {
+    const file = change('ordering', ['question', 'payload', 'items', 0, 'content'], {
+      html: '<b>Earth</b>',
+    });
+    expect(codesOf(file)).toEqual(['blocks.not_a_block_list']);
+  });
+});
+
+describe('labels', () => {
+  it('accepts GB and NO; refuses UK, gb, ZZ (L10N-06)', () => {
+    expect(issuesOf(change('true_false', ['regionTags'], ['GB', 'NO']))).toEqual([]);
+    const issues = issuesOf(change('true_false', ['regionTags'], ['UK', 'gb', 'ZZ']));
+    expect(brief(issues)).toEqual([
+      { code: 'region.invalid_code', severity: 'error', path: ['regionTags', 0] },
+      { code: 'region.invalid_code', severity: 'error', path: ['regionTags', 1] },
+      { code: 'region.invalid_code', severity: 'error', path: ['regionTags', 2] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['L10N-06', 'TX-09']);
+    expect(issues[0]?.message).toContain('GB');
+  });
+
+  it('refuses a region tag listed twice', () => {
+    expect(brief(issuesOf(change('true_false', ['regionTags'], ['GB', 'GB'])))).toEqual([
+      { code: 'schema.invalid_value', severity: 'error', path: ['regionTags', 1] },
+    ]);
+  });
+
+  it('refuses locale fr as locale.unsupported (L10N-11)', () => {
+    const issues = issuesOf(change('true_false', ['locale'], 'fr'));
+    expect(brief(issues)).toEqual([
+      { code: 'locale.unsupported', severity: 'error', path: ['locale'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['L10N-11', 'TA-17']);
+  });
+
+  it('refuses an unknown domain (TX-01)', () => {
+    const issues = issuesOf(change('true_false', ['domain'], 'astrology'));
+    expect(brief(issues)).toEqual([
+      { code: 'taxonomy.unknown_domain', severity: 'error', path: ['domain'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['TX-01', 'TX-08']);
+  });
+
+  it('refuses a topic that is not under the domain', () => {
+    // "space" is a topic of science, not of geography.
+    const issues = issuesOf(change('true_false', ['topic'], 'space'));
+    expect(brief(issues)).toEqual([
+      { code: 'taxonomy.unknown_topic', severity: 'error', path: ['topic'] },
+    ]);
+    expect(issues[0]?.message).toContain('countries-capitals');
+  });
+
+  it('refuses an unknown tag, and a tag listed twice', () => {
+    expect(issuesOf(change('true_false', ['tags'], ['oceans']))).toEqual([]);
+    expect(brief(issuesOf(change('true_false', ['tags'], ['oceans', 'seas'])))).toEqual([
+      { code: 'taxonomy.unknown_tag', severity: 'error', path: ['tags', 1] },
+    ]);
+    expect(codesOf(change('true_false', ['tags'], ['oceans', 'oceans']))).toEqual([
+      'schema.invalid_value',
+    ]);
+  });
+
+  it('refuses a difficulty or a flag outside the lists', () => {
+    expect(codesOf(change('true_false', ['difficulty'], 'extreme'))).toEqual([
+      'schema.invalid_value',
+    ]);
+    expect(issuesOf(change('true_false', ['flags'], ['alcohol']))).toEqual([]);
+    expect(codesOf(change('true_false', ['flags'], ['tobacco']))).toEqual(['schema.invalid_value']);
+  });
+
+  it('refuses an id that is not lowercase words and digits joined by hyphens, up to 64', () => {
+    for (const id of ['Example-Red', 'example_red', 'example--red', '-example', 'a'.repeat(65)]) {
+      expect(brief(issuesOf(change('true_false', ['id'], id)))).toEqual([
+        { code: 'schema.invalid_value', severity: 'error', path: ['id'] },
+      ]);
+    }
+    expect(issuesOf(change('true_false', ['id'], 'a'.repeat(64)))).toEqual([]);
+  });
+
+  it('refuses a checkBy that is not a calendar date', () => {
+    expect(codesOf(change('true_false', ['checkBy'], '2027-02-30'))).toEqual([
+      'schema.invalid_value',
+    ]);
+  });
+});
+
+describe('the strict schema', () => {
+  it('refuses an unknown field, one issue per key', () => {
+    const file = { ...base('true_false'), colour: 'red', size: 2 };
+    expect(brief(issuesOf(file))).toEqual([
+      { code: 'schema.unknown_field', severity: 'error', path: ['colour'] },
+      { code: 'schema.unknown_field', severity: 'error', path: ['size'] },
+    ]);
+  });
+
+  it('refuses a missing field', () => {
+    expect(brief(issuesOf(change('true_false', ['difficulty'], undefined)))).toEqual([
+      { code: 'schema.missing_field', severity: 'error', path: ['difficulty'] },
+    ]);
+    expect(brief(issuesOf(change('true_false', ['explanation'], undefined)))).toEqual([
+      { code: 'schema.missing_field', severity: 'error', path: ['explanation'] },
+    ]);
+  });
+
+  it('accepted: [12] is schema.not_text, and the message shows it in quotes', () => {
+    const issues = issuesOf(change('type_answer', ['question', 'key', 'accepted'], [12]));
+    expect(brief(issues)).toEqual([
+      { code: 'schema.not_text', severity: 'error', path: ['question', 'key', 'accepted', 0] },
+    ]);
+    expect(issues[0]?.message).toContain('"12"');
+  });
+
+  it('a number or true/false where text belongs is schema.not_text everywhere', () => {
+    const cases: [BaseType, Path, unknown, string][] = [
+      ['true_false', ['prompt'], 12, '"12"'],
+      ['single_choice', ['question', 'payload', 'options', 0, 'content'], 1.5, '"1.5"'],
+      ['single_choice', ['question', 'payload', 'options', 0, 'id'], 1, '"1"'],
+      ['true_false', ['sources', 0, 'title'], true, '"true"'],
+      ['type_answer', ['examples', 'reject', 0], false, '"false"'],
+    ];
+    for (const [type, path, value, quoted] of cases) {
+      const issues = issuesOf(change(type, path, value));
+      expect(brief(issues), path.join('.')).toEqual([
+        { code: 'schema.not_text', severity: 'error', path },
+      ]);
+      expect(issues[0]?.message).toContain(quoted);
+    }
+  });
+
+  it('toleranceNote and examples belong to type_answer only', () => {
+    const file = {
+      ...base('single_choice'),
+      toleranceNote: 'One typo is forgiven.',
+      examples: { accept: ['Mars'], reject: ['Venus'] },
+    };
+    expect(brief(issuesOf(file))).toEqual([
+      { code: 'schema.unknown_field', severity: 'error', path: ['toleranceNote'] },
+      { code: 'schema.unknown_field', severity: 'error', path: ['examples'] },
+    ]);
+    expect(
+      issuesOf({ ...base('type_answer'), toleranceNote: 'One typo is forgiven for "Australia".' }),
+    ).toEqual([]);
+  });
+
+  it('a toleranceNote runs from 1 to 300 characters', () => {
+    expect(codesOf({ ...base('type_answer'), toleranceNote: '' })).toEqual([
+      'schema.invalid_value',
+    ]);
+    expect(codesOf({ ...base('type_answer'), toleranceNote: 'x'.repeat(301) })).toEqual([
+      'schema.invalid_value',
+    ]);
+  });
+
+  it('an example is capped at maxResponseLength UTF-16 units', () => {
+    const atCap = 'x'.repeat(maxResponseLength);
+    expect(issuesOf(change('type_answer', ['examples', 'accept', 0], atCap))).toEqual([]);
+    // 129 emoji are 129 code points but 258 UTF-16 units.
+    for (const over of [`${atCap}x`, '😀'.repeat(129)]) {
+      expect(brief(issuesOf(change('type_answer', ['examples', 'accept', 0], over)))).toEqual([
+        { code: 'schema.invalid_value', severity: 'error', path: ['examples', 'accept', 0] },
+      ]);
+    }
+  });
+
+  it('20 accepted and 20 rejected entries of 120 characters pass; 21 fail', () => {
+    const entries = (letter: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, index) => `${letter.repeat(117)}${String(index).padStart(3, '0')}`,
+      );
+    // The first accepted entry is the answer shown on reveal, which EG-20 keeps short, and the
+    // example's own entries stay so that its examples still grade as written.
+    const key = (accepted: number, rejected: number) => ({
+      accepted: ['Australia', 'Commonwealth of Australia', ...entries('a', accepted - 2)],
+      rejected: ['Austria', ...entries('r', rejected - 1)],
+    });
+    expect(issuesOf(change('type_answer', ['question', 'key'], key(20, 20)))).toEqual([]);
+    expect(brief(issuesOf(change('type_answer', ['question', 'key'], key(21, 20))))).toEqual([
+      { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'accepted'] },
+    ]);
+    expect(brief(issuesOf(change('type_answer', ['question', 'key'], key(20, 21))))).toEqual([
+      { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'rejected'] },
+    ]);
+    const tooLong = change('type_answer', ['question', 'key', 'rejected'], ['r'.repeat(121)]);
+    expect(brief(issuesOf(tooLong))).toEqual([
+      { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'rejected', 0] },
+    ]);
+  });
+
+  it("the engine's own check is question.invalid, with the path from the file root", () => {
+    const file = change('single_choice', ['question', 'key', 'correctOptionId'], 'z');
+    const result = validate(file);
+    expect(result.file).toBeUndefined();
+    expect(brief(result.issues)).toEqual([
+      { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'correctOptionId'] },
+    ]);
+  });
+
+  it('an unknown question type is schema.invalid_value naming the five types', () => {
+    const issues = issuesOf(change('true_false', ['question', 'type'], 'multi_select'));
+    expect(brief(issues)).toEqual([
+      { code: 'schema.invalid_value', severity: 'error', path: ['question', 'type'] },
+    ]);
+    expect(issues[0]?.message).toContain('single_choice');
+  });
+
+  it('an identity is { person } or { ai: { model, run } }, exactly one', () => {
+    expect(
+      brief(issuesOf(change('true_false', ['drafter'], { person: 'Example Drafter' }))),
+    ).toEqual([{ code: 'schema.invalid_value', severity: 'error', path: ['drafter', 'person'] }]);
+    expect(
+      codesOf(
+        change('true_false', ['drafter'], {
+          person: 'example-drafter',
+          ai: { model: 'm', run: 'r' },
+        }),
+      ),
+    ).toEqual(['schema.invalid_value']);
+    expect(brief(issuesOf(change('true_false', ['drafter'], { ai: { model: 'm' } })))).toEqual([
+      { code: 'schema.missing_field', severity: 'error', path: ['drafter', 'ai', 'run'] },
+    ]);
+    expect(
+      issuesOf(change('true_false', ['drafter'], { ai: { model: 'm-1.5:x', run: 'r_2' } })),
+    ).toEqual([]);
+  });
+});
+
+describe('the fact-check record (checklist §4)', () => {
+  it('refuses a checker who is the drafter: the same person (EG-02, FC-01)', () => {
+    const file = change('true_false', ['factCheck', 'checker'], { person: 'example-drafter' });
+    const issues = issuesOf(file);
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.checker_is_drafter', severity: 'error', path: ['factCheck', 'checker'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['EG-02', 'FC-01']);
+  });
+
+  it('refuses a checker who is the drafter: the same AI run', () => {
+    const file = change('true_false', ['drafter'], {
+      ai: { model: 'example-model-2', run: 'check-0001' },
+    });
+    expect(codesOf(file)).toEqual(['factcheck.checker_is_drafter']);
+    expect(
+      issuesOf(
+        change('true_false', ['drafter'], { ai: { model: 'example-model-1', run: 'draft-7' } }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses fix with no notes (factcheck.notes_missing), and fix is not a pass', () => {
+    const file = change('true_false', ['factCheck', 'result'], 'fix');
+    expect(brief(issuesOf(file))).toEqual([
+      { code: 'factcheck.not_pass', severity: 'pending', path: ['factCheck', 'result'] },
+      { code: 'factcheck.notes_missing', severity: 'error', path: ['factCheck', 'notes'] },
+    ]);
+    const blank = changed(file, ['factCheck', 'notes'], '   ');
+    expect(codesOf(blank)).toContain('factcheck.notes_missing');
+  });
+
+  it('a question with no record is pending (factcheck.missing)', () => {
+    const issues = issuesOf(change('true_false', ['factCheck'], undefined));
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.missing', severity: 'pending', path: ['factCheck'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['SAFE-07']);
+    expect(levelOf(issues)).toBe('draft');
+  });
+
+  it('a fail is pending (factcheck.not_pass)', () => {
+    const file = changed(
+      change('true_false', ['factCheck', 'result'], 'fail'),
+      ['factCheck', 'notes'],
+      'The key is wrong.',
+    );
+    const issues = issuesOf(file);
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.not_pass', severity: 'pending', path: ['factCheck', 'result'] },
+    ]);
+    expect(levelOf(issues)).toBe('draft');
+  });
+
+  it('a player source missing from the record is pending (factcheck.source_unchecked)', () => {
+    const file = change('true_false', ['sources', 1], {
+      title: 'Another page',
+      url: 'https://www.example.org/other',
+    });
+    const issues = issuesOf(file);
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.source_unchecked', severity: 'pending', path: ['sources', 1, 'url'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['FC-02']);
+    // Byte-equal: a trailing slash is another url.
+    expect(codesOf(change('true_false', ['sources', 0, 'url'], `${sourceUrl}/`))).toEqual([
+      'factcheck.source_unchecked',
+    ]);
+  });
+
+  it('a tier C player source is pending (factcheck.source_tier)', () => {
+    const issues = issuesOf(change('true_false', ['factCheck', 'sources', 0, 'tier'], 'C'));
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.source_tier', severity: 'pending', path: ['sources', 0, 'url'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['EG-45']);
+    expect(issuesOf(change('true_false', ['factCheck', 'sources', 0, 'tier'], 'B'))).toEqual([]);
+    expect(codesOf(change('true_false', ['factCheck', 'sources', 0, 'tier'], 'D'))).toEqual([
+      'schema.invalid_value',
+    ]);
+  });
+
+  it('a wrong option not marked as checked is pending (factcheck.part_unchecked)', () => {
+    const checked = [
+      { part: 'key', source: 1 },
+      { part: 'option:b', source: 1 },
+      { part: 'option:d', source: 1 },
+      { part: 'explanation', source: 1 },
+    ];
+    const issues = issuesOf(change('single_choice', ['factCheck', 'checked'], checked));
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.part_unchecked', severity: 'pending', path: ['factCheck', 'checked'] },
+    ]);
+    expect(issues[0]?.message).toContain('option:c');
+    expect(issues[0]?.rules).toEqual(['FC-05', 'FC-10', 'FC-12']);
+  });
+
+  it('an ordering item, the key and the explanation must each be marked', () => {
+    const file = change('ordering', ['factCheck', 'checked'], [{ part: 'item:earth', source: 1 }]);
+    expect(issuesOf(file).map((issue) => /"([^"]+)"/.exec(issue.message)?.[1])).toEqual([
+      'key',
+      'item:mercury',
+      'item:mars',
+      'item:venus',
+      'explanation',
+    ]);
+  });
+
+  it('a checked entry that points past the record sources is schema.invalid_value', () => {
+    expect(brief(issuesOf(change('true_false', ['factCheck', 'checked', 0, 'source'], 2)))).toEqual(
+      [
+        {
+          code: 'schema.invalid_value',
+          severity: 'error',
+          path: ['factCheck', 'checked', 0, 'source'],
+        },
+      ],
+    );
+  });
+
+  it('a record source url that is not https is source.not_https', () => {
+    expect(
+      codesOf(change('true_false', ['factCheck', 'sources', 0, 'url'], 'ftp://example.org')),
+    ).toContain('source.not_https');
+  });
+});
+
+describe('checkBy (EG-53)', () => {
+  const withCheckBy = (date: string) => issuesOf(change('true_false', ['checkBy'], date));
+
+  it('is pending when the date is in the past or is today', () => {
+    for (const date of ['2026-11-29', '2026-11-30']) {
+      const issues = withCheckBy(date);
+      expect(brief(issues)).toEqual([
+        { code: 'time.check_by', severity: 'pending', path: ['checkBy'] },
+      ]);
+      expect(issues[0]?.rules).toEqual(['EG-53']);
+    }
+  });
+
+  it('is pending 400 days ahead; 1 and 366 days ahead pass', () => {
+    expect(codesOf(change('true_false', ['checkBy'], '2028-01-04'))).toEqual(['time.check_by']);
+    expect(withCheckBy('2026-12-01')).toEqual([]);
+    expect(withCheckBy('2027-12-01')).toEqual([]);
+    expect(codesOf(change('true_false', ['checkBy'], '2027-12-02'))).toEqual(['time.check_by']);
+  });
+});
+
+describe('lengths (EG-20), in code points', () => {
+  const lengthIssues = (file: Draft) =>
+    brief(issuesOf(file).filter((issue) => issue.code.startsWith('length.')));
+
+  it('a 201-character prompt is an error; a 121-character one is a warning', () => {
+    const over = issuesOf(change('single_choice', ['prompt'], 'x'.repeat(201)));
+    expect(brief(over)).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: ['prompt'] },
+    ]);
+    expect(over[0]?.message).toContain('201');
+    expect(over[0]?.message).toContain('200');
+    expect(over[0]?.message).toContain('120');
+    expect(lengthIssues(change('single_choice', ['prompt'], 'x'.repeat(121)))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: ['prompt'] },
+    ]);
+    expect(lengthIssues(change('single_choice', ['prompt'], 'x'.repeat(120)))).toEqual([]);
+  });
+
+  it('counts code points, not UTF-16 units', () => {
+    expect(lengthIssues(change('single_choice', ['prompt'], '😀'.repeat(120)))).toEqual([]);
+  });
+
+  it('a true_false statement has its own limits: 160 and 100', () => {
+    expect(lengthIssues(change('true_false', ['prompt'], 'x'.repeat(161)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: ['prompt'] },
+    ]);
+    expect(lengthIssues(change('true_false', ['prompt'], 'x'.repeat(101)))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: ['prompt'] },
+    ]);
+  });
+
+  it('an option is held to 60 and 30, an item to 40 and 25', () => {
+    const option = ['question', 'payload', 'options', 2, 'content'];
+    expect(lengthIssues(change('single_choice', option, 'x'.repeat(61)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: option },
+    ]);
+    expect(lengthIssues(change('single_choice', option, 'x'.repeat(31)))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: option },
+    ]);
+    const item = ['question', 'payload', 'items', 1, 'content'];
+    expect(lengthIssues(change('ordering', item, 'x'.repeat(41)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: item },
+    ]);
+    expect(lengthIssues(change('ordering', item, 'x'.repeat(26)))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: item },
+    ]);
+  });
+
+  it("a typed answer's first accepted entry has a max of 40 and no aim", () => {
+    const first = ['question', 'key', 'accepted', 0];
+    expect(lengthIssues(change('type_answer', first, 'x'.repeat(41)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: first },
+    ]);
+    expect(lengthIssues(change('type_answer', first, 'x'.repeat(40)))).toEqual([]);
+    // Only the first: the others are never shown as the answer.
+    expect(
+      lengthIssues(change('type_answer', ['question', 'key', 'accepted', 1], 'x'.repeat(41))),
+    ).toEqual([]);
+  });
+
+  it('the explanation is held to 400 and 200', () => {
+    expect(lengthIssues(change('true_false', ['explanation'], 'x'.repeat(401)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: ['explanation'] },
+    ]);
+    expect(lengthIssues(change('true_false', ['explanation'], 'x'.repeat(201)))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: ['explanation'] },
+    ]);
+  });
+
+  it('alt text is held to 150 and 80, wherever the image is', () => {
+    const alt = ['question', 'payload', 'options', 1, 'image', 'alt'];
+    expect(lengthIssues(change('image_choice', alt, 'x'.repeat(151)))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: alt },
+    ]);
+    const prompt = [
+      paragraph('Which ocean is this?'),
+      { type: 'image', assetId: 'map-1', alt: 'x'.repeat(81) },
+    ];
+    expect(lengthIssues(change('true_false', ['prompt'], prompt))).toEqual([
+      { code: 'length.over_aim', severity: 'warning', path: ['prompt', 1, 'alt'] },
+    ]);
+  });
+
+  it('measures what a reader reads: a math block counts its LaTeX, an image nothing', () => {
+    const prompt = [paragraph('Solve'), { type: 'math', latex: 'x'.repeat(200) }];
+    // "Solve" (5) + a space + 200 = 206.
+    expect(lengthIssues(change('true_false', ['prompt'], prompt))).toEqual([
+      { code: 'length.over_limit', severity: 'error', path: ['prompt'] },
+    ]);
+  });
+});
+
+describe('text warnings (ADR 0008)', () => {
+  it('text.invisible_character: one warning per string, wherever the string is', () => {
+    const cases: [BaseType, Path, unknown, Path][] = [
+      [
+        'single_choice',
+        ['question', 'payload', 'options', 1, 'content'],
+        'Ve\u200Bnu\u200Bs',
+        ['question', 'payload', 'options', 1, 'content', 0, 'children', 0, 'text'],
+      ],
+      [
+        'image_choice',
+        ['question', 'payload', 'options', 2, 'image', 'alt'],
+        'A white\u2060dragon',
+        ['question', 'payload', 'options', 2, 'image', 'alt'],
+      ],
+      [
+        'type_answer',
+        ['question', 'key', 'rejected', 0],
+        '\uFEFFAustria',
+        ['question', 'key', 'rejected', 0],
+      ],
+      [
+        'type_answer',
+        ['question', 'key', 'accepted', 1],
+        'Commonwealth\u200Bof Australia',
+        ['question', 'key', 'accepted', 1],
+      ],
+    ];
+    for (const [type, path, value, where] of cases) {
+      const found = issuesOf(change(type, path, value)).filter(
+        (issue) => issue.code === 'text.invisible_character',
+      );
+      expect(brief(found), where.join('.')).toEqual([
+        { code: 'text.invisible_character', severity: 'warning', path: where },
+      ]);
+      expect(found[0]?.rules).toEqual(['ADR 0008']);
+    }
+  });
+
+  it('text.looks_like_markup: "**Mars**" in shorthand is a warning', () => {
+    const option = ['question', 'payload', 'options', 0, 'content'];
+    expect(brief(issuesOf(change('single_choice', option, '**Mars**')))).toEqual([
+      { code: 'text.looks_like_markup', severity: 'warning', path: option },
+    ]);
+    for (const text of [
+      '__Mars__',
+      'the `Mars` rover',
+      'a <b>bold</b> claim',
+      'see [Mars](https://example.org)',
+    ]) {
+      expect(codesOf(change('true_false', ['explanation'], text)), text).toEqual([
+        'text.looks_like_markup',
+      ]);
+    }
+    expect(
+      codesOf(change('true_false', ['explanation'], 'If x < 5 and y > 3, then 2 * 3 = 6.')),
+    ).toEqual([]);
+  });
+
+  it('text.looks_like_markup reads shorthand only, never text already in blocks', () => {
+    expect(
+      issuesOf(change('single_choice', ['prompt'], [paragraph('Which is **Mars**?')])),
+    ).toEqual([]);
+  });
+});
+
+describe('asset.licence_unrecorded (addition B: EG-59, FC-13)', () => {
+  const assetIssues = (file: Draft) =>
+    issuesOf(file).filter((issue) => issue.code === 'asset.licence_unrecorded');
+
+  it('an image block in the prompt makes the question a draft', () => {
+    const prompt = [
+      paragraph('Which ocean is shaded?'),
+      { type: 'image', assetId: 'map-1', alt: 'A world map' },
+    ];
+    const issues = issuesOf(change('true_false', ['prompt'], prompt));
+    expect(brief(issues)).toEqual([
+      { code: 'asset.licence_unrecorded', severity: 'pending', path: ['prompt', 1] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['EG-59', 'FC-13']);
+    expect(issues[0]?.message).toContain('P4');
+    expect(levelOf(issues)).toBe('draft');
+  });
+
+  it('an audio block in the explanation makes the question a draft', () => {
+    const explanation = [
+      paragraph('Hear the anthem.'),
+      { type: 'audio', assetId: 'anthem-1', transcript: 'An instrumental anthem plays.' },
+    ];
+    const issues = issuesOf(change('true_false', ['explanation'], explanation));
+    expect(brief(issues)).toEqual([
+      { code: 'asset.licence_unrecorded', severity: 'pending', path: ['explanation', 1] },
+    ]);
+    expect(levelOf(issues)).toBe('draft');
+  });
+
+  it('an image_choice question is a draft, with one issue for all its images', () => {
+    const issues = assetIssues(base('image_choice'));
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ severity: 'pending', rules: ['EG-59', 'FC-13'] });
+  });
+
+  it('a question with no asset has none', () => {
+    for (const type of ['single_choice', 'true_false', 'type_answer', 'ordering'] as const) {
+      expect(assetIssues(base(type))).toEqual([]);
+    }
+  });
+});
+
+describe('shorthand', () => {
+  it('shorthand and the full block form produce the same expanded file', () => {
+    const shorthand = base('single_choice');
+    const full = changed(
+      changed(
+        changed(shorthand, ['prompt'], [paragraph('Which planet is known as the Red Planet?')]),
+        ['explanation'],
+        [paragraph('Iron oxide dust on its surface gives the planet its colour.')],
+      ),
+      ['question', 'payload', 'options'],
+      ['Mars', 'Venus', 'Jupiter', 'Saturn'].map((name, index) => ({
+        id: 'abcd'[index],
+        content: [paragraph(name)],
+      })),
+    );
+    const fromShorthand = validate(shorthand).file;
+    expect(fromShorthand).toBeDefined();
+    expect(fromShorthand).toEqual(validate(full).file);
+    expect(expand(shorthand)).toEqual(full);
+  });
+
+  it('returns a new object, leaves its input as it was, and never trims or reads Markdown', () => {
+    const input = change('ordering', ['question', 'payload', 'items', 0, 'content'], '  *Earth*  ');
+    const before = JSON.stringify(input);
+    const expanded = expand(input);
+    expect(expanded).not.toBe(input);
+    expect(JSON.stringify(input)).toBe(before);
+    const expected = [
+      [['prompt'], [paragraph('Put these planets in order from the Sun, nearest first.')]],
+      [['explanation'], [paragraph('Mercury orbits closest, then Venus, Earth and Mars.')]],
+      ...['  *Earth*  ', 'Mercury', 'Mars', 'Venus'].map((text, index) => [
+        ['question', 'payload', 'items', index, 'content'],
+        [paragraph(text)],
+      ]),
+    ] as [Path, unknown][];
+    expect(expanded).toEqual(
+      expected.reduce((file, [path, value]) => changed(file, path, value), input),
+    );
+  });
+});
+
+describe('typeMap', () => {
+  it('names the parts a record must check, per type', () => {
+    const partsOf = (type: BaseType) => {
+      const question = base(type).question as { type: BaseType; payload: unknown; key: unknown };
+      return typeMap[type].checkedParts(question);
+    };
+    expect(partsOf('single_choice')).toEqual([
+      'key',
+      'option:b',
+      'option:c',
+      'option:d',
+      'explanation',
+    ]);
+    expect(partsOf('image_choice')).toEqual(['key', 'option:b', 'option:c', 'explanation']);
+    expect(partsOf('true_false')).toEqual(['key', 'explanation']);
+    expect(partsOf('type_answer')).toEqual(['key', 'explanation']);
+    expect(partsOf('ordering')).toEqual([
+      'key',
+      'item:earth',
+      'item:mercury',
+      'item:mars',
+      'item:venus',
+      'explanation',
+    ]);
+  });
+});
+
+describe('visibleText', () => {
+  it('reads spans as rendered, joins list items and blocks with a space', () => {
+    expect(
+      visibleText([
+        {
+          type: 'paragraph',
+          children: [
+            { type: 'text', text: 'H' },
+            { type: 'text', text: '2', marks: ['subscript'] },
+            { type: 'text', text: 'O is ' },
+            {
+              type: 'link',
+              href: 'https://example.org',
+              children: [{ type: 'text', text: 'water' }],
+            },
+          ],
+        },
+        {
+          type: 'list',
+          ordered: false,
+          items: [
+            { children: [{ type: 'text', text: 'one' }] },
+            { children: [{ type: 'text', text: 'two' }] },
+          ],
+        },
+        { type: 'math', latex: 'x^2' },
+        { type: 'image', assetId: 'img-1', alt: 'never read' },
+        { type: 'code', language: 'python', source: 'print(1)' },
+      ]),
+    ).toBe('H2O is water one two x^2 print(1)');
+  });
+});

@@ -81,6 +81,12 @@ describe('readYaml', () => {
     expect(result.value).toEqual({ regionTags: ['NO', 'GB'], when: '2026-11-21' });
   });
 
+  it('a quoted "!important" and \'&co\' are plain strings, not a tag or an anchor', () => {
+    const result = readYaml('a: "!important"\nb: \'&co\'\n');
+    expect(result.issues).toEqual([]);
+    expect(result.value).toEqual({ a: '!important', b: '&co' });
+  });
+
   it('accepted: [1.50] reads as the number 1.5 (Task 4 refuses numbers in text fields)', () => {
     expect(readYaml('accepted: [1.50]\n').value).toEqual({ accepted: [1.5] });
   });
