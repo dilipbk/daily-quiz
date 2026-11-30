@@ -26,8 +26,13 @@ Postgres refuses `CREATE INDEX CONCURRENTLY` inside a transaction. Checked on 20
    - `singleTransaction: true`: a run's migrations commit together, except that a `noTransaction` migration commits those before it and runs on its own;
    - `checkOrder: true`;
    - `advisoryLockMode: 'fail'`: a second run while one holds the lock exits non-zero and changes nothing.
-4. **Connection.** It reads only `MIGRATION_DATABASE_URL`, never `DATABASE_URL`, so it can run as a role of its own. It connects with a 10 s timeout. It exits 0 when the database is up to date and 1 otherwise, and nothing it prints contains the connection string. TLS follows the URL's `sslmode`.
+4. **Connection.** It reads only `MIGRATION_DATABASE_URL`, never `DATABASE_URL`, so it can run as a role of its own. It connects with a 10 s timeout. It exits 0 when the database is up to date, 1 when it failed, and 143 or 130 when SIGTERM or SIGINT stopped it. Nothing it prints contains the connection string. TLS follows the URL's `sslmode`.
 5. **Local and CI** run Postgres 18.7 (`postgres:18.7-trixie`, pinned by digest).
+6. **Stopping.** Node is PID 1 in the container, where a signal with no handler is ignored, so `migrate` handles SIGTERM and SIGINT itself.
+   - It ends its own session from a second connection (`pg_terminate_backend`, which a role may do to its own sessions). That rolls back the open transaction and releases the advisory lock at once, even in the middle of a long statement.
+   - It then exits 143 or 130 without waiting for its connection to close, because `pg` can't interrupt a connection attempt in progress.
+   - What the run had already committed stays, and the next run carries on from there. The smoke stops a run during its third migration: the first two stay recorded, the lock is gone, and the next run finishes.
+7. **A session the server ends** (a restart, a failover, `pg_terminate_backend`) gives one `migrate failed` line and exit 1, like any other failure, rather than an unhandled `error` event and a stack trace.
 
 ## Alternatives considered
 
@@ -49,6 +54,7 @@ Postgres refuses `CREATE INDEX CONCURRENTLY` inside a transaction. Checked on 20
   - can put pg-boss's schema in a migration (ADR 0055);
   - replaces the root Vitest include with the API's own project on real Postgres (ADR 0065).
 - **FND-07b:**
+  - a release stopped by the platform leaves the database at its last committed migration, with the lock released, and the deploy fails; the next release runs the rest. Fly's 5 s `kill_timeout` is enough (the smoke stops a run in about a second);
   - runs `migrate` as Fly's `release_command`, which keeps the ENTRYPOINT;
   - uses Neon's direct, non-pooler string with `sslmode=verify-full` (pg 8 treats `require` as `verify-full` today, with a warning), because the advisory lock and concurrent index builds need a session;
   - keeps releases in sequence with a workflow concurrency group, since overlapping runs fail rather than wait.
