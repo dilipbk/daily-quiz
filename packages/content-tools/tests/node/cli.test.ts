@@ -257,7 +257,7 @@ describe('content:validate on folders of other shapes', () => {
     expect((await run([file, '--today', today])).code).toBe(2);
   });
 
-  it('`.yml`, `Example.yaml`, a folder too deep: file.* errors; `.DS_Store` and `README.md` skipped', async () => {
+  it('`.yml`, `Example.yaml`, a folder too deep, a link: file.* errors; `.DS_Store` and `README.md` skipped', async () => {
     const root = await tempFolder({
       '.DS_Store': '\u0000\u0001 not text',
       'README.md': '# Notes\n',
@@ -284,10 +284,11 @@ describe('content:validate on folders of other shapes', () => {
     expect(codesOf('questions/geography/too/deep.yaml')).toEqual(['file.unknown_kind']);
     expect(codesOf('questions/shallow.yaml')).toEqual(['file.unknown_kind']);
     expect(codesOf('notes/stray.yaml')).toEqual(['file.unknown_kind']);
+    expect(codesOf('questions/geography/linked.yaml')).toEqual(['file.unknown_kind']);
     // Files in code-unit order, the strays among them: "Example.yaml" before "capital.yml".
     const printedFiles = found.map((issue) => issue.file);
     expect(printedFiles).toEqual([...printedFiles].sort());
-    for (const skipped of ['.DS_Store', 'README.md', '.drafts/', 'questions/geography/linked']) {
+    for (const skipped of ['.DS_Store', 'README.md', '.drafts/']) {
       expect(out.filter((line) => line.startsWith(skipped))).toEqual([]);
     }
 
@@ -297,7 +298,37 @@ describe('content:validate on folders of other shapes', () => {
     expect(out.find((line) => line.startsWith('notes/stray.yaml'))).toContain(
       'questions/<domain>/<id>.yaml, quizzes/<id>.yaml, collections/<slug>.yaml or dailies/<date>.yaml',
     );
-    expect(out.at(-1)).toMatch(/^5 files: 0 ready, 0 draft, 5 invalid · \d+ errors, /u);
+    expect(out).toContain(
+      'questions/geography/linked.yaml:1:1 error file.unknown_kind This is a symbolic link; content:validate does not follow links. Point the command at the real folder. (file)',
+    );
+    expect(out.at(-1)).toMatch(/^6 files: 0 ready, 0 draft, 6 invalid · \d+ errors, /u);
+  });
+
+  it('a linked folder under the root is a stray, never followed, so --ready cannot pass on it', async () => {
+    const elsewhere = await tempFolder({
+      'geography/draft-question.yaml': draftQuestion,
+    });
+    const root = await tempFolder();
+    await symlink(elsewhere, join(root, 'questions'));
+    const { code, out, err } = await run([root, '--ready', '--today', today]);
+    expect(err).toEqual([]);
+    expect(issuesIn(out)).toEqual([{ file: 'questions', code: 'file.unknown_kind' }]);
+    expect(out.at(-1)).toBe(
+      '1 files: 0 ready, 0 draft, 1 invalid · 1 errors, 0 pending, 0 warnings',
+    );
+    expect(code).toBe(1);
+  });
+
+  it('a root that is itself a link is read as the folder it points to', async () => {
+    const real = await tempFolder({ 'questions/geography/draft-question.yaml': draftQuestion });
+    const link = join(await tempFolder(), 'content');
+    await symlink(real, link);
+    const viaLink = await run([link, '--today', today]);
+    expect(viaLink).toEqual(await run([real, '--today', today]));
+    expect(viaLink.code).toBe(0);
+    expect(issuesIn(viaLink.out)).toEqual([
+      { file: 'questions/geography/draft-question.yaml', code: 'factcheck.missing' },
+    ]);
   });
 
   it('loadContentFolder lists files and strays in code-unit order of their paths, across folders', async () => {
@@ -361,14 +392,18 @@ describe('content:validate on folders of other shapes', () => {
     expect(issuesIn(out).map((found) => found.code)).toEqual(['factcheck.missing']);
   });
 
-  it('a file that cannot be read: exit 2, naming the file', async () => {
-    const root = await tempFolder({ 'questions/geography/draft-question.yaml': draftQuestion });
-    await chmod(join(root, 'questions', 'geography', 'draft-question.yaml'), 0o000);
-    const { code, err } = await run([root, '--today', today]);
-    expect(code).toBe(2);
-    expect(err.join('\n')).toContain('Internal error: ');
-    expect(err.join('\n')).toContain('questions/geography/draft-question.yaml');
-  });
+  // Root reads a file whatever its mode, so the case can't be made there.
+  it.skipIf(process.getuid?.() === 0)(
+    'a file that cannot be read: exit 2, naming the file',
+    async () => {
+      const root = await tempFolder({ 'questions/geography/draft-question.yaml': draftQuestion });
+      await chmod(join(root, 'questions', 'geography', 'draft-question.yaml'), 0o000);
+      const { code, err } = await run([root, '--today', today]);
+      expect(code).toBe(2);
+      expect(err.join('\n')).toContain('Internal error: ');
+      expect(err.join('\n')).toContain('questions/geography/draft-question.yaml');
+    },
+  );
 });
 
 describe('content:validate as a process', () => {
@@ -387,7 +422,7 @@ describe('content:validate as a process', () => {
       TZ: 'Pacific/Kiritimati',
     });
 
-    expect(plain.stderr).toBe('');
+    expect([plain.stderr, again.stderr, turkish.stderr]).toEqual(['', '', '']);
     expect(plain.status).toBe(0);
     expect(plain.stdout).toContain('12 files: 11 ready, 1 draft, 0 invalid');
     expect(again.stdout).toBe(plain.stdout);

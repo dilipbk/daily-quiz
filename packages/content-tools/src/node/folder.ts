@@ -5,7 +5,9 @@ import type { BankFile, BankFileKind, Issue } from '../index.ts';
 // The walk over a content root (format decision A): the folder decides the kind of a file. Only
 // `.yaml` is read. A `.yml` file, or a `.yaml` outside the layout, is a stray that gets no further
 // check. Anything else (`README.md`), and every name that starts with a dot (`.DS_Store`, `.git`),
-// is skipped. Symbolic links are skipped and never followed.
+// is skipped. A symbolic link under the root is never followed: it is a stray, because a linked
+// folder skipped in silence would print "0 files" and pass `--ready`. A root that is itself a link
+// is read as the folder it points to.
 
 /** A file that looks like content but has no kind: reported, and checked no further. */
 export interface Stray {
@@ -77,16 +79,26 @@ async function reading<T>(relative: string, read: () => Promise<T>): Promise<T> 
   }
 }
 
-/** Adds every regular file under `segments` to `found`, as path segments from the root. */
-async function walk(root: string, segments: readonly string[], found: string[][]): Promise<void> {
+const linkMessage =
+  'This is a symbolic link; content:validate does not follow links. Point the command at the real folder.';
+
+/** What the walk finds under the root, as path segments from it. */
+interface Found {
+  readonly files: string[][];
+  readonly links: string[][];
+}
+
+/** Adds every regular file and every symbolic link under `segments` to `found`. */
+async function walk(root: string, segments: readonly string[], found: Found): Promise<void> {
   const entries = await reading(segments.join('/'), () =>
     readdir(join(root, ...segments), { withFileTypes: true }),
   );
   for (const entry of entries.sort((a, b) => byCodeUnits(a.name, b.name))) {
-    if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+    if (entry.name.startsWith('.')) continue;
     const next = [...segments, entry.name];
-    if (entry.isDirectory()) await walk(root, next, found);
-    else if (entry.isFile()) found.push(next);
+    if (entry.isSymbolicLink()) found.links.push(next);
+    else if (entry.isDirectory()) await walk(root, next, found);
+    else if (entry.isFile()) found.files.push(next);
   }
 }
 
@@ -100,9 +112,12 @@ const byPath = (a: { path: string }, b: { path: string }): number => byCodeUnits
 export async function loadContentFolder(root: string): Promise<ContentFolder> {
   const files: BankFile[] = [];
   const strays: Stray[] = [];
-  const found: string[][] = [];
+  const found: Found = { files: [], links: [] };
   await walk(root, [], found);
-  for (const segments of found) {
+  for (const segments of found.links) {
+    strays.push({ path: segments.join('/'), issue: strayIssue(linkMessage) });
+  }
+  for (const segments of found.files) {
     const placement = classify(segments);
     if (placement === undefined) continue;
     const path = segments.join('/');
