@@ -1,0 +1,30 @@
+# bank.same_answer: "Paris" is also the answer of capital-paris.
+id: city-of-light
+locale: en
+domain: geography
+topic: countries-capitals
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: Which city is called the City of Light?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Rome }
+      - { id: b, content: Paris }
+      - { id: c, content: Vienna }
+  key: { correctOptionId: b }
+explanation: Paris has been called the City of Light since the nineteenth century.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:a', source: 1 }
+    - { part: 'option:c', source: 1 }
+    - { part: explanation, source: 1 }

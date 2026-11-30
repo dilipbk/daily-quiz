@@ -1,0 +1,29 @@
+# blocks.unknown_type, blocks.unknown_field, blocks.too_long, blocks.missing_field,
+# blocks.invalid_type, blocks.invalid_link, blocks.invalid_value
+id: broken-blocks
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt:
+  - { type: video, assetId: clip-1 }
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: [{ type: paragraph }] }
+      - { id: b, content: [{ type: paragraph, children: text }] }
+      - id: c
+        content:
+          - type: paragraph
+            children:
+              - { type: link, href: 'http://www.example.org/', children: [{ type: text, text: A link }] }
+      - id: d
+        content: [{ type: paragraph, children: [{ type: text, text: Bold, marks: [bold, bold] }] }]
+  key: { correctOptionId: a }
+explanation:
+  - { type: paragraph, children: [{ type: text, text: Hello, colour: red }] }
+  - { type: paragraph, children: [{ type: text, text: Marked, marks: [bold, italic, code, subscript, superscript, bold] }] }
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }

@@ -1,0 +1,27 @@
+# typed.accepted_rejected_by_article (TA-08)
+id: band-of-tommy
+locale: en
+domain: entertainment
+topic: popular-music
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Which band recorded the album Tommy?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [The Who]
+    rejected: [Who]
+examples: { accept: [The Who, the who, THE WHO], reject: [The Kinks, The Doors, Queen] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

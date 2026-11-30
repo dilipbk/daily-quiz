@@ -8,3 +8,4 @@ docs/
 # Written by tools, for tools: their format is theirs to choose
 .claude/
 .impeccable/
+packages/content-tools/tests/fixtures/broken/

@@ -1,0 +1,30 @@
+# Valid: it offers "Manet", the neighbour that water-lilies-painter's tolerance would accept.
+id: luncheon-on-the-grass
+locale: en
+domain: arts-literature
+topic: visual-art
+difficulty: hard
+drafter: { person: fixture-drafter }
+prompt: Who painted Luncheon on the Grass in 1863?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Manet }
+      - { id: b, content: Renoir }
+      - { id: c, content: Degas }
+  key: { correctOptionId: a }
+explanation: Édouard Manet painted it.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }
+    - { part: 'option:b', source: 1 }
+    - { part: 'option:c', source: 1 }

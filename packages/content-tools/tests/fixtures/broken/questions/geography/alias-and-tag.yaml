@@ -1,0 +1,4 @@
+# yaml.alias and yaml.tag
+id: !!str alias-and-tag
+domain: &place geography
+topic: *place

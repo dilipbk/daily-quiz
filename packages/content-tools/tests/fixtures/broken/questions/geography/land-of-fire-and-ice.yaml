@@ -1,0 +1,28 @@
+# typed.near_place (EG-35): "Ireland" is one typo from "Iceland".
+id: land-of-fire-and-ice
+locale: en
+domain: geography
+topic: countries-capitals
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Which island country has Reykjavik as its capital?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Iceland]
+    maxTypos: 1
+toleranceNote: Searched for neighbours.
+examples: { accept: [Iceland, iceland, ICELAND], reject: [Greenland, Norway, Finland] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

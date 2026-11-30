@@ -1,0 +1,52 @@
+id: example-outer-planets-order
+locale: en
+domain: science
+topic: space
+difficulty: hard
+drafter: { person: example-drafter }
+prompt: Put these planets in order of distance from the Sun, nearest first.
+question:
+  type: ordering
+  payload:
+    items:
+      - { id: uranus, content: Uranus }
+      - { id: jupiter, content: Jupiter }
+      - { id: neptune, content: Neptune }
+      - { id: saturn, content: Saturn }
+  key: { order: [jupiter, saturn, uranus, neptune] }
+explanation: Jupiter is the fifth planet from the Sun, Saturn the sixth, Uranus the seventh and Neptune the eighth.
+sources:
+  - title: 'NASA Science: About the Planets'
+    url: https://science.nasa.gov/solar-system/planets/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://science.nasa.gov/solar-system/planets/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Saturn is the sixth planet from the Sun, the second largest planet in our solar system.'
+    - url: https://science.nasa.gov/jupiter/jupiter-facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Jupiter settled into its current position in the outer solar system, where it is the fifth planet from the Sun.'
+    - url: https://science.nasa.gov/uranus/facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Uranus is the seventh planet from the Sun, and it has the third largest diameter of planets in our solar system.'
+    - url: https://science.nasa.gov/neptune/neptune-facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Neptune is the eighth and most distant planet in our solar system.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'item:jupiter', source: 2 }
+    - { part: 'item:saturn', source: 1 }
+    - { part: 'item:uranus', source: 3 }
+    - { part: 'item:neptune', source: 4 }
+    - { part: explanation, source: 1 }

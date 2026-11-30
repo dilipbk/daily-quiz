@@ -1,0 +1,30 @@
+# id.contains_answer: the id holds the answer "Paris".
+id: capital-paris
+locale: en
+domain: geography
+topic: countries-capitals
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Which city is the capital of France?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Paris }
+      - { id: b, content: Lyon }
+      - { id: c, content: Marseille }
+  key: { correctOptionId: a }
+explanation: Paris is the capital of France.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:b', source: 1 }
+    - { part: 'option:c', source: 1 }
+    - { part: explanation, source: 1 }

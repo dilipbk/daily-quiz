@@ -9,7 +9,7 @@
     "./node": "./src/node/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/node"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/node && tsc --noEmit -p tests/node"
   },
   "dependencies": {
     "@repo/content-blocks": "workspace:*",

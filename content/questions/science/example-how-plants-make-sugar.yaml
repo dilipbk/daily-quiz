@@ -1,0 +1,34 @@
+id: example-how-plants-make-sugar
+locale: en
+domain: science
+topic: life-science
+difficulty: medium
+drafter: { person: example-drafter }
+prompt: What is the name of the process by which plants use sunlight, water and carbon dioxide to make sugar?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Photosynthesis]
+    maxTypos: 1
+toleranceNote: Searched the bank and the word lists for real answers within one change of "photosynthesis" and found none. The nearest real term, "chemosynthesis", is three changes away.
+examples:
+  accept: [photosynthesis, PHOTOSYNTHESIS, Photosynthesys, photo-synthesis]
+  reject: [Chemosynthesis, Respiration, Transpiration]
+explanation: Photosynthesis is how plants make sugar and oxygen from sunlight, water and carbon dioxide. Chlorophyll, the pigment that makes plants green, absorbs the light.
+sources:
+  - title: 'National Geographic Education: Photosynthesis'
+    url: https://education.nationalgeographic.org/resource/photosynthesis/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://education.nationalgeographic.org/resource/photosynthesis/
+      publisher: National Geographic Society
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

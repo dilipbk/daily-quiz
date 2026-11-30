@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run && pnpm --filter @repo/mobile run test",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "content:validate": "node packages/content-tools/src/node/cli.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

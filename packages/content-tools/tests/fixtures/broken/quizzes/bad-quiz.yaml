@@ -1,0 +1,13 @@
+# taxonomy.unknown_domain, quiz.size, quiz.types, quiz.easiest_first, quiz.shared_answer,
+# quiz.region_tagged, set.repeated_question, set.missing_question, set.question_not_ready
+id: bad-quiz
+locale: en
+title: A broken quiz
+domain: astrology
+drafter: { person: fixture-drafter }
+questions:
+  - capital-paris
+  - city-of-light
+  - capital-paris
+  - no-such-question
+  - region-tagged

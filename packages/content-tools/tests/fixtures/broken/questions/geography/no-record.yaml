@@ -1,0 +1,22 @@
+# factcheck.missing, time.check_by, length.over_limit, length.over_aim, text.looks_like_markup,
+# text.invisible_character, options.duplicate
+id: no-record
+locale: en
+domain: geography
+topic: cities-landmarks
+difficulty: easy
+checkBy: 2026-11-30
+drafter: { person: fixture-drafter }
+prompt: This prompt goes on and on, well past the two hundred characters that a prompt may never pass, because a long prompt takes the time a player needs to read the options and decide, and at the largest text size it would fill the screen twice over.
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: '**Lima**' }
+      - { id: b, content: "Qui​to" }
+      - { id: c, content: Bogotá }
+      - { id: d, content: Bogota }
+  key: { correctOptionId: a }
+explanation: This explanation runs past the two hundred characters it should aim for, though not past the four hundred it may never pass. It goes on to say more than one or two sentences can carry, and so a reader on a phone would have to scroll.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }

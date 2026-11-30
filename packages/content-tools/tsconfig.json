@@ -1,5 +1,5 @@
 {
   "extends": "@repo/config/tsconfig/base.json",
   "include": ["src", "tests"],
-  "exclude": ["tests/node"]
+  "exclude": ["tests/node", "src/node"]
 }

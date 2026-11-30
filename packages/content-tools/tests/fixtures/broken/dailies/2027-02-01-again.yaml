@@ -1,0 +1,4 @@
+# daily.date_repeated: a second file for 2027-02-01 (and file.name_mismatch).
+date: 2027-02-01
+drafter: { person: fixture-drafter }
+questions: [luncheon-on-the-grass]
