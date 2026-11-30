@@ -120,10 +120,9 @@ describe('content:validate on the examples', () => {
 });
 
 describe('content:validate on the broken fixtures', () => {
-  // Every code a file can show. Two are left out, and the test below holds the list to that:
+  // Every code a file can show. One is left out, and the test below holds the list to that:
   // typed.accepted_grades_incorrect, because the engine's schema refuses every file that would
-  // reach it (typed-lints.test.ts builds that question by hand), and blocks.not_a_block_list,
-  // because the schema and the shorthand hand validateBlocks nothing but a list.
+  // reach it (typed-lints.test.ts builds that question by hand).
   const expectedCodes = [
     'file.empty',
     'file.unknown_kind',
@@ -146,6 +145,7 @@ describe('content:validate on the broken fixtures', () => {
     'blocks.invalid_link',
     'blocks.too_long',
     'blocks.unsupported_character',
+    'blocks.not_a_block_list',
     'question.invalid',
     'locale.unsupported',
     'taxonomy.unknown_domain',

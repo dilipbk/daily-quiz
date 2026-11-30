@@ -1,3 +1,4 @@
+import { gradeAnswer, mvpRegistry, normalizeAnswerText, specMvpTunables } from '@repo/quiz-engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -236,7 +237,7 @@ function applied(text: string, change: Edit): string {
 }
 
 describe('neighbourIndex', () => {
-  it('never misses a pair gradeAnswer calls a typo: every string within k ≤ 2 edits finds the original', () => {
+  it('finds the original from any string k ≤ 2 substitutions, insertions, deletions or swaps away', () => {
     const edits = fc
       .constantFrom(1 as const, 2 as const)
       .chain((k) => fc.tuple(fc.constant(k), fc.array(edit, { maxLength: k })));
@@ -254,6 +255,44 @@ describe('neighbourIndex', () => {
       ),
       { numRuns: 500 },
     );
+  });
+
+  it('never misses what gradeAnswer accepts: on a built key with maxTypos k, the query finds the original', () => {
+    const edits = fc
+      .constantFrom(1 as const, 2 as const)
+      .chain((k) => fc.tuple(fc.constant(k), fc.array(edit, { maxLength: k })));
+    let accepted = 0;
+    fc.assert(
+      fc.property(
+        entry,
+        edits,
+        fc.array(entry, { maxLength: 5 }),
+        (original, [k, changes], others) => {
+          const file = fileOf({ ...typedDraft({ accepted: [original], maxTypos: k }), id: 'x' });
+          const built = buildEngineQuestion(file);
+          const typedText = changes.reduce(applied, original);
+          const grade = gradeAnswer(
+            mvpRegistry,
+            built,
+            { type: 'type_answer', response: { text: typedText } },
+            { locale: file.locale, tunables: specMvpTunables },
+          );
+          if (grade.status !== 'correct') return;
+          if (typedText !== original) accepted += 1;
+          const candidates = [...others, original].map((text) => ({ text, source: 'test' }));
+          const query = normalizeAnswerText(
+            typedText,
+            file.locale,
+            specMvpTunables.type_answer.articles,
+          );
+          const found = candidatesNear(neighbourIndex(candidates, k), query, k);
+          expect(found.map(({ text }) => text)).toContain(original);
+        },
+      ),
+      { numRuns: 300 },
+    );
+    // The property says something only if the grader accepted edited texts: about 130 of 300 do.
+    expect(accepted).toBeGreaterThan(50);
   });
 
   it('the candidates returned for 2n distinct entries are under 2.2 times those for n', () => {
