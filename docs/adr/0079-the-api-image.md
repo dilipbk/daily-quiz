@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-23 |
+| **Status** | Accepted |
+| **Date** | 2026-11-23, accepted 2026-12-01 |
 | **Ticket** | `FND-07a` |
 | **Requirements** | Spec §21.2 (Environments), SEC-01; roadmap §2 rule 6, §3.1 (Framework and runtime, CI/CD), §7 (Architecture, Availability); ADR 0001, 0005, 0051 |
 

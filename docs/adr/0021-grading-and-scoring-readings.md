@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-16 |
+| **Status** | Accepted |
+| **Date** | 2026-11-16, accepted 2026-12-01 |
 | **Ticket** | `ENG-02` |
 | **Requirements** | QT-02, QT-03, D13; spec §7.4, §10.3, §10.5; product principle 3 ("a wrong fact costs more than a missing quiz") |
 

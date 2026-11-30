@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-21 |
+| **Status** | Accepted |
+| **Date** | 2026-11-21, accepted 2026-12-01 |
 | **Ticket** | `ENG-04` |
 | **Requirements** | Spec §19.2, §19.3, §10.1, §10.3, §10.6, OFF-03, OFF-04, DLY-06, DLY-07, ONB-02, STK-02, STK-03; roadmap §4.3, §7; ADRs 0003, 0004, 0005, 0020, 0021 |
 

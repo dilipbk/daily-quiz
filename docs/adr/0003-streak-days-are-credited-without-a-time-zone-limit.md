@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `ENG-03` |
 | **Requirements** | STK-03, OFF-04, roadmap §4.3 item 4, roadmap §7 (append-only ledgers) |
 

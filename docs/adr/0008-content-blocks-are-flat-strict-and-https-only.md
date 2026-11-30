@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `ENG-01` |
 | **Requirements** | Spec §11.3, QT-04, SEC-08, A11Y-10; roadmap §7 ("Content renders from structured blocks only") |
 

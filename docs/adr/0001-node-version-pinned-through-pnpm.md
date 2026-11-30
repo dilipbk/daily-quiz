@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Date** | 2026-11-14, accepted 2026-12-01 |
 | **Ticket** | `FND-01` |
 | **Requirements** | Roadmap §3.1 (Monorepo row: "FND-01 fixes one Node version for the workspace"), spec §18.6 |
 
