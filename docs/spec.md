@@ -68,7 +68,7 @@
 | D10 | **No interstitial or banner ads.** Revenue comes from a subscription plus coins, and **purchases never affect ranked outcomes**. | Protects smoothness and trust. |
 | D11 | **Accessibility and localization are foundations built in the MVP**, not add-ons. | A broad audience makes both essential, and retrofitting them is expensive. |
 | D12 | **Every mode that affects rank or rewards has a defined integrity tier** (§10.1). | Competition is worthless if the results can't be trusted. |
-| D13 | **Extra time never earns extra points, and the timer setting never changes a score.** Extended time (A11Y-08) lengthens the clock and Untimed hides it, but with either the speed bonus is measured against the Standard limit (§10.3, §10.5): a correct answer earns it for the time left on that limit, and none after it. Relaxed (PLAY-02) is a play mode, not this setting, and earns no speed bonus. | Otherwise choosing ×2 would raise daily percentiles and win challenges. The setting should neither help nor hurt a score (owner, MVP-08, 2026-10-04). Untimed joined this rule by the owner's ruling of 2026-11-30, confirmed on 2026-12-01; version 1.1 had let it remove the speed bonus (Appendix D). |
+| D13 | **Extra time never earns extra points, and the timer setting never changes a score:** an answer given at the same moment scores the same under every setting. Extended time (A11Y-08) lengthens the clock and Untimed hides it; with either, the speed bonus is measured against the Standard limit (§10.3, §10.5): a correct answer earns it for the time left on that limit, and none after it. The setting only lets a player answer later than the Standard limit would allow. Relaxed (PLAY-02) is a play mode, not this setting, and earns no speed bonus. | Otherwise choosing ×2 would raise daily percentiles and win challenges. The setting should neither help nor hurt a score (owner, MVP-08, 2026-10-04). Untimed joined this rule by the owner's ruling of 2026-11-30, confirmed on 2026-12-01; version 1.1 had let it remove the speed bonus (Appendix D). |
 
 ---
 
@@ -563,7 +563,7 @@ src/app/
 Modules are ordered by urgency. Modules with nothing to show collapse.
 
 1. **Header:** streak flame and count, coins (V1), avatar.
-2. **"Your turn":** challenges waiting on the user. A challenge the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03).
+2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03).
 3. **Global Daily card:** in one of the DLY-04 states.
 4. **Daily 5 card.**
 5. **Daily goal ring.**
@@ -592,7 +592,7 @@ Modules are ordered by urgency. Modules with nothing to show collapse.
 └─────────────────────────────────────┘
 ```
 
-- **Timer** (timed modes): the ring in the top bar shows the seconds; a full-width bar under the top bar burns down
+- **Timer** (timed play, unless the Untimed setting hides the clock, §10.3): the ring in the top bar shows the seconds; a full-width bar under the top bar burns down
   with it, and both turn to the warning color in the last 5 s. A 3-2-1 intro covers the first question (§10.2).
 - **Result card:** after the reveal, the explanation card replaces the answers and **Next** is pinned under it. A long
   card scrolls above Next and never pushes it off the screen (A11Y-03).
@@ -666,8 +666,8 @@ These events apply in every state:
   - 20 s for choice types;
   - 30 s for `type_answer`, `ordering` and `matching`;
   - +10 s when the question contains media or math.
-- **Extended time** (×1.5 or ×2) and **Untimed** are available in Settings (A11Y-08). Neither changes a score: the speed bonus is always measured against the Standard limit (§10.5, D13). Extended time lengthens the clock. Untimed hides the clock and its questions never time out, but a correct answer still earns the speed bonus for the time left on the Standard limit, and none after it, exactly as with Extended time. Relaxed (PLAY-02) is a play mode, not this setting: it has no timer and earns no speed bonus.
-- **Warnings:** a visual warning in the last 5 s, and one light haptic per second in the last 3 s.
+- **Extended time** (×1.5 or ×2) and **Untimed** are available in Settings (A11Y-08). Neither changes a score: an answer given at the same moment scores the same under every setting, because the speed bonus is always measured against the Standard limit (§10.5, D13). Extended time lengthens the clock. Untimed hides the clock and its questions never time out, but a correct answer still earns the speed bonus for the time left on the Standard limit, and none after it, exactly as with Extended time. Relaxed (PLAY-02) is a play mode, not this setting: it has no timer and earns no speed bonus.
+- **Warnings** (while a clock is shown): a visual warning in the last 5 s, and one light haptic per second in the last 3 s.
 - **The session machine owns the deadline; the UI thread draws it** (ADRs 0035 and 0037). While a question's clock is shown, the
   machine keeps one timer per moment (the warning, each tick, the timeout). The ring and bar animate a Reanimated
   shared value on the UI thread, a frame at a time; each frame is a tick, and React must not re-render on a tick. The
@@ -685,7 +685,7 @@ These events apply in every state:
 ### 10.5 Scoring *(all values tunable)*
 
 - **Base points** for a correct answer: `100 × difficultyMultiplier`, where the multiplier ranges from 0.8 to 1.5 and comes from the question's rating.
-- **Speed bonus** (timed play modes only; Relaxed has no timer and earns none, PLAY-02): up to +50%, proportional to the time remaining on the question's **Standard** limit, whatever the player's A11Y-08 timer setting, Untimed included. The play mode decides whether a session can earn it; the setting never does. Extra time helps a player answer but never earns extra points, and an answer after the Standard limit gets no speed bonus (D13).
+- **Speed bonus** (timed play only; Relaxed has no timer and earns none, PLAY-02): up to +50%, proportional to the time remaining on the question's **Standard** limit, whatever the player's A11Y-08 timer setting, Untimed included. The setting never removes the bonus or raises it. Extra time helps a player answer but never earns extra points, and an answer after the Standard limit gets no speed bonus (D13).
 - **Combo:** the first correct answer in a row earns none; the n-th consecutive correct answer earns min(10 × (n − 1), 50) (ADR 0021, R3).
 - **Points and XP are separate.** Points rank a single session; XP measures progress (§6.4).
 
@@ -933,7 +933,7 @@ Final values are tuned in P0.
 | A11Y-05 | Color is never the only signal (§12.2). Palettes are checked for color-blindness. | MVP |
 | A11Y-06 | Text contrast is ≥ 4.5:1, and ≥ 3:1 for large text and UI components, in every theme: light, dark and high contrast. | MVP |
 | A11Y-07 | Touch targets are ≥ 44×44 pt (iOS) and ≥ 48×48 dp (Android). Answer buttons are ≥ 56 pt tall. | MVP |
-| A11Y-08 | **Adjustable timing:** Untimed and Extended (×1.5, ×2) settings. Neither changes a score (D13). Events that are timed-only say so in advance. | MVP |
+| A11Y-08 | **Adjustable timing:** Untimed and Extended (×1.5, ×2) settings. Neither changes a score: an answer given at the same moment scores the same under every setting (D13). Events that are timed-only say so in advance. | MVP |
 | A11Y-09 | Every drag interaction has an alternative: accessibility actions ("move up", "move down") and tap-to-select-then-place. | MVP |
 | A11Y-10 | Question images require alt text and audio requires a transcript. This is enforced in the editor and in the content pipeline. | MVP |
 | A11Y-11 | Hardware keyboard support on tablets and the web (§9.2). | MVP |
@@ -1515,13 +1515,13 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 
 ### Version 1.2
 
-Version 1.2 (2026-12-01) writes in two rulings the owner gave on 2026-11-30 ("Yes, both"), on two questions version 1.1 left open. The first was confirmed on 2026-12-01 ("Yes, speed still counts"). No requirement ID was added, renumbered or retired.
+Version 1.2 (2026-12-01) writes in two rulings the owner gave on 2026-11-30, on two questions version 1.1 left open. The first was confirmed on 2026-12-01. No requirement ID was added, renumbered or retired.
 
 | Source | What changed | Where |
 |---|---|---|
 | Owner's ruling, 2026-11-30, confirmed 2026-12-01 | The Untimed timer setting never changes a score: it hides the clock and no question times out, but a correct answer still earns the speed bonus for the time left on the Standard limit, and none after it, as Extended time does. Version 1.1 said Untimed removed the speed bonus. Relaxed (PLAY-02) is unchanged: no timer, no speed bonus, full XP. The timer setting's description says speed still earns points. | D13, §7.11, §10.2, §10.3, §10.5, A11Y-08; PLAY-02 unchanged |
 | Owner's ruling, 2026-11-30 | An unfinished challenge can be resumed until its `expiresAt` (CHL-03), opening on the pause overlay with the pause time logged, as the Global Daily does. Version 1.1's PLAY-07 kept progress only in non-competitive modes, against §10.6. | PLAY-07; §10.6 already said this and is unchanged |
-| PM ruling, 2026-12-01, for the designer to confirm in DS-04 | An unfinished challenge stays in "Your turn" with **Continue** and isn't repeated in the Continue module; `ChallengeCard` gains an "in progress" state | §9.1, §12.9 |
+| PM ruling, 2026-12-01, for the designer to confirm (DS-04 for Today and leaving, DS-07 for the card) | An unfinished challenge stays in "Your turn" with **Continue** and isn't repeated in the Continue module; `ChallengeCard` gains an "in progress" state | §9.1, §12.9 |
 
 ### Version 1.1
 
