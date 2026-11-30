@@ -52,7 +52,8 @@ COPY --from=deps /repo/apps/api apps/api
 ENV NODE_ENV=production PORT=3000
 USER 10001:10001
 EXPOSE 3000
-# Node is PID 1 and handles SIGTERM and SIGINT itself; no shell or package manager in between.
+# Node is PID 1 and handles SIGTERM and SIGINT itself in both commands: `api` drains its requests,
+# `migrate` rolls back and releases its lock (ADR 0080). No shell or package manager in between.
 ENTRYPOINT ["node", "apps/api/src/main.ts"]
 CMD ["api"]
 # Last, so a new commit rebuilds no layer above it. `/health` reports it.
