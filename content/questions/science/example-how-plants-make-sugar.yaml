@@ -14,7 +14,7 @@ question:
 toleranceNote: Searched the bank and the word lists for real answers within one change of "photosynthesis" and found none. The nearest real term, "chemosynthesis", is three changes away.
 examples:
   accept: [photosynthesis, PHOTOSYNTHESIS, Photosynthesys, photo-synthesis]
-  reject: [Chemosynthesis, Respiration, Transpiration]
+  reject: [Chemosynthesis, Respiration, Transpiration, Photosynthetic]
 explanation: Photosynthesis is how plants make sugar and oxygen from sunlight, water and carbon dioxide. Chlorophyll, the pigment that makes plants green, absorbs the light.
 sources:
   - title: 'National Geographic Education: Photosynthesis'

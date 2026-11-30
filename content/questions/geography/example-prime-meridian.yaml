@@ -4,7 +4,7 @@ domain: geography
 topic: maps-borders
 difficulty: medium
 drafter: { person: example-drafter }
-prompt: The prime meridian, longitude 0°, runs through an observatory in which part of London?
+prompt: Which part of London has the observatory whose meridian was recommended in 1884 as the prime meridian, longitude 0°?
 question:
   type: single_choice
   payload:
@@ -14,7 +14,7 @@ question:
       - { id: c, content: Greenwich }
       - { id: d, content: Camden }
   key: { correctOptionId: c }
-explanation: The prime meridian runs through the Royal Observatory in Greenwich. In 1884 it was recommended as the Prime Meridian of the World.
+explanation: The Greenwich meridian is defined by the Airy Transit Circle telescope at the Royal Observatory in Greenwich. In 1884 it was recommended as the Prime Meridian of the World.
 sources:
   - title: 'Royal Museums Greenwich: What is Greenwich Mean Time (GMT)?'
     url: https://www.rmg.co.uk/stories/time/greenwich-mean-time-gmt

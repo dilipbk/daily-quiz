@@ -17,7 +17,7 @@ const brokenRoot = join(import.meta.dirname, '..', 'fixtures', 'broken');
 const cliPath = join(repoRoot, 'packages', 'content-tools', 'src', 'node', 'cli.ts');
 const today = '2026-12-01';
 
-const imageExample = 'questions/nature-animals/example-plated-dinosaur.yaml';
+const imageExample = 'questions/nature-animals/example-which-is-stegosaurus.yaml';
 
 interface Run {
   code: number;
