@@ -295,6 +295,24 @@ describe('EG-40: the examples run through the real grader', () => {
     ).toEqual([missing]);
   });
 
+  it('two examples, one of them wrong: examples_missing, and the wrong one is still graded', () => {
+    expect(
+      briefFor({
+        accepted: ['Australia'],
+        rejected: ['Austria'],
+        examples: { accept: ['Australia', 'Austrailia'], reject: ['Austria', 'Austral'] },
+      }),
+    ).toEqual([
+      missing,
+      {
+        code: 'typed.example_mismatch',
+        severity: 'error',
+        path: ['examples', 'accept', 1],
+        rules: ['EG-40'],
+      },
+    ]);
+  });
+
   it('"Austrailia" as an accept example on an exact key is typed.example_mismatch', () => {
     const issues = issuesFor({
       accepted: ['Australia'],

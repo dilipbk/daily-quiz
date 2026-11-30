@@ -35,6 +35,7 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
 7. **Ids.**
    - The file mints them: lowercase and hyphenated, at most 64 characters, equal to the file name, and permanent (TX-10). A reference carries no version before import; BE-04 sets version 1 when it imports.
    - `id.contains_answer` refuses an id that holds one of its own answers as whole hyphen-separated words (an accepted entry, or the correct option's text, normalized and at least 2 characters long). An id names the subject, never the answer.
+   - The answer is read as an id would spell it: split on every character an id can't hold, and again with the separators inside numbers removed. So "20,000 Leagues Under the Sea" is found in `20-000-leagues-under-the-sea` and in `20000-leagues-under-the-sea`.
    - **For BE-04:** whether the file's id is the public id is BE-04's decision.
 8. **Duplicates.**
    - Two options (or ordering items) are duplicates when their normalized text and their script signature are both equal, or when they are the same image. The signature lists each block's type, every superscript or subscript character, and each media asset's id. So "x²" and "x2" differ, and so do two image-only options.

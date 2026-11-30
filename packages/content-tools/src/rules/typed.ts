@@ -159,15 +159,12 @@ function toleranceRules(typed: Typed): Issue[] {
 // Examples (EG-40): run through the real grader, so nobody simulates the engine by eye.
 
 function exampleRules({ file, question }: Typed): Issue[] {
-  const { examples } = file;
+  const examples = file.examples ?? { accept: [], reject: [] };
   const { minExamples } = contentPolicy.typing;
-  if (
-    examples === undefined ||
-    examples.accept.length < minExamples ||
-    examples.reject.length < minExamples
-  ) {
+  const issues: Issue[] = [];
+  if (examples.accept.length < minExamples || examples.reject.length < minExamples) {
     const least = String(minExamples);
-    return [
+    issues.push(
       issue(
         'typed.examples_missing',
         'pending',
@@ -175,9 +172,10 @@ function exampleRules({ file, question }: Typed): Issue[] {
         ['examples'],
         `List at least ${least} answers under "examples.accept" that must be accepted, and ${least} under "examples.reject" that must be rejected, the near-misses among them.`,
       ),
-    ];
+    );
   }
 
+  // Whatever examples there are run, so a wrong one shows even while more are missing.
   const cases = (['accept', 'reject'] as const).flatMap((list) =>
     examples[list].map((text, index) => ({
       id: `example/${list}/${String(index)}`,
@@ -196,7 +194,7 @@ function exampleRules({ file, question }: Typed): Issue[] {
   }));
   const { failures } = runGradingFixtures(mvpRegistry, fixtures, specMvpTunables);
 
-  return failures.flatMap((failure) => {
+  const mismatches = failures.flatMap((failure) => {
     const found = cases.find((example) => example.id === failure.id);
     if (found === undefined) return [];
     const should = found.list === 'accept' ? 'accepted' : 'rejected';
@@ -211,6 +209,7 @@ function exampleRules({ file, question }: Typed): Issue[] {
       ),
     ];
   });
+  return [...issues, ...mismatches];
 }
 
 // Each accepted entry against its own key: lint (c), lint (d) and EG-37.

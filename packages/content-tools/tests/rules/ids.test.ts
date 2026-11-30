@@ -71,6 +71,16 @@ describe('idContainsAnswer: refused (TX-10, addition C)', () => {
     ['ww2-end-1945 with accepted "1945"', 'ww2-end-1945', ['1945']],
     ['marvel-spider-man with accepted "Spider-Man"', 'marvel-spider-man', ['Spider-Man']],
     ['an alias "UK" in flags-uk-0001', 'flags-uk-0001', ['United Kingdom', 'UK']],
+    [
+      'verne-20000-leagues-under-the-sea with accepted "20,000 Leagues Under the Sea"',
+      'verne-20000-leagues-under-the-sea',
+      ['20,000 Leagues Under the Sea'],
+    ],
+    [
+      'verne-20-000-leagues-under-the-sea with accepted "20,000 Leagues Under the Sea"',
+      'verne-20-000-leagues-under-the-sea',
+      ['20,000 Leagues Under the Sea'],
+    ],
   ])('%s', (_name, id, accepted) => {
     const issues = found(typeAnswer(id, accepted));
     expect(issues).toHaveLength(1);
@@ -106,6 +116,16 @@ describe('idContainsAnswer: passes', () => {
       'marsupials-0001 with accepted "Mars", because a whole word is needed',
       'marsupials-0001',
       ['Mars'],
+    ],
+    [
+      'verne-submarine-novel with accepted "20,000 Leagues Under the Sea"',
+      'verne-submarine-novel',
+      ['20,000 Leagues Under the Sea'],
+    ],
+    [
+      'verne-20000-leagues with accepted "20,000 Leagues Under the Sea", which is only part of it',
+      'verne-20000-leagues',
+      ['20,000 Leagues Under the Sea'],
     ],
   ])('%s', (_name, id, accepted) => {
     expect(found(typeAnswer(id, accepted))).toEqual([]);

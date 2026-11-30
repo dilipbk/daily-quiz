@@ -32,11 +32,17 @@ describe('readYaml', () => {
       line: 2,
       column: 1,
     });
-    expect(result.issues[0]?.message).not.toContain('\n');
+    expect(result.issues[0]?.message).toBe('This key appears twice in the same mapping. Keep one.');
   });
 
-  it('yaml.multiple_documents: a second document is refused', () => {
-    expect(codes('a: 1\n---\nb: 2\n')).toContain('yaml.multiple_documents');
+  it('yaml.multiple_documents: a second document is refused, in plain words', () => {
+    const result = readYaml('a: 1\n---\nb: 2\n');
+    expect(result.issues.map(({ code, message }) => ({ code, message }))).toEqual([
+      {
+        code: 'yaml.multiple_documents',
+        message: 'This file holds more than one YAML document. Keep one item per file.',
+      },
+    ]);
   });
 
   it('yaml.alias: an anchor and an alias are each refused with their own place', () => {
@@ -66,6 +72,16 @@ describe('readYaml', () => {
       expect(issue.code).toBe('yaml.syntax');
       expect(issue.message).not.toContain('\n');
       expect(issue.line).toBe(2);
+    }
+    expect(result.issues[0]?.message).toBe('Tabs are not allowed as indentation.');
+  });
+
+  it("yaml.syntax: the parser's place is the issue's line and column, never part of the message", () => {
+    for (const source of ['a: [1\n', 'a: "x\n', 'a:\n\tb: 1\n', 'a: 1\na: 2\n']) {
+      for (const issue of readYaml(source).issues) {
+        expect(issue.message).not.toMatch(/ at line \d+, column \d+/u);
+        expect(issue.message).not.toMatch(/:$/u);
+      }
     }
   });
 

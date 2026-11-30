@@ -77,20 +77,20 @@ async function reading<T>(relative: string, read: () => Promise<T>): Promise<T> 
   }
 }
 
-/** Every regular file under `segments`, as path segments from the root, in code-unit order. */
-async function walk(root: string, segments: readonly string[]): Promise<string[][]> {
+/** Adds every regular file under `segments` to `found`, as path segments from the root. */
+async function walk(root: string, segments: readonly string[], found: string[][]): Promise<void> {
   const entries = await reading(segments.join('/'), () =>
     readdir(join(root, ...segments), { withFileTypes: true }),
   );
-  const found: string[][] = [];
   for (const entry of entries.sort((a, b) => byCodeUnits(a.name, b.name))) {
     if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
     const next = [...segments, entry.name];
-    if (entry.isDirectory()) found.push(...(await walk(root, next)));
+    if (entry.isDirectory()) await walk(root, next, found);
     else if (entry.isFile()) found.push(next);
   }
-  return found;
 }
+
+const byPath = (a: { path: string }, b: { path: string }): number => byCodeUnits(a.path, b.path);
 
 /**
  * Walks a content root and classifies each file by its place: `questions/<domain>/<name>.yaml`,
@@ -100,7 +100,9 @@ async function walk(root: string, segments: readonly string[]): Promise<string[]
 export async function loadContentFolder(root: string): Promise<ContentFolder> {
   const files: BankFile[] = [];
   const strays: Stray[] = [];
-  for (const segments of await walk(root, [])) {
+  const found: string[][] = [];
+  await walk(root, [], found);
+  for (const segments of found) {
     const placement = classify(segments);
     if (placement === undefined) continue;
     const path = segments.join('/');
@@ -111,5 +113,7 @@ export async function loadContentFolder(root: string): Promise<ContentFolder> {
     const text = await reading(path, () => readFile(join(root, ...segments), 'utf8'));
     files.push({ path, kind: placement.kind, text });
   }
-  return { files, strays };
+  // The walk goes folder by folder, which puts "arts/b" before "arts-literature/a"; the paths
+  // themselves sort the other way, by code units.
+  return { files: files.sort(byPath), strays: strays.sort(byPath) };
 }

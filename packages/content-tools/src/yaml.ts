@@ -17,10 +17,33 @@ export interface YamlReading {
 
 const top: Place = { line: 1, column: 1 };
 
-const parserCode = (code: string): IssueCode => {
-  if (code === 'DUPLICATE_KEY') return 'yaml.duplicate_key';
-  if (code === 'MULTIPLE_DOCS') return 'yaml.multiple_documents';
-  return 'yaml.syntax';
+/** The parser's error as an issue code, with a message of our own where the parser's is unclear. */
+const parserIssue = (code: string): { code: IssueCode; message?: string } => {
+  if (code === 'DUPLICATE_KEY') {
+    return {
+      code: 'yaml.duplicate_key',
+      message: 'This key appears twice in the same mapping. Keep one.',
+    };
+  }
+  if (code === 'MULTIPLE_DOCS') {
+    return {
+      code: 'yaml.multiple_documents',
+      message: 'This file holds more than one YAML document. Keep one item per file.',
+    };
+  }
+  return { code: 'yaml.syntax' };
+};
+
+/** The tail the parser adds to its sentence; the issue carries the line and column itself. */
+const PARSER_PLACE = /\s+at line \d+, column \d+:?$/u;
+
+/**
+ * The parser's sentence alone: `prettyErrors` appends a source excerpt on later lines and the
+ * place on the first, and both go. It ends with a full stop.
+ */
+const parserSentence = (message: string): string => {
+  const sentence = (message.split('\n')[0] ?? message).trim().replace(PARSER_PLACE, '');
+  return /[.!?]$/u.test(sentence) ? sentence : `${sentence}.`;
 };
 
 /**
@@ -71,9 +94,8 @@ export const readYaml = (text: string): YamlReading => {
   for (const problem of [...doc.errors, ...doc.warnings]) {
     const first = problem.linePos?.[0];
     const place = first ? { line: first.line, column: first.col } : top;
-    // `prettyErrors` appends a source excerpt on later lines; keep only the sentence.
-    const message = (problem.message.split('\n')[0] ?? problem.message).trim();
-    issues.push(issue(parserCode(problem.code), message, place));
+    const { code, message } = parserIssue(problem.code);
+    issues.push(issue(code, message ?? parserSentence(problem.message), place));
   }
 
   visit(doc, (_key, node) => {

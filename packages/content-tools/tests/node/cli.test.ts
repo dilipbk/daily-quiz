@@ -300,6 +300,23 @@ describe('content:validate on folders of other shapes', () => {
     expect(out.at(-1)).toMatch(/^5 files: 0 ready, 0 draft, 5 invalid · \d+ errors, /u);
   });
 
+  it('loadContentFolder lists files and strays in code-unit order of their paths, across folders', async () => {
+    // A walk that goes folder by folder puts "arts/" before "arts-literature/", and code units
+    // put "-" (U+002D) before "/" (U+002F).
+    const root = await tempFolder({
+      'questions/arts/b.yaml': 'id: b\n',
+      'questions/arts-literature/a.yaml': 'id: a\n',
+      'questions/x.yaml': 'id: x\n',
+      'questions-old.yaml': 'id: old\n',
+    });
+    const { files, strays } = await loadContentFolder(root);
+    expect(files.map((file) => file.path)).toEqual([
+      'questions/arts-literature/a.yaml',
+      'questions/arts/b.yaml',
+    ]);
+    expect(strays.map((stray) => stray.path)).toEqual(['questions-old.yaml', 'questions/x.yaml']);
+  });
+
   it('`--ready` turns pending into exit 1', async () => {
     const root = await tempFolder({ 'questions/geography/draft-question.yaml': draftQuestion });
     const plain = await run([root, '--today', today]);
