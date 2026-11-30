@@ -11,6 +11,8 @@ export { elementNameUsSpellings, elementNames } from './data/word-lists.ts';
 export { readYaml } from './yaml.ts';
 export type { Place, YamlReading } from './yaml.ts';
 export { validateQuestion } from './rules/question.ts';
+export { duplicateOptions, scriptSignature } from './rules/duplicates.ts';
+export { idContainsAnswer } from './rules/ids.ts';
 export { questionFileSchema } from './schemas.ts';
 export type { QuestionFile } from './schemas.ts';
 export { visibleText } from './text.ts';

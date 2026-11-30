@@ -21,6 +21,8 @@ import type { Identity, QuestionFile, QuestionShape } from '../schemas.ts';
 import { blockStrings, codePointLength, visibleText } from '../text.ts';
 import type { BlockString } from '../text.ts';
 import { typeMap } from '../types.ts';
+import { duplicateOptions } from './duplicates.ts';
+import { idContainsAnswer } from './ids.ts';
 import { labelIssues, sourceRules } from './labels.ts';
 
 export interface QuestionContext {
@@ -430,6 +432,8 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
       ...lengthRules(file, contents),
       ...invisibleCharacters(file, contents),
       ...assetLicence(contents),
+      ...duplicateOptions(file),
+      ...idContainsAnswer(file),
     ],
   };
 }

@@ -1,5 +1,7 @@
 import type { QuestionType } from '@repo/quiz-engine';
+import type { Block } from '@repo/content-blocks';
 import type { Path } from './path.ts';
+import { visibleText } from './text.ts';
 
 // What the content rules need to know per question type, one entry per engine type. The map is
 // checked against the engine's `QuestionType`, so a sixth type fails the build here until it has
@@ -23,6 +25,13 @@ export interface TypeEntry {
   readonly checkedParts: (question: LooseQuestion) => string[];
   /** Which EG-20 limit the payload's block lists are held to, if any. */
   readonly lengthKind: 'option' | 'item' | null;
+  /**
+   * The options or items a reader tells apart, each with the path of its content from the payload
+   * and its blocks (an image is the one-block list `[image]`). Empty for the types that have none.
+   */
+  readonly entries: (question: LooseQuestion) => { path: Path; blocks: readonly unknown[] }[];
+  /** The text answers the question accepts: what an id must not give away (TX-10). */
+  readonly answerTexts: (question: LooseQuestion) => string[];
 }
 
 const fieldOf = (value: unknown, name: string): unknown =>
@@ -45,6 +54,38 @@ const eachEntry =
     listOf(question.payload, list).map((_, index) => [list, index, member]);
 
 const none = (): Path[] => [];
+const noEntries = (): { path: Path; blocks: readonly unknown[] }[] => [];
+const noAnswers = (): string[] => [];
+
+const blocksOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+/** The block lists of `eachEntry(list, 'content')`, with their blocks. */
+const contentEntries =
+  (list: 'options' | 'items') =>
+  (question: LooseQuestion): { path: Path; blocks: readonly unknown[] }[] =>
+    listOf(question.payload, list).map((entry, index) => ({
+      path: [list, index, 'content'],
+      blocks: blocksOf(fieldOf(entry, 'content')),
+    }));
+
+const imageEntries = (question: LooseQuestion): { path: Path; blocks: readonly unknown[] }[] =>
+  listOf(question.payload, 'options').map((entry, index) => ({
+    path: ['options', index, 'image'],
+    blocks: [fieldOf(entry, 'image')],
+  }));
+
+/** The text of the correct option of a `single_choice`. */
+const correctOptionText = (question: LooseQuestion): string[] => {
+  const correct = fieldOf(question.key, 'correctOptionId');
+  return listOf(question.payload, 'options')
+    .filter((option) => fieldOf(option, 'id') === correct)
+    .map((option) => visibleText(blocksOf(fieldOf(option, 'content')) as Block[]));
+};
+
+const acceptedAnswers = (question: LooseQuestion): string[] => {
+  const accepted = fieldOf(question.key, 'accepted');
+  return Array.isArray(accepted) ? accepted.filter((text) => typeof text === 'string') : [];
+};
 
 /** The key, then each wrong option, then the explanation. */
 const choiceParts = (question: LooseQuestion): string[] => {
@@ -61,24 +102,32 @@ export const typeMap = Object.freeze({
     mediaPaths: none,
     checkedParts: choiceParts,
     lengthKind: 'option',
+    entries: contentEntries('options'),
+    answerTexts: correctOptionText,
   },
   true_false: {
     blockLists: none,
     mediaPaths: none,
     checkedParts: keyAndExplanation,
     lengthKind: null,
+    entries: noEntries,
+    answerTexts: noAnswers,
   },
   image_choice: {
     blockLists: none,
     mediaPaths: eachEntry('options', 'image'),
     checkedParts: choiceParts,
     lengthKind: null,
+    entries: imageEntries,
+    answerTexts: noAnswers,
   },
   type_answer: {
     blockLists: none,
     mediaPaths: none,
     checkedParts: keyAndExplanation,
     lengthKind: null,
+    entries: noEntries,
+    answerTexts: acceptedAnswers,
   },
   ordering: {
     blockLists: eachEntry('items', 'content'),
@@ -89,5 +138,7 @@ export const typeMap = Object.freeze({
       'explanation',
     ],
     lengthKind: 'item',
+    entries: contentEntries('items'),
+    answerTexts: noAnswers,
   },
 } satisfies Record<QuestionType, TypeEntry>);
