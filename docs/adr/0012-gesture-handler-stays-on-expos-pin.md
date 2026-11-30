@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | Roadmap §3.1 ("Gesture Handler at the SDK's pin") |
 

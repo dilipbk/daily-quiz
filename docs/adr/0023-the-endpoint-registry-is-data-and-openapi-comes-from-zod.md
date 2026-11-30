@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-21 |
+| **Status** | Accepted |
+| **Date** | 2026-11-21, accepted 2026-12-01 |
 | **Ticket** | `ENG-04` |
 | **Requirements** | Spec §19.2; roadmap §2 rule 4, §3.1 ("API client", "Errors"), §3.3 A7, §7; the ENG-04 done-when |
 

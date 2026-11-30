@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | Spec §18.2 (development builds), roadmap §3.1 (Expo SDK 58, EAS Build) |
 

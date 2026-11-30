@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-23 |
+| **Status** | Accepted |
+| **Date** | 2026-11-23, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | Roadmap §6, FND-05 ("any incompatibility has an ADR"); roadmap §3.1 |
 

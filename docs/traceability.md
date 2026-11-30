@@ -59,9 +59,9 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PLAY-03 | Sessions follow spec §10 | FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
 | PLAY-06 | Explanation and sources on every question | FE-02, CT-02 | todo |
-| PLAY-07 | Leave confirmation; resume | FE-03, FE-15 | todo |
+| PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
 | QT-01 | Question types as registry modules | ENG-02, FE-04 | todo |
-| QT-02 | Deterministic graders on shared fixtures | ENG-02 | built |
+| QT-02 | Deterministic graders on shared fixtures | ENG-02, FND-05b | todo |
 | QT-03 | `type_answer` normalization; exact by default | ENG-02, CT-02 | todo |
 | QT-04 | Rich content blocks everywhere | ENG-01, FE-04 | todo |
 | QT-05 | Keyboard and screen-reader operation | FE-04 | todo |
@@ -156,4 +156,4 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §19.6 | Fake server and scenario switcher | FE-05 | todo |
 | §20 | Analytics events and funnels | FE-21 | todo |
 | §21.1 | Test layers and end-to-end flows | QA-01, QA-07 | todo |
-| §21.2 | CI/CD, updates, forced update | FND-02, FND-07, QA-02, FE-01, FE-21 | todo |
+| §21.2 | CI/CD, updates, forced update | FND-02, FND-07a, FND-07b, QA-02, FE-01, FE-21 | todo |

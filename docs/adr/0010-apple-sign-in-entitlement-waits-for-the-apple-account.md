@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | ONB-04 (sign-in options), roadmap §3.1 (auth on the device) |
 

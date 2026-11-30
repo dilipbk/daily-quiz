@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `ENG-03` |
 | **Requirements** | STK-01, STK-04, STK-06, XP-01, XP-02, XP-03, XP-04, PLAY-02, DLY-03, roadmap §4.3 item 4 |
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-15 |
+| **Status** | Accepted |
+| **Date** | 2026-11-15, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | ONB-04 (Google sign-in), roadmap §3.1 ("Better Auth Expo client, `expo-apple-authentication`, Google sign-in") |
 

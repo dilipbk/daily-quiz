@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-14 |
+| **Status** | Accepted |
+| **Date** | 2026-11-14, accepted 2026-12-01 |
 | **Ticket** | `FND-01` |
 | **Requirements** | Spec §21.1 (unit tests), roadmap §3.1 (Tests rows), roadmap §7 ("Logic is written test-first") |
 

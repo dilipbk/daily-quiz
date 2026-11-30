@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-23 |
+| **Status** | Accepted |
+| **Date** | 2026-11-23, accepted 2026-12-01 |
 | **Ticket** | `FND-07a` |
 | **Requirements** | Roadmap §3.1 (Data access, Jobs and schedules), §7 (Data, queries and concurrency; Security and privacy), SEC-01; ADR 0051, 0053, 0054, 0055 |
 
