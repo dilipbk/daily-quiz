@@ -1,0 +1,74 @@
+# 0082. Content files, and where the typo default lives
+
+| | |
+|---|---|
+| **Status** | Proposed |
+| **Date** | 2026-12-01 |
+| **Ticket** | `CT-02` |
+| **Requirements** | SAFE-07, PLAY-06, A11Y-10, DLY-08, L10N-06, QT-03; EG-33 to EG-36; ADR 0008, ADR 0020, ADR 0021; ADR 0083 for the word lists |
+
+## Context
+
+CT-03 will write questions, BE-04 will import them and CMS-01 will review them, and all three need one agreed file. The engine already defines what a question is: a `{ type, payload, key }` triple, checked by `mvpRegistry.questionSchema` (ADR 0020). ADR 0008 defines the blocks. What was missing is the file around them, the checks that run before a reviewer looks, and one decision the owner made on 2026-11-21 (EG-33): a typed answer is exact unless the author turns typo tolerance on. ADR 0021's R6 has the engine default to a tolerance of up to 2 typos, so the two had to be reconciled without touching the engine.
+
+Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a file may not carry a status that someone could set by hand. And a drafter may be a person or an AI run, so the file records handles, never names.
+
+## Decision
+
+1. **The file format.**
+   - YAML 1.2, `core` schema, one item per file, in a fixed layout: `questions/<domain>/<id>.yaml`, `quizzes/<id>.yaml`, `collections/<slug>.yaml`, `dailies/<YYYY-MM-DD>.yaml`. Only `.yaml` files are read; a `.yml` file or a file elsewhere is an error (`file.unknown_kind`).
+   - The reader refuses aliases and anchors, explicit tags, duplicate keys, more than one document, and tabs. A number or a boolean where text belongs is refused with "quote it exactly as you meant it", because YAML would otherwise read `1.50` as 1.5 and `0x10` as 16 without a word.
+2. **Shorthand.** A string where blocks are expected is one paragraph holding that text exactly. It is never read as Markdown. `text.looks_like_markup` warns when the text looks like Markdown, so an author who meant formatting writes blocks.
+3. **The engine's triple is not restated.** The file holds `{ type, payload, key }` as the engine defines it, and `mvpRegistry.questionSchema` checks it. No schema here restates a type's own. One per-type map in content-tools (`typeMap`, written `satisfies Record<QuestionType, …>`) is the only place that names types, as the consequences of ADR 0020 allow. A new question type fails to compile until the map covers it.
+4. **The typo default (EG-33, the owner's ruling of 2026-11-21).**
+   - `buildEngineQuestion` always writes `maxTypos` into a typed key: 0 unless the file sets 1 or 2. EG-34 caps it at 2 in a file, although the engine allows 3.
+   - The engine is untouched. ADR 0021's R6 remains true of the engine itself. For authored content this replaces ADR 0021's rejected alternative "Typo tolerance off until authors opt in", which that ADR turned down.
+   - `assertBuiltKey` stops the rules running against a key that did not come from the build step.
+   - **The remaining gap (proposed ticket P1):** a typed key that reaches a device without going through this build step would still take the engine's default. `contracts`' session and published question should refuse a `type_answer` key with no `maxTypos`.
+5. **Three severities, three levels.**
+   - Every issue is an `error`, `pending` or `warning`. An error makes a file `invalid`; pending issues make it a `draft`; a file with neither is `ready`, which means ready for review. Warnings never change the level.
+   - `content:validate --ready` makes anything pending fail the run. CT-03's "pass" means `content:validate --ready` exits 0.
+   - A file carries no status. Review happens in CMS-01 after import (DLY-08, SAFE-07).
+6. **Identity is a handle, not a name.** `{ person: <handle> }` or `{ ai: { model, run } }`. The checker may not be the drafter (EG-02, FC-01): the same person handle, or the same AI run, is an error.
+   - A handle is 1 to 39 lowercase letters, digits and hyphens, starting with a letter or a digit.
+   - `model` and `run` are each 1 to 64 characters from `A-Z a-z 0-9 . _ : -`. So `/` and `@` are refused today: a model written `google/gemini-2.5` must be written `google-gemini-2.5`. Widening the set is a one-line change if a real id needs it.
+7. **Ids.**
+   - The file mints them: lowercase and hyphenated, at most 64 characters, equal to the file name, and permanent (TX-10). A reference carries no version before import; BE-04 sets version 1 when it imports.
+   - `id.contains_answer` refuses an id that holds one of its own answers as whole hyphen-separated words (an accepted entry, or the correct option's text, normalized and at least 2 characters long). An id names the subject, never the answer.
+   - **For BE-04:** whether the file's id is the public id is BE-04's decision.
+8. **Duplicates.**
+   - Two options (or ordering items) are duplicates when their normalized text and their script signature are both equal, or when they are the same image. The signature lists each block's type, every superscript or subscript character, and each media asset's id. So "x²" and "x2" differ, and so do two image-only options.
+   - The trailing minus ("A", "A−", "A-") is a known false positive, because normalization folds them together. The way out is "A minus". The message shows both normalized forms.
+   - Aliases that are alike once normalized only warn (`typed.aliases_alike`).
+9. **Images and audio.** A question that holds an image or audio asset gets `asset.licence_unrecorded`, which is pending. It stays so until P4 decides where the licence and credit are recorded (EG-59, FC-13). Such a question cannot reach `ready` before then.
+10. **Lints.** (a) a real answer a typo away from an accepted one, and (b) a missing alias for a grouped number or an initial, are warnings. (c) an accepted entry outside its own tolerance on a number question, and (d) an accepted entry rejected once articles are dropped, are errors. Lint (a) uses a deletion index rather than comparing every pair, and every verdict still comes from `gradeAnswer`, so the lint can never disagree with the engine. The word lists are in ADR 0083.
+11. **Two entry points.** `@repo/content-tools` is pure: no `node:` import, no clock, no locale call, so CMS-01 can run it in a browser. `@repo/content-tools/node` walks folders and runs the command. The command takes the content root as an argument. Where real content lives is still the owner's decision (PM question 8), and nothing here waits for it.
+
+## Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| JSON files | No comments, no multi-line text without escapes, and a trailing comma loses the file. Drafters, human or AI, write YAML more safely and reviewers read it more easily. |
+| `js-yaml` | It keeps no document tree, so an issue could not point at a line and column. `yaml` does, and it refuses duplicate keys and aliases by option. |
+| A `status` field in the file | A hand-edited status could say `ready` for a file that is not. The level is computed from the issues, and review state belongs to CMS-01. |
+| Keep the typo default in the engine | The engine's default is right for the engine (ADR 0021), and changing it would change grading for every caller. The build step is the one place authored content passes through. |
+| Per-type authoring shapes that restate the engine | Two schemas per type would drift, and the engine's own `check` would still be needed. The triple is checked where it is defined. |
+| Compare every answer with every other for lint (a) | The cost grows with the square of the bank. A deletion index finds the candidates, and `gradeAnswer` judges them: 3,000 questions take under two seconds. |
+| Exempt nothing in the duplicates rule | "x²" and "x2" are different options in a maths question and would be refused. The script signature lets them pass and keeps "H₂O" against "H₂O" refused. |
+
+## Consequences
+
+- **BE-04** imports only through `buildEngineQuestion`, so `maxTypos` is always present. It decides whether the file's id is the public id and sets version 1.
+- **CMS-01** uses the pure entry, `typeMap` and the levels. It runs the same checks in the browser that the command runs in CI.
+- **CT-03** runs `content:validate --ready` and treats exit 0 as a pass.
+- **FE-04** is unaffected: nothing here touches what a device reads.
+- **Proposed tickets:**
+  - P1: `contracts`' session and published question must carry `maxTypos` on a `type_answer` key (FS, S).
+  - P2: ordering ties (FC-10), an optional value on each item and a lint for items that tie.
+  - P3: a capitals word list for lint (a).
+  - P4: where an image's licence and credit are recorded (EG-59, FC-13).
+  - P5: the checklist's "words that call for a second look" warn when fewer than two tier A or B sources back them (FC-04).
+  - P6: validate with the tunables `/config` serves, once BE-01 exists (`--tunables`).
+  - P7: a pointer in ADR 0021 to this ADR. The PM takes it.
+  - P8: `contracts` exports a strict `{ title, url }` source-link schema, so content-tools stops restating it. A contract test holds the two together meanwhile.
+- Revisit when a second content locale arrives. Neighbour candidates are normalized in their own locale but graded in the file's locale, which is right for English only.
