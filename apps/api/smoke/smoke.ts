@@ -15,6 +15,10 @@ const image = 'daily-quiz-api:smoke';
 const project = `daily-quiz-smoke-${String(process.pid)}`;
 const composeFile = join(root, 'apps/api/compose.yaml');
 const apiUid = '10001';
+// Node is 144 MB and Debian slim about 80 MB; the API's own dependencies are a few tens of MB.
+// The image was 308 MB on arm64 and 286 MB on x64 on 2026-11-23. A dependency install that
+// pulls in another workspace project (the mobile app) shows up here first.
+const IMAGE_BUDGET_MB = 400;
 const mountedMigrations = '/app/apps/api/migrations';
 const urlOf = (database: string): string =>
   `postgresql://postgres:postgres@postgres:5432/${database}?sslmode=disable`;
@@ -188,7 +192,12 @@ async function smoke(): Promise<void> {
         'docker image inspect',
       ),
     );
-    summary.push(`build ${seconds(started)}`, `image ${(bytes / 1e6).toFixed(0)} MB`);
+    const megabytes = Math.round(bytes / 1e6);
+    summary.push(`build ${seconds(started)}`, `image ${String(megabytes)} MB`);
+    check(
+      megabytes <= IMAGE_BUDGET_MB,
+      `the image is ${String(megabytes)} MB, over its ${String(IMAGE_BUDGET_MB)} MB budget: it holds more than @repo/api needs`,
+    );
   });
 
   await step(
