@@ -156,4 +156,4 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §19.6 | Fake server and scenario switcher | FE-05 | todo |
 | §20 | Analytics events and funnels | FE-21 | todo |
 | §21.1 | Test layers and end-to-end flows | QA-01, QA-07 | todo |
-| §21.2 | CI/CD, updates, forced update | FND-02, FND-07, QA-02, FE-01, FE-21 | todo |
+| §21.2 | CI/CD, updates, forced update | FND-02, FND-07a, FND-07b, QA-02, FE-01, FE-21 | todo |
