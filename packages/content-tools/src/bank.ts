@@ -1,10 +1,10 @@
 import type { LocalDate } from '@repo/game-rules';
+import { issue, quoted, byCodeUnits } from './helpers.ts';
 import { buildForRules } from './build.ts';
 import { levelOf } from './issues.ts';
-import type { Issue, IssueCode, Level, Severity } from './issues.ts';
+import type { Issue, Level } from './issues.ts';
 import { valueAt } from './path.ts';
 import { contentPolicy } from './policy.ts';
-import type { Path } from './path.ts';
 import {
   nearNeighbours,
   neighbourCandidates,
@@ -81,18 +81,6 @@ interface Reading {
 
 /** A rule across the bank: one list of issues per reading, in the readings' order. */
 type BankRule = (readings: readonly Reading[]) => Issue[][];
-
-const issue = (
-  code: IssueCode,
-  severity: Severity,
-  rules: readonly string[],
-  path: Path,
-  message: string,
-): Issue => ({ code, severity, path, message, rules: [...rules] });
-
-const quoted = (text: string): string => `"${text}"`;
-
-const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const byPlace = (a: Issue, b: Issue): number =>
   (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0) || byCodeUnits(a.code, b.code);
@@ -230,9 +218,6 @@ const sameAnswers: BankRule = (readings) => {
 
 // Lint (a): one index of the bank's real answers, looked up by each typed key with tolerance on.
 
-/** EG-34 caps maxTypos at 2, and the spec's typo thresholds forgive no more than 2 edits. */
-const typoReach = 2;
-
 const neighbourLint: BankRule = (readings) => {
   const typed = readings.map(({ file }) =>
     file?.question.type === 'type_answer' ? { file, built: buildForRules(file) } : undefined,
@@ -245,7 +230,7 @@ const neighbourLint: BankRule = (readings) => {
   if (lengths.length === 0) return readings.map(() => []);
 
   const files = readings.flatMap(({ file }) => (file === undefined ? [] : [file]));
-  const index = neighbourIndex(neighbourCandidates(files), typoReach, lengths);
+  const index = neighbourIndex(neighbourCandidates(files), contentPolicy.typing.typoReach, lengths);
   return typed.map((question) =>
     question === undefined ? [] : nearNeighbours(question.file, question.built, index),
   );

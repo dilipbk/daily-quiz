@@ -74,6 +74,7 @@ describe('contentPolicy', () => {
     expect(contentPolicy.flags).toEqual(['alcohol']);
     expect(contentPolicy.typing).toEqual({
       maxTypos: 2,
+      typoReach: 2,
       minLength: 5,
       maxNearMisses: 2,
       minExamples: 3,
@@ -85,6 +86,8 @@ describe('contentPolicy', () => {
       names: ['fbclid', 'gclid'],
     });
     expect(contentPolicy.scripts).toEqual({ en: 'Latin' });
+    expect(contentPolicy.quiz).toEqual({ minSize: 8, maxSize: 10 });
+    expect(contentPolicy.maxSources).toBe(10);
     expect(contentPolicy.daily).toEqual({
       size: 8,
       pattern: ['easy', 'easy', 'easy', 'medium', 'medium', 'medium', 'hard', 'hard'],

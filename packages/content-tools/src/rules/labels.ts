@@ -16,7 +16,6 @@ import type { Content } from './wording.ts';
 
 export const sourceRules: readonly string[] = ['SAFE-07', 'PLAY-06', 'EG-44'];
 const taxonomyRules = ['TX-01', 'TX-08'];
-const maxSources = 10;
 
 const error = (code: IssueCode, rules: readonly string[], path: Path, message: string): Issue => ({
   code,
@@ -186,13 +185,13 @@ export function labelIssues(file: QuestionShape): Issue[] {
   });
   issues.push(...repeats(regionTags, ['regionTags'], 'region tag'));
 
-  if (file.sources.length > maxSources) {
+  if (file.sources.length > contentPolicy.maxSources) {
     issues.push(
       error(
         'source.too_many',
         sourceRules,
         ['sources'],
-        `List at most ${String(maxSources)} sources: the ones a player most needs.`,
+        `List at most ${String(contentPolicy.maxSources)} sources: the ones a player most needs.`,
       ),
     );
   }

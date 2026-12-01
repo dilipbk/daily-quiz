@@ -1,5 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { byCodeUnits } from '../helpers.ts';
 import { contentPolicy, tooLarge } from '../index.ts';
 import type { BankFile, BankFileKind, FileProblem, Issue } from '../index.ts';
 
@@ -33,8 +34,6 @@ const setFolders: ReadonlyMap<string, BankFileKind> = new Map([
   ['collections', 'collection'],
   ['dailies', 'daily'],
 ]);
-
-const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const strayIssue = (message: string): Issue => ({
   code: 'file.unknown_kind',

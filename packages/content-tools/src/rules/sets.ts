@@ -1,7 +1,8 @@
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
+import { byCodeUnits, issue, quoted } from '../helpers.ts';
 import { taxonomy } from '../data/taxonomy.ts';
-import type { Issue, IssueCode, Level, Severity } from '../issues.ts';
+import type { Issue, Level, Severity } from '../issues.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { Difficulty } from '../policy.ts';
@@ -21,18 +22,6 @@ export interface QuestionEntry {
 
 /** Every question file in the bank, by id. */
 export type QuestionLookup = ReadonlyMap<string, QuestionEntry>;
-
-const issue = (
-  code: IssueCode,
-  severity: Severity,
-  rules: readonly string[],
-  path: Path,
-  message: string,
-): Issue => ({ code, severity, path, message, rules: [...rules] });
-
-const quoted = (text: string): string => `"${text}"`;
-
-const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const rank: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
 
@@ -138,20 +127,19 @@ const regionTagged = ({ file }: Known): boolean => (file.regionTags ?? []).lengt
 // Quiz
 
 const quizRulesIds = ['EG-68', 'EG-69'];
-const minQuizSize = 8;
-const maxQuizSize = 10;
 
 export function quizRules(quiz: QuizFile, lookup: QuestionLookup): Issue[] {
   const { issues, known } = listed(quiz.questions, lookup);
+  const { minSize, maxSize } = contentPolicy.quiz;
 
-  if (quiz.questions.length < minQuizSize || quiz.questions.length > maxQuizSize) {
+  if (quiz.questions.length < minSize || quiz.questions.length > maxSize) {
     issues.push(
       issue(
         'quiz.size',
         'error',
         quizRulesIds,
         ['questions'],
-        `A quiz holds ${String(minQuizSize)} to ${String(maxQuizSize)} questions, and this one lists ${String(quiz.questions.length)}.`,
+        `A quiz holds ${String(minSize)} to ${String(maxSize)} questions, and this one lists ${String(quiz.questions.length)}.`,
       ),
     );
   }

@@ -1,6 +1,7 @@
 import type { Block } from '@repo/content-blocks';
 import { gradeAnswer, mvpRegistry, normalizeAnswerText, specMvpTunables } from '@repo/quiz-engine';
 import type { Question } from '@repo/quiz-engine';
+import { quoted } from '../helpers.ts';
 import { assertBuiltKey } from '../build.ts';
 import { countryNames } from '../data/region-codes.ts';
 import { elementNameUsSpellings, elementNames } from '../data/word-lists.ts';
@@ -202,8 +203,6 @@ function withoutRejected(question: TypedQuestion): TypedQuestion {
   delete key.rejected;
   return { ...question, key };
 }
-
-const quoted = (text: string): string => `"${text}"`;
 
 const nearNeighbour = (at: number, entry: string, neighbour: IndexedCandidate): Issue => ({
   code: 'typed.near_neighbour',

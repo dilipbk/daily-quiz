@@ -2,10 +2,11 @@ import { validateBlocks } from '@repo/content-blocks';
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
+import { issue } from '../helpers.ts';
 import { approveForBuild, buildForRules, contentPlaces, expandShorthand } from '../build.ts';
 import type { ContentPlace, ContentRole } from '../build.ts';
 import { frozenCopy } from '../frozen.ts';
-import type { Issue, IssueCode, Severity } from '../issues.ts';
+import type { Issue } from '../issues.ts';
 import { startsWith, valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
@@ -44,14 +45,6 @@ export interface QuestionValidation {
   /** Paths run from the file's root; the caller places them with `readYaml().locate`. */
   issues: Issue[];
 }
-
-const issue = (
-  code: IssueCode,
-  severity: Severity,
-  rules: readonly string[],
-  path: Path,
-  message: string,
-): Issue => ({ code, severity, path, message, rules: [...rules] });
 
 // The shape
 

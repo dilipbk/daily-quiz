@@ -9,8 +9,9 @@ import {
 } from '@repo/quiz-engine';
 import type { Grade, GradingFixture, Question } from '@repo/quiz-engine';
 import type { Block } from '@repo/content-blocks';
+import { issue, quoted } from '../helpers.ts';
 import { assertBuiltKey } from '../build.ts';
-import type { Issue, IssueCode, Severity } from '../issues.ts';
+import type { Issue, IssueCode } from '../issues.ts';
 import { valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
@@ -32,17 +33,7 @@ interface Typed {
   readonly grade: (text: string) => Grade;
 }
 
-const issue = (
-  code: IssueCode,
-  severity: Severity,
-  rules: readonly string[],
-  path: Path,
-  message: string,
-): Issue => ({ code, severity, path, message, rules: [...rules] });
-
 const keyPath = (...rest: Path): Path => ['question', 'key', ...rest];
-
-const quoted = (text: string): string => `"${text}"`;
 
 // Tolerance (EG-34 to EG-36): what an author must show before a typed answer forgives a typo.
 

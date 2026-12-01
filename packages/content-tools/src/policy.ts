@@ -49,6 +49,8 @@ export interface ContentPolicy {
     readonly maxTypos: number;
     readonly minLength: number;
     readonly maxNearMisses: number;
+    /** The edits a typo threshold forgives at most: EG-34 caps maxTypos here, and so do the spec's thresholds. */
+    readonly typoReach: 1 | 2;
     readonly minExamples: number;
     /** A number key's tolerance is said in the prompt by one of these phrases (EG-39). */
     readonly toleranceWords: readonly string[];
@@ -70,6 +72,10 @@ export interface ContentPolicy {
     readonly maxOrdering: number;
     readonly reuseDays: number;
   };
+  /** A quiz holds this many questions, at least and at most (EG-68). */
+  readonly quiz: { readonly minSize: number; readonly maxSize: number };
+  /** The most sources a question lists (EG-44). */
+  readonly maxSources: number;
   readonly checkByMaxDays: number;
   /** The most a content file may hold, in UTF-8 bytes (ADR 0082). */
   readonly maxFileBytes: number;
@@ -101,6 +107,7 @@ export const contentPolicy: ContentPolicy = Object.freeze({
     maxTypos: 2,
     minLength: 5,
     maxNearMisses: 2,
+    typoReach: 2,
     minExamples: 3,
     toleranceWords: Object.freeze(['about', 'to the nearest']),
     longNumber: 100_000,
@@ -127,6 +134,8 @@ export const contentPolicy: ContentPolicy = Object.freeze({
     maxOrdering: 1,
     reuseDays: 365,
   }),
+  quiz: Object.freeze({ minSize: 8, maxSize: 10 }),
+  maxSources: 10,
   checkByMaxDays: 366,
   maxFileBytes: 65_536,
 });
