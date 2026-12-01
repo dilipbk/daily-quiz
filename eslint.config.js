@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import base from '@repo/config/eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
@@ -85,10 +86,33 @@ export default defineConfig(
     files: ['packages/content-tools/src/**/*.ts'],
     ignores: ['packages/content-tools/src/node/**'],
     rules: {
-      'no-restricted-globals': ['error', 'Date', 'Intl', 'process'],
+      'no-restricted-globals': [
+        'error',
+        'Date',
+        'Intl',
+        'process',
+        'performance',
+        'crypto',
+        'globalThis',
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Rules are pure: the same file, the same issues.',
+        },
+      ],
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['node:*'], message: 'Only src/node reaches Node.' }] },
+        {
+          patterns: [
+            {
+              group: ['node:*', ...builtinModules, ...builtinModules.map((name) => `${name}/*`)],
+              message: 'Only src/node reaches Node.',
+            },
+          ],
+        },
       ],
     },
   },
