@@ -3,6 +3,7 @@
 import { stat } from 'node:fs/promises';
 import { parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
+import { byCodeUnits } from '../helpers.ts';
 import { validateBank } from '../index.ts';
 import { loadContentFolder } from './folder.ts';
 import { formatReport } from './format.ts';
@@ -72,8 +73,7 @@ async function isFolder(root: string): Promise<boolean | undefined> {
   }
 }
 
-const byPath = (a: ReportedFile, b: ReportedFile): number =>
-  a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+const byPath = (a: ReportedFile, b: ReportedFile): number => byCodeUnits(a.path, b.path);
 
 /**
  * `content:validate [root=content] [--ready] [--today YYYY-MM-DD]`: validates every file under the

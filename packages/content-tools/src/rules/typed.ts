@@ -211,7 +211,7 @@ function exampleRules({ file, question, normalize }: Typed): Issue[] {
       : [
           issue(
             'typed.rejected_not_exercised',
-            'error',
+            'pending',
             ['EG-40'],
             keyPath('rejected', index),
             `No example under "examples.reject" tests ${quoted(entry)}, so nothing shows it is rejected. Add ${quoted(entry)} to "examples.reject".`,

@@ -77,7 +77,11 @@ const markupWarnings = (file: QuestionShape): Issue[] =>
 
 const recordRules = ['SAFE-07', 'checklist §4'];
 
-/** A fact-check record is dated on or before the day of the check: no date in it is after `today`. */
+/**
+ * A fact-check record is dated no later than the day of the check. No time zone is more than one
+ * calendar day ahead of UTC, and the command's default `today` is the UTC date, so a date one day
+ * after `today` may be the checker's own today; only a later one is refused.
+ */
 function futureDates(file: QuestionShape, today: LocalDate): Issue[] {
   const record = file.factCheck;
   if (record === undefined) return [];
@@ -96,14 +100,14 @@ function futureDates(file: QuestionShape, today: LocalDate): Issue[] {
     })),
   ];
   return dated
-    .filter(({ date }) => daysBetween(today, parseLocalDate(date)) > 0)
+    .filter(({ date }) => daysBetween(today, parseLocalDate(date)) > 1)
     .map(({ path, date, field, fix }) =>
       issue(
         'factcheck.date_in_future',
         'error',
         recordRules,
         path,
-        `${field}, ${date}, is after today, ${today}. ${fix}`,
+        `${field}, ${date}, is more than a day after today, ${today}. ${fix}`,
       ),
     );
 }

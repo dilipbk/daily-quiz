@@ -3,6 +3,7 @@ import { regionCodes } from '../data/region-codes.ts';
 import { domainById, taxonomy } from '../data/taxonomy.ts';
 import { blockPath } from '../build.ts';
 import type { Content } from '../build.ts';
+import { issue } from '../helpers.ts';
 import { oneOf } from '../issues.ts';
 import type { Issue, IssueCode } from '../issues.ts';
 import type { Path } from '../path.ts';
@@ -17,13 +18,8 @@ import { blockLinks } from '../text.ts';
 export const sourceRules: readonly string[] = ['SAFE-07', 'PLAY-06', 'EG-44'];
 const taxonomyRules = ['TX-01', 'TX-08'];
 
-const error = (code: IssueCode, rules: readonly string[], path: Path, message: string): Issue => ({
-  code,
-  severity: 'error',
-  path,
-  message,
-  rules: [...rules],
-});
+const error = (code: IssueCode, rules: readonly string[], path: Path, message: string): Issue =>
+  issue(code, 'error', rules, path, message);
 
 const isContentLocale = (locale: string): boolean =>
   localeSchema.safeParse(locale).success && contentPolicy.locales.includes(locale);

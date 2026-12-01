@@ -115,7 +115,7 @@ describe('lint (d): an accepted entry rejected once its article is dropped (TA-0
       })),
       {
         code: 'typed.rejected_not_exercised',
-        severity: 'error',
+        severity: 'pending',
         path: ['question', 'key', 'rejected', 0],
         rules: ['EG-40'],
       },
@@ -429,7 +429,7 @@ describe('EG-40: each rejected entry is exercised by an example', () => {
     reject,
   });
 
-  it('a rejected entry no example equals is an error at its own path', () => {
+  it('a rejected entry no example equals is pending at its own path (I2)', () => {
     const issues = issuesFor({
       accepted: ['Canberra'],
       rejected,
@@ -438,7 +438,7 @@ describe('EG-40: each rejected entry is exercised by an example', () => {
     expect(brief(issues)).toEqual([
       {
         code: 'typed.rejected_not_exercised',
-        severity: 'error',
+        severity: 'pending',
         path: ['question', 'key', 'rejected', 1],
         rules: ['EG-40'],
       },

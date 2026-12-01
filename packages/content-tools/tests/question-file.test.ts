@@ -798,13 +798,13 @@ describe('the fact-check record (checklist §4)', () => {
 
   // Review item 7: a record can't be dated after the day of the check.
   it('refuses a checkedOn after today (factcheck.date_in_future), naming the field and both dates', () => {
-    const issues = issuesOf(change('true_false', ['factCheck', 'checkedOn'], '2026-12-01'));
+    const issues = issuesOf(change('true_false', ['factCheck', 'checkedOn'], '2026-12-02'));
     expect(brief(issues)).toEqual([
       { code: 'factcheck.date_in_future', severity: 'error', path: ['factCheck', 'checkedOn'] },
     ]);
     expect(issues[0]?.rules).toEqual(['SAFE-07', 'checklist §4']);
     expect(issues[0]?.message).toBe(
-      "The record's checkedOn, 2026-12-01, is after today, 2026-11-30. Write the day the check was done.",
+      "The record's checkedOn, 2026-12-02, is more than a day after today, 2026-11-30. Write the day the check was done.",
     );
   });
 
@@ -821,7 +821,7 @@ describe('the fact-check record (checklist §4)', () => {
     ]);
     expect(issues[0]?.rules).toEqual(['SAFE-07', 'checklist §4']);
     expect(issues[0]?.message).toBe(
-      "This source's openedOn, 2027-01-01, is after today, 2026-11-30. Write the day the checker opened it.",
+      "This source's openedOn, 2027-01-01, is more than a day after today, 2026-11-30. Write the day the checker opened it.",
     );
   });
 
@@ -832,6 +832,17 @@ describe('the fact-check record (checklist §4)', () => {
       '2026-11-30',
     );
     expect(issuesOf(today)).toEqual([]);
+  });
+
+  it('takes tomorrow, the day it already is somewhere ahead of UTC, and refuses the day after (I3)', () => {
+    const tomorrow = changed(
+      change('true_false', ['factCheck', 'checkedOn'], '2026-12-01'),
+      ['factCheck', 'sources', 0, 'openedOn'],
+      '2026-12-01',
+    );
+    expect(issuesOf(tomorrow)).toEqual([]);
+    const later = issuesOf(change('true_false', ['factCheck', 'checkedOn'], '2026-12-02'));
+    expect(later.map((found) => found.code)).toEqual(['factcheck.date_in_future']);
   });
 
   it('reports a date in the future even when the triple does not parse', () => {

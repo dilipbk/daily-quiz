@@ -453,6 +453,35 @@ describe('content:validate on folders of other shapes', () => {
   );
 });
 
+describe('a folder that cannot be read (M2)', () => {
+  // Root lists a folder whatever its mode, so the case can't be made there.
+  it.skipIf(process.getuid?.() === 0)(
+    'file.unreadable on the folder, naming the OS code; the other folders are still checked; exit 1',
+    async () => {
+      const root = await tempFolder({
+        'questions/geography/draft-question.yaml': draftQuestion,
+        'questions/history/other-question.yaml': draftQuestion,
+      });
+      const locked = join(root, 'questions', 'history');
+      await chmod(locked, 0o000);
+      try {
+        const { code, out, err } = await run([root, '--today', today]);
+        expect(err).toEqual([]);
+        expect(code).toBe(1);
+        expect(out).toContain(
+          'questions/history:1:1 error file.unreadable This folder could not be read (EACCES). Check that it exists and that its permissions allow reading. (file)',
+        );
+        expect(issuesIn(out)).toContainEqual({
+          file: 'questions/geography/draft-question.yaml',
+          code: 'factcheck.missing',
+        });
+      } finally {
+        await chmod(locked, 0o755);
+      }
+    },
+  );
+});
+
 describe('reading bytes (items 2 and 14)', () => {
   const questionPath = 'questions/geography/draft-question.yaml';
   const withBytes = async (bytes: Uint8Array) => {

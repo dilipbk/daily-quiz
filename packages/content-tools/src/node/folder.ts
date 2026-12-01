@@ -67,18 +67,6 @@ function classify(segments: readonly string[]): Placement {
   };
 }
 
-/** Reads with the path from the root in any error, so a failure names the file. */
-async function reading<T>(relative: string, read: () => Promise<T>): Promise<T> {
-  try {
-    return await read();
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not read "${relative === '' ? '.' : relative}": ${reason}`, {
-      cause: error,
-    });
-  }
-}
-
 /** The offset of the first byte that is not well-formed UTF-8, or -1 (the WHATWG decoder's rules). */
 function firstBadByte(bytes: Uint8Array): number {
   let at = 0;
@@ -127,13 +115,16 @@ function badBytePlace(bytes: Uint8Array): { line: number; column: number } {
   return { line: lines.length, column: (lines.at(-1) ?? '').length + 1 };
 }
 
-const unreadable = (error: unknown): FileProblem => {
+/** The OS error code of a failed read, as "EACCES", else "unknown error". */
+const osCode = (error: unknown): string => {
   const code = (error as { code?: unknown } | null)?.code;
-  return {
-    code: 'file.unreadable',
-    message: `This file could not be read (${typeof code === 'string' ? code : 'unknown error'}). Check that it exists and that its permissions allow reading.`,
-  };
+  return typeof code === 'string' ? code : 'unknown error';
 };
+
+const unreadable = (error: unknown): FileProblem => ({
+  code: 'file.unreadable',
+  message: `This file could not be read (${osCode(error)}). Check that it exists and that its permissions allow reading.`,
+});
 
 /**
  * One content file's text, or the reason it has none. The size is checked first, so a file over
@@ -171,13 +162,20 @@ const linkMessage =
 interface Found {
   readonly files: string[][];
   readonly links: string[][];
+  /** Folders that could not be listed, with the OS error code. */
+  readonly unreadable: { segments: string[]; code: string }[];
 }
 
 /** Adds every regular file and every symbolic link under `segments` to `found`. */
 async function walk(root: string, segments: readonly string[], found: Found): Promise<void> {
-  const entries = await reading(segments.join('/'), () =>
-    readdir(join(root, ...segments), { withFileTypes: true }),
-  );
+  let entries;
+  try {
+    entries = await readdir(join(root, ...segments), { withFileTypes: true });
+  } catch (error) {
+    // One folder that cannot be listed is reported, and the walk goes on with the rest.
+    found.unreadable.push({ segments: [...segments], code: osCode(error) });
+    return;
+  }
   for (const entry of entries.sort((a, b) => byCodeUnits(a.name, b.name))) {
     if (entry.name.startsWith('.')) continue;
     const next = [...segments, entry.name];
@@ -198,10 +196,21 @@ const byPath = (a: { path: string }, b: { path: string }): number => byCodeUnits
 export async function loadContentFolder(root: string): Promise<ContentFolder> {
   const files: BankFile[] = [];
   const strays: Stray[] = [];
-  const found: Found = { files: [], links: [] };
+  const found: Found = { files: [], links: [], unreadable: [] };
   await walk(root, [], found);
   for (const segments of found.links) {
     strays.push({ path: segments.join('/'), issue: strayIssue(linkMessage) });
+  }
+  for (const { segments, code } of found.unreadable) {
+    strays.push({
+      path: segments.length === 0 ? '.' : segments.join('/'),
+      issue: {
+        ...strayIssue(
+          `This folder could not be read (${code}). Check that it exists and that its permissions allow reading.`,
+        ),
+        code: 'file.unreadable',
+      },
+    });
   }
   for (const segments of found.files) {
     const placement = classify(segments);

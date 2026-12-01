@@ -22,7 +22,7 @@ sources:
 factCheck:
   result: fix
   checker: { person: fixture-drafter }
-  checkedOn: 2026-12-02
+  checkedOn: 2026-12-03
   sources:
     - { url: 'https://www.example.org/rivers', publisher: Example Publisher, tier: C, openedOn: 2026-12-01, quote: A line from the page. }
   checked:

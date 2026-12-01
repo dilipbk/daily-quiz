@@ -35,6 +35,52 @@ function schemaKeys(
   return keys;
 }
 
+/**
+ * Every key, however deep, whose value can be a string: a string, an enum or a string literal,
+ * through wrappers, arrays, unions and pipes. Objects and records are walked for their own keys.
+ */
+function stringKeys(
+  schema: unknown,
+  seen = new Set<unknown>(),
+  keys = new Set<string>(),
+): Set<string> {
+  const holdsString = (node: unknown, visited = new Set<unknown>()): boolean => {
+    const def = (node as { _zod?: { def?: Record<string, unknown> } } | null)?._zod?.def;
+    if (def === undefined || visited.has(node)) return false;
+    visited.add(node);
+    if (def.type === 'string' || def.type === 'template_literal') return true;
+    if (def.type === 'enum') {
+      return Object.values(def.entries as object).some((entry) => typeof entry === 'string');
+    }
+    if (def.type === 'literal') return (def.values as unknown[]).some((v) => typeof v === 'string');
+    if (def.type === 'object' || def.type === 'record') return false;
+    const inner = [def.innerType, def.element, def.in, def.out, def.left, def.right, def.valueType];
+    const many = [...((def.options ?? []) as unknown[]), ...((def.items ?? []) as unknown[])];
+    return [...inner, ...many].some((child) => holdsString(child, visited));
+  };
+  if (typeof schema !== 'object' || schema === null || seen.has(schema)) return keys;
+  seen.add(schema);
+  if (Array.isArray(schema)) {
+    schema.forEach((item) => stringKeys(item, seen, keys));
+    return keys;
+  }
+  const def = (schema as { _zod?: { def?: Record<string, unknown> } })._zod?.def;
+  if (def === undefined) return keys;
+  for (const [name, value] of Object.entries(def)) {
+    if (name === 'shape' && typeof value === 'object' && value !== null) {
+      for (const [key, inner] of Object.entries(value)) {
+        if (holdsString(inner)) keys.add(key);
+        stringKeys(inner, seen, keys);
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach((item) => stringKeys(item, seen, keys));
+    } else {
+      stringKeys(value, seen, keys);
+    }
+  }
+  return keys;
+}
+
 const codes = (text: string): string[] => readYaml(text).issues.map((issue) => issue.code);
 
 describe('readYaml', () => {
@@ -207,6 +253,23 @@ describe('yaml.comment_cuts_text (item 3)', () => {
     expect(found('id: a-b # note\nlocale: en # note\n')).toEqual([]);
   });
 
+  it('ids and labels from fixed lists are metadata, at any depth (I1)', () => {
+    expect(found('question:\n  key:\n    correctOptionId: b # Mars\n')).toEqual([]);
+    expect(found('question:\n  payload:\n    format: text # typed\n')).toEqual([]);
+    expect(found('factCheck:\n  checked:\n    - part: key # the key\n')).toEqual([]);
+    expect(found('question:\n  key:\n    order:\n      - a # first\n')).toEqual([]);
+    expect(found('prompt:\n  - type: code\n    language: python # the language\n')).toEqual([]);
+    expect(found('prompt:\n  - type: text\n    marks:\n      - bold # strong\n')).toEqual([]);
+  });
+
+  it('a code block source is text a player reads: a comment cuts it (C1)', () => {
+    const issues = found('prompt:\n  - type: code\n    source: print("Mars")  # the red one\n');
+    expect(issues.map((issue) => issue.code)).toEqual(['yaml.comment_cuts_text']);
+    // The record's source is an integer: nothing is cut.
+    expect(found('factCheck:\n  checked:\n    - { part: key, source: 1 } # note\n')).toEqual([]);
+    expect(found('factCheck:\n  checked:\n    - part: key\n      source: 1 # note\n')).toEqual([]);
+  });
+
   it('a list item takes its parent key: under "accepted" it is cut, under "tags" it is not', () => {
     const cut = found('accepted:\n  - Paris # capital\n  - Rome\n');
     expect(cut.map(({ code, line, column }) => ({ code, line, column }))).toEqual([
@@ -247,28 +310,46 @@ describe('yaml.comment_cuts_text (item 3)', () => {
     expect(known.has('maxTypos')).toBe(true);
   });
 
-  it('every schema key of a file is metadata or text, and no key is both', () => {
-    const shapeKeys = [
-      ...Object.keys(questionShapeSchema.shape),
-      ...Object.keys(quizFileSchema.shape),
-      ...Object.keys(collectionFileSchema.shape),
-      ...Object.keys(dailyFileSchema.shape),
+  it('every string-valued key of every schema is metadata or text, and none is both', () => {
+    const schemas = [
+      questionShapeSchema,
+      quizFileSchema,
+      collectionFileSchema,
+      dailyFileSchema,
+      blocksSchema,
+      mvpRegistry.questionSchema,
     ];
+    const known = schemaKeys(schemas);
+    const strings = stringKeys(schemas);
+    // Keys a player reads or that are free text: a comment after one cuts what it says.
     const text = [
-      'prompt',
-      'explanation',
-      'toleranceNote',
-      'examples',
-      'question',
-      'sources',
-      'factCheck',
-      'title',
+      'accept',
+      'accepted',
+      'alt',
       'description',
+      'explanation',
+      'latex',
+      'notes',
+      'prompt',
+      'publisher',
+      'quote',
+      'reject',
+      'rejected',
+      // The content-blocks code block's `source` is code a player reads; the record's is an integer.
+      'source',
+      'text',
+      'title',
+      'toleranceNote',
+      'transcript',
+      'units',
     ];
-    expect(shapeKeys.filter((key) => !metadataKeys.includes(key) && !text.includes(key))).toEqual(
-      [],
-    );
+    // Keys whose values are objects or lists of objects, never a plain string.
+    const structure = ['examples', 'question', 'sources', 'factCheck'];
+    expect(
+      [...strings].filter((key) => !metadataKeys.includes(key) && !text.includes(key)),
+    ).toEqual([]);
     expect(metadataKeys.filter((key) => text.includes(key))).toEqual([]);
+    expect([...text, ...structure].filter((key) => !known.has(key))).toEqual([]);
     expect(new Set(metadataKeys).size).toBe(metadataKeys.length);
   });
 });
