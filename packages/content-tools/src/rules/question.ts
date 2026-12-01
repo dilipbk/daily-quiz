@@ -30,7 +30,8 @@ export interface QuestionContext {
 export interface QuestionValidation {
   /**
    * The file with shorthand expanded, present once its shape and its triple parse: a frozen copy,
-   * which `buildEngineQuestion` builds when no issue is an error.
+   * which `buildEngineQuestion` builds when none of these issues is an error. Errors the bank adds
+   * later don't change that.
    */
   file?: QuestionFile;
   /** Paths run from the file's root; the caller places them with `readYaml().locate`. */
@@ -421,7 +422,8 @@ function assetLicence(contents: readonly Content[]): Issue[] {
  * checked, none hiding another. Once the triple parses too, the file comes back, as a frozen copy,
  * and the rules that read a whole file run: the fact-check gate, `checkBy`, lengths, text and
  * assets, reading only the content that `validateBlocks` passed, and a typed question's rules, on
- * the question as built. A file with no error is approved for `buildEngineQuestion`.
+ * the question as built. A file with no error here is approved for `buildEngineQuestion`; the
+ * approval covers the file's own rules, and errors `validateBank` adds don't withdraw it.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
   const shape = questionShapeSchema.safeParse(value, { error: plainMessages });

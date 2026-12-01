@@ -105,22 +105,25 @@ export function buildForRules(file: QuestionFile): Question {
   const parsed = mvpRegistry.questionSchema.safeParse(triple);
   if (!parsed.success) {
     throw new Error(
-      `buildForRules: the question of "${file.id}" doesn't parse; validate the file first. ${parsed.error.message}`,
+      `buildForRules: the question built from "${file.id}" doesn't parse as the engine's question. ${parsed.error.message}`,
     );
   }
   return parsed.data;
 }
 
 /**
- * The engine's question for a file `validateQuestion` returned with no error: what BE-04 imports.
- * Pending issues and warnings are allowed, so a draft builds. Any other object throws, even one
- * equal to such a file: validate the file first, and pass the very file `validateQuestion`
- * returns. The result is built as `buildForRules` builds it, with a typed key's `maxTypos` written.
+ * The engine's question for a file `validateQuestion` returned with no error. Pending issues and
+ * warnings are allowed, so a draft builds. Any other object throws, even one equal to such a file:
+ * validate the file first, and pass the very file `validateQuestion` returns. The result is built
+ * as `buildForRules` builds it, with a typed key's `maxTypos` written. The approval covers the
+ * file's own rules only: errors `validateBank` adds, such as `id.duplicate` or lint (a)'s
+ * `typed.near_place`, don't withdraw it, so an importer also takes only files the bank reports
+ * ready (P11).
  */
 export function buildEngineQuestion(file: QuestionFile): Question {
   if (!validated.has(file)) {
     throw new Error(
-      `buildEngineQuestion: "${file.id}" is not a file that validateQuestion returned with no error. Validate the file first, fix every error, and pass the file it returns: a copy doesn't build.`,
+      `buildEngineQuestion: "${file.id}" is not a file that validateQuestion returned with no error. Validate the file first, fix the errors validateQuestion reports, and pass the file it returns: a copy doesn't build.`,
     );
   }
   return buildForRules(file);
