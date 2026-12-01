@@ -3,8 +3,9 @@ import type { Block } from '@repo/content-blocks';
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
-import { buildEngineQuestion, contentPlaces, expandShorthand } from '../build.ts';
+import { approveForBuild, buildForRules, contentPlaces, expandShorthand } from '../build.ts';
 import type { ContentPlace, ContentRole } from '../build.ts';
+import { frozenCopy } from '../frozen.ts';
 import type { Issue, IssueCode, Severity } from '../issues.ts';
 import { startsWith, valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
@@ -27,7 +28,10 @@ export interface QuestionContext {
 }
 
 export interface QuestionValidation {
-  /** The file with shorthand expanded: present once its shape and its triple parse. */
+  /**
+   * The file with shorthand expanded, present once its shape and its triple parse: a frozen copy,
+   * which `buildEngineQuestion` builds when no issue is an error.
+   */
   file?: QuestionFile;
   /** Paths run from the file's root; the caller places them with `readYaml().locate`. */
   issues: Issue[];
@@ -77,6 +81,41 @@ const markupWarnings = (file: QuestionShape): Issue[] =>
       ),
     ];
   });
+
+// The record's dates
+
+const recordRules = ['SAFE-07', 'checklist §4'];
+
+/** A fact-check record is dated on or before the day of the check: no date in it is after `today`. */
+function futureDates(file: QuestionShape, today: LocalDate): Issue[] {
+  const record = file.factCheck;
+  if (record === undefined) return [];
+  const dated = [
+    {
+      path: ['factCheck', 'checkedOn'],
+      date: record.checkedOn,
+      field: "The record's checkedOn",
+      fix: 'Write the day the check was done.',
+    },
+    ...record.sources.map((source, index) => ({
+      path: ['factCheck', 'sources', index, 'openedOn'],
+      date: source.openedOn,
+      field: "This source's openedOn",
+      fix: 'Write the day the checker opened it.',
+    })),
+  ];
+  return dated
+    .filter(({ date }) => daysBetween(today, parseLocalDate(date)) > 0)
+    .map(({ path, date, field, fix }) =>
+      issue(
+        'factcheck.date_in_future',
+        'error',
+        recordRules,
+        path,
+        `${field}, ${date}, is after today, ${today}. ${fix}`,
+      ),
+    );
+}
 
 // Blocks
 
@@ -378,10 +417,11 @@ function assetLicence(contents: readonly Content[]): Issue[] {
 
 /**
  * Checks one question file in stages. A shape that fails is reported alone. Once the shape is
- * read, the block lists, the engine's triple, and the labels and links are all checked, none
- * hiding another. Once the triple parses too, the file comes back and the rules that read a whole
- * file run: the fact-check gate, `checkBy`, lengths, text and assets, reading only the content
- * that `validateBlocks` passed, and a typed question's rules, on the question as built.
+ * read, the block lists, the engine's triple, the labels and links, and the record's dates are all
+ * checked, none hiding another. Once the triple parses too, the file comes back, as a frozen copy,
+ * and the rules that read a whole file run: the fact-check gate, `checkBy`, lengths, text and
+ * assets, reading only the content that `validateBlocks` passed, and a typed question's rules, on
+ * the question as built. A file with no error is approved for `buildEngineQuestion`.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
   const shape = questionShapeSchema.safeParse(value, { error: plainMessages });
@@ -413,24 +453,27 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
       }).filter((found) => !covered.some((path) => startsWith(found.path, path)));
 
   const labels = labelIssues(authored);
-  if (!engine.success) return { issues: [...warnings, ...blockIssues, ...engineIssues, ...labels] };
+  const dates = futureDates(authored, context.today);
+  if (!engine.success) {
+    return { issues: [...warnings, ...blockIssues, ...engineIssues, ...labels, ...dates] };
+  }
 
-  const file: QuestionFile = { ...expanded, question: engine.data };
-  return {
-    file,
-    issues: [
-      ...warnings,
-      ...blockIssues,
-      ...labels,
-      ...checkerIsDrafter(file),
-      ...factCheckGate(file),
-      ...checkBy(file, context.today),
-      ...lengthRules(file, contents),
-      ...invisibleCharacters(file, contents),
-      ...assetLicence(contents),
-      ...duplicateOptions(file),
-      ...idContainsAnswer(file),
-      ...(file.question.type === 'type_answer' ? typedRules(file, buildEngineQuestion(file)) : []),
-    ],
-  };
+  const file: QuestionFile = frozenCopy({ ...expanded, question: engine.data });
+  const issues = [
+    ...warnings,
+    ...blockIssues,
+    ...labels,
+    ...dates,
+    ...checkerIsDrafter(file),
+    ...factCheckGate(file),
+    ...checkBy(file, context.today),
+    ...lengthRules(file, contents),
+    ...invisibleCharacters(file, contents),
+    ...assetLicence(contents),
+    ...duplicateOptions(file),
+    ...idContainsAnswer(file),
+    ...(file.question.type === 'type_answer' ? typedRules(file, buildForRules(file)) : []),
+  ];
+  if (!issues.some((found) => found.severity === 'error')) approveForBuild(file);
+  return { file, issues };
 }

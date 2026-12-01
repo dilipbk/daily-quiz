@@ -75,14 +75,28 @@ export const expandShorthand = <File extends ContentHolder>(file: File): Expande
       { ...file },
     ) as Expanded<File>; // every string at the prompt and the explanation was replaced above
 
+// Only a validated file builds (review item 2). `validateQuestion` approves the frozen file it
+// returns when it found no error, and `buildEngineQuestion` builds nothing else: not a copy, not a
+// file with an error. A WeakSet, so an approved file is let go with the caller's last reference.
+const validated = new WeakSet<QuestionFile>();
+
 /**
- * The engine's question for a file that `validateQuestion` passed: the expanded triple and nothing
- * else. A typed key gets `maxTypos` as an own property, 0 unless the author set it, so a typed
- * answer forgives no typo by default and the engine's own default is never reached (EG-33). The
- * result is parsed with the engine's schema; a file that doesn't parse throws, as callers
- * validate first.
+ * For `validateQuestion` alone: `file`, frozen and with no error, may build. Neither entry point
+ * exports it, so no caller can approve a file of its own.
  */
-export function buildEngineQuestion(file: QuestionFile): Question {
+export function approveForBuild(file: QuestionFile): void {
+  validated.add(file);
+}
+
+/**
+ * The engine's question for a file whose triple parses, whatever its other issues: the expanded
+ * triple and nothing else. A typed key gets `maxTypos` as an own property, 0 unless the author set
+ * it, so a typed answer forgives no typo by default and the engine's own default is never reached
+ * (EG-33). The rules that grade a key (the typed rules and lint (a)) build with it, as they check
+ * files that may still have errors. Neither entry point exports it: `buildEngineQuestion` is the
+ * build the package offers. A triple that doesn't parse throws.
+ */
+export function buildForRules(file: QuestionFile): Question {
   const { type, payload, key } = expandShorthand(file).question;
   const triple =
     type === 'type_answer'
@@ -91,10 +105,25 @@ export function buildEngineQuestion(file: QuestionFile): Question {
   const parsed = mvpRegistry.questionSchema.safeParse(triple);
   if (!parsed.success) {
     throw new Error(
-      `buildEngineQuestion: the question of "${file.id}" doesn't parse; validate the file first. ${parsed.error.message}`,
+      `buildForRules: the question of "${file.id}" doesn't parse; validate the file first. ${parsed.error.message}`,
     );
   }
   return parsed.data;
+}
+
+/**
+ * The engine's question for a file `validateQuestion` returned with no error: what BE-04 imports.
+ * Pending issues and warnings are allowed, so a draft builds. Any other object throws, even one
+ * equal to such a file: validate the file first, and pass the very file `validateQuestion`
+ * returns. The result is built as `buildForRules` builds it, with a typed key's `maxTypos` written.
+ */
+export function buildEngineQuestion(file: QuestionFile): Question {
+  if (!validated.has(file)) {
+    throw new Error(
+      `buildEngineQuestion: "${file.id}" is not a file that validateQuestion returned with no error. Validate the file first, fix every error, and pass the file it returns: a copy doesn't build.`,
+    );
+  }
+  return buildForRules(file);
 }
 
 /**

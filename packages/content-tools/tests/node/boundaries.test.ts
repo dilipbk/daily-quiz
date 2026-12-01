@@ -30,6 +30,23 @@ const specifiersOf = (source: string): string[] =>
   );
 
 describe('package boundaries', () => {
+  // Review items 2 and 3: only validateQuestion approves a file for buildEngineQuestion, and the
+  // builder the rules use on a file that may have errors stays inside the package.
+  it('neither entry point exports the internal builder or the approval', async () => {
+    const internal = ['buildForRules', 'approveForBuild'];
+    // The names are real: build.ts has both, so a rename can't leave this test checking nothing.
+    expect(Object.keys(await import('../../src/build.ts'))).toEqual(
+      expect.arrayContaining(internal),
+    );
+    const pure = Object.keys(await import('../../src/index.ts'));
+    const node = Object.keys(await import('../../src/node/index.ts'));
+    expect(pure).toContain('buildEngineQuestion');
+    for (const name of internal) {
+      expect(pure).not.toContain(name);
+      expect(node).not.toContain(name);
+    }
+  });
+
   it('no file under src outside src/node imports node:', () => {
     expect(outsideNode.map((file) => file.path)).toContain('issues.ts');
 

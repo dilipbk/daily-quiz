@@ -330,11 +330,15 @@ describe('assertBuiltKey: rules grade only the key a player meets (Task 6 review
     expect(Object.hasOwn(file.question.key, 'maxTypos')).toBe(false);
   });
 
+  // The type refuses the as-written question (review item 1); assertBuiltKey still stands behind
+  // it for a caller that casts.
   it('typedRules on an unbuilt key throws', () => {
+    // @ts-expect-error -- the as-written question is not the engine's Question
     expect(() => typedRules(file, file.question)).toThrow(/maxTypos/);
   });
 
   it('nearNeighbours on an unbuilt key throws', () => {
+    // @ts-expect-error -- the as-written question is not the engine's Question
     expect(() => nearNeighbours(file, file.question, neighbourIndex([], 2))).toThrow(/maxTypos/);
   });
 

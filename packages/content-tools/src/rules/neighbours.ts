@@ -222,8 +222,8 @@ const nearPlace = (at: number, entry: string, neighbour: IndexedCandidate): Issu
 });
 
 /**
- * Lint (a) for one question and the question built from it (`buildEngineQuestion`): each real
- * answer in `index` that the key grades correct without listing it. Each hit is graded on the key
+ * Lint (a) for one question and the question built from it (`buildForRules`, in the bank): each
+ * real answer in `index` that the key grades correct without listing it. Each hit is graded on the key
  * of the entry whose lookup found it, with that entry alone accepted, so the issue names the entry
  * it is a typo of; the whole key accepts a text exactly when one of its entries alone does, and
  * the index reaches every text in reach, so nothing is lost. At most one issue per neighbour, at

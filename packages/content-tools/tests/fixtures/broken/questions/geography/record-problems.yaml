@@ -1,5 +1,5 @@
 # factcheck.not_pass, factcheck.notes_missing, factcheck.checker_is_drafter, factcheck.source_tier,
-# factcheck.source_unchecked, factcheck.part_unchecked
+# factcheck.source_unchecked, factcheck.part_unchecked, factcheck.date_in_future (with --today 2026-12-01)
 id: record-problems
 locale: en
 domain: geography
@@ -22,7 +22,7 @@ sources:
 factCheck:
   result: fix
   checker: { person: fixture-drafter }
-  checkedOn: 2026-12-01
+  checkedOn: 2026-12-02
   sources:
     - { url: 'https://www.example.org/rivers', publisher: Example Publisher, tier: C, openedOn: 2026-12-01, quote: A line from the page. }
   checked:

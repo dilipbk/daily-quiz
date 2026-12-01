@@ -785,6 +785,55 @@ describe('the fact-check record (checklist §4)', () => {
       codesOf(change('true_false', ['factCheck', 'sources', 0, 'url'], 'ftp://example.org')),
     ).toContain('source.not_https');
   });
+
+  // Review item 7: a record can't be dated after the day of the check.
+  it('refuses a checkedOn after today (factcheck.date_in_future), naming the field and both dates', () => {
+    const issues = issuesOf(change('true_false', ['factCheck', 'checkedOn'], '2026-12-01'));
+    expect(brief(issues)).toEqual([
+      { code: 'factcheck.date_in_future', severity: 'error', path: ['factCheck', 'checkedOn'] },
+    ]);
+    expect(issues[0]?.rules).toEqual(['SAFE-07', 'checklist §4']);
+    expect(issues[0]?.message).toBe(
+      "The record's checkedOn, 2026-12-01, is after today, 2026-11-30. Write the day the check was done.",
+    );
+  });
+
+  it("refuses a source's openedOn after today, at that source", () => {
+    const issues = issuesOf(
+      change('true_false', ['factCheck', 'sources', 0, 'openedOn'], '2027-01-01'),
+    );
+    expect(brief(issues)).toEqual([
+      {
+        code: 'factcheck.date_in_future',
+        severity: 'error',
+        path: ['factCheck', 'sources', 0, 'openedOn'],
+      },
+    ]);
+    expect(issues[0]?.rules).toEqual(['SAFE-07', 'checklist §4']);
+    expect(issues[0]?.message).toBe(
+      "This source's openedOn, 2027-01-01, is after today, 2026-11-30. Write the day the checker opened it.",
+    );
+  });
+
+  it('takes today itself as a date of the check', () => {
+    const today = changed(
+      change('true_false', ['factCheck', 'checkedOn'], '2026-11-30'),
+      ['factCheck', 'sources', 0, 'openedOn'],
+      '2026-11-30',
+    );
+    expect(issuesOf(today)).toEqual([]);
+  });
+
+  it('reports a date in the future even when the triple does not parse', () => {
+    const file = changed(
+      change('true_false', ['factCheck', 'checkedOn'], '2026-12-25'),
+      ['question', 'key'],
+      {},
+    );
+    const result = validate(file);
+    expect(result.file).toBeUndefined();
+    expect(result.issues.map((found) => found.code)).toContain('factcheck.date_in_future');
+  });
 });
 
 describe('checkBy (EG-53)', () => {

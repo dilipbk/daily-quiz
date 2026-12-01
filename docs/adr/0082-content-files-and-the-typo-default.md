@@ -23,8 +23,10 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
 4. **The typo default (EG-33, the owner's ruling of 2026-11-21).**
    - `buildEngineQuestion` always writes `maxTypos` into a typed key: 0 unless the file sets 1 or 2. EG-34 caps it at 2 in a file, although the engine allows 3.
    - The engine is untouched. ADR 0021's R6 remains true of the engine itself. For authored content this replaces ADR 0021's rejected alternative "Typo tolerance off until authors opt in", which that ADR turned down.
-   - `assertBuiltKey` stops the rules running against a key that did not come from the build step.
-   - **The remaining gap (proposed ticket P1):** a typed key that reaches a device without going through this build step would still take the engine's default. `contracts`' session and published question should refuse a `type_answer` key with no `maxTypos`.
+   - **Only a validated file builds.** `buildEngineQuestion` builds the very file `validateQuestion` returned, and only when none of that file's issues is an error. Pending issues and warnings are allowed, so a draft builds. Any other object throws, even a copy equal to an approved file, with a message to validate the file first. `validateQuestion` returns a frozen copy, so an approved file can't change after approval, and records the approval in a `WeakSet` that no entry point lets a caller add to.
+   - **The as-written question has its own type.** The file `validateQuestion` returns is typed deep-readonly, as it is frozen, so its question (`AsWrittenQuestion`) can't be passed where the engine's `Question` is wanted, for any of the five types. Only `buildEngineQuestion`'s result is a `Question`. The readonly arrays keep four types apart. A true_false question holds no array, so its empty payload is typed as a record of `unknown` fields, which the engine's `Record<string, never>` refuses.
+   - The rules that grade a key (the typed rules and lint (a)) check files that may still have errors, so they build with an internal builder. Neither entry point exports it, or the approval. `assertBuiltKey` still stops a rule running against a key that did not come from the build step.
+   - **The remaining gap (proposed ticket P1):** types can't close two paths. The engine's `gradeAnswer` takes any `{ type: string; payload: unknown; key: unknown }`, and `contracts`' `sessionQuestionSchema.parse` takes `unknown`, so nothing in this package stops a caller handing either one the as-written question, whose typed key has no `maxTypos` and would take the engine's default. `contracts`' session and published question should refuse a `type_answer` key with no `maxTypos`. P1 must land before BE-04.
 5. **Three severities, three levels.**
    - Every issue is an `error`, `pending` or `warning`. An error makes a file `invalid`; pending issues make it a `draft`; a file with neither is `ready`, which means ready for review. Warnings never change the level.
    - `content:validate --ready` makes anything pending fail the run. CT-03's "pass" means `content:validate --ready` exits 0.
@@ -60,7 +62,7 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
 
 ## Consequences
 
-- **BE-04** imports only through `buildEngineQuestion`, so `maxTypos` is always present. It decides whether the file's id is the public id and sets version 1.
+- **BE-04** imports only through `buildEngineQuestion`, on the file `validateQuestion` returned with no error, so `maxTypos` is always present. It waits for P1. It decides whether the file's id is the public id and sets version 1.
 - **CMS-01** uses the pure entry, `typeMap` and the levels. It runs the same checks in the browser that the command runs in CI.
 - **CT-03** runs `content:validate --ready` and treats exit 0 as a pass.
 - **FE-04** is unaffected: nothing here touches what a device reads.

@@ -1,3 +1,4 @@
+import { parseLocalDate } from '@repo/game-rules';
 import {
   gradeAnswer,
   incorrect,
@@ -7,7 +8,7 @@ import {
 } from '@repo/quiz-engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { buildEngineQuestion } from '../src/index.ts';
+import { buildEngineQuestion, validateQuestion } from '../src/index.ts';
 import { fileOf, typedDraft } from './typed-draft.ts';
 
 // Done-when 4 as a property (EG-33): whatever the author writes, the built key holds their
@@ -81,5 +82,43 @@ describe('buildEngineQuestion: properties (EG-33)', () => {
       ),
       { numRuns: 300 },
     );
+  });
+});
+
+// Review item 2 as a property: a file `validateQuestion` returned builds exactly when none of its
+// issues is an error. Digits, short entries and maxTypos 3 give some files errors (EG-34, EG-35).
+
+const today = parseLocalDate('2026-11-30');
+const anyEntry = fc.string({
+  unit: fc.constantFrom(...letters, ...Array.from('0123456789')),
+  minLength: 1,
+  maxLength: 12,
+});
+
+describe('buildEngineQuestion: only a validated file builds (review item 2)', () => {
+  it('builds a file validateQuestion returned exactly when none of its issues is an error', () => {
+    let built = 0;
+    let refused = 0;
+    fc.assert(
+      fc.property(
+        fc.array(anyEntry, { minLength: 1, maxLength: 3 }),
+        fc.constantFrom(undefined, 0, 1, 2, 3),
+        (accepted, maxTypos) => {
+          const { file, issues } = validateQuestion(typedDraft({ accepted, maxTypos }), { today });
+          if (file === undefined) return;
+          if (issues.some((found) => found.severity === 'error')) {
+            refused += 1;
+            expect(() => buildEngineQuestion(file)).toThrow(/validate the file first/i);
+          } else {
+            built += 1;
+            expect(buildEngineQuestion(file).type).toBe('type_answer');
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+    // Both sides were reached, so the property says something about each.
+    expect(built).toBeGreaterThan(0);
+    expect(refused).toBeGreaterThan(0);
   });
 });

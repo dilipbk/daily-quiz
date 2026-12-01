@@ -4,6 +4,7 @@ import { maxResponseLength, mvpRegistry } from '@repo/quiz-engine';
 import type { Question } from '@repo/quiz-engine';
 import * as z from 'zod';
 import type { Expanded } from './build.ts';
+import type { DeepReadonly } from './frozen.ts';
 import { valueAt } from './path.ts';
 import { contentPolicy } from './policy.ts';
 import type { Difficulty } from './policy.ts';
@@ -203,8 +204,18 @@ export const questionFileSchema = questionShapeSchema.superRefine((file, context
 });
 
 /**
- * A question file whose shape and triple parse, with shorthand expanded. Its prompt and
- * explanation are lists that `validateBlocks` has checked: sound blocks unless a `blocks.*` issue
- * lies under them, and then the file is invalid.
+ * A question file whose shape and triple parse, with shorthand expanded, as `validateQuestion`
+ * returns it: frozen all the way down, and typed so. Its prompt and explanation are lists that
+ * `validateBlocks` has checked: sound blocks unless a `blocks.*` issue lies under them, and then
+ * the file is invalid. Its question is as written (`AsWrittenQuestion`).
  */
-export type QuestionFile = Omit<Expanded<QuestionShape>, 'question'> & { question: Question };
+export type QuestionFile = DeepReadonly<
+  Omit<Expanded<QuestionShape>, 'question'> & { question: Question }
+>;
+
+/**
+ * The question a file holds, as written: a typed key's `maxTypos` is there only if the author set
+ * it. It is not the engine's `Question` and can't be passed as one, for any type (review item 1):
+ * `buildEngineQuestion` builds that, with `maxTypos` written.
+ */
+export type AsWrittenQuestion = QuestionFile['question'];

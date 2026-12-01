@@ -1,6 +1,7 @@
 import type { Question } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
-import { buildEngineQuestion, typedRules } from '../../src/index.ts';
+import { buildForRules } from '../../src/build.ts';
+import { typedRules } from '../../src/index.ts';
 import type { Issue } from '../../src/index.ts';
 import { fileOf, issuesOf, typedDraft } from '../typed-draft.ts';
 import type { TypedOptions } from '../typed-draft.ts';
@@ -134,7 +135,8 @@ describe('lint (d): an accepted entry rejected once its article is dropped (TA-0
 
   it('is judged in the file\'s locale: "en" flags it, and the same file read as "fr" does not', () => {
     const file = fileOf(typedDraft({ accepted: ['The Who'], rejected: ['Who'], examples }));
-    const built = buildEngineQuestion(file);
+    // The file has the error this test looks for, so it is built as the rules build it.
+    const built = buildForRules(file);
     expect(typedRules(file, built).map((found) => found.code)).toContain(
       'typed.accepted_rejected_by_article',
     );

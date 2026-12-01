@@ -1,5 +1,5 @@
 import type { LocalDate } from '@repo/game-rules';
-import { buildEngineQuestion } from './build.ts';
+import { buildForRules } from './build.ts';
 import { levelOf } from './issues.ts';
 import type { Issue, IssueCode, Level, Severity } from './issues.ts';
 import { valueAt } from './path.ts';
@@ -182,7 +182,7 @@ const typoReach = 2;
 
 const neighbourLint: BankRule = (readings) => {
   const typed = readings.map(({ file }) =>
-    file?.question.type === 'type_answer' ? { file, built: buildEngineQuestion(file) } : undefined,
+    file?.question.type === 'type_answer' ? { file, built: buildForRules(file) } : undefined,
   );
   const lengths = typed.flatMap((question) =>
     question === undefined

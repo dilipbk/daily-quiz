@@ -162,6 +162,7 @@ describe('content:validate on the broken fixtures', () => {
     'factcheck.source_unchecked',
     'factcheck.source_tier',
     'factcheck.part_unchecked',
+    'factcheck.date_in_future',
     'time.check_by',
     'length.over_limit',
     'length.over_aim',
