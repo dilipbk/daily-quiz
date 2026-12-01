@@ -86,6 +86,7 @@ export type IssueCode =
   | 'quiz.size'
   | 'quiz.types'
   | 'quiz.easiest_first'
+  | 'quiz.off_domain'
   | 'quiz.shared_answer'
   | 'quiz.region_tagged'
   | 'collection.missing_quiz'

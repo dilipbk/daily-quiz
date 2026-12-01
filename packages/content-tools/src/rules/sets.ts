@@ -1,5 +1,6 @@
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
+import { taxonomy } from '../data/taxonomy.ts';
 import type { Issue, IssueCode, Level, Severity } from '../issues.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
@@ -166,6 +167,23 @@ export function quizRules(quiz: QuizFile, lookup: QuestionLookup): Issue[] {
         'Use at least two question types: every question here is of one type.',
       ),
     );
+  }
+
+  // One subject (EG-68). A domain the taxonomy doesn't know is reported once, at the quiz's own
+  // `domain`: every question would be off it.
+  if (taxonomy.domains.some((domain) => domain.id === quiz.domain)) {
+    for (const { index, id, file } of known) {
+      if (file.domain === quiz.domain) continue;
+      issues.push(
+        issue(
+          'quiz.off_domain',
+          'error',
+          ['EG-68'],
+          ['questions', index],
+          `${quoted(id)} is a ${file.domain} question, and this quiz is about ${quiz.domain}. Keep a quiz to one subject: swap it.`,
+        ),
+      );
+    }
   }
 
   const first = known[0];

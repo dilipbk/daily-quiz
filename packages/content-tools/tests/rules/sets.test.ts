@@ -370,8 +370,20 @@ describe('a daily set', () => {
 });
 
 describe('a quiz', () => {
+  /** The eight sound questions, each moved into the quiz's domain (EG-68). */
+  const scienceDrafts = (): Record<string, Draft> =>
+    Object.fromEntries(
+      Object.entries(baseDrafts()).map(([id, draft]) => [
+        id,
+        { ...draft, domain: 'science', topic: 'physics' },
+      ]),
+    );
+
   const quizIssues = (questions: readonly string[], changes: Record<string, Draft> = {}) =>
-    reportFor([...questionFiles(changes), quizAt('a-quiz', questions)], 'quizzes/a-quiz.yaml');
+    reportFor(
+      [...questionFiles({ ...scienceDrafts(), ...changes }), quizAt('a-quiz', questions)],
+      'quizzes/a-quiz.yaml',
+    );
 
   it('passes with eight questions of several types, easiest first (EG-68)', () => {
     expect(quizIssues(ids).issues).toEqual([]);
@@ -389,7 +401,7 @@ describe('a quiz', () => {
     const files = choices.map((id, at) =>
       questionAt({
         ...choiceDraft(id, [`Answer ${String(at)}`, 'Wrong one', 'Wrong two']),
-        id,
+        ...{ id, domain: 'science', topic: 'physics' },
       }),
     );
     const report = reportFor([...files, quizAt('a-quiz', choices)], 'quizzes/a-quiz.yaml');
@@ -421,8 +433,8 @@ describe('a quiz', () => {
     const found = quizIssues(ids, {
       'set-typed': placed(
         'set-typed',
-        'math-logic',
-        'numbers',
+        'science',
+        'physics',
         'medium',
         typedDraft({ accepted: ['CANBERRA'] }),
       ),
@@ -459,7 +471,7 @@ describe('a quiz', () => {
 
   it('warns about a region-tagged question and stays ready (EG-69, TX-14)', () => {
     const report = quizIssues(ids, {
-      'set-empire': { ...baseDrafts()['set-empire'], regionTags: ['GB'] },
+      'set-empire': { ...scienceDrafts()['set-empire'], regionTags: ['GB'] },
     });
     expect(brief(report.issues)).toEqual([
       { code: 'quiz.region_tagged', severity: 'warning', path: ['questions', 2] },
@@ -470,17 +482,62 @@ describe('a quiz', () => {
 
   it('refuses a locale or domain it does not know, in its own place', () => {
     const files = [
-      ...questionFiles(),
+      ...questionFiles(scienceDrafts()),
       quizAt('a-quiz', ids, { locale: 'fr', domain: 'no-such-domain' }),
     ];
+    // An unknown domain is reported once, at the quiz's domain: no question is off it.
     expect(brief(reportFor(files, 'quizzes/a-quiz.yaml').issues)).toEqual([
       { code: 'locale.unsupported', severity: 'error', path: ['locale'] },
       { code: 'taxonomy.unknown_domain', severity: 'error', path: ['domain'] },
     ]);
   });
 
+  describe('one subject (EG-68)', () => {
+    it('refuses a question of another domain, at its entry, naming both domains', () => {
+      const found = quizIssues(ids, {
+        'set-river': placed(
+          'set-river',
+          'geography',
+          'physical',
+          'hard',
+          choiceDraft('x', ['Nile', 'Amazon', 'Danube']),
+        ),
+      }).issues;
+      expect(brief(found)).toEqual([
+        { code: 'quiz.off_domain', severity: 'error', path: ['questions', 6] },
+      ]);
+      expect(found[0]?.rules).toEqual(['EG-68']);
+      expect(found[0]?.message).toBe(
+        '"set-river" is a geography question, and this quiz is about science. Keep a quiz to one subject: swap it.',
+      );
+    });
+
+    it('refuses each question of another domain, and the quiz is invalid', () => {
+      const report = reportFor([...questionFiles(), quizAt('a-quiz', ids)], 'quizzes/a-quiz.yaml');
+      // Six domains: the two science questions (2nd and 8th) are the quiz's own.
+      expect(brief(report.issues)).toEqual(
+        [0, 2, 3, 4, 5, 6].map((at) => ({
+          code: 'quiz.off_domain',
+          severity: 'error',
+          path: ['questions', at],
+        })),
+      );
+      expect(report.level).toBe('invalid');
+    });
+
+    it('says nothing of a listed id with no file: set.missing_question covers it', () => {
+      const found = quizIssues([...ids.slice(0, 7), 'no-such-question']).issues;
+      expect(brief(found)).toEqual([
+        { code: 'set.missing_question', severity: 'error', path: ['questions', 7] },
+      ]);
+    });
+  });
+
   it('refuses a file named other than its id (TX-10)', () => {
-    const files = [...questionFiles(), { ...quizAt('a-quiz'), path: 'quizzes/other.yaml' }];
+    const files = [
+      ...questionFiles(scienceDrafts()),
+      { ...quizAt('a-quiz'), path: 'quizzes/other.yaml' },
+    ];
     expect(brief(reportFor(files, 'quizzes/other.yaml').issues)).toEqual([
       { code: 'file.name_mismatch', severity: 'error', path: ['id'] },
     ]);
@@ -509,6 +566,76 @@ describe('a collection', () => {
       { code: 'collection.missing_quiz', severity: 'error', path: ['quizzes', 1] },
       { code: 'collection.repeated_quiz', severity: 'error', path: ['quizzes', 2] },
     ]);
+  });
+});
+
+describe('the text of quiz, collection and daily files (review item 6)', () => {
+  const issuesAt = (file: BankFile) =>
+    brief(
+      reportFor([...questionFiles(), file], file.path).issues.filter(({ code }) =>
+        code.startsWith('text.'),
+      ),
+    );
+
+  it('a quiz: a direction control is an error naming the code point, an invisible character a warning', () => {
+    const quiz = quizAt('a-quiz', ids, {
+      title: 'Science \u202Ewarm-up',
+      description: 'Eight\u00A0questions.',
+    });
+    expect(issuesAt(quiz)).toEqual([
+      { code: 'text.bidi_control', severity: 'error', path: ['title'] },
+      { code: 'text.invisible_character', severity: 'warning', path: ['description'] },
+    ]);
+    const found = reportFor([...questionFiles(), quiz], quiz.path).issues;
+    expect(found.find(({ code }) => code === 'text.bidi_control')?.message).toBe(
+      'This text holds a right-to-left override (U+202E), which can show text in an order other than the one it is stored in. Remove it.',
+    );
+    expect(found.find(({ code }) => code === 'text.invisible_character')?.message).toBe(
+      'This text holds a no-break space (U+00A0), which no one can see. Remove it.',
+    );
+  });
+
+  it('a collection: its title and description are checked too', () => {
+    const collection = writeSet('collections/a-collection.yaml', 'collection', {
+      slug: 'a-collection',
+      title: 'Starter \u2067quizzes',
+      description: 'Quizzes to\u00ADbegin with.',
+      quizzes: ['a-quiz'],
+    });
+    expect(issuesAt(collection)).toEqual([
+      { code: 'text.bidi_control', severity: 'error', path: ['title'] },
+      { code: 'text.invisible_character', severity: 'warning', path: ['description'] },
+    ]);
+  });
+
+  it('a daily set: every string is checked, even one its shape refuses', () => {
+    const daily = dailyAt(dailyDate, ['set-capital\u200F', ...ids.slice(1)]);
+    const found = brief(reportFor([...questionFiles(), daily], dailyPath).issues);
+    expect(found).toContainEqual({
+      code: 'text.bidi_control',
+      severity: 'error',
+      path: ['questions', 0],
+    });
+    expect(found).toContainEqual({
+      code: 'schema.invalid_value',
+      severity: 'error',
+      path: ['questions', 0],
+    });
+
+    const hidden = writeSet(dailyPath, 'daily', {
+      date: dailyDate,
+      drafter: { person: 'example\u200Bdrafter' },
+      questions: ids,
+    });
+    expect(issuesAt(hidden)).toEqual([
+      { code: 'text.invisible_character', severity: 'warning', path: ['drafter', 'person'] },
+    ]);
+  });
+
+  it('a set file with clean text has no text issue', () => {
+    expect(issuesAt(quizAt('a-quiz'))).toEqual([]);
+    expect(issuesAt(collectionAt('a-collection', ['a-quiz']))).toEqual([]);
+    expect(issuesAt(dailyAt(dailyDate))).toEqual([]);
   });
 });
 

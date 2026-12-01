@@ -85,19 +85,9 @@ const invisibleNames: Record<string, string> = {
 };
 const INVISIBLE = anyOf(invisibleNames);
 
-/** One warning per string of content or of a typed key that holds a character no one can see. */
-export function invisibleCharacters(file: QuestionFile, contents: readonly Content[]): Issue[] {
-  const strings = contentStrings(contents);
-  const { question } = file;
-  if (question.type === 'type_answer') {
-    for (const list of ['accepted', 'rejected'] as const) {
-      (question.key[list] ?? []).forEach((text, index) => {
-        strings.push({ path: ['question', 'key', list, index], text });
-      });
-    }
-  }
-
-  return strings.flatMap(({ path, text }) => {
+/** One warning per string that holds a character no one can see. */
+const invisibleIn = (strings: readonly Placed[]): Issue[] =>
+  strings.flatMap(({ path, text }) => {
     const named = firstNamed(text, invisibleNames, INVISIBLE);
     if (named === undefined) return [];
     return [
@@ -110,7 +100,27 @@ export function invisibleCharacters(file: QuestionFile, contents: readonly Conte
       },
     ];
   });
+
+/** One warning per string of content or of a typed key that holds a character no one can see. */
+export function invisibleCharacters(file: QuestionFile, contents: readonly Content[]): Issue[] {
+  const strings = contentStrings(contents);
+  const { question } = file;
+  if (question.type === 'type_answer') {
+    for (const list of ['accepted', 'rejected'] as const) {
+      (question.key[list] ?? []).forEach((text, index) => {
+        strings.push({ path: ['question', 'key', list, index], text });
+      });
+    }
+  }
+  return invisibleIn(strings);
 }
+
+/**
+ * One warning per string, anywhere in the file as written, that holds a character no one can see:
+ * every string of a quiz, collection or daily set file, whose titles and descriptions players read.
+ */
+export const invisibleCharactersAnywhere = (value: unknown): Issue[] =>
+  invisibleIn(stringsIn(value));
 
 const bidiNames: Record<string, string> = {
   '\u061C': 'an Arabic letter mark',
