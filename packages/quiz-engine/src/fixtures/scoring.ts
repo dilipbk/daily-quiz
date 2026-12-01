@@ -159,7 +159,7 @@ export const scoringFixtures: readonly ScoringFixture[] = [
       questionCount: 1,
     },
   },
-  // Relaxed (PLAY-02) is the one play that is not timed: base points and combo, no speed bonus.
+  // Relaxed (PLAY-02) has no timer, so it is not timed: base points and combo, no speed bonus.
   {
     ...base,
     cites: ['§10.5', 'PLAY-02'],

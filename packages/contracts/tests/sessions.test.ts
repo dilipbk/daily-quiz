@@ -322,8 +322,8 @@ describe('the result', () => {
 });
 
 // The owner's ruling of 2026-11-30 (spec D13, §10.3, §10.5; ADR 0084): the timer setting never
-// reaches scoring. An Untimed player's answers are `timed`, with no deadline, and Relaxed is the
-// one play that isn't.
+// reaches scoring. An Untimed player's answers are `timed`, with no deadline, and only a play
+// with no timer, Relaxed today, isn't.
 describe('the Untimed timer setting is scored against the Standard limit', () => {
   const { rules } = globalDailySetFixture;
 
@@ -380,15 +380,19 @@ describe('the Untimed timer setting is scored against the Standard limit', () =>
     expect(score.answers[late + 1]).toMatchObject({ combo: 20, streak: 3 });
   });
 
-  it('D13: inside the limit, an Untimed answer earns the speed bonus a Standard-setting answer earns at the same moment', () => {
+  it('D13: the setting does not reach the contract, so a Standard and an Untimed answer at the same moment are one entry and score the same', () => {
     const untimed = evaluate(untimedSettingCompletionFixture).score.answers;
     const standard = evaluate(completionFixture).score.answers;
     const inside = untimedSettingCompletionFixture.answers.flatMap((_, index) =>
       index === late ? [] : [index],
     );
 
-    // The two fixtures hold the same answers at the same moments; the completion has no field
-    // for the setting, so nothing but the late answer can tell them apart.
+    // An answer entry has no field for the timer setting, and refuses one.
+    expect(accepts(completionSchema, withFirstAnswer({ timerSetting: 'untimed' }))).toBe(false);
+
+    // So inside the limit there is nothing to tell the two players apart: the Untimed fixture's
+    // answers there are the Standard fixture's, entry for entry, and each earns the same base
+    // points and speed bonus in both sessions. Only what the late answer does to the run differs.
     for (const index of inside) {
       expect(untimedSettingCompletionFixture.answers[index]).toEqual(
         completionFixture.answers[index],

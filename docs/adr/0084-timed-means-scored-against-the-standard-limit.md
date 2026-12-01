@@ -25,7 +25,7 @@ One bound did need a decision. The completion capped `elapsedMs` at one day. Und
 
 ## Decision
 
-1. **`timed` means "scored against the question's Standard limit".** In the completion (`answers[].timed`) and in the engine's `ScoreTiming` it is `true` in a timed play mode under every timer setting, Untimed included, and `false` only in Relaxed. The schema's shape is unchanged.
+1. **`timed` means "scored against the question's Standard limit".** In the completion (`answers[].timed`) and in the engine's `ScoreTiming` it is `true` in a timed play mode under every timer setting, Untimed included, and `false` in a play mode with no timer, which is Relaxed today.
 2. **The timer setting never reaches scoring.** Neither the completion nor `ScoreInput` has a field for it. The setting decides one thing, on the device: the deadline.
 
    | Play | Deadline on the device | What the app sends for an answer |
@@ -35,8 +35,11 @@ One bound did need a decision. The completion capped `elapsedMs` at one day. Und
    | Timed mode, Untimed setting | None | `timed: true` and the measured `elapsedMs`; never a timeout |
    | Relaxed | None | `timed: false` |
 
-3. **`elapsedMs` is bounded at seven days, as `pausedMs` already was.** Seven days is the life of the longest session ENG-04's fixtures show (a quiz session), so only the session's end bounds an answer the player may still give.
-4. **"Untimed" names the setting only.** The engine's fixture `scoring/untimed` becomes `scoring/relaxed`, and the tests' and fixtures' constants follow.
+3. **`answer: null` still means the question timed out.** With `timed: true` it stays valid under every setting, because the server can't tell an Untimed player from an Extended one. With `timed: false` there is no timer, so it has no legitimate source; whether the server refuses it there is BE-06's to decide (open, below).
+4. **`elapsedMs` is bounded at seven days, as `pausedMs` already was. It is a sanity bound, not a session's life.** A session's life is its `expiresAt` (BE-05); only a fixture shows a seven-day session, and nothing in the spec, the roadmap or the ADRs sets one. The app sends the bound itself when its measure passes it, so a late answer is never refused whole. Anything past the Standard limit scores the same, so the clamp loses no points.
+5. **"Untimed" names the setting only.** The engine's fixture `scoring/untimed` becomes `scoring/relaxed`, and the tests' and fixtures' constants follow.
+
+**What changes in the contract.** No field is added, removed or retyped. The generated OpenAPI document differs in one line: `elapsedMs.maximum` goes from 86400000 to 604800000. Every body that was valid before is valid now.
 
 This supersedes row R10 of ADR 0021 for the Untimed setting. R10 still holds for Extended time and for Relaxed.
 
@@ -46,14 +49,15 @@ This supersedes row R10 of ADR 0021 for the Untimed setting. R10 still holds for
 |---|---|
 | Send the timer setting with each answer and let scoring read it | D13 holds by construction today: scoring can't see the setting, so no setting can change a score. A field would turn that into a rule someone must remember to keep. |
 | Rename `timed` to say what it now means, or drop it and read the session's play mode | A breaking change to a contract whose fixtures, OpenAPI document and plans name the field, for no change in behaviour. The comment on the field and this ADR carry the meaning. |
-| Keep the one-day bound and have the app report at most a day | The app would report a time it didn't measure, and the server's plausibility check (§10.3) weighs that number. |
-| Keep the one-day bound and refuse a later answer | The ruling says no question times out. A refused completion can't be mended by a retry, so the player would lose the session and the day. |
-| No upper bound on `elapsedMs` | A bound keeps the value a 32-bit integer and gives the plausibility check a ceiling. A session's life is the natural one. |
+| Keep the one-day bound | Once the app clamps, either bound keeps a late answer from being refused. Seven days is the bound `pausedMs` has, so one constant covers both, and the clamp, which hands the plausibility check (§10.3) a time the app didn't measure, happens far less often. |
+| Refuse a completion over the bound, with no clamp in the app | The ruling says no question times out. A refused completion can't be mended by a retry, so the player would lose the session and the day. |
+| Derive the bound from the session's life | Nothing sets a session's life but each session's `expiresAt`, which the completion's schema can't see. Holding an answer to it is the server's check, not the schema's. |
+| No upper bound on `elapsedMs` | A bound keeps the value a 32-bit integer and gives the plausibility check a ceiling. |
 
 ## Consequences
 
-- **FE-03 (the session machine).** With the Untimed setting the app sets no deadline, still measures the time a question is open (pauses left out), and sends `timed: true` with that `elapsedMs`. Only Relaxed sends `timed: false`.
-- **BE-06 (the completion endpoint).** Scoring has nothing to branch on. The server can hold `timed` to the session's `mode`, because `timed: false` belongs to Relaxed alone; a device can't be trusted to say which it played.
-- **Fixtures.** The engine's shared fixtures go from 127 to 129: `scoring/untimed` is renamed `scoring/relaxed`, and `scoring/one-ms-past-the-limit` and `scoring/untimed-setting` are new. The contract gains `sessions.complete/body/untimed-setting` and `session-evaluation/untimed-setting`: the daily of `completionFixture` played with Untimed, its seventh answer given 95 seconds into a 30-second limit.
-- **Practice.** The spec leaves open whether Practice has a timer. If it has none it sends `timed: false` as Relaxed does, and "only in Relaxed" here becomes "only in a mode with no timer".
-- **Revisit** if a session can live longer than seven days (the bound follows the session's life), or if the owner rules that a setting may change a score after all, which would need the field decision 2 leaves out.
+- **FE-03 (the session machine).** With the Untimed setting the app sets no deadline and sends `timed: true` with the measured `elapsedMs`. Only a play with no timer, Relaxed today, sends `timed: false`. Under every setting it measures `elapsedMs` on a monotonic clock, paused time left out, and sends the bound itself (604,800,000) when the measure passes it.
+- **BE-06 (the completion endpoint).** Scoring has nothing to branch on. After this ruling a plausibility check can no longer reject an answer for arriving later than twice the Standard limit: an Untimed answer has no deadline, and the completion doesn't say which setting was on. The server can hold `timed` to the session's `mode`, because a device can't be trusted to say which it played. **Open, for BE-06:** whether to refuse `answer: null` with `timed: false`.
+- **Fixtures.** The engine's shared fixtures go from 127 to 129: `scoring/untimed` is renamed `scoring/relaxed`, and `scoring/one-ms-past-the-limit` and `scoring/untimed-setting` are new. The mobile smoke screen prints that count, so FND-05b's evidence will read 129. The contract's fixtures go from 56 to 58, with `sessions.complete/body/untimed-setting` and `session-evaluation/untimed-setting`: the daily of `completionFixture` played with Untimed, its seventh answer given 95 seconds into a 30-second limit.
+- **Practice.** The spec leaves open whether Practice has a timer. If it has none, it sends `timed: false` as Relaxed does.
+- **Revisit** if the owner rules that a setting may change a score after all, which would need the field decision 2 leaves out.
