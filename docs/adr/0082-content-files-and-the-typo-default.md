@@ -65,6 +65,151 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
    - **Counts (EG-28, EG-30, EG-31).** `contentPolicy.optionCounts`: a `single_choice` has 3 or 4 options, an `image_choice` 2 to 4 and an `ordering` 3 to 6 items. Another count is `options.count` (error). It is checked only once the engine has parsed the triple, so where the engine's bounds are the same (`image_choice` and `ordering` today) the engine alone reports it. An `ordering` of other than 4 items is `ordering.not_four` (warning), unless its difficulty is `hard`.
    - **Dated wording (EG-55).** "currently", "recently", "this year" and "so far" (`contentPolicy.datedWords`), whole words in any case, in the prose of the prompt, the explanation, options and items (alt text and transcripts too, never math or code), are `text.dated_wording` (warning).
 
+## What the validator does not check
+
+`content:validate` sees only what a file holds, so most editorial rules still need a person. Every rule ID in the editorial guidelines (EG and TA), the fact-check checklist (FC) and the taxonomy (TX) is in exactly one of the three tables below:
+
+- **Checked:** the codes named check the whole rule.
+- **Partly checked:** the codes check the part named, and a reviewer checks the rest.
+- **Not checked:** a reviewer checks all of it. The table says whether a tool could.
+
+86 EG and TA rules, 17 FC checks and 15 TX rules, 118 in all: 13 checked, 41 partly checked and 64 not checked. Of the 64 not checked, a tool could check 4 and part of 18 more; the other 42 need a person.
+
+Where a tool could check what isn't checked, the row names the proposed ticket that would: P2 to P5 where one already covers it, and P10 for the rest, unless the row says why not. `tests/node/coverage-doc.test.ts` holds this section to the three documents: each ID once, the counts right, only codes that exist, P10's list equal to the rows that name it, and the same lists in `content/README.md`.
+
+### Checked
+
+| Rule | Codes |
+|---|---|
+| EG-33 | The build writes `maxTypos` into every typed key, 0 unless the file sets it. `schema.invalid_value` refuses more than 2, and `typed.tolerance_forbidden` any on a number question. |
+| EG-55 | `text.dated_wording`: "currently", "recently", "this year" and "so far" in the prose a player reads. |
+| EG-63 | `daily.pattern` (8 questions: 3 easy, then 3 medium, then 2 hard), `daily.domains` (at least 5), `daily.same_topic`. |
+| EG-64 | `daily.region_tagged`; `daily.time_sensitive`, for a question with a `checkBy`. |
+| EG-65 | `daily.first_question`, `daily.type_limits`. |
+| TA-02 | `typed.tolerance_forbidden`: tolerance on an answer with a part of one letter or one digit. |
+| TA-07 | `typed.and_form_missing` (a warning). |
+| TA-15 | `typed.accepted_outside_tolerance`. |
+| TA-17 | `typed.other_script` (a warning); `locale.unsupported` for any locale but `en`. |
+| TX-01 | `taxonomy.unknown_domain`, `taxonomy.unknown_topic`; the schema requires one of each (`schema.missing_field`). |
+| TX-07 | `schema.unknown_field`: the file has no subtopic field. When to split a topic is the PM's decision, not a file's. |
+| TX-08 | `taxonomy.unknown_tag`. |
+| TX-13 | `daily.region_tagged`. |
+
+### Partly checked
+
+| Rule | Checked | Not checked |
+|---|---|---|
+| EG-02 | A checker who is the drafter, by person handle or AI run (`factcheck.checker_is_drafter`). | Whether an AI checker opened the sources itself and saw none of the draft's reasoning. A file can't show it. |
+| EG-12 | Another question with the same normalized answer (`bank.same_answer`, a warning), for the types that have one. | The same fact from a new angle, or in another type. A person. |
+| EG-20 | Every length in characters: past "aim for" warns (`length.over_aim`), and past "never over" is an error (`length.over_limit`). | The aims in words and sentences: a typed answer of 1 to 3 words, an explanation of 1 or 2 sentences. A tool could count them (P10). Whether an option fits one line depends on the screen. |
+| EG-21 | The record marks each wrong option against a source (`factcheck.part_unchecked`). | Whether each is certainly wrong. A person. |
+| EG-25 | An option that reads "all of the above", "none of the above", "all of these", "none of these" or "both X and Y" (`options.refers_to_others`). | An option named by its position anywhere else, such as "option C" in the prompt or the explanation. A tool could look for it (P10). |
+| EG-28 | A `single_choice` of 3 or 4 options (`options.count`, or `question.invalid` where the engine's own bound refuses the count first). | Whether a question of three has no plausible fourth. A person. |
+| EG-30 | An `image_choice` of 2 to 4 images (`question.invalid`: the engine's bound is the same). | Images alike in style, crop and quality, and a question answerable from its alt text alone. A person. |
+| EG-31 | An `ordering` of 3 to 6 items (`question.invalid`: the engine's bound is the same), and of 4 unless it is hard (`ordering.not_four`, a warning). | The measure and the direction in the prompt, and each item's value in the explanation: a person. Ties: P2. |
+| EG-34 | Tolerance on an answer under five characters (`typed.tolerance_too_short`), or with no `toleranceNote` (`typed.tolerance_note_missing`); `maxTypos` over 2 (`schema.invalid_value`). | Whether the search the note describes was done. Lint (a) searches only its word lists and the bank; P3 adds capitals. |
+| EG-35 | Tolerance on a number question, an answer with a digit, or an answer with a part of one letter or one digit (`typed.tolerance_forbidden`), and on a country name with another country a typo away (`typed.near_place`). | A person, or a place other than a country, with a real near neighbour: capitals are P3, and word lists of other names, such as people's, are P10. |
+| EG-36 | More than two `rejected` with tolerance on (`typed.too_many_near_misses`); a real answer from the word lists or the bank within reach and not rejected (`typed.near_neighbour`, a warning). | Real answers outside those lists: capitals are P3, and word lists of other names are P10. |
+| EG-37 | The engine's limits of 20 accepted and 20 rejected entries of 120 characters (`question.invalid`). `typed.accepted_grades_incorrect` cites it too, as a defence no file reaches. | Whether every form a player would type is listed, the first is the full usual form, and none is a misspelling. A person. |
+| EG-39 | A tolerance the prompt doesn't state with "about" or "to the nearest" (`typed.tolerance_unstated`), and a number of 100000 or more (`typed.number_too_long`), both warnings. | The unit in the prompt: a tool could look for one of the key's `units` there (P10). Whether `units` is complete, a year or a count has a tolerance of 0, and the tolerance stops short of a plausible wrong answer: a person, since a tool can't tell what the number counts. |
+| EG-40 | At least three examples to accept and three to reject (`typed.examples_missing`), each graded by the real grader (`typed.example_mismatch`), and every `rejected` entry among the reject examples (`typed.rejected_not_exercised`). | Whether the examples hold the near-misses a player would really type. A person. |
+| EG-43 | The record marks the explanation against a source (`factcheck.part_unchecked`). | Whether every fact in it is in the sources. A person. |
+| EG-44 | At least one source (`source.missing`; `source.too_many` past ten), each a canonical `https` link (`source.not_https`) with no tracking parameter (`source.tracking_parameter`). | Free to read, no sign-in, in English, and the page that states the fact, not a home page or a search result. A tool could open each link and see part of that (P10). |
+| EG-45 | A source a player is shown whose tier in the record isn't A or B (`factcheck.source_tier`, pending). | Whether the source deserves its tier. A tool could refuse the plainest tier D sites, such as an encyclopedia anyone can edit (P10). |
+| EG-53 | A `checkBy` date that has come, or is more than 366 days ahead (`time.check_by`, pending). | Whether a fact changes slowly, and so needs a `checkBy` and its date in the prompt. A tool could ask for a year in the prompt of a question with a `checkBy` (P10). |
+| EG-56 | A difficulty of easy, medium or hard on every question (`schema.missing_field`, `schema.invalid_value`). | Whether the label matches the share of players who will answer. Only play shows it (spec §11.5). |
+| EG-59 | The licence and credit: a question with an image or audio asset stays pending (`asset.licence_unrecorded`) until P4 decides where they are recorded. | That the image is about what something looks like, reads at phone width and carries no text the question needs. A person. |
+| EG-60 | Alt text on every image (`blocks.missing_field`, `blocks.empty`). | That it describes what a player needs without naming the answer. A tool could flag alt text that holds a typed or choice answer's text (P10). |
+| EG-61 | A code block's language (`blocks.missing_field`), and at most 12 lines of at most 40 characters (`code.over_limit`). | Math as a `math` block in LaTeX, `mhchem` for chemistry, and inline marks for simple subscripts and superscripts. A tool could flag "H2O" or "m^2" in running text (P10). |
+| EG-66 | Two questions of a daily set that share an answer (`daily.shared_answer`), for the types that have one, and a question in another daily within 365 days (`daily.reused_within_year`). | A question that gives away another's answer. A person. |
+| EG-68 | 8 to 10 questions (`quiz.size`), the easiest first (`quiz.easiest_first`), at least two types (`quiz.types`), and every question in the quiz's domain (`quiz.off_domain`). | That the title states one subject, which may be narrower than a domain. A person. |
+| EG-69 | Two questions of a quiz that share an answer (`quiz.shared_answer`); a warning on every region-tagged question in a quiz (`quiz.region_tagged`). | A question that gives away another's answer: a person. Whether the title makes the region plain: a tool could look for the region's name in it (P10). |
+| TA-01 | With tolerance on, a real answer from the word lists (countries and elements) or the bank that grades correct and isn't accepted (`typed.near_neighbour`, a warning; `typed.near_place` for two countries). | Real answers beyond those lists: capitals are P3, and word lists of other names are P10. |
+| TA-05 | An initial whose name without it is neither accepted nor rejected (`typed.initial_no_alias`, a warning). | Whether that name is still this person, and so accepted, or could be someone else, and so rejected. A person. |
+| TA-06 | A grouped number with no accepted form without its separator (`typed.grouped_number_no_alias`, a warning). | The form with a space ("20 000"), which the message suggests and nothing requires: a tool could (P10). The number in words: a person. |
+| TA-08 | A `rejected` entry equal to an accepted one without its article (`typed.accepted_rejected_by_article`), and a hyphenated name with no run-together form (`typed.joined_form_missing`). | Both forms among the accept examples. A tool could look for them (P10). |
+| TA-11 | A hyphen between letters with no run-together form accepted (`typed.joined_form_missing`, a warning). | The space part. A tool could, but R4's ruling left it out: read literally, it asks every answer of two words for its run-together form ("PacificOcean"). |
+| TA-13 | A unit written with a full stop (`typed.unit_full_stop`, a warning). | Whether `units` holds every unit and symbol a player might type. A person. |
+| FC-01 | A checker who is the drafter, by person handle or AI run (`factcheck.checker_is_drafter`). | That an AI checker is a separate run that saw none of the drafter's reasoning. A file can't show it. |
+| FC-02 | Every source a player is shown is in the record (`factcheck.source_unchecked`), with a line quoted from it (`schema.missing_field` without one). | That each page opened without payment or sign-in, and that an AI checker quoted the page and not its memory. A tool could open each link (P10); the rest is a person's. |
+| FC-05 | The record marks each wrong option against a source (`factcheck.part_unchecked`). | Whether each is wrong under every reasonable reading. A person. |
+| FC-10 | The record marks each item against a source (`factcheck.part_unchecked`). | Ties and near ties. P2 gives each item a value a tool can compare. |
+| FC-12 | The record marks the explanation against a source (`factcheck.part_unchecked`). | Whether every fact in it passes the checks the key does. A person. |
+| FC-13 | The licence and credit: a question with an image or audio asset stays pending (`asset.licence_unrecorded`) until P4. | That the picture shows what the question says, and that the alt text is accurate. A person. |
+| FC-17 | The link's form: canonical `https` (`source.not_https`), with no tracking parameter (`source.tracking_parameter`). | That it opens, isn't paywalled and isn't a home page. A tool could open it (P10). |
+| TX-09 | A region tag is an assigned ISO code in upper case (`region.invalid_code`). | Whether a question needs one. A person. |
+| TX-10 | An id is in one file only (`id.duplicate`), so none is used twice in a bank. `file.name_mismatch` and `id.contains_answer` cite it too, but check the file's name and what the id holds. | That an id is never renamed or reused over time. BE-04 can check that against the ids it has imported; a folder alone can't. |
+| TX-14 | A warning on every region-tagged question in a quiz (`quiz.region_tagged`). | Whether the title makes the region plain. A tool could look for the region's name in it (P10). |
+
+### Not checked
+
+| Rule | A tool? | How, or why not |
+|---|---|---|
+| EG-01 | No | The order of the work isn't in the file. |
+| EG-03 | No | Approval happens in CMS-01, which records the reviewer. A file can't show it. |
+| EG-04 | No | It needs others' questions to compare with, and "lightly reworded" is a judgment. |
+| EG-05 | No | It is how a reviewer acts. |
+| EG-06 | No | A judgment. |
+| EG-07 | No | A judgment of fact. |
+| EG-08 | In part | A lint could flag "best" and "most famous" (P10). An opinion needs a person. |
+| EG-09 | No | A judgment. |
+| EG-10 | No | A judgment. |
+| EG-11 | In part | A lint could flag "above", "previous question" and "today" (P10). |
+| EG-13 | No | Whether a term is the point is a judgment, and a readability score means little on one sentence. |
+| EG-14 | In part | A lint could flag "NOT", and two negatives in one prompt (P10). |
+| EG-15 | Yes | A list of British and American spellings could flag a British one in the text, an accepted spelling whose other form isn't accepted, and an answer whose spelling differs between the two (P10). |
+| EG-16 | In part | A lint could flag the words the rule names: "we", "our country", "abroad", "foreign", "America" and "football" (P10). Idioms and slang need a person. |
+| EG-17 | No | A judgment. |
+| EG-18 | In part | A lint could flag "BC" and "AD", a date written otherwise than "4 July 1776", a season with no months, and a currency symbol with no currency named (P10). |
+| EG-19 | No | Which name is the common one is knowledge. |
+| EG-22 | No | A judgment. |
+| EG-23 | No | A judgment. |
+| EG-24 | In part | A lint could flag a right option that is much the longest, or the only one sharing a word with the prompt (P10). |
+| EG-26 | In part | A lint could flag number options of different precision, and count across the bank how often the right number is the middle one (P10). |
+| EG-27 | No | A judgment. |
+| EG-29 | In part | The share of true statements across the bank (P10). The claim itself needs a person. |
+| EG-32 | In part | A lint could flag a typed answer of more than three words or with more than six accepted forms (P10). |
+| EG-38 | No | A judgment. |
+| EG-41 | In part | A lint could flag an explanation that doesn't hold the answer's text (P10). |
+| EG-42 | In part | A lint could flag "correct" and "you" (P10). |
+| EG-46 | No | A judgment. |
+| EG-47 | No | A judgment. |
+| EG-48 | In part | A word list could ask for the `alcohol` flag, which the format has and nothing requires (P10). Suitability needs a person. |
+| EG-49 | No | A judgment. |
+| EG-50 | No | A judgment, and the event's date isn't in the file. |
+| EG-51 | No | A judgment. |
+| EG-52 | In part | A lint could flag a year in the text within a year of the day of the check (P10). |
+| EG-54 | In part | A lint could flag "now", "latest" and "this season" (P10). |
+| EG-57 | No | A judgment. |
+| EG-58 | Yes | Counts by difficulty and by domain across the bank (P10). |
+| EG-62 | No | A judgment of why an image or a math block is there. |
+| EG-67 | No | Playing the set happens in CMS-01, not in a file. |
+| TA-03 | In part | A lint could flag a Roman numeral with no form in digits accepted (P10). The other forms people type need a person. |
+| TA-04 | No | It asks for no change. |
+| TA-09 | No | Which orders are normal for a name is knowledge. |
+| TA-10 | In part | A list of other names, such as CLDR's country name variants, could ask for the forms not accepted (P10). |
+| TA-12 | No | Whether a surname means no one else is knowledge. |
+| TA-14 | In part | A lint could ask for a number's word form, such as "twelve" (P10). Other forms, such as "a dozen", need a person. |
+| TA-16 | Yes | A number below 1,000 with a tolerance above 0, whose reject examples lack the answer a thousand times larger (P10). |
+| FC-03 | No | How the checker searched isn't in the file. |
+| FC-04 | In part | P5: a prompt with a word that calls for a second look and fewer than two tier A or B sources. Whether two sources are independent needs a person. |
+| FC-06 | No | A judgment against the source. |
+| FC-07 | No | A judgment of fact. |
+| FC-08 | No | A judgment of fact. |
+| FC-09 | No | It needs the source's figures. |
+| FC-11 | No | It needs the source. |
+| FC-14 | No | A judgment of fact. |
+| FC-15 | No | A judgment. |
+| FC-16 | No | It needs a list of myths that no tool keeps. |
+| TX-02 | No | A judgment. |
+| TX-03 | No | A judgment. |
+| TX-04 | No | A judgment. |
+| TX-05 | No | A judgment. |
+| TX-06 | No | A judgment. |
+| TX-11 | No | A judgment. |
+| TX-12 | No | A judgment. |
+| TX-15 | Yes | The share of region-tagged questions across the bank (P10). |
+
 ## Alternatives considered
 
 | Alternative | Why not |
@@ -93,5 +238,7 @@ Two facts shaped the answer. A wrong fact costs more than a missing quiz, so a f
   - P7: a pointer in ADR 0021 to this ADR. The PM takes it.
   - P8: `contracts` exports a strict `{ title, url }` source-link schema, so content-tools stops restating it. A contract test holds the two together meanwhile.
   - P9: `content-blocks` exports its text walker, so content-tools stops restating `textsOf` and `codePoints`.
+  - P10: lints, and the word lists they need, for the rules a tool could check, wholly or in part, that the validator doesn't. "What the validator does not check" says what each would look for: EG-08, EG-11, EG-14, EG-15, EG-16, EG-18, EG-20, EG-24, EG-25, EG-26, EG-29, EG-32, EG-35, EG-36, EG-39, EG-41, EG-42, EG-44, EG-45, EG-48, EG-52, EG-53, EG-54, EG-58, EG-60, EG-61, EG-69, TA-01, TA-03, TA-06, TA-08, TA-10, TA-14, TA-16, FC-02, FC-17, TX-14, TX-15 (FS, M).
   - P11: BE-04 imports only files `validateBank` reports ready, since a file's own approval doesn't see bank-level errors (BE, S).
+  - P12: in question files, name a bidirectional control in a patterned string (an id) even when the shape fails, as set files already do (FS, S).
 - Revisit when a second content locale arrives. Neighbour candidates are normalized in their own locale but graded in the file's locale, which is right for English only.

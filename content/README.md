@@ -205,6 +205,14 @@ Stage `E` is an error, `P` is pending and `W` is a warning. The rule IDs are the
 | `daily.reused_within_year`                                                                                                                                                           | E     | EG-66                   | swapping it: 365 days must pass before a question comes back                                                             |
 | `daily.date_repeated`                                                                                                                                                                | E     | DLY-01                  | removing one of the two files                                                                                            |
 
+## What the validator does not check
+
+The command sees only what a file holds, so most editorial rules still need a reviewer. Of the 118 rule IDs in the editorial guidelines, the fact-check checklist and the taxonomy, it checks 13, checks 41 in part and leaves 64 to people. [ADR 0082](../docs/adr/0082-content-files-and-the-typo-default.md#what-the-validator-does-not-check) says which part of each rule is checked, which code checks it, and whether a tool could check the rest (proposed ticket P10).
+
+- **Checked:** EG-33, EG-55, EG-63, EG-64, EG-65, TA-02, TA-07, TA-15, TA-17, TX-01, TX-07, TX-08, TX-13.
+- **Partly checked:** EG-02, EG-12, EG-20, EG-21, EG-25, EG-28, EG-30, EG-31, EG-34, EG-35, EG-36, EG-37, EG-39, EG-40, EG-43, EG-44, EG-45, EG-53, EG-56, EG-59, EG-60, EG-61, EG-66, EG-68, EG-69, TA-01, TA-05, TA-06, TA-08, TA-11, TA-13, FC-01, FC-02, FC-05, FC-10, FC-12, FC-13, FC-17, TX-09, TX-10, TX-14.
+- **Not checked:** EG-01, EG-03, EG-04, EG-05, EG-06, EG-07, EG-08, EG-09, EG-10, EG-11, EG-13, EG-14, EG-15, EG-16, EG-17, EG-18, EG-19, EG-22, EG-23, EG-24, EG-26, EG-27, EG-29, EG-32, EG-38, EG-41, EG-42, EG-46, EG-47, EG-48, EG-49, EG-50, EG-51, EG-52, EG-54, EG-57, EG-58, EG-62, EG-67, TA-03, TA-04, TA-09, TA-10, TA-12, TA-14, TA-16, FC-03, FC-04, FC-06, FC-07, FC-08, FC-09, FC-11, FC-14, FC-15, FC-16, TX-02, TX-03, TX-04, TX-05, TX-06, TX-11, TX-12, TX-15.
+
 ## Rules authors trip over
 
 - **An id names the subject, never the answer.** For "Which country has Canberra as its capital?", `capital-canberra` is a good id and `capital-australia` is refused (`id.contains_answer`). So is an id that spells a number from the answer, as `20-000` or `20000` for "20,000 Leagues Under the Sea". Ids are permanent once published.
