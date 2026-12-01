@@ -78,9 +78,10 @@ describe('lint (b): an initial with no alias (TA-05)', () => {
 
 describe('lint (c): an accepted entry outside the tolerance (TA-15)', () => {
   const numeric = { value: 10, tolerance: 1 };
+  const prompt = 'About how many are there?';
 
   it('value 10, tolerance 1: an accepted "12" is typed.accepted_outside_tolerance', () => {
-    const issues = issuesFor({ accepted: ['10', '12'], numeric });
+    const issues = issuesFor({ accepted: ['10', '12'], numeric, prompt });
     expect(brief(issues)).toEqual([
       {
         code: 'typed.accepted_outside_tolerance',
@@ -93,7 +94,7 @@ describe('lint (c): an accepted entry outside the tolerance (TA-15)', () => {
   });
 
   it('clean twin: accepted ["10", "ten"]', () => {
-    expect(issuesFor({ accepted: ['10', 'ten'], numeric })).toEqual([]);
+    expect(issuesFor({ accepted: ['10', 'ten'], numeric, prompt })).toEqual([]);
   });
 });
 
@@ -112,6 +113,12 @@ describe('lint (d): an accepted entry rejected once its article is dropped (TA-0
         path: ['examples', 'accept', index],
         rules: ['EG-40'],
       })),
+      {
+        code: 'typed.rejected_not_exercised',
+        severity: 'error',
+        path: ['question', 'key', 'rejected', 0],
+        rules: ['EG-40'],
+      },
       {
         code: 'typed.accepted_rejected_by_article',
         severity: 'error',
@@ -134,7 +141,10 @@ describe('lint (d): an accepted entry rejected once its article is dropped (TA-0
   });
 
   it('is judged in the file\'s locale: "en" flags it, and the same file read as "fr" does not', () => {
-    const file = fileOf(typedDraft({ accepted: ['The Who'], rejected: ['Who'], examples }));
+    const exercised = { ...examples, reject: [...examples.reject, 'Who'] };
+    const file = fileOf(
+      typedDraft({ accepted: ['The Who'], rejected: ['Who'], examples: exercised }),
+    );
     // The file has the error this test looks for, so it is built as the rules build it.
     const built = buildForRules(file);
     expect(typedRules(file, built).map((found) => found.code)).toContain(
@@ -222,7 +232,9 @@ describe('EG-35: tolerance is never switched on for a single letter or a number'
   });
 
   it('"Marks & Spencer" with maxTypos 1: "&" is not a letter or a digit, so it is allowed', () => {
-    expect(issuesFor({ accepted: ['Marks & Spencer'], maxTypos: 1 })).toEqual([]);
+    expect(issuesFor({ accepted: ['Marks & Spencer', 'Marks and Spencer'], maxTypos: 1 })).toEqual(
+      [],
+    );
   });
 
   it('a digit in a later accepted entry is found there', () => {
@@ -405,5 +417,155 @@ describe('typedRules', () => {
   it('reports nothing for a question of another type', () => {
     const file = fileOf(typedDraft({ accepted: ['Australia'] }));
     expect(typedRules(file, { type: 'true_false', payload: {}, key: { value: true } })).toEqual([]);
+  });
+});
+
+// Review items 8 and 12, EG-39, TA-07, TA-11 (R4).
+
+describe('EG-40: each rejected entry is exercised by an example', () => {
+  const rejected = ['Sydney', 'Melbourne'];
+  const examples = (reject: string[]) => ({
+    accept: ['Canberra', 'canberra', 'CANBERRA'],
+    reject,
+  });
+
+  it('a rejected entry no example equals is an error at its own path', () => {
+    const issues = issuesFor({
+      accepted: ['Canberra'],
+      rejected,
+      examples: examples(['Sydney', 'Nothing like it', 'No idea']),
+    });
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.rejected_not_exercised',
+        severity: 'error',
+        path: ['question', 'key', 'rejected', 1],
+        rules: ['EG-40'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('"Melbourne"');
+  });
+
+  it('clean twin: an example that equals it once normalized, in another case, exercises it', () => {
+    expect(
+      issuesFor({
+        accepted: ['Canberra'],
+        rejected,
+        examples: examples(['sydney', 'MELBOURNE!', 'No idea']),
+      }),
+    ).toEqual([]);
+  });
+
+  it('an entry listed as rejected with no examples at all is reported once per entry', () => {
+    const codes = briefFor({ accepted: ['Canberra'], rejected, examples: null }).map(
+      (found) => found.code,
+    );
+    expect(codes).toEqual([
+      'typed.examples_missing',
+      'typed.rejected_not_exercised',
+      'typed.rejected_not_exercised',
+    ]);
+  });
+});
+
+describe('TA-17: an accepted entry in another script (typed.other_script)', () => {
+  it('a Cyrillic letter in an English file is a warning at that entry', () => {
+    const issues = issuesFor({ accepted: ['Moscow', 'Москва'] });
+    expect(brief(issues)).toEqual([
+      { code: 'typed.other_script', severity: 'warning', path: accepted(1), rules: ['TA-17'] },
+    ]);
+  });
+
+  it('clean twin: digits, punctuation, spaces and accented Latin letters do not count', () => {
+    expect(issuesFor({ accepted: ['Zoë Saldaña', 'R2-D2', '3.14'] })).toEqual([]);
+  });
+});
+
+describe('EG-39: a number key says how it is asked', () => {
+  const numeric = (value: number, tolerance: number) => ({
+    accepted: [String(value)],
+    numeric: { value, tolerance },
+  });
+  const briefOf = (draft: unknown) => brief(issuesOf(draft));
+
+  it('a tolerance with a prompt that does not say so is a warning at the tolerance', () => {
+    const draft = typedDraft({ ...numeric(10, 1), prompt: 'How long is it?' });
+    expect(briefOf(draft)).toEqual([
+      {
+        code: 'typed.tolerance_unstated',
+        severity: 'warning',
+        path: ['question', 'key', 'numeric', 'tolerance'],
+        rules: ['EG-39'],
+      },
+    ]);
+  });
+
+  it('clean twins: "about" and "to the nearest" state it, and so does no tolerance', () => {
+    expect(issuesFor({ ...numeric(10, 1), prompt: 'About how long is it?' })).toEqual([]);
+    expect(
+      issuesFor({ ...numeric(10, 1), prompt: 'How long is it, to the nearest metre?' }),
+    ).toEqual([]);
+    expect(issuesFor({ ...numeric(10, 0), prompt: 'How long is it?' })).toEqual([]);
+  });
+
+  it('a value of 100000 or more, or -100000 or less, is too long to type', () => {
+    const codes = (value: number) =>
+      briefOf(typedDraft({ ...numeric(value, 0), prompt: 'How many are there?' })).map(
+        (found) => found.code,
+      );
+    expect(codes(100000)).toEqual(['typed.number_too_long']);
+    expect(codes(-100000)).toEqual(['typed.number_too_long']);
+    expect(codes(99999)).toEqual([]);
+    const found = issuesFor({ ...numeric(250000, 0), prompt: 'How many are there?' })[0];
+    expect(found).toMatchObject({
+      severity: 'warning',
+      path: ['question', 'key', 'numeric', 'value'],
+      rules: ['EG-39'],
+    });
+    expect(found?.message).toContain('thousands or millions');
+  });
+});
+
+describe('TA-07: "and" and "&" are both accepted', () => {
+  it('"Rock and Roll" alone warns, and names the form to add', () => {
+    const issues = issuesFor({ accepted: ['Rock and Roll'] });
+    expect(brief(issues)).toEqual([
+      { code: 'typed.and_form_missing', severity: 'warning', path: accepted(0), rules: ['TA-07'] },
+    ]);
+    expect(issues[0]?.message).toContain('"Rock & Roll"');
+  });
+
+  it('"Rock & Roll" alone warns and names the "and" form', () => {
+    const issues = issuesFor({ accepted: ['Rock & Roll'] });
+    expect(brief(issues).map((found) => found.code)).toEqual(['typed.and_form_missing']);
+    expect(issues[0]?.message).toContain('"Rock and Roll"');
+  });
+
+  it('clean twin: both forms listed, compared under normalization', () => {
+    expect(issuesFor({ accepted: ['Rock and Roll', 'rock & roll'] })).toEqual([]);
+  });
+
+  it('"Sand" and "Standard" hold no word "and"', () => {
+    expect(issuesFor({ accepted: ['Sand Standard Andes'] })).toEqual([]);
+  });
+});
+
+describe('TA-11: a hyphen between letters needs its run-together form', () => {
+  it('"Jean-Paul Sartre" alone warns and names "JeanPaul Sartre"', () => {
+    const issues = issuesFor({ accepted: ['Jean-Paul Sartre'] });
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.joined_form_missing',
+        severity: 'warning',
+        path: accepted(0),
+        rules: ['TA-11'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('"JeanPaul Sartre"');
+  });
+
+  it('clean twin: the run-together form accepted, and a hyphen beside a digit is no hyphen between letters', () => {
+    expect(issuesFor({ accepted: ['Jean-Paul Sartre', 'JeanPaul Sartre'] })).toEqual([]);
+    expect(issuesFor({ accepted: ['Apollo 11-1'] })).toEqual([]);
   });
 });

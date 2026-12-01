@@ -85,3 +85,32 @@ export function blockStrings(block: Block): BlockString[] {
       return [{ path: ['transcript'], text: block.transcript }];
   }
 }
+
+/** One link of a block: where its `href` stands from the block, and the address. */
+export interface BlockLink {
+  readonly path: Path;
+  readonly href: string;
+}
+
+const inlineLinks = (inlines: readonly Inline[], prefix: Path): BlockLink[] =>
+  inlines.flatMap((inline, index) =>
+    inline.type === 'link' ? [{ path: [...prefix, index, 'href'], href: inline.href }] : [],
+  );
+
+/** Every link a block shows. Only paragraphs, quotes and lists hold inlines, so only they hold links. */
+export function blockLinks(block: Block): BlockLink[] {
+  switch (block.type) {
+    case 'paragraph':
+    case 'quote':
+      return inlineLinks(block.children, ['children']);
+    case 'list':
+      return block.items.flatMap((item, index) =>
+        inlineLinks(item.children, ['items', index, 'children']),
+      );
+    case 'math':
+    case 'code':
+    case 'image':
+    case 'audio':
+      return [];
+  }
+}

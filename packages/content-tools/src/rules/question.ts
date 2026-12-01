@@ -17,7 +17,7 @@ import { codePointLength, proseText } from '../text.ts';
 import { typeMap } from '../types.ts';
 import { duplicateOptions } from './duplicates.ts';
 import { idContainsAnswer } from './ids.ts';
-import { labelIssues, sourceRules } from './labels.ts';
+import { blockLinkIssues, labelIssues, sourceRules } from './labels.ts';
 import { optionCount, orderingNotFour, refersToOthers } from './options.ts';
 import { typedRules } from './typed.ts';
 import {
@@ -412,7 +412,7 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
         fallback: 'question.invalid',
       }).filter((found) => !covered.some((path) => startsWith(found.path, path)));
 
-  const labels = labelIssues(authored);
+  const labels = [...labelIssues(authored), ...blockLinkIssues(contents)];
   const dates = futureDates(authored, context.today);
   const bidi = bidiControls(value);
   if (!engine.success) {

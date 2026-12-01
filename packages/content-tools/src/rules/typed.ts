@@ -8,13 +8,14 @@ import {
   specMvpTunables,
 } from '@repo/quiz-engine';
 import type { Grade, GradingFixture, Question } from '@repo/quiz-engine';
+import type { Block } from '@repo/content-blocks';
 import { assertBuiltKey } from '../build.ts';
 import type { Issue, IssueCode, Severity } from '../issues.ts';
 import { valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
-import { codePointLength } from '../text.ts';
+import { codePointLength, visibleText } from '../text.ts';
 
 // The rules for a typed answer (editorial-guidelines §7, ADR 0021). Every judgement about grading
 // is the engine's: an entry is accepted when `gradeAnswer` says so, and two entries are alike when
@@ -158,7 +159,8 @@ function toleranceRules(typed: Typed): Issue[] {
 
 // Examples (EG-40): run through the real grader, so nobody simulates the engine by eye.
 
-function exampleRules({ file, question }: Typed): Issue[] {
+function exampleRules({ file, question, normalize }: Typed): Issue[] {
+  const { key } = question;
   const examples = file.examples ?? { accept: [], reject: [] };
   const { minExamples } = contentPolicy.typing;
   const issues: Issue[] = [];
@@ -209,7 +211,23 @@ function exampleRules({ file, question }: Typed): Issue[] {
       ),
     ];
   });
-  return [...issues, ...mismatches];
+
+  // Every rejected entry is shown to be rejected by an example, equal to it once normalized.
+  const exercised = new Set(examples.reject.map(normalize));
+  const unexercised = (key.rejected ?? []).flatMap((entry, index) =>
+    exercised.has(normalize(entry))
+      ? []
+      : [
+          issue(
+            'typed.rejected_not_exercised',
+            'error',
+            ['EG-40'],
+            keyPath('rejected', index),
+            `No example under "examples.reject" tests ${quoted(entry)}, so nothing shows it is rejected. Add ${quoted(entry)} to "examples.reject".`,
+          ),
+        ],
+  );
+  return [...issues, ...mismatches, ...unexercised];
 }
 
 // Each accepted entry against its own key: lint (c), lint (d) and EG-37.
@@ -314,6 +332,109 @@ function initials({ question, normalize }: Typed): Issue[] {
   });
 }
 
+// Spellings a player may type in place of the one written (TA-07, TA-11) and the key's own shape.
+
+/** The form of an entry with every "and" turned to "&", or every "&" to "and"; undefined if it has neither. */
+function otherAndForm(entry: string): string | undefined {
+  if (/(?<![\p{L}\p{N}])and(?![\p{L}\p{N}])/iu.test(entry)) {
+    return entry.replace(/(?<![\p{L}\p{N}])and(?![\p{L}\p{N}])/giu, '&');
+  }
+  return /(?<!\S)&(?!\S)/u.test(entry) ? entry.replace(/(?<!\S)&(?!\S)/gu, 'and') : undefined;
+}
+
+/** A hyphen with a letter on each side: "Jean-Paul", not "11-1" or "A-". */
+const LETTER_HYPHEN = /(?<=\p{L})-(?=\p{L})/u;
+
+/** The entries that need another entry accepted beside them, and the form that entry takes. */
+function alternateForms(
+  { question, normalize }: Typed,
+  alternate: (entry: string) => string | undefined,
+  code: IssueCode,
+  rule: string,
+  describe: (entry: string, form: string) => string,
+): Issue[] {
+  if (question.payload.format !== 'text') return [];
+  const accepted = new Set(question.key.accepted.map(normalize));
+  return question.key.accepted.flatMap((entry, index) => {
+    const form = alternate(entry);
+    if (form === undefined || accepted.has(normalize(form))) return [];
+    return [issue(code, 'warning', [rule], keyPath('accepted', index), describe(entry, form))];
+  });
+}
+
+const andForms = (typed: Typed): Issue[] =>
+  alternateForms(
+    typed,
+    otherAndForm,
+    'typed.and_form_missing',
+    'TA-07',
+    (entry, form) =>
+      `A player may type this with "and" or with "&", and the engine treats them as different words. Add ${quoted(form)} as accepted beside ${quoted(entry)}.`,
+  );
+
+const joinedForms = (typed: Typed): Issue[] =>
+  alternateForms(
+    typed,
+    (entry) =>
+      LETTER_HYPHEN.test(entry) ? entry.replaceAll(/(?<=\p{L})-(?=\p{L})/gu, '') : undefined,
+    'typed.joined_form_missing',
+    'TA-11',
+    (entry, form) =>
+      `A player may type the hyphen's words run together. Add ${quoted(form)} as accepted beside ${quoted(entry)}.`,
+  );
+
+/** TA-17: a letter outside the script of the file's locale, in an accepted entry. */
+function otherScript({ file, question }: Typed): Issue[] {
+  const script = contentPolicy.scripts[file.locale.split('-')[0] ?? ''];
+  if (script === undefined) return [];
+  const own = new RegExp(`^\\p{Script=${script}}$`, 'u');
+  return question.key.accepted.flatMap((entry, index) => {
+    const foreign = Array.from(entry).find((char) => /^\p{L}$/u.test(char) && !own.test(char));
+    if (foreign === undefined) return [];
+    return [
+      issue(
+        'typed.other_script',
+        'warning',
+        ['TA-17'],
+        keyPath('accepted', index),
+        `${quoted(entry)} has the letter ${quoted(foreign)}, which is not in the ${script} script of locale ${quoted(file.locale)}. A player types this answer in that script, so write it there, or say why it is not.`,
+      ),
+    ];
+  });
+}
+
+/** EG-39: how a number question is asked. Units and a year's or a count's tolerance can't be checked. */
+function numberAsked({ file, question }: Typed): Issue[] {
+  const { numeric } = question.key;
+  if (numeric === undefined) return [];
+  const { toleranceWords, longNumber } = contentPolicy.typing;
+  const issues: Issue[] = [];
+  const stated = new RegExp(`\\b(?:${toleranceWords.join('|')})\\b`, 'iu');
+  if (numeric.tolerance > 0 && !stated.test(visibleText(file.prompt as Block[]))) {
+    issues.push(
+      issue(
+        'typed.tolerance_unstated',
+        'warning',
+        ['EG-39'],
+        keyPath('numeric', 'tolerance'),
+        `The answer is accepted within ${String(numeric.tolerance)} of ${String(numeric.value)}, and the prompt does not say so. Ask "about" or "to the nearest", so a player knows how close to be.`,
+      ),
+    );
+  }
+  if (Math.abs(numeric.value) >= longNumber) {
+    issues.push(
+      issue(
+        'typed.number_too_long',
+        'warning',
+        ['EG-39'],
+        keyPath('numeric', 'value'),
+        `${String(numeric.value)} is long to type on a phone. Ask it in thousands or millions instead.`,
+      ),
+    );
+  }
+  return issues;
+}
+
 // Aliases and units
 
 function aliasesAlike({ question, normalize }: Typed): Issue[] {
@@ -380,6 +501,10 @@ export function typedRules(file: QuestionFile, built: Question): Issue[] {
     acceptedRules,
     groupedNumbers,
     initials,
+    andForms,
+    joinedForms,
+    otherScript,
+    numberAsked,
     aliasesAlike,
     unitFullStops,
   ].flatMap((rule) => rule(typed));

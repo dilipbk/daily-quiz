@@ -50,7 +50,18 @@ export interface ContentPolicy {
     readonly minLength: number;
     readonly maxNearMisses: number;
     readonly minExamples: number;
+    /** A number key's tolerance is said in the prompt by one of these phrases (EG-39). */
+    readonly toleranceWords: readonly string[];
+    /** A number key's value at or above this, in either sign, is asked in thousands or millions (EG-39). */
+    readonly longNumber: number;
   };
+  /** Query parameters that only track a visit: a name that starts with a prefix, or is a name (EG-44). */
+  readonly trackingParameters: {
+    readonly prefixes: readonly string[];
+    readonly names: readonly string[];
+  };
+  /** The script each content locale is written in, as a Unicode script name (TA-17). */
+  readonly scripts: Readonly<Record<string, string>>;
   readonly daily: {
     readonly size: number;
     readonly pattern: readonly Difficulty[];
@@ -86,7 +97,19 @@ export const contentPolicy: ContentPolicy = Object.freeze({
   playerSourceTiers: Object.freeze(['A', 'B']),
   recordTiers: Object.freeze(['A', 'B', 'C']),
   flags: Object.freeze(['alcohol']),
-  typing: Object.freeze({ maxTypos: 2, minLength: 5, maxNearMisses: 2, minExamples: 3 }),
+  typing: Object.freeze({
+    maxTypos: 2,
+    minLength: 5,
+    maxNearMisses: 2,
+    minExamples: 3,
+    toleranceWords: Object.freeze(['about', 'to the nearest']),
+    longNumber: 100_000,
+  }),
+  trackingParameters: Object.freeze({
+    prefixes: Object.freeze(['utm_']),
+    names: Object.freeze(['fbclid', 'gclid']),
+  }),
+  scripts: Object.freeze({ en: 'Latin' }),
   daily: Object.freeze({
     size: 8,
     pattern: Object.freeze<Difficulty[]>([

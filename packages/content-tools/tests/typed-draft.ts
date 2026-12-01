@@ -46,9 +46,11 @@ export interface TypedOptions {
   /** Makes it a number question: `format: number`, with this `numeric`. */
   readonly numeric?: { value: number; tolerance: number; units?: string[] };
   readonly locale?: string;
+  /** The question's prompt; a neutral one by default. */
+  readonly prompt?: string;
   /** Written when `maxTypos` is above 0, unless `null`. */
   readonly toleranceNote?: string | null;
-  /** By default three of each that grade as listed: the shown answer in three cases, and three far-off answers. `null` leaves them out. */
+  /** By default three of each that grade as listed: the shown answer in three cases, and three far-off answers, after each rejected entry (EG-40). `null` leaves them out. */
   readonly examples?: { accept: string[]; reject: string[] } | null;
 }
 
@@ -60,7 +62,7 @@ export function typedDraft(options: TypedOptions): Draft {
     options.examples === undefined
       ? {
           accept: [shown, shown.toLowerCase(), shown.toUpperCase()],
-          reject: ['Nothing like it', 'Something else', 'No idea'],
+          reject: [...(rejected ?? []), 'Nothing like it', 'Something else', 'No idea'],
         }
       : options.examples;
   const toleranceNote =
@@ -70,6 +72,7 @@ export function typedDraft(options: TypedOptions): Draft {
 
   return {
     ...common,
+    ...(options.prompt === undefined ? {} : { prompt: options.prompt }),
     id: 'example-typed-question',
     ...(options.locale === undefined ? {} : { locale: options.locale }),
     question: {

@@ -77,7 +77,14 @@ describe('contentPolicy', () => {
       minLength: 5,
       maxNearMisses: 2,
       minExamples: 3,
+      toleranceWords: ['about', 'to the nearest'],
+      longNumber: 100_000,
     });
+    expect(contentPolicy.trackingParameters).toEqual({
+      prefixes: ['utm_'],
+      names: ['fbclid', 'gclid'],
+    });
+    expect(contentPolicy.scripts).toEqual({ en: 'Latin' });
     expect(contentPolicy.daily).toEqual({
       size: 8,
       pattern: ['easy', 'easy', 'easy', 'medium', 'medium', 'medium', 'hard', 'hard'],

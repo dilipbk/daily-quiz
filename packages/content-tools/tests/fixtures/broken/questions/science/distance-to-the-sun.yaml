@@ -1,0 +1,27 @@
+# typed.tolerance_unstated (EG-39), typed.number_too_long (EG-39)
+id: distance-to-the-sun
+locale: en
+domain: science
+topic: discoveries
+difficulty: hard
+drafter: { person: fixture-drafter }
+prompt: How many kilometres is the Sun from the Earth?
+question:
+  type: type_answer
+  payload: { format: number }
+  key:
+    accepted: ['150000000']
+    numeric: { value: 150000000, tolerance: 1000000 }
+examples: { accept: ['150000000', '150500000', '149500000'], reject: ['100000000', '200000000', '1'] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

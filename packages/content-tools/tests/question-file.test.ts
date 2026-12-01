@@ -582,7 +582,7 @@ describe('the strict schema', () => {
   it('an example is capped at maxResponseLength UTF-16 units', () => {
     const atCap = 'x'.repeat(maxResponseLength);
     // A must-reject example, so that it also grades as listed (EG-40).
-    expect(issuesOf(change('type_answer', ['examples', 'reject', 0], atCap))).toEqual([]);
+    expect(issuesOf(change('type_answer', ['examples', 'reject', 1], atCap))).toEqual([]);
     // 129 emoji are 129 code points but 258 UTF-16 units.
     for (const over of [`${atCap}x`, '😀'.repeat(129)]) {
       expect(brief(issuesOf(change('type_answer', ['examples', 'accept', 0], over)))).toEqual([
@@ -603,7 +603,14 @@ describe('the strict schema', () => {
       accepted: ['Australia', 'Commonwealth of Australia', ...entries('a', accepted - 2)],
       rejected: ['Austria', ...entries('r', rejected - 1)],
     });
-    expect(issuesOf(change('type_answer', ['question', 'key'], key(20, 20)))).toEqual([]);
+    // Every rejected entry is an example that must be rejected (EG-40).
+    const full = key(20, 20);
+    const exercised = changed(
+      change('type_answer', ['question', 'key'], full),
+      ['examples', 'reject'],
+      [...full.rejected, 'Austral', 'Canberra'],
+    );
+    expect(issuesOf(exercised)).toEqual([]);
     expect(brief(issuesOf(change('type_answer', ['question', 'key'], key(21, 20))))).toEqual([
       { code: 'question.invalid', severity: 'error', path: ['question', 'key', 'accepted'] },
     ]);

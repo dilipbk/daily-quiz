@@ -6,6 +6,9 @@ import type { Issue, IssueCode } from '../issues.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { QuestionShape } from '../schemas.ts';
+import { blockLinks } from '../text.ts';
+import { blockPath } from './wording.ts';
+import type { Content } from './wording.ts';
 
 // The labels of a question file and the links it shows. They are checked once the shape is read,
 // beside the blocks and the engine rather than before them, so a wrong label never hides another
@@ -59,6 +62,56 @@ const notHttps = (url: string, path: Path): Issue[] =>
         ),
       ];
 
+const isTracking = (name: string): boolean => {
+  const lower = name.toLowerCase();
+  const { prefixes, names } = contentPolicy.trackingParameters;
+  return names.includes(lower) || prefixes.some((prefix) => lower.startsWith(prefix));
+};
+
+/** A parameter's name as written: the text before "=", with a "%xx" it holds decoded where it can be. */
+const parameterName = (parameter: string): string => {
+  const name = parameter.split('=')[0] ?? '';
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/** EG-44: a link of a source, or inside the text, with a parameter that only tracks a visit. */
+const trackingParameters = (url: string, path: Path): Issue[] => {
+  const hash = url.indexOf('#');
+  const fragment = hash === -1 ? '' : url.slice(hash);
+  const beforeFragment = hash === -1 ? url : url.slice(0, hash);
+  const mark = beforeFragment.indexOf('?');
+  if (mark === -1) return [];
+  const parameters = beforeFragment.slice(mark + 1).split('&');
+  const tracking = parameters.filter((parameter) => isTracking(parameterName(parameter)));
+  if (tracking.length === 0) return [];
+  const kept = parameters.filter((parameter) => !tracking.includes(parameter));
+  const without = `${beforeFragment.slice(0, mark)}${kept.length === 0 ? '' : `?${kept.join('&')}`}${fragment}`;
+  const names = tracking.map((parameter) => `"${parameterName(parameter)}"`);
+  const noun = names.length === 1 ? 'the tracking parameter' : 'the tracking parameters';
+  return [
+    error(
+      'source.tracking_parameter',
+      sourceRules,
+      path,
+      `Remove ${noun} ${names.join(', ')} from this link, which tracks the visit and adds nothing to the page: link to "${without}".`,
+    ),
+  ];
+};
+
+/** Links inside the text (EG-44), in the content `validateBlocks` passed. */
+export const blockLinkIssues = (contents: readonly Content[]): Issue[] =>
+  contents.flatMap((content) =>
+    content.blocks.flatMap((block, index) =>
+      blockLinks(block).flatMap(({ path, href }) =>
+        trackingParameters(href, [...blockPath(content, index), ...path]),
+      ),
+    ),
+  );
+
 /** The locale, and the domain with its topic: what a quiz holds beside a question. A topic is optional only where the file's own schema says so. */
 export function categoryIssues(file: {
   readonly locale: string;
@@ -101,7 +154,7 @@ export function categoryIssues(file: {
   return issues;
 }
 
-/** Locale, domain and topic, tags, region tags, and the sources' count and links. */
+/** Locale, domain and topic, tags, region tags, and the sources' count and links, tracking parameters included. */
 export function labelIssues(file: QuestionShape): Issue[] {
   const issues: Issue[] = categoryIssues(file);
 
@@ -144,10 +197,16 @@ export function labelIssues(file: QuestionShape): Issue[] {
     );
   }
   file.sources.forEach((source, index) => {
-    issues.push(...notHttps(source.url, ['sources', index, 'url']));
+    issues.push(
+      ...notHttps(source.url, ['sources', index, 'url']),
+      ...trackingParameters(source.url, ['sources', index, 'url']),
+    );
   });
   (file.factCheck?.sources ?? []).forEach((source, index) => {
-    issues.push(...notHttps(source.url, ['factCheck', 'sources', index, 'url']));
+    issues.push(
+      ...notHttps(source.url, ['factCheck', 'sources', index, 'url']),
+      ...trackingParameters(source.url, ['factCheck', 'sources', index, 'url']),
+    );
   });
 
   return issues;
