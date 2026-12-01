@@ -12,6 +12,7 @@ import {
   visibleText,
   type Issue,
 } from '../src/index.ts';
+import { codeOverLimit } from '../src/rules/wording.ts';
 import { proseText } from '../src/text.ts';
 
 // Each test starts from a valid question of one type and changes one thing.
@@ -1262,6 +1263,29 @@ describe('code blocks (EG-61)', () => {
     expect(codeIssues(withCode(`${lines(12)}\n`))).toEqual([]);
     expect(codeIssues(withCode(`${lines(12)}\n\n`))).toHaveLength(1);
   });
+
+  // `validateBlocks` refuses a carriage return before this rule runs, so the rule is called as it
+  // stands: it still reads every kind of line end.
+  it.each([
+    ['CR LF', '\r\n'],
+    ['CR', '\r'],
+  ])(
+    'lines end in %s as well as LF: counted, and the end of line is not a character',
+    (_name, end) => {
+      const over = (source: string) =>
+        codeOverLimit([
+          {
+            role: 'prompt',
+            path: ['prompt'],
+            blocks: [{ type: 'code', language: 'python', source }],
+          },
+        ]);
+      expect(over(lines(13, 40).replaceAll('\n', end)).map((issue) => issue.message)).toEqual([
+        'This code runs to 13 lines. Keep it to 12 or fewer.',
+      ]);
+      expect(over(`${lines(12, 40).replaceAll('\n', end)}${end}`)).toEqual([]);
+    },
+  );
 
   it('a line over 40 code points is an error naming the longest line; 40 pass', () => {
     const source = ['short', 'x'.repeat(41), 'y'.repeat(45), 'z'.repeat(45)].join('\n');

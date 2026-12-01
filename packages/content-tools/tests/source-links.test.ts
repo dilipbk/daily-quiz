@@ -57,6 +57,17 @@ describe('source.tracking_parameter', () => {
     ]);
   });
 
+  it('names a tracking parameter once, however often the link repeats it', () => {
+    const draft = {
+      ...clean,
+      sources: [{ title: 'A', url: 'https://www.example.org/p?utm_source=a&utm_source=b&x=1' }],
+    };
+    const [issue] = found(draft);
+    expect(issue?.message).toBe(
+      'Remove the tracking parameter "utm_source" from this link, which tracks the visit and adds nothing to the page: link to "https://www.example.org/p?x=1".',
+    );
+  });
+
   it('names every tracking parameter of a link, and keeps the others', () => {
     const draft = {
       ...clean,

@@ -1,23 +1,15 @@
 import type { Block } from '@repo/content-blocks';
-import type { ContentPlace } from '../build.ts';
+import { blockPath } from '../build.ts';
+import type { Content } from '../build.ts';
 import type { Issue } from '../issues.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
-import { blockStrings, codePointLength } from '../text.ts';
+import { blockStrings, codePointLength, escapeRegExp } from '../text.ts';
 
 // The rules that read text character by character and word by word: characters no one can see,
 // controls that reorder text (review item 6), words that date a question (EG-55) and the size of
 // code (EG-61).
-
-/** One piece of content that passed `validateBlocks`. */
-export interface Content extends ContentPlace {
-  readonly blocks: Block[];
-}
-
-/** Where a block of `content` stands: a single image is the place itself. */
-export const blockPath = (content: Content, index: number): Path =>
-  content.role === 'media' ? content.path : [...content.path, index];
 
 /** A string and where it stands, from the file's root. */
 interface Placed {
@@ -57,9 +49,9 @@ function stringsIn(value: unknown, path: Path = []): Placed[] {
 const codePointOf = (character: string): string =>
   `U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`;
 
-/** A class of the characters `names` names. */
+/** Any one of the characters `names` names, written as alternatives: a joiner in a class would join. */
 const anyOf = (names: Record<string, string>): RegExp =>
-  new RegExp(`[${Object.keys(names).join('')}]`, 'u');
+  new RegExp(Object.keys(names).join('|'), 'u');
 
 /**
  * The first character `pattern` finds in `text`, as a message names it: "a soft hyphen (U+00AD)".
@@ -158,8 +150,6 @@ export const bidiControls = (value: unknown): Issue[] =>
     ];
   });
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-
 /** Any listed word, whole, in any case; a space in the list matches any run of white space. */
 const DATED = new RegExp(
   `(?<![\\p{L}\\p{M}\\p{N}])(?:${contentPolicy.datedWords
@@ -193,8 +183,8 @@ export const codeOverLimit = (contents: readonly Content[]): Issue[] =>
       if (block.type !== 'code') return [];
       const { maxLines, maxLineLength } = contentPolicy.code;
       const path = [...blockPath(content, index), 'source'];
-      const lines = block.source.split('\n');
-      // A final line feed ends the last line; it starts none.
+      const lines = block.source.split(/\r\n|\r|\n/u);
+      // A final line end ends the last line; it starts none.
       if (lines.at(-1) === '') lines.pop();
 
       const issues: Issue[] = [];

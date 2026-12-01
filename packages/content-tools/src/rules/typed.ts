@@ -16,7 +16,7 @@ import { valueAt } from '../path.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
-import { codePointLength, visibleText } from '../text.ts';
+import { codePointLength, escapeRegExp, visibleText } from '../text.ts';
 
 // The rules for a typed answer (editorial-guidelines §7, ADR 0021). Every judgement about grading
 // is the engine's: an entry is accepted when `gradeAnswer` says so, and two entries are alike when
@@ -325,16 +325,19 @@ function initials({ question, normalize }: Typed): Issue[] {
 
 // Spellings a player may type in place of the one written (TA-07, TA-11) and the key's own shape.
 
+/** The word "and" on its own: a letter, a digit or a hyphen beside it makes it part of a longer word ("rock-and-roll"). */
+const STANDALONE_AND = /(?<![\p{L}\p{N}-])and(?![\p{L}\p{N}-])/iu;
+const STANDALONE_ANDS = new RegExp(STANDALONE_AND, 'giu');
+
 /** The form of an entry with every "and" turned to "&", or every "&" to "and"; undefined if it has neither. */
 function otherAndForm(entry: string): string | undefined {
-  if (/(?<![\p{L}\p{N}])and(?![\p{L}\p{N}])/iu.test(entry)) {
-    return entry.replace(/(?<![\p{L}\p{N}])and(?![\p{L}\p{N}])/giu, '&');
-  }
+  if (STANDALONE_AND.test(entry)) return entry.replace(STANDALONE_ANDS, '&');
   return /(?<!\S)&(?!\S)/u.test(entry) ? entry.replace(/(?<!\S)&(?!\S)/gu, 'and') : undefined;
 }
 
 /** A hyphen with a letter on each side: "Jean-Paul", not "11-1" or "A-". */
 const LETTER_HYPHEN = /(?<=\p{L})-(?=\p{L})/u;
+const LETTER_HYPHENS = new RegExp(LETTER_HYPHEN, 'gu');
 
 /** The entries that need another entry accepted beside them, and the form that entry takes. */
 function alternateForms(
@@ -366,8 +369,7 @@ const andForms = (typed: Typed): Issue[] =>
 const joinedForms = (typed: Typed): Issue[] =>
   alternateForms(
     typed,
-    (entry) =>
-      LETTER_HYPHEN.test(entry) ? entry.replaceAll(/(?<=\p{L})-(?=\p{L})/gu, '') : undefined,
+    (entry) => (LETTER_HYPHEN.test(entry) ? entry.replaceAll(LETTER_HYPHENS, '') : undefined),
     'typed.joined_form_missing',
     'TA-11',
     (entry, form) =>
@@ -400,7 +402,7 @@ function numberAsked({ file, question }: Typed): Issue[] {
   if (numeric === undefined) return [];
   const { toleranceWords, longNumber } = contentPolicy.typing;
   const issues: Issue[] = [];
-  const stated = new RegExp(`\\b(?:${toleranceWords.join('|')})\\b`, 'iu');
+  const stated = new RegExp(`\\b(?:${toleranceWords.map(escapeRegExp).join('|')})\\b`, 'iu');
   if (numeric.tolerance > 0 && !stated.test(visibleText(file.prompt as Block[]))) {
     issues.push(
       issue(

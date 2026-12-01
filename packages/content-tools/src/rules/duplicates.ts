@@ -26,9 +26,15 @@ const SCRIPT_TAGS = { superscript: '\u0001', subscript: '\u0002' } as const;
 
 const collapseSpace = (text: string): string => text.replace(WHITE_SPACE, ' ').trim();
 
-/** Case with no locale: lower, upper, lower folds "ß" with "SS"; a final sigma becomes "σ". */
+/**
+ * Case with no locale: lower, upper, lower folds "ß" with "SS"; a final sigma becomes "σ". A dotless
+ * "ı" (U+0131) is its own letter: upper case would make it "I", so it is set aside from the fold.
+ */
 const foldCase = (text: string): string =>
-  text.toLowerCase().toUpperCase().toLowerCase().replace(/ς/gu, 'σ');
+  text
+    .split('\u0131')
+    .map((part) => part.toLowerCase().toUpperCase().toLowerCase().replace(/ς/gu, 'σ'))
+    .join('\u0131');
 
 /** One span without zero-width characters, composed and folded, its characters tagged by script. */
 function strictSpan(text: string, marks: readonly string[] = []): string {
@@ -49,7 +55,9 @@ const strictInlines = (inlines: readonly Inline[]): string =>
     inlines
       .flatMap((inline) => (inline.type === 'text' ? [inline] : inline.children))
       .map((span) => strictSpan(span.text, span.marks))
-      .join(''),
+      .join('')
+      // A mark on its own in a later span composes with the letter before it.
+      .normalize('NFC'),
   );
 
 /** What a block is, for the error: equal forms read the same. */
@@ -71,20 +79,15 @@ function strictForm(block: Block): unknown[] {
 }
 
 /**
- * What an option is for the warning: its text normalized by the engine, then its blocks' types
- * and media. `undefined` for an option that holds math or code, which never gets the warning.
+ * What an option is for the warning: its text as normalized by the engine, then its media, whatever
+ * its block types. `undefined` for an option that holds math or code, which never gets the warning.
  */
-function nearForm(blocks: readonly Block[], locale: string): string | undefined {
+function nearForm(blocks: readonly Block[], normalized: string): string | undefined {
   if (blocks.some((block) => block.type === 'math' || block.type === 'code')) return undefined;
-  const text = normalizeAnswerText(
-    visibleText(blocks),
-    locale,
-    specMvpTunables.type_answer.articles,
+  const media = blocks.flatMap((block) =>
+    block.type === 'image' || block.type === 'audio' ? [block.assetId] : [],
   );
-  const shape = blocks.map((block) =>
-    block.type === 'image' || block.type === 'audio' ? [block.type, block.assetId] : [block.type],
-  );
-  return JSON.stringify([text, shape]);
+  return JSON.stringify([normalized, media]);
 }
 
 interface Seen {
@@ -139,7 +142,7 @@ export function duplicateOptions(file: QuestionFile): Issue[] {
     }
     strictSeen.set(strict, here);
 
-    const near = nearForm(blocks, file.locale);
+    const near = nearForm(blocks, normalized);
     if (near === undefined) return;
     const alike = nearSeen.get(near);
     if (alike === undefined) {

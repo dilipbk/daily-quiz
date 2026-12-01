@@ -545,6 +545,13 @@ describe('TA-07: "and" and "&" are both accepted', () => {
     expect(issuesFor({ accepted: ['Rock and Roll', 'rock & roll'] })).toEqual([]);
   });
 
+  it('a hyphen is part of the word: the "and" of "Rock-and-Roll" stands for no "&"', () => {
+    expect(issuesFor({ accepted: ['Rock-and-Roll', 'RockandRoll'] })).toEqual([]);
+    expect(brief(issuesFor({ accepted: ['Rock and Roll 2-1'] })).map((f) => f.code)).toEqual([
+      'typed.and_form_missing',
+    ]);
+  });
+
   it('"Sand" and "Standard" hold no word "and"', () => {
     expect(issuesFor({ accepted: ['Sand Standard Andes'] })).toEqual([]);
   });

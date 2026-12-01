@@ -1,14 +1,14 @@
 import { httpsUrlSchema, localeSchema } from '@repo/contracts';
 import { regionCodes } from '../data/region-codes.ts';
 import { taxonomy } from '../data/taxonomy.ts';
+import { blockPath } from '../build.ts';
+import type { Content } from '../build.ts';
 import { oneOf } from '../issues.ts';
 import type { Issue, IssueCode } from '../issues.ts';
 import type { Path } from '../path.ts';
 import { contentPolicy } from '../policy.ts';
 import type { QuestionShape } from '../schemas.ts';
 import { blockLinks } from '../text.ts';
-import { blockPath } from './wording.ts';
-import type { Content } from './wording.ts';
 
 // The labels of a question file and the links it shows. They are checked once the shape is read,
 // beside the blocks and the engine rather than before them, so a wrong label never hides another
@@ -89,7 +89,7 @@ const trackingParameters = (url: string, path: Path): Issue[] => {
   if (tracking.length === 0) return [];
   const kept = parameters.filter((parameter) => !tracking.includes(parameter));
   const without = `${beforeFragment.slice(0, mark)}${kept.length === 0 ? '' : `?${kept.join('&')}`}${fragment}`;
-  const names = tracking.map((parameter) => `"${parameterName(parameter)}"`);
+  const names = [...new Set(tracking.map((parameter) => `"${parameterName(parameter)}"`))];
   const noun = names.length === 1 ? 'the tracking parameter' : 'the tracking parameters';
   return [
     error(

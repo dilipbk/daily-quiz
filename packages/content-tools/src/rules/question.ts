@@ -3,8 +3,14 @@ import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
 import { issue } from '../helpers.ts';
-import { approveForBuild, buildForRules, contentPlaces, expandShorthand } from '../build.ts';
-import type { ContentPlace, ContentRole } from '../build.ts';
+import {
+  approveForBuild,
+  blockPath,
+  buildForRules,
+  contentPlaces,
+  expandShorthand,
+} from '../build.ts';
+import type { Content, ContentPlace, ContentRole } from '../build.ts';
 import { frozenCopy } from '../frozen.ts';
 import type { Issue } from '../issues.ts';
 import { startsWith, valueAt } from '../path.ts';
@@ -21,14 +27,7 @@ import { idContainsAnswer } from './ids.ts';
 import { blockLinkIssues, labelIssues, sourceRules } from './labels.ts';
 import { optionCount, orderingNotFour, refersToOthers } from './options.ts';
 import { typedRules } from './typed.ts';
-import {
-  bidiControls,
-  blockPath,
-  codeOverLimit,
-  datedWording,
-  invisibleCharacters,
-} from './wording.ts';
-import type { Content } from './wording.ts';
+import { bidiControls, codeOverLimit, datedWording, invisibleCharacters } from './wording.ts';
 
 export interface QuestionContext {
   /** The day of the check. `checkBy` is measured from it; nothing here reads a clock. */

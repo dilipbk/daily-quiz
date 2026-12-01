@@ -29,6 +29,15 @@ export interface ContentPlace {
   readonly role: ContentRole;
 }
 
+/** One piece of content that passed `validateBlocks`. */
+export interface Content extends ContentPlace {
+  readonly blocks: Block[];
+}
+
+/** Where a block of `content` stands: a single image is the place itself. */
+export const blockPath = (content: Content, index: number): Path =>
+  content.role === 'media' ? content.path : [...content.path, index];
+
 /**
  * Every place content stands in a question file, in the order rules report them: the prompt, the
  * explanation, the payload's block lists, then the payload's single images.

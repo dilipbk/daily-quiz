@@ -114,3 +114,6 @@ export function blockLinks(block: Block): BlockLink[] {
       return [];
   }
 }
+
+/** A text as a regular expression matches it: its own characters, none of them special. */
+export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');

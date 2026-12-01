@@ -119,6 +119,11 @@ describe('duplicateOptions: an error when they are the same once case, spacing a
     ['Paris / "Paris "', 'Paris', 'Paris '],
     ['Paris / Pa\u200Bris', 'Paris', 'Pa\u200Bris'],
     ['NFC é / NFD é', 'Caf\u00E9', 'Cafe\u0301'],
+    [
+      'Cafe and a bold span of U+0301 / Café: NFC is applied after the spans are joined',
+      runs({ text: 'Cafe' }, { text: '\u0301', marks: ['bold'] }),
+      'Caf\u00E9',
+    ],
     ['a run of spaces, a no-break space', 'New  York', 'New\u00A0York'],
     ['Straße / STRASSE, folded with no locale', 'Straße', 'STRASSE'],
     ['bold Mars / plain Mars', runs({ text: 'Mars', marks: ['bold'] }), 'Mars'],
@@ -198,6 +203,11 @@ describe('duplicateOptions: a warning when they are alike only once normalized (
     ['Mars / Mars.', 'Mars', 'Mars.'],
     ['The Mars / Mars', 'The Mars', 'Mars'],
     ['Bogotá / Bogota', 'Bogotá', 'Bogota'],
+    [
+      'Kır / Kir: a warning only, as the dotless ı stays its own letter and is no error',
+      'K\u0131r',
+      'Kir',
+    ],
     ['A / A\u2212, the trailing minus', 'A', 'A\u2212'],
     ['x² / x2', 'x²', 'x2'],
     ['10² by mark / 102', runs({ text: '10' }, { text: '2', marks: ['superscript'] }), '102'],
@@ -212,6 +222,15 @@ describe('duplicateOptions: a warning when they are alike only once normalized (
       { code: 'options.near_duplicate', severity: 'warning', path: optionPath(1) },
     ]);
     expect(found[0]?.rules).toEqual([]);
+  });
+
+  it('a paragraph and a quote of the same words are alike once normalized, whatever the block types', () => {
+    const found = duplicates(
+      choice(['Mars', [{ type: 'quote', children: [{ type: 'text', text: 'Mars' }] }], 'Venus']),
+    );
+    expect(brief(found)).toEqual([
+      { code: 'options.near_duplicate', severity: 'warning', path: optionPath(1) },
+    ]);
   });
 
   it('shows both as written and both normalized, and asks the reviewer to confirm', () => {
