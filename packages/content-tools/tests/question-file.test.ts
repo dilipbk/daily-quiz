@@ -2,6 +2,7 @@ import { parseLocalDate } from '@repo/game-rules';
 import { maxResponseLength } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
 import {
+  contentPolicy,
   expandShorthand,
   levelOf,
   questionFileSchema,
@@ -11,6 +12,7 @@ import {
   visibleText,
   type Issue,
 } from '../src/index.ts';
+import { proseText } from '../src/text.ts';
 
 // Each test starts from a valid question of one type and changes one thing.
 
@@ -940,9 +942,26 @@ describe('lengths (EG-20), in code points', () => {
     ]);
   });
 
-  it('measures what a reader reads: a math block counts its LaTeX, an image nothing', () => {
-    const prompt = [paragraph('Solve'), { type: 'math', latex: 'x'.repeat(200) }];
-    // "Solve" (5) + a space + 200 = 206.
+  it('counts what a player reads: the source of math and code counts nothing (item 5)', () => {
+    const latex = String.raw`\sum_{k=1}^{n} k^{2} = \frac{n(n+1)(2n+1)}{6} \text{ for } n \geq 1`;
+    expect(Array.from(latex)).toHaveLength(67);
+    const option = ['question', 'payload', 'options', 2, 'content'];
+    expect(lengthIssues(change('single_choice', option, [{ type: 'math', latex }]))).toEqual([]);
+
+    const source = Array.from(
+      { length: 8 },
+      (_, line) => `print("this is step ${String(line)} of 8")`,
+    );
+    const prompt = [
+      paragraph('What does this print?'),
+      { type: 'code', language: 'python', source: source.join('\n') },
+    ];
+    expect(source.join('\n').length).toBeGreaterThan(200);
+    expect(codesOf(change('single_choice', ['prompt'], prompt))).toEqual([]);
+  });
+
+  it('the prose beside math still counts', () => {
+    const prompt = [paragraph('x'.repeat(201)), { type: 'math', latex: 'x' }];
     expect(lengthIssues(change('true_false', ['prompt'], prompt))).toEqual([
       { code: 'length.over_limit', severity: 'error', path: ['prompt'] },
     ]);
@@ -988,6 +1007,30 @@ describe('text warnings (ADR 0008)', () => {
     }
   });
 
+  it.each([
+    ['200B', 'a zero-width space'],
+    ['200D', 'a zero-width joiner'],
+    ['00AD', 'a soft hyphen'],
+    ['00A0', 'a no-break space'],
+    ['2060', 'a word joiner'],
+    ['FEFF', 'a zero-width no-break space'],
+  ])('text.invisible_character: U+%s is %s, named in the message (item 6)', (code, name) => {
+    const character = String.fromCodePoint(Number.parseInt(code, 16));
+    const found = issuesOf(
+      change('single_choice', ['explanation'], `Iron${character}oxide dust gives the colour.`),
+    ).filter((issue) => issue.code === 'text.invisible_character');
+    expect(brief(found)).toEqual([
+      {
+        code: 'text.invisible_character',
+        severity: 'warning',
+        path: ['explanation', 0, 'children', 0, 'text'],
+      },
+    ]);
+    expect(found[0]?.message).toBe(
+      `This text holds ${name} (U+${code}), which no one can see. Remove it.`,
+    );
+  });
+
   it('text.looks_like_markup: "**Mars**" in shorthand is a warning', () => {
     const option = ['question', 'payload', 'options', 0, 'content'];
     expect(brief(issuesOf(change('single_choice', option, '**Mars**')))).toEqual([
@@ -1012,6 +1055,372 @@ describe('text warnings (ADR 0008)', () => {
     expect(
       issuesOf(change('single_choice', ['prompt'], [paragraph('Which is **Mars**?')])),
     ).toEqual([]);
+  });
+});
+
+describe('text.bidi_control (item 6)', () => {
+  const bidi = (file: Draft) =>
+    issuesOf(file).filter((issue) => issue.code === 'text.bidi_control');
+  const control = (code: string) => String.fromCodePoint(Number.parseInt(code, 16));
+
+  it.each([
+    ['061C', 'an Arabic letter mark'],
+    ['200E', 'a left-to-right mark'],
+    ['200F', 'a right-to-left mark'],
+    ['202A', 'a left-to-right embedding'],
+    ['202B', 'a right-to-left embedding'],
+    ['202C', 'a pop directional formatting'],
+    ['202D', 'a left-to-right override'],
+    ['202E', 'a right-to-left override'],
+    ['2066', 'a left-to-right isolate'],
+    ['2067', 'a right-to-left isolate'],
+    ['2068', 'a first strong isolate'],
+    ['2069', 'a pop directional isolate'],
+  ])('U+%s, %s, is an error that names the code point', (code, name) => {
+    const found = bidi(change('single_choice', ['prompt'], `Which planet${control(code)} is red?`));
+    expect(brief(found)).toEqual([
+      { code: 'text.bidi_control', severity: 'error', path: ['prompt'] },
+    ]);
+    expect(found[0]?.rules).toEqual([]);
+    expect(found[0]?.message).toBe(
+      `This text holds ${name} (U+${code}), which can show text in an order other than the one it is stored in. Remove it.`,
+    );
+  });
+
+  it('covers exactly the Unicode Bidi_Control property, each code point named', () => {
+    const property: string[] = [];
+    for (let point = 0; point <= 0x10ffff; point += 1) {
+      if (point >= 0xd800 && point <= 0xdfff) continue;
+      const character = String.fromCodePoint(point);
+      if (/\p{Bidi_Control}/u.test(character)) property.push(character);
+    }
+    expect(property).toHaveLength(12);
+    for (const character of property) {
+      const [found, ...more] = bidi(change('true_false', ['explanation'], `a${character}b`));
+      expect(more).toEqual([]);
+      expect(found?.message).toMatch(/^This text holds an? [A-Za-z -]+ \(U\+[0-9A-F]{4}\),/u);
+      expect(found?.message).not.toContain('a character (');
+    }
+  });
+
+  it('checks every string in the file, as written: option ids, sources, the record and the key', () => {
+    const rlo = control('202E');
+    const cases: [BaseType, Path, string][] = [
+      ['single_choice', ['question', 'payload', 'options', 1, 'id'], `b${rlo}`],
+      ['single_choice', ['question', 'payload', 'options', 2, 'content'], `Jup${rlo}iter`],
+      ['single_choice', ['sources', 0, 'title'], `Example${rlo} Publisher: the facts`],
+      ['single_choice', ['factCheck', 'sources', 0, 'publisher'], `Example${rlo} Publisher`],
+      ['single_choice', ['factCheck', 'sources', 0, 'quote'], `A sentence${rlo} from the page.`],
+      ['image_choice', ['question', 'payload', 'options', 1, 'image', 'alt'], `A red${rlo} disc`],
+      ['type_answer', ['question', 'key', 'accepted', 1], `Commonwealth of${rlo} Australia`],
+      ['type_answer', ['examples', 'reject', 0], `Aus${rlo}tria`],
+    ];
+    for (const [type, path, value] of cases) {
+      expect(brief(bidi(change(type, path, value))), path.join('.')).toEqual([
+        { code: 'text.bidi_control', severity: 'error', path },
+      ]);
+    }
+  });
+
+  it('one issue per string, for its first control', () => {
+    const found = bidi(
+      change('true_false', ['explanation'], `a${control('2067')}b${control('202E')}c`),
+    );
+    expect(found.map((issue) => issue.message)).toEqual([
+      'This text holds a right-to-left isolate (U+2067), which can show text in an order other than the one it is stored in. Remove it.',
+    ]);
+  });
+
+  it("the file's id is refused by its own pattern first", () => {
+    expect(
+      codesOf(change('single_choice', ['id'], `example-red${control('202E')}-planet`)),
+    ).toEqual(['schema.invalid_value']);
+  });
+
+  it('is reported when the triple does not parse', () => {
+    const file = changed(
+      change('single_choice', ['question', 'key', 'correctOptionId'], 'zz'),
+      ['explanation'],
+      `Iron${control('202E')} oxide.`,
+    );
+    expect(codesOf(file)).toEqual(['question.invalid', 'text.bidi_control']);
+  });
+});
+
+describe('text.dated_wording (EG-55)', () => {
+  const dated = (file: Draft) =>
+    issuesOf(file).filter((issue) => issue.code === 'text.dated_wording');
+  const span: Path = [0, 'children', 0, 'text'];
+
+  it('the words are in contentPolicy', () => {
+    expect(contentPolicy.datedWords).toEqual(['currently', 'recently', 'this year', 'so far']);
+  });
+
+  it.each<[string, BaseType, Path, string, Path, string]>([
+    [
+      'the prompt',
+      'single_choice',
+      ['prompt'],
+      'Which planet is currently the brightest?',
+      ['prompt', ...span],
+      'currently',
+    ],
+    [
+      'the explanation',
+      'true_false',
+      ['explanation'],
+      'Recently, a probe measured it.',
+      ['explanation', ...span],
+      'Recently',
+    ],
+    [
+      'an option',
+      'single_choice',
+      ['question', 'payload', 'options', 1, 'content'],
+      'The largest this  year',
+      ['question', 'payload', 'options', 1, 'content', ...span],
+      'this  year',
+    ],
+    [
+      'an item',
+      'ordering',
+      ['question', 'payload', 'items', 1, 'content'],
+      'MERCURY, SO FAR',
+      ['question', 'payload', 'items', 1, 'content', ...span],
+      'SO FAR',
+    ],
+    [
+      "an image option's alt text",
+      'image_choice',
+      ['question', 'payload', 'options', 1, 'image', 'alt'],
+      'The flag Japan currently flies',
+      ['question', 'payload', 'options', 1, 'image', 'alt'],
+      'currently',
+    ],
+  ])('in %s, in any case', (_where, type, path, value, at, word) => {
+    const found = dated(change(type, path, value));
+    expect(brief(found)).toEqual([{ code: 'text.dated_wording', severity: 'warning', path: at }]);
+    expect(found[0]?.rules).toEqual(['EG-55']);
+    expect(found[0]?.message).toBe(
+      `This text says "${word}", which dates it: a question is read years after it is written. Name the date, or reword it.`,
+    );
+  });
+
+  it('whole words only', () => {
+    for (const text of [
+      'They ran concurrently.',
+      'The yearbook of this yearly fair.',
+      'It is also far away.',
+      'This, year after year, it grew.',
+      'Unrecently is not a word.',
+    ]) {
+      expect(dated(change('true_false', ['explanation'], text)), text).toEqual([]);
+    }
+  });
+
+  it('never in math or code, whose source is not prose', () => {
+    const explanation = [
+      paragraph('See the code.'),
+      { type: 'code', language: 'python', source: 'currently = 1' },
+      { type: 'math', latex: String.raw`\text{so far}` },
+    ];
+    expect(dated(change('true_false', ['explanation'], explanation))).toEqual([]);
+  });
+});
+
+describe('code blocks (EG-61)', () => {
+  const codeIssues = (file: Draft) =>
+    issuesOf(file).filter((issue) => issue.code === 'code.over_limit');
+  const lines = (count: number, width = 10) =>
+    Array.from({ length: count }, () => 'x'.repeat(width)).join('\n');
+  const withCode = (source: string) =>
+    change(
+      'single_choice',
+      ['prompt'],
+      [paragraph('What does this print?'), { type: 'code', language: 'python', source }],
+    );
+
+  it('the limits are in contentPolicy', () => {
+    expect(contentPolicy.code).toEqual({ maxLines: 12, maxLineLength: 40 });
+  });
+
+  it('13 lines is an error at the source, giving the count and the limit; 12 pass, with or without a final line feed', () => {
+    const found = codeIssues(withCode(lines(13)));
+    expect(brief(found)).toEqual([
+      { code: 'code.over_limit', severity: 'error', path: ['prompt', 1, 'source'] },
+    ]);
+    expect(found[0]?.rules).toEqual(['EG-61']);
+    expect(found[0]?.message).toBe('This code runs to 13 lines. Keep it to 12 or fewer.');
+    expect(codeIssues(withCode(lines(12)))).toEqual([]);
+    expect(codeIssues(withCode(`${lines(12)}\n`))).toEqual([]);
+    expect(codeIssues(withCode(`${lines(12)}\n\n`))).toHaveLength(1);
+  });
+
+  it('a line over 40 code points is an error naming the longest line; 40 pass', () => {
+    const source = ['short', 'x'.repeat(41), 'y'.repeat(45), 'z'.repeat(45)].join('\n');
+    const found = codeIssues(withCode(source));
+    expect(brief(found)).toEqual([
+      { code: 'code.over_limit', severity: 'error', path: ['prompt', 1, 'source'] },
+    ]);
+    expect(found[0]?.message).toBe(
+      'The longest line of this code, line 3, runs to 45 characters. Keep every line to 40 or fewer.',
+    );
+    expect(codeIssues(withCode('x'.repeat(40)))).toEqual([]);
+    expect(codeIssues(withCode('😀'.repeat(40)))).toEqual([]);
+  });
+
+  it('a block over both limits gets both; a block anywhere is checked', () => {
+    expect(codeIssues(withCode(lines(13, 41))).map((issue) => issue.message)).toEqual([
+      'This code runs to 13 lines. Keep it to 12 or fewer.',
+      'The longest line of this code, line 1, runs to 41 characters. Keep every line to 40 or fewer.',
+    ]);
+    const code = { type: 'code', language: 'python', source: 'x'.repeat(41) };
+    const option = ['question', 'payload', 'options', 1, 'content'];
+    expect(brief(codeIssues(change('single_choice', option, [code])))).toEqual([
+      { code: 'code.over_limit', severity: 'error', path: [...option, 0, 'source'] },
+    ]);
+    const explanation = [paragraph('Because:'), code];
+    expect(brief(codeIssues(change('true_false', ['explanation'], explanation)))).toEqual([
+      { code: 'code.over_limit', severity: 'error', path: ['explanation', 1, 'source'] },
+    ]);
+  });
+
+  it('a code block names its language: content-blocks already requires one', () => {
+    const prompt = [{ type: 'code', source: 'print(1)' }];
+    expect(brief(issuesOf(change('single_choice', ['prompt'], prompt)))).toEqual([
+      { code: 'blocks.missing_field', severity: 'error', path: ['prompt', 0, 'language'] },
+    ]);
+  });
+});
+
+describe('options and items (EG-25, EG-28, EG-30, EG-31)', () => {
+  type Counted = 'single_choice' | 'image_choice' | 'ordering';
+
+  /** A valid file of `type` with `count` options or items. */
+  const withCount = (type: Counted, count: number): Draft => {
+    const ids = Array.from({ length: count }, (_, index) => `e${String(index)}`);
+    if (type === 'ordering') {
+      const items = ids.map((id) => ({ id, content: `Item ${id}` }));
+      // Stored in the order of the answer, the items would give it away: the engine refuses that.
+      const order = [...ids].reverse();
+      return changed(
+        change(type, ['question', 'payload', 'items'], items),
+        ['question', 'key', 'order'],
+        order,
+      );
+    }
+    const options = ids.map((id) =>
+      type === 'image_choice'
+        ? { id, image: { type: 'image', assetId: `asset-${id}`, alt: `Picture ${id}` } }
+        : { id, content: `Planet ${id}` },
+    );
+    return changed(
+      change(type, ['question', 'payload', 'options'], options),
+      ['question', 'key', 'correctOptionId'],
+      'e0',
+    );
+  };
+
+  const option = ['question', 'payload', 'options', 3, 'content'];
+
+  it.each([
+    'All of the above',
+    'none of the above.',
+    'ALL OF THESE',
+    'None of these!',
+    'Both A and B',
+    'both 1 and 3',
+    'Both (a) and (c).',
+  ])('"%s" is options.refers_to_others', (text) => {
+    const found = issuesOf(change('single_choice', option, text)).filter(
+      (issue) => issue.code === 'options.refers_to_others',
+    );
+    expect(brief(found)).toEqual([
+      { code: 'options.refers_to_others', severity: 'error', path: option },
+    ]);
+    expect(found[0]?.rules).toEqual(['EG-25']);
+  });
+
+  it('the message names the option and says why', () => {
+    const found = issuesOf(change('single_choice', option, 'All of the above')).filter(
+      (issue) => issue.code === 'options.refers_to_others',
+    );
+    expect(found[0]?.message).toBe(
+      'Option "d" ("All of the above") points at the other options, which the app may shuffle. Write an answer that stands on its own.',
+    );
+  });
+
+  it.each(['Both Paris and Rome', 'All of them', 'Above all', 'None', 'Both AB and C', 'Neither'])(
+    '"%s" is fine',
+    (text) => {
+      expect(codesOf(change('single_choice', option, text))).toEqual([]);
+    },
+  );
+
+  it('the counts are in contentPolicy', () => {
+    expect(contentPolicy.optionCounts).toEqual({
+      single_choice: { min: 3, max: 4, rule: 'EG-28' },
+      image_choice: { min: 2, max: 4, rule: 'EG-30' },
+      ordering: { min: 3, max: 6, rule: 'EG-31' },
+    });
+    expect(contentPolicy.orderingItems).toBe(4);
+  });
+
+  it('a single_choice with 2 options is options.count (EG-28)', () => {
+    const found = issuesOf(withCount('single_choice', 2)).filter(
+      (issue) => issue.code === 'options.count',
+    );
+    expect(brief(found)).toEqual([
+      { code: 'options.count', severity: 'error', path: ['question', 'payload', 'options'] },
+    ]);
+    expect(found[0]?.rules).toEqual(['EG-28']);
+    expect(found[0]?.message).toBe('This question has 2 options. Give it 3 or 4.');
+  });
+
+  it.each<[Counted, number[], number[]]>([
+    ['single_choice', [2], [1, 5, 6, 7]],
+    ['image_choice', [], [1, 5, 6, 7]],
+    ['ordering', [], [1, 2, 7]],
+  ])(
+    '%s: options.count only where the engine allows the count, so no count is reported twice',
+    (type, policyOnly, engineRefuses) => {
+      for (let count = 1; count <= 7; count += 1) {
+        const result = validate(withCount(type, count));
+        const counted = result.issues.some((issue) => issue.code === 'options.count');
+        expect(counted, `${type} ${String(count)}`).toBe(policyOnly.includes(count));
+        // The engine refuses exactly these; every other count parses.
+        expect(result.file === undefined, `${type} ${String(count)}`).toBe(
+          engineRefuses.includes(count),
+        );
+      }
+    },
+  );
+
+  it('an ordering of 3, 5 or 6 items warns unless it is hard; 4 never does (EG-31)', () => {
+    for (const count of [3, 4, 5, 6]) {
+      for (const difficulty of ['easy', 'medium', 'hard']) {
+        const file = changed(withCount('ordering', count), ['difficulty'], difficulty);
+        const found = issuesOf(file).filter((issue) => issue.code === 'ordering.not_four');
+        const expected =
+          count !== 4 && difficulty !== 'hard'
+            ? [
+                {
+                  code: 'ordering.not_four',
+                  severity: 'warning',
+                  path: ['question', 'payload', 'items'],
+                },
+              ]
+            : [];
+        expect(brief(found), `${String(count)} ${difficulty}`).toEqual(expected);
+      }
+    }
+    const [found] = issuesOf(withCount('ordering', 5)).filter(
+      (issue) => issue.code === 'ordering.not_four',
+    );
+    expect(found?.rules).toEqual(['EG-31']);
+    expect(found?.message).toBe(
+      'This ordering has 5 items. Use 4 unless the question is meant to be hard: one misplaced item scores nothing.',
+    );
   });
 });
 
@@ -1156,5 +1565,18 @@ describe('visibleText', () => {
         { type: 'code', language: 'python', source: 'print(1)' },
       ]),
     ).toBe('H2O is water one two x^2 print(1)');
+  });
+});
+
+describe('proseText (item 5)', () => {
+  it('reads as visibleText does, but math and code give nothing', () => {
+    expect(
+      proseText([
+        { type: 'paragraph', children: [{ type: 'text', text: 'Solve' }] },
+        { type: 'math', latex: 'x^2' },
+        { type: 'code', language: 'python', source: 'print(1)' },
+        { type: 'list', ordered: true, items: [{ children: [{ type: 'text', text: 'one' }] }] },
+      ]),
+    ).toBe('Solve one');
   });
 });

@@ -1,3 +1,5 @@
+import type { QuestionType } from '@repo/quiz-engine';
+
 // The content rules as numbers, one place. Lengths are EG-20 (editorial-guidelines §4), in code points.
 
 export interface LengthLimit {
@@ -8,6 +10,13 @@ export interface LengthLimit {
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
+
+/** How many options or items a question type offers, and the editorial rule that says so. */
+export interface CountLimit {
+  readonly min: number;
+  readonly max: number;
+  readonly rule: string;
+}
 
 export interface ContentPolicy {
   readonly locales: readonly string[];
@@ -20,6 +29,17 @@ export interface ContentPolicy {
     readonly explanation: LengthLimit;
     readonly altText: LengthLimit;
   };
+  /** A code block's size (EG-61), in lines and in code points per line. */
+  readonly code: { readonly maxLines: number; readonly maxLineLength: number };
+  /**
+   * Options or items per type (EG-28, EG-30, EG-31). The engine's own bounds are checked first,
+   * so a count is refused here only where the engine allows it.
+   */
+  readonly optionCounts: Readonly<Partial<Record<QuestionType, CountLimit>>>;
+  /** The items an ordering has unless it is meant to be hard (EG-31). */
+  readonly orderingItems: number;
+  /** Words that date a question, matched as whole words in any case (EG-55). */
+  readonly datedWords: readonly string[];
   /** Source tiers a player may be shown (EG-45). */
   readonly playerSourceTiers: readonly string[];
   /** Tiers a fact-check record may hold. */
@@ -55,6 +75,14 @@ export const contentPolicy: ContentPolicy = Object.freeze({
     explanation: { aim: 200, max: 400 },
     altText: { aim: 80, max: 150 },
   }),
+  code: Object.freeze({ maxLines: 12, maxLineLength: 40 }),
+  optionCounts: Object.freeze({
+    single_choice: Object.freeze({ min: 3, max: 4, rule: 'EG-28' }),
+    image_choice: Object.freeze({ min: 2, max: 4, rule: 'EG-30' }),
+    ordering: Object.freeze({ min: 3, max: 6, rule: 'EG-31' }),
+  }),
+  orderingItems: 4,
+  datedWords: Object.freeze(['currently', 'recently', 'this year', 'so far']),
   playerSourceTiers: Object.freeze(['A', 'B']),
   recordTiers: Object.freeze(['A', 'B', 'C']),
   flags: Object.freeze(['alcohol']),

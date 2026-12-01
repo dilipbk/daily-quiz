@@ -2,7 +2,6 @@ import { parseLocalDate } from '@repo/game-rules';
 import { describe, expect, it } from 'vitest';
 import { duplicateOptions, validateQuestion } from '../../src/index.ts';
 import type { QuestionFile } from '../../src/index.ts';
-import { scriptSignature } from '../../src/rules/duplicates.ts';
 
 // Each test starts from a valid file of one type and changes its options or items.
 
@@ -108,36 +107,50 @@ const runs = (...spans: { text: string; marks?: string[] }[]) => [
 
 const optionPath = (index: number) => ['question', 'payload', 'options', index, 'content'];
 
-describe('duplicateOptions: refused (question 1, addition A)', () => {
+const math = (latex: string) => [{ type: 'math', latex }];
+
+/** The code, severity and path of each issue. */
+const brief = (issues: readonly { code: string; severity: string; path: unknown[] }[]) =>
+  issues.map(({ code, severity, path }) => ({ code, severity, path }));
+
+describe('duplicateOptions: an error when they are the same once case, spacing and invisible characters are set aside (item 4)', () => {
   it.each<[string, Entry, Entry]>([
-    ['Mars / mars', 'Mars', 'mars'],
-    ['Mars / Mars.', 'Mars', 'Mars.'],
-    ['The Mars / Mars', 'The Mars', 'Mars'],
+    ['Paris / paris', 'Paris', 'paris'],
+    ['Paris / "Paris "', 'Paris', 'Paris '],
+    ['Paris / Pa\u200Bris', 'Paris', 'Pa\u200Bris'],
+    ['NFC é / NFD é', 'Caf\u00E9', 'Cafe\u0301'],
+    ['a run of spaces, a no-break space', 'New  York', 'New\u00A0York'],
+    ['Straße / STRASSE, folded with no locale', 'Straße', 'STRASSE'],
     ['bold Mars / plain Mars', runs({ text: 'Mars', marks: ['bold'] }), 'Mars'],
-    ['Café / Café', 'Café', 'Café'],
-    ['Ma​rs / Mars', 'Ma​rs', 'Mars'],
     [
-      'H₂O by mark / H₂O in Unicode',
-      runs({ text: 'H' }, { text: '2', marks: ['subscript'] }, { text: 'O' }),
-      'H₂O',
+      '10² by mark, twice',
+      runs({ text: '10' }, { text: '2', marks: ['superscript'] }),
+      runs({ text: '10' }, { text: '2', marks: ['superscript', 'italic'] }),
     ],
+    ['math with white space collapsed', math('a  +\n b'), math(' a + b ')],
   ])('%s', (_name, first, second) => {
     const found = duplicates(choice([first, second, 'Jupiter']));
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({
-      code: 'options.duplicate',
-      severity: 'error',
-      path: optionPath(1),
-      rules: [],
-    });
-    expect(found[0]?.message).toContain('Option "b" (');
-    expect(found[0]?.message).toContain(') reads the same as option "a" (');
-    expect(found[0]?.message).not.toContain('minus');
+    expect(brief(found)).toEqual([
+      { code: 'options.duplicate', severity: 'error', path: optionPath(1) },
+    ]);
+    expect(found[0]?.rules).toEqual([]);
   });
 
-  it('names both options by id, shows each as written and the form they share', () => {
-    expect(duplicates(choice(['Mars', 'mars', 'Jupiter']))[0]?.message).toBe(
-      'Option "b" ("mars") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
+  it.each([
+    ['200B', '\u200B'],
+    ['200C', '\u200C'],
+    ['200D', '\u200D'],
+    ['2060', '\u2060'],
+    ['FEFF', '\uFEFF'],
+  ])('removes the zero-width character U+%s', (_code, character) => {
+    expect(brief(duplicates(choice(['Mars', `Ma${character}rs`, 'Venus'])))).toEqual([
+      { code: 'options.duplicate', severity: 'error', path: optionPath(1) },
+    ]);
+  });
+
+  it('names both options by id and shows each as written', () => {
+    expect(duplicates(choice(['Paris', 'Paris ', 'Lyon']))[0]?.message).toBe(
+      'Option "b" ("Paris ") reads the same as option "a" ("Paris"): they differ at most in case, spacing or characters no one can see. Change one of them.',
     );
   });
 
@@ -163,7 +176,7 @@ describe('duplicateOptions: refused (question 1, addition A)', () => {
       { code: 'options.duplicate', path: ['question', 'payload', 'items', 1, 'content'] },
     ]);
     expect(found[0]?.message).toBe(
-      'Item "i1" ("mars") reads the same as item "i0" ("Mars"): both normalize to "mars". Change one of them.',
+      'Item "i1" ("mars") reads the same as item "i0" ("Mars"): they differ at most in case, spacing or characters no one can see. Change one of them.',
     );
   });
 
@@ -171,24 +184,71 @@ describe('duplicateOptions: refused (question 1, addition A)', () => {
     const found = duplicates(choice(['Mars', 'Venus', 'mars', 'MARS']));
     expect(found.map((issue) => issue.path)).toEqual([optionPath(2), optionPath(3)]);
     expect(found.map((issue) => issue.message)).toEqual([
-      'Option "c" ("mars") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
-      'Option "d" ("MARS") reads the same as option "a" ("Mars"): both normalize to "mars". Change one of them.',
+      'Option "c" ("mars") reads the same as option "a" ("Mars"): they differ at most in case, spacing or characters no one can see. Change one of them.',
+      'Option "d" ("MARS") reads the same as option "a" ("Mars"): they differ at most in case, spacing or characters no one can see. Change one of them.',
     ]);
   });
 });
 
-describe('duplicateOptions: clean twins', () => {
+describe('duplicateOptions: a warning when they are alike only once normalized (item 4)', () => {
   it.each<[string, Entry, Entry]>([
+    ['x / \u2212x', 'x', '\u2212x'],
+    ["its / it's", 'its', "it's"],
+    ['? / !', '?', '!'],
+    ['Mars / Mars.', 'Mars', 'Mars.'],
+    ['The Mars / Mars', 'The Mars', 'Mars'],
+    ['Bogotá / Bogota', 'Bogotá', 'Bogota'],
+    ['A / A\u2212, the trailing minus', 'A', 'A\u2212'],
+    ['x² / x2', 'x²', 'x2'],
+    ['10² by mark / 102', runs({ text: '10' }, { text: '2', marks: ['superscript'] }), '102'],
+    [
+      'H₂O by mark / H₂O in Unicode',
+      runs({ text: 'H' }, { text: '2', marks: ['subscript'] }, { text: 'O' }),
+      'H₂O',
+    ],
+  ])('%s', (_name, first, second) => {
+    const found = duplicates(choice([first, second, 'Jupiter']));
+    expect(brief(found)).toEqual([
+      { code: 'options.near_duplicate', severity: 'warning', path: optionPath(1) },
+    ]);
+    expect(found[0]?.rules).toEqual([]);
+  });
+
+  it('shows both as written and both normalized, and asks the reviewer to confirm', () => {
+    expect(duplicates(choice(['x', '\u2212x', 'y']))[0]?.message).toBe(
+      'Option "b" ("\u2212x") and option "a" ("x") are alike once normalized: "\u2212x" normalizes to "x", and "x" to "x". Confirm they are different answers, or change one of them.',
+    );
+    expect(duplicates(ordering(['Mars', 'Mars.', 'Venus', 'Earth']))[0]?.message).toBe(
+      'Item "i1" ("Mars.") and item "i0" ("Mars") are alike once normalized: "Mars." normalizes to "mars", and "Mars" to "mars". Confirm they are different answers, or change one of them.',
+    );
+  });
+
+  it('an option that is a duplicate is not also warned; the next one is', () => {
+    const found = duplicates(choice(['Mars', 'mars', 'Mars.', 'Venus']));
+    expect(brief(found)).toEqual([
+      { code: 'options.duplicate', severity: 'error', path: optionPath(1) },
+      { code: 'options.near_duplicate', severity: 'warning', path: optionPath(2) },
+    ]);
+  });
+
+  it('A / A\u2212 / A- gives two warnings and no advice about a minus', () => {
+    const found = duplicates(choice(['A', 'A\u2212', 'A-']));
+    expect(brief(found)).toEqual([
+      { code: 'options.near_duplicate', severity: 'warning', path: optionPath(1) },
+      { code: 'options.near_duplicate', severity: 'warning', path: optionPath(2) },
+    ]);
+    expect(found.map((issue) => issue.message).join(' ')).not.toContain('minus');
+  });
+});
+
+describe('duplicateOptions: nothing at all', () => {
+  it.each<[string, Entry, Entry]>([
+    ['\\infty / -\\infty as math', math('\\infty'), math('-\\infty')],
+    ['\\Delta / \\delta as math: math keeps its case', math('\\Delta'), math('\\delta')],
+    ['math x2 / text x2', math('x2'), 'x2'],
     ['C / C++', 'C', 'C++'],
     ['Mars / Venus', 'Mars', 'Venus'],
-    ['5 / −5', '5', '−5'],
-    ['x² / x2', 'x²', 'x2'],
-    ['10² / 102', runs({ text: '10' }, { text: '2', marks: ['superscript'] }), '102'],
-    [
-      'math block x^2 / text x2',
-      [{ type: 'math', latex: 'x2' }],
-      [{ type: 'paragraph', children: [{ type: 'text', text: 'x2' }] }],
-    ],
+    ['5 / \u22125', '5', '\u22125'],
   ])('%s', (_name, first, second) => {
     expect(duplicates(choice([first, second, 'Jupiter']))).toEqual([]);
   });
@@ -205,58 +265,16 @@ describe('duplicateOptions: clean twins', () => {
   });
 });
 
-describe('duplicateOptions: the known case', () => {
-  it('A / A− / A- is refused; the message shows both as written and says to write "A minus"', () => {
-    const found = duplicates(choice(['A', 'A\u2212', 'A-']));
-    expect(found.map((issue) => issue.path)).toEqual([optionPath(1), optionPath(2)]);
-    for (const issue of found) {
-      expect(issue).toMatchObject({ code: 'options.duplicate', severity: 'error', rules: [] });
-    }
-    expect(found.map((issue) => issue.message)).toEqual([
-      'Option "b" ("A\u2212") reads the same as option "a" ("A"): both normalize to "a". Change one of them. For a trailing minus, write "A minus".',
-      'Option "c" ("A-") reads the same as option "a" ("A"): both normalize to "a". Change one of them. For a trailing minus, write "A minus".',
-    ]);
-  });
-});
-
-describe('scriptSignature', () => {
-  it('records block types, asset ids and each script character in order', () => {
-    expect(
-      scriptSignature([
-        { type: 'paragraph', children: [{ type: 'text', text: 'x²y' }] },
-        { type: 'image', assetId: 'pic', alt: 'a' },
-        {
-          type: 'paragraph',
-          children: [
-            { type: 'text', text: 'ab', marks: ['subscript'] },
-            { type: 'text', text: '⁰', marks: ['bold'] },
-          ],
-        },
-      ]),
-    ).toBe(
-      scriptSignature([
-        { type: 'paragraph', children: [{ type: 'text', text: 'k³z' }] },
-        { type: 'image', assetId: 'pic', alt: 'other' },
-        {
-          type: 'paragraph',
-          children: [
-            { type: 'text', text: 'cd', marks: ['subscript'] },
-            { type: 'text', text: 'ⁱ' },
-          ],
-        },
-      ]),
-    );
-  });
-});
-
 describe('validateQuestion runs the rule', () => {
-  it('reports options.duplicate for a valid file with two equal options', () => {
-    const { issues } = validateQuestion(choice(['Mars', 'mars', 'Venus']), { today });
-    expect(issues.filter((issue) => issue.code === 'options.duplicate')).toHaveLength(1);
+  it('reports options.duplicate and options.near_duplicate for a valid file', () => {
+    const { issues } = validateQuestion(choice(['Mars', 'mars', 'Mars.']), { today });
+    expect(issues.map((issue) => issue.code).filter((code) => code.startsWith('options.'))).toEqual(
+      ['options.duplicate', 'options.near_duplicate'],
+    );
   });
 
   it('reports nothing for a file with distinct options', () => {
     const { issues } = validateQuestion(choice(['Mars', 'Venus', 'Jupiter']), { today });
-    expect(issues.filter((issue) => issue.code === 'options.duplicate')).toEqual([]);
+    expect(issues.filter((issue) => issue.code.startsWith('options.'))).toEqual([]);
   });
 });

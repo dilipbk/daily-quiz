@@ -1,0 +1,47 @@
+# code.over_limit (13 lines, and a line of 52 characters), text.dated_wording ("currently"),
+# options.count (two options), options.refers_to_others ("None of the above")
+id: what-the-loop-prints
+locale: en
+domain: math-logic
+topic: logic-puzzles
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt:
+  - type: paragraph
+    children: [{ type: text, text: 'What does this code currently print last?' }]
+  - type: code
+    language: python
+    source: |
+      total = 0
+      count = 0
+      for n in range(1, 11):
+          total = total + n
+          count = count + 1
+      mean = total / count
+      if total > 50:
+          label = "big"
+      else:
+          label = "small"
+      print(label)
+      print(mean)
+      print("the sum of the numbers from 1 to 10:", total)
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: '55' }
+      - { id: b, content: None of the above }
+  key: { correctOptionId: a }
+explanation: The loop adds the numbers from 1 to 10, which come to 55.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:b', source: 1 }
+    - { part: explanation, source: 1 }

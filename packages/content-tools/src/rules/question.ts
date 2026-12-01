@@ -1,5 +1,4 @@
 import { validateBlocks } from '@repo/content-blocks';
-import type { Block } from '@repo/content-blocks';
 import { daysBetween, parseLocalDate } from '@repo/game-rules';
 import type { LocalDate } from '@repo/game-rules';
 import { mvpRegistry } from '@repo/quiz-engine';
@@ -14,13 +13,21 @@ import type { LengthLimit } from '../policy.ts';
 import { noSourceMessage, questionShapeSchema } from '../schemas.ts';
 import type { Identity, QuestionFile, QuestionShape } from '../schemas.ts';
 import { issuesFromZod, notTextIssue, plainMessages } from '../zod-issues.ts';
-import { blockStrings, codePointLength, visibleText } from '../text.ts';
-import type { BlockString } from '../text.ts';
+import { codePointLength, proseText } from '../text.ts';
 import { typeMap } from '../types.ts';
 import { duplicateOptions } from './duplicates.ts';
 import { idContainsAnswer } from './ids.ts';
 import { labelIssues, sourceRules } from './labels.ts';
+import { optionCount, orderingNotFour, refersToOthers } from './options.ts';
 import { typedRules } from './typed.ts';
+import {
+  bidiControls,
+  blockPath,
+  codeOverLimit,
+  datedWording,
+  invisibleCharacters,
+} from './wording.ts';
+import type { Content } from './wording.ts';
 
 export interface QuestionContext {
   /** The day of the check. `checkBy` is measured from it; nothing here reads a clock. */
@@ -45,15 +52,6 @@ const issue = (
   path: Path,
   message: string,
 ): Issue => ({ code, severity, path, message, rules: [...rules] });
-
-/** One piece of content that passed `validateBlocks`. */
-interface Content extends ContentPlace {
-  readonly blocks: Block[];
-}
-
-/** Where a block of `content` stands: a single image is the place itself. */
-const blockPath = (content: Content, index: number): Path =>
-  content.role === 'media' ? content.path : [...content.path, index];
 
 // The shape
 
@@ -325,7 +323,7 @@ function lengthRules(file: QuestionFile, contents: readonly Content[]): Issue[] 
   const issues = contents.flatMap((content) => {
     const found = limitOf(content.role, file);
     const own = found
-      ? overLength(content.path, found.what, visibleText(content.blocks), found.limit)
+      ? overLength(content.path, found.what, proseText(content.blocks), found.limit)
       : [];
     const alts = content.blocks.flatMap((block, index) =>
       block.type === 'image'
@@ -355,47 +353,6 @@ function lengthRules(file: QuestionFile, contents: readonly Content[]): Issue[] 
   return issues;
 }
 
-const invisibleNames: Record<string, string> = {
-  '\u200B': 'a zero-width space (U+200B)',
-  '\u2060': 'a word joiner (U+2060)',
-  '\uFEFF': 'a zero-width no-break space (U+FEFF)',
-};
-
-const INVISIBLE = /[\u200B\u2060\uFEFF]/u;
-
-function invisibleCharacters(file: QuestionFile, contents: readonly Content[]): Issue[] {
-  const strings: BlockString[] = contents.flatMap((content) =>
-    content.blocks.flatMap((block, index) =>
-      blockStrings(block).map(({ path, text }) => ({
-        path: [...blockPath(content, index), ...path],
-        text,
-      })),
-    ),
-  );
-  const { question } = file;
-  if (question.type === 'type_answer') {
-    for (const list of ['accepted', 'rejected'] as const) {
-      (question.key[list] ?? []).forEach((text, index) => {
-        strings.push({ path: ['question', 'key', list, index], text });
-      });
-    }
-  }
-
-  return strings.flatMap(({ path, text }) => {
-    const found = INVISIBLE.exec(text)?.[0];
-    if (found === undefined) return [];
-    return [
-      issue(
-        'text.invisible_character',
-        'warning',
-        ['ADR 0008'],
-        path,
-        `This text holds ${invisibleNames[found] ?? 'an invisible character'}, which no one can see. Remove it.`,
-      ),
-    ];
-  });
-}
-
 /** Addition B: v0 has nowhere to record an image's or a clip's licence and credit. */
 function assetLicence(contents: readonly Content[]): Issue[] {
   for (const content of contents) {
@@ -418,12 +375,13 @@ function assetLicence(contents: readonly Content[]): Issue[] {
 
 /**
  * Checks one question file in stages. A shape that fails is reported alone. Once the shape is
- * read, the block lists, the engine's triple, the labels and links, and the record's dates are all
- * checked, none hiding another. Once the triple parses too, the file comes back, as a frozen copy,
- * and the rules that read a whole file run: the fact-check gate, `checkBy`, lengths, text and
- * assets, reading only the content that `validateBlocks` passed, and a typed question's rules, on
- * the question as built. A file with no error here is approved for `buildEngineQuestion`; the
- * approval covers the file's own rules, and errors `validateBank` adds don't withdraw it.
+ * read, the block lists, the engine's triple, the labels and links, the record's dates and every
+ * string's direction controls are all checked, none hiding another. Once the triple parses too,
+ * the file comes back, as a frozen copy, and the rules that read a whole file run: the fact-check
+ * gate, `checkBy`, lengths, text, code and assets, reading only the content that `validateBlocks`
+ * passed, the options and items, and a typed question's rules, on the question as built. A file
+ * with no error here is approved for `buildEngineQuestion`; the approval covers the file's own
+ * rules, and errors `validateBank` adds don't withdraw it.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
   const shape = questionShapeSchema.safeParse(value, { error: plainMessages });
@@ -456,8 +414,9 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
 
   const labels = labelIssues(authored);
   const dates = futureDates(authored, context.today);
+  const bidi = bidiControls(value);
   if (!engine.success) {
-    return { issues: [...warnings, ...blockIssues, ...engineIssues, ...labels, ...dates] };
+    return { issues: [...warnings, ...blockIssues, ...engineIssues, ...labels, ...dates, ...bidi] };
   }
 
   const file: QuestionFile = frozenCopy({ ...expanded, question: engine.data });
@@ -466,13 +425,19 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
     ...blockIssues,
     ...labels,
     ...dates,
+    ...bidi,
     ...checkerIsDrafter(file),
     ...factCheckGate(file),
     ...checkBy(file, context.today),
     ...lengthRules(file, contents),
     ...invisibleCharacters(file, contents),
+    ...datedWording(contents),
+    ...codeOverLimit(contents),
     ...assetLicence(contents),
     ...duplicateOptions(file),
+    ...refersToOthers(file),
+    ...optionCount(file),
+    ...orderingNotFour(file),
     ...idContainsAnswer(file),
     ...(file.question.type === 'type_answer' ? typedRules(file, buildForRules(file)) : []),
   ];

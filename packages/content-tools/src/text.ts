@@ -27,15 +27,24 @@ function blockText(block: Block): string {
   }
 }
 
+/** Texts side by side, one space between them; an empty one adds nothing. */
+const joined = (texts: readonly string[]): string => texts.filter((text) => text !== '').join(' ');
+
 /**
- * The text a reader reads in a piece of content, as lengths measure it: "H" + subscript "2" + "O"
- * reads "H2O". Blocks are joined with one space, and a block with nothing to read adds nothing.
+ * The text a reader reads in a piece of content: "H" + subscript "2" + "O" reads "H2O", and math
+ * and code give their source. Blocks are joined with one space, and a block with nothing to read
+ * adds nothing.
  */
-export const visibleText = (blocks: readonly Block[]): string =>
-  blocks
-    .map(blockText)
-    .filter((text) => text !== '')
-    .join(' ');
+export const visibleText = (blocks: readonly Block[]): string => joined(blocks.map(blockText));
+
+/**
+ * The prose of a piece of content, which EG-20 counts: `visibleText` without math or code. LaTeX
+ * source is not what a player reads, and a code block has a limit of its own (EG-61).
+ */
+export const proseText = (blocks: readonly Block[]): string =>
+  joined(
+    blocks.map((block) => (block.type === 'math' || block.type === 'code' ? '' : blockText(block))),
+  );
 
 /** Length in Unicode code points, the unit of every EG-20 limit. */
 export const codePointLength = (text: string): number => Array.from(text).length;

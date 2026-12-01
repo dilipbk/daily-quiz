@@ -19,11 +19,12 @@ const drafts = {
         options: [
           { id: 'a', content: 'Mars' },
           { id: 'b', content: 'Venus' },
+          { id: 'c', content: 'Jupiter' },
         ],
       },
       key: { correctOptionId: 'a' },
     },
-    factCheck: record(['key', 'option:b', 'explanation']),
+    factCheck: record(['key', 'option:b', 'option:c', 'explanation']),
   },
   true_false: {
     ...common,

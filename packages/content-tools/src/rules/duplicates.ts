@@ -5,112 +5,153 @@ import type { QuestionFile } from '../schemas.ts';
 import { visibleText } from '../text.ts';
 import { typeMap } from '../types.ts';
 
-// Two options that read the same once case, accents, spaces, punctuation and a leading article
-// are ignored cannot be told apart by a player who types or reads them. Superscripts and
-// subscripts survive that normalization as plain digits and letters, so "x²" and "x2" would
-// collide; the script signature keeps them apart (ruling on question 1, addition A).
+// Two options (or items) are duplicates, an error, when they read the same once these are set
+// aside: the Unicode form (NFC), runs of white space, zero-width characters, and case folded with
+// no locale (review item 4, the PM's ruling). Bold and italic don't count; a superscript or a
+// subscript does, as it would written in Unicode ("10²" is not "102"). Math and code compare by
+// their source with white space collapsed, media by asset id. Options alike only under the
+// engine's normalization ("x" and "−x", "its" and "it's") may still be two answers: that is a
+// warning, for the reviewer to confirm. Math and code never get it.
 
-/** U+00B2, U+00B3, U+00B9 and U+2070 to U+207F. */
-const UNICODE_SUPERSCRIPT = /[²³¹⁰-ⁿ]/u;
-/** U+2080 to U+208E. */
-const UNICODE_SUBSCRIPT = /[₀-₎]/u;
+// One alternative each: a zero-width joiner inside a class reads as joining its neighbours.
+const ZERO_WIDTH = /\u200B|\u200C|\u200D|\u2060|\uFEFF/gu;
+const WHITE_SPACE = /\s+/gu;
+const SPACE = /\s/u;
 
-/** `S` or `s` for each code point of `text` that is superscript or subscript, by mark or by itself. */
-const scriptsOf = (text: string, marks: readonly string[] = []): string =>
-  Array.from(text)
-    .map((character) => {
-      if (marks.includes('superscript') || UNICODE_SUPERSCRIPT.test(character)) return 'S';
-      if (marks.includes('subscript') || UNICODE_SUBSCRIPT.test(character)) return 's';
-      return '';
-    })
-    .join('');
+/**
+ * Put before each character of a superscript or subscript span. Blocks refuse control
+ * characters, so no text holds these.
+ */
+const SCRIPT_TAGS = { superscript: '\u0001', subscript: '\u0002' } as const;
 
-const inlineScripts = (inlines: readonly Inline[]): string =>
-  inlines
-    .map((inline) =>
-      inline.type === 'text'
-        ? scriptsOf(inline.text, inline.marks)
-        : inline.children.map((span) => scriptsOf(span.text, span.marks)).join(''),
-    )
-    .join('');
+const collapseSpace = (text: string): string => text.replace(WHITE_SPACE, ' ').trim();
 
-function blockScripts(block: Block): string {
+/** Case with no locale: lower, upper, lower folds "ß" with "SS"; a final sigma becomes "σ". */
+const foldCase = (text: string): string =>
+  text.toLowerCase().toUpperCase().toLowerCase().replace(/ς/gu, 'σ');
+
+/** One span without zero-width characters, composed and folded, its characters tagged by script. */
+function strictSpan(text: string, marks: readonly string[] = []): string {
+  const folded = foldCase(text.replace(ZERO_WIDTH, '').normalize('NFC')).normalize('NFC');
+  const script = marks.includes('superscript')
+    ? SCRIPT_TAGS.superscript
+    : marks.includes('subscript')
+      ? SCRIPT_TAGS.subscript
+      : '';
+  if (script === '') return folded;
+  return Array.from(folded, (character) =>
+    SPACE.test(character) ? character : `${script}${character}`,
+  ).join('');
+}
+
+const strictInlines = (inlines: readonly Inline[]): string =>
+  collapseSpace(
+    inlines
+      .flatMap((inline) => (inline.type === 'text' ? [inline] : inline.children))
+      .map((span) => strictSpan(span.text, span.marks))
+      .join(''),
+  );
+
+/** What a block is, for the error: equal forms read the same. */
+function strictForm(block: Block): unknown[] {
   switch (block.type) {
     case 'paragraph':
     case 'quote':
-      return inlineScripts(block.children);
+      return [block.type, strictInlines(block.children)];
     case 'list':
-      return block.items.map((item) => inlineScripts(item.children)).join('');
+      return [block.type, block.items.map((item) => strictInlines(item.children))];
     case 'math':
-      return scriptsOf(block.latex);
+      return [block.type, collapseSpace(block.latex)];
     case 'code':
-      return scriptsOf(block.source);
+      return [block.type, collapseSpace(block.source)];
     case 'image':
     case 'audio':
-      return '';
+      return [block.type, block.assetId];
   }
 }
 
 /**
- * What the normalized text can't tell apart: each block's type, an image's or clip's `assetId`, and
- * every superscript or subscript character, as `S` or `s`, in order.
+ * What an option is for the warning: its text normalized by the engine, then its blocks' types
+ * and media. `undefined` for an option that holds math or code, which never gets the warning.
  */
-export const scriptSignature = (blocks: readonly Block[]): string =>
-  JSON.stringify(
-    blocks.map((block) => [
-      block.type,
-      block.type === 'image' || block.type === 'audio' ? block.assetId : '',
-      blockScripts(block),
-    ]),
+function nearForm(blocks: readonly Block[], locale: string): string | undefined {
+  if (blocks.some((block) => block.type === 'math' || block.type === 'code')) return undefined;
+  const text = normalizeAnswerText(
+    visibleText(blocks),
+    locale,
+    specMvpTunables.type_answer.articles,
   );
-
-/** A hyphen, a dash or the minus sign at the end of a text, as in "A−". */
-const TRAILING_DASH = /\s*[-\u2010-\u2015\u2212]$/u;
-
-/**
- * When two texts differ only by a trailing dash or minus ("A" and "A−"), the text without it: the
- * known false positive of normalization (addition A), which the author writes out as "A minus".
- */
-function trailingMinusBase(one: string, other: string): string | undefined {
-  const bare = (text: string) => text.trim().replace(TRAILING_DASH, '');
-  const base = bare(one);
-  return one.trim() !== other.trim() && base === bare(other) && base !== '' ? base : undefined;
+  const shape = blocks.map((block) =>
+    block.type === 'image' || block.type === 'audio' ? [block.type, block.assetId] : [block.type],
+  );
+  return JSON.stringify([text, shape]);
 }
 
 interface Seen {
   readonly id: string;
   readonly written: string;
+  readonly normalized: string;
 }
 
-/** One option or item per key; a later one that matches an earlier one is refused. */
+/**
+ * One option or item per form. A later one that reads the same as an earlier one is an error
+ * (`options.duplicate`); one alike only once normalized is a warning (`options.near_duplicate`).
+ */
 export function duplicateOptions(file: QuestionFile): Issue[] {
   const { question } = file;
   const word = question.type === 'ordering' ? 'item' : 'option';
   const Word = question.type === 'ordering' ? 'Item' : 'Option';
-  const seen = new Map<string, Seen>();
+  const strictSeen = new Map<string, Seen>();
+  const nearSeen = new Map<string, Seen>();
   const issues: Issue[] = [];
 
-  typeMap[question.type].entries(question).forEach(({ id = '', path, blocks }, index) => {
-    const written = visibleText(blocks as Block[]);
-    const form = normalizeAnswerText(written, file.locale, specMvpTunables.type_answer.articles);
-    const key = JSON.stringify([form, scriptSignature(blocks as Block[])]);
-    const first = seen.get(key);
-    if (first === undefined) {
-      seen.set(key, { id, written });
+  typeMap[question.type].entries(question).forEach(({ id = '', path, blocks: loose }, index) => {
+    const blocks = loose as readonly Block[];
+    const written = visibleText(blocks);
+    const normalized = normalizeAnswerText(
+      written,
+      file.locale,
+      specMvpTunables.type_answer.articles,
+    );
+    const here: Seen = { id, written, normalized };
+    const where = [
+      'question',
+      'payload',
+      word === 'item' ? 'items' : 'options',
+      index,
+      ...path.slice(2),
+    ];
+
+    const strict = JSON.stringify(blocks.map(strictForm));
+    const same = strictSeen.get(strict);
+    if (same !== undefined) {
+      issues.push({
+        code: 'options.duplicate',
+        severity: 'error',
+        rules: [],
+        path: where,
+        message:
+          written === '' && same.written === ''
+            ? `${Word} "${id}" shows the same media as ${word} "${same.id}". Change one of them.`
+            : `${Word} "${id}" ("${written}") reads the same as ${word} "${same.id}" ("${same.written}"): they differ at most in case, spacing or characters no one can see. Change one of them.`,
+      });
       return;
     }
-    const minus = trailingMinusBase(written, first.written);
-    const message =
-      written === '' && first.written === ''
-        ? `${Word} "${id}" shows the same media as ${word} "${first.id}". Change one of them.`
-        : `${Word} "${id}" ("${written}") reads the same as ${word} "${first.id}" ("${first.written}"): both normalize to "${form}". Change one of them.` +
-          (minus === undefined ? '' : ` For a trailing minus, write "${minus} minus".`);
+    strictSeen.set(strict, here);
+
+    const near = nearForm(blocks, file.locale);
+    if (near === undefined) return;
+    const alike = nearSeen.get(near);
+    if (alike === undefined) {
+      nearSeen.set(near, here);
+      return;
+    }
     issues.push({
-      code: 'options.duplicate',
-      severity: 'error',
+      code: 'options.near_duplicate',
+      severity: 'warning',
       rules: [],
-      path: ['question', 'payload', word === 'item' ? 'items' : 'options', index, ...path.slice(2)],
-      message,
+      path: where,
+      message: `${Word} "${id}" ("${written}") and ${word} "${alike.id}" ("${alike.written}") are alike once normalized: "${written}" normalizes to "${normalized}", and "${alike.written}" to "${alike.normalized}". Confirm they are different answers, or change one of them.`,
     });
   });
   return issues;

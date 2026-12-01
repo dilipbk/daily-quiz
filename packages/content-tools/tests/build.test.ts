@@ -102,11 +102,12 @@ describe('buildEngineQuestion: the triple', () => {
         options: [
           { id: 'a', content: 'Mars' },
           { id: 'b', content: 'Venus' },
+          { id: 'c', content: 'Jupiter' },
         ],
       },
       key: { correctOptionId: 'a' },
     },
-    factCheck: record(['key', 'option:b', 'explanation']),
+    factCheck: record(['key', 'option:b', 'option:c', 'explanation']),
   };
 
   it('returns only type, payload and key, expanded, and leaves other keys as they are', () => {
@@ -121,6 +122,10 @@ describe('buildEngineQuestion: the triple', () => {
           {
             id: 'b',
             content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Venus' }] }],
+          },
+          {
+            id: 'c',
+            content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Jupiter' }] }],
           },
         ],
       },

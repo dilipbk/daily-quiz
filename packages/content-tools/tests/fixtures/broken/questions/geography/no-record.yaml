@@ -15,7 +15,7 @@ question:
       - { id: a, content: '**Lima**' }
       - { id: b, content: "Qui​to" }
       - { id: c, content: Bogotá }
-      - { id: d, content: Bogota }
+      - { id: d, content: bogotá }
   key: { correctOptionId: a }
 explanation: This explanation runs past the two hundred characters it should aim for, though not past the four hundred it may never pass. It goes on to say more than one or two sentences can carry, and so a reader on a phone would have to scroll.
 sources:
