@@ -16,7 +16,7 @@ const C = specScoringConfig;
 
 const timed = (elapsedMs: number, standardLimitMs: number) =>
   ({ timed: true, elapsedMs, standardLimitMs }) as const;
-const untimed = { timed: false } as const;
+const relaxed = { timed: false } as const;
 
 describe('scoreAnswer', () => {
   it('§10.5 base points are 100 × the difficulty multiplier', () => {
@@ -110,7 +110,7 @@ describe('scoreAnswer', () => {
       expect(missed).toEqual({ base: 0, speedBonus: 0, combo: 0, total: 0, streak: 0 });
       expect(
         scoreAnswer(
-          { grade: correct(), difficultyMultiplier: 1, timing: untimed },
+          { grade: correct(), difficultyMultiplier: 1, timing: relaxed },
           missed.streak,
           C,
         ),
@@ -118,9 +118,9 @@ describe('scoreAnswer', () => {
     }
   });
 
-  it('§10.5 untimed answers earn no speed bonus', () => {
+  it('§10.5, PLAY-02: Relaxed answers have no limit to score against and get no speed bonus', () => {
     expect(
-      scoreAnswer({ grade: correct(), difficultyMultiplier: 1.5, timing: untimed }, 2, C),
+      scoreAnswer({ grade: correct(), difficultyMultiplier: 1.5, timing: relaxed }, 2, C),
     ).toEqual({ base: 150, speedBonus: 0, combo: 20, total: 170, streak: 3 });
   });
 
@@ -173,7 +173,7 @@ describe('scoreAnswer', () => {
   });
 
   it("§10.5 a multiplier beyond the config's anchors scores as the anchor it passed", () => {
-    const scoreWith = (difficultyMultiplier: number, timing: ScoreTiming = untimed) =>
+    const scoreWith = (difficultyMultiplier: number, timing: ScoreTiming = relaxed) =>
       scoreAnswer({ grade: correct(), difficultyMultiplier, timing }, 0, C);
 
     expect(scoreWith(1e9).base).toBe(150);
@@ -191,7 +191,7 @@ describe('scoreAnswer', () => {
     // The anchors are the config's, not the spec's.
     const wide = { ...C, difficulty: { ...C.difficulty, minMultiplier: 0.5, maxMultiplier: 3 } };
     const widely = (difficultyMultiplier: number) =>
-      scoreAnswer({ grade: correct(), difficultyMultiplier, timing: untimed }, 0, wide).base;
+      scoreAnswer({ grade: correct(), difficultyMultiplier, timing: relaxed }, 0, wide).base;
     expect(widely(2)).toBe(200);
     expect(widely(1e9)).toBe(300);
     expect(widely(0.1)).toBe(50);
@@ -320,7 +320,7 @@ describe('scoreAnswer', () => {
 
     const input = { grade: correct(), difficultyMultiplier: 1, timing: timed(1_000, 20_000) };
     expect(scoreInputSchema.parse(input)).toEqual(input);
-    expect(scoreInputSchema.safeParse({ ...input, timing: untimed }).success).toBe(true);
+    expect(scoreInputSchema.safeParse({ ...input, timing: relaxed }).success).toBe(true);
 
     const refusedInputs = [
       { ...input, timing: timed(-1, 20_000) },
@@ -356,7 +356,7 @@ describe('scoreAnswer', () => {
     expect(multiplier).toBe(1.255);
     expect(100 * multiplier).toBeLessThan(125.5);
     expect(
-      scoreAnswer({ grade: correct(), difficultyMultiplier: multiplier, timing: untimed }, 0, C)
+      scoreAnswer({ grade: correct(), difficultyMultiplier: multiplier, timing: relaxed }, 0, C)
         .base,
     ).toBe(125);
 

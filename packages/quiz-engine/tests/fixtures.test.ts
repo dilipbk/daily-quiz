@@ -73,11 +73,14 @@ describe('shared fixtures', () => {
   });
 
   it('D13: the shared fixtures at and beyond the Standard limit keep their base points and earn no speed bonus', () => {
-    const late = scoringFixtures.filter((fixture) => fixture.cites.includes('D13'));
+    const citingD13 = scoringFixtures.filter((fixture) => fixture.cites.includes('D13'));
+    const late = citingD13.filter((fixture) => fixture.id !== 'scoring/untimed-setting');
 
-    expect(late.map((fixture) => fixture.id).sort()).toEqual([
+    expect(citingD13.map((fixture) => fixture.id).sort()).toEqual([
       'scoring/at-the-limit',
       'scoring/d13-beyond-standard',
+      'scoring/one-ms-past-the-limit',
+      'scoring/untimed-setting',
     ]);
     for (const fixture of late) {
       for (const answer of fixture.expected.answers) {
@@ -86,7 +89,56 @@ describe('shared fixtures', () => {
         expect(answer.base, fixture.id).toBeGreaterThan(0);
       }
     }
-    expect(runScoringFixtures(late)).toEqual({ ran: 2, failures: [] });
+    expect(runScoringFixtures(late)).toEqual({ ran: 3, failures: [] });
+  });
+
+  // "Untimed" is the A11Y-08 timer setting, which is scored against the Standard limit (ADR 0084).
+  // The play with no clock is Relaxed, so that is what its fixture is called.
+  it('PLAY-02: the fixture that is not timed is named for Relaxed, and none is named "untimed"', () => {
+    const relaxed = scoringFixtures.filter((fixture) => fixture.id === 'scoring/relaxed');
+
+    expect(scoringFixtures.map((fixture) => fixture.id)).not.toContain('scoring/untimed');
+    expect(relaxed.map((fixture) => fixture.cites)).toEqual([['§10.5', 'PLAY-02']]);
+    expect(relaxed.flatMap((fixture) => fixture.inputs.map((input) => input.timing))).toEqual([
+      { timed: false },
+    ]);
+    expect(
+      relaxed.flatMap((fixture) => fixture.expected.answers.map((answer) => answer.speedBonus)),
+    ).toEqual([0]);
+    expect(runScoringFixtures(relaxed)).toEqual({ ran: 1, failures: [] });
+  });
+
+  it('D13, A11Y-08: the Untimed-setting fixture is timed: a speed bonus inside the Standard limit, base points and combo long after it', () => {
+    const untimedSetting = scoringFixtures.filter(
+      (fixture) => fixture.id === 'scoring/untimed-setting',
+    );
+    const answers = untimedSetting.flatMap((fixture) =>
+      fixture.inputs.map((input, index) => ({
+        timing: input.timing,
+        status: input.grade.status,
+        expected: fixture.expected.answers[index],
+      })),
+    );
+    const timed = answers.flatMap((answer) =>
+      answer.timing.timed ? [{ ...answer, timing: answer.timing }] : [],
+    );
+    const inside = timed.filter(({ timing }) => timing.elapsedMs < timing.standardLimitMs);
+    const longAfter = timed.filter(({ timing }) => timing.elapsedMs > 10 * timing.standardLimitMs);
+
+    expect(untimedSetting.map((fixture) => fixture.cites)).toEqual([['§10.5', 'D13', 'A11Y-08']]);
+    // Every answer is scored against the limit, and none is a timeout: the setting has no deadline.
+    expect(timed).toHaveLength(answers.length);
+    expect(answers.map((answer) => answer.status)).toEqual(answers.map(() => 'correct'));
+    expect(inside).not.toHaveLength(0);
+    expect(longAfter).not.toHaveLength(0);
+    for (const { expected } of inside) expect(expected?.speedBonus).toBeGreaterThan(0);
+    for (const { expected } of longAfter) {
+      expect(expected?.speedBonus).toBe(0);
+      expect(expected?.base).toBeGreaterThan(0);
+      // The run goes on through a late answer: it keeps the combo it had coming.
+      expect(expected?.combo).toBeGreaterThan(0);
+    }
+    expect(runScoringFixtures(untimedSetting)).toEqual({ ran: 1, failures: [] });
   });
 
   it('QT-02: every shared fixture passes', () => {

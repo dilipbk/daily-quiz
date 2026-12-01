@@ -7,9 +7,13 @@ import type { ScoreInput, ScoreTiming } from '../core/scoring.ts';
 // session totals. The expected points are written out, not computed, so they hold the engine to
 // the spec's arithmetic on every platform that runs them.
 
-const untimed: ScoreTiming = { timed: false };
+/** Relaxed play (PLAY-02): no timer, so no limit to score against and no speed bonus. */
+const relaxed: ScoreTiming = { timed: false };
 
-/** Answered `elapsedMs` into a question whose Standard limit is `standardLimitMs`. */
+/**
+ * Answered `elapsedMs` into a question whose Standard limit is `standardLimitMs`: every answer of
+ * a timed play, whatever the player's timer setting (A11Y-08), Untimed included (ADR 0084).
+ */
 const after = (elapsedMs: number, standardLimitMs: number): ScoreTiming => ({
   timed: true,
   elapsedMs,
@@ -44,7 +48,7 @@ export const scoringFixtures: readonly ScoringFixture[] = [
   {
     ...base,
     id: 'scoring/combo-ladder',
-    inputs: Array.from({ length: 8 }, () => right(1, untimed)),
+    inputs: Array.from({ length: 8 }, () => right(1, relaxed)),
     expected: {
       answers: [
         { base: 100, speedBonus: 0, combo: 0, total: 100, streak: 1 },
@@ -66,10 +70,10 @@ export const scoringFixtures: readonly ScoringFixture[] = [
     ...base,
     id: 'scoring/combo-reset',
     inputs: [
-      right(1, untimed),
-      right(1, untimed),
-      { grade: incorrect(), difficultyMultiplier: 1, timing: untimed },
-      right(1, untimed),
+      right(1, relaxed),
+      right(1, relaxed),
+      { grade: incorrect(), difficultyMultiplier: 1, timing: relaxed },
+      right(1, relaxed),
     ],
     expected: {
       answers: [
@@ -106,6 +110,43 @@ export const scoringFixtures: readonly ScoringFixture[] = [
       questionCount: 1,
     },
   },
+  // One millisecond after the limit. Only an Extended or Untimed player can answer here, and the
+  // answer scores what one at the limit scores.
+  {
+    ...lateBase,
+    id: 'scoring/one-ms-past-the-limit',
+    inputs: [right(1, after(20_001, 20_000))],
+    expected: {
+      answers: [{ base: 100, speedBonus: 0, combo: 0, total: 100, streak: 1 }],
+      totalPoints: 100,
+      correctCount: 1,
+      questionCount: 1,
+    },
+  },
+  // The Untimed setting (A11Y-08): no clock is shown and no question times out, but every answer
+  // is timed. Four seconds in, the first earns what a Standard player earns at four seconds. Ten
+  // minutes in, the second keeps its base points and its place in the run. The third shows the
+  // bonus is back for the next question.
+  {
+    ...base,
+    cites: ['§10.5', 'D13', 'A11Y-08'],
+    id: 'scoring/untimed-setting',
+    inputs: [
+      right(1, after(4_000, 20_000)),
+      right(1.5, after(600_000, 20_000)),
+      right(1, after(12_000, 20_000)),
+    ],
+    expected: {
+      answers: [
+        { base: 100, speedBonus: 40, combo: 0, total: 140, streak: 1 },
+        { base: 150, speedBonus: 0, combo: 10, total: 160, streak: 2 },
+        { base: 100, speedBonus: 20, combo: 20, total: 140, streak: 3 },
+      ],
+      totalPoints: 440,
+      correctCount: 3,
+      questionCount: 3,
+    },
+  },
   // The whole speed bonus: half of the base points again.
   {
     ...base,
@@ -118,10 +159,12 @@ export const scoringFixtures: readonly ScoringFixture[] = [
       questionCount: 1,
     },
   },
+  // Relaxed (PLAY-02) is the one play that is not timed: base points and combo, no speed bonus.
   {
     ...base,
-    id: 'scoring/untimed',
-    inputs: [right(1.5, untimed)],
+    cites: ['§10.5', 'PLAY-02'],
+    id: 'scoring/relaxed',
+    inputs: [right(1.5, relaxed)],
     expected: {
       answers: [{ base: 150, speedBonus: 0, combo: 0, total: 150, streak: 1 }],
       totalPoints: 150,
@@ -164,7 +207,7 @@ export const scoringFixtures: readonly ScoringFixture[] = [
   {
     ...base,
     id: 'scoring/rounding-just-under-half',
-    inputs: [right(1.255, untimed), right(1, after(8_600, 20_000))],
+    inputs: [right(1.255, relaxed), right(1, after(8_600, 20_000))],
     expected: {
       answers: [
         { base: 125, speedBonus: 0, combo: 0, total: 125, streak: 1 },

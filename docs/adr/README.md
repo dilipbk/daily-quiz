@@ -38,7 +38,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0030–0078 | FND-03 |
 | 0079–0081 | FND-07a and FND-07b (0079 and 0080 are FND-07a's; 0081 is kept for FND-07b) |
 | 0082–0083 | CT-02 (reserved) |
-| 0084 onward | not assigned; 0084 is the next free number |
+| 0084 | ENG-04 follow-up (Untimed is scored against the Standard limit) |
+| 0085 onward | not assigned; 0085 is the next free number |
 
 ## Stack and spec-amendment decisions (FND-03)
 
