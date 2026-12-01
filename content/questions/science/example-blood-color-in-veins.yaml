@@ -9,7 +9,7 @@ question:
   type: true_false
   payload: {}
   key: { value: false }
-explanation: Human blood is always red. Blood that carries less oxygen is a darker red, and some veins only look blue through light skin.
+explanation: Human blood is always red. Blood that carries less oxygen is a darker red, and through light skin some veins look blue.
 sources:
   - title: 'Arizona State University, Ask A Biologist: Is blood blue?'
     url: https://askabiologist.asu.edu/questions/is-blood-blue

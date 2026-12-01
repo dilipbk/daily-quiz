@@ -1,6 +1,6 @@
 import { httpsUrlSchema, localeSchema } from '@repo/contracts';
 import { regionCodes } from '../data/region-codes.ts';
-import { taxonomy } from '../data/taxonomy.ts';
+import { domainById, taxonomy } from '../data/taxonomy.ts';
 import { blockPath } from '../build.ts';
 import type { Content } from '../build.ts';
 import { oneOf } from '../issues.ts';
@@ -130,7 +130,7 @@ export function categoryIssues(file: {
     );
   }
 
-  const domain = taxonomy.domains.find((known) => known.id === file.domain);
+  const domain = domainById(file.domain);
   if (domain === undefined) {
     issues.push(
       error(

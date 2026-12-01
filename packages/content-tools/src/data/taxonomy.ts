@@ -176,3 +176,7 @@ export const taxonomy: { readonly domains: readonly Domain[]; readonly tags: rea
       'festivals-holidays',
     ]),
   });
+
+/** The domain with this id, or `undefined` for one the taxonomy doesn't know. */
+export const domainById = (id: string): Domain | undefined =>
+  taxonomy.domains.find((domain) => domain.id === id);

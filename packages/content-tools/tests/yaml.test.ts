@@ -1,8 +1,39 @@
+import { blocksSchema } from '@repo/content-blocks';
+import { mvpRegistry } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
 import { readYaml } from '../src/index.ts';
 import { metadataKeys } from '../src/policy.ts';
 import { questionShapeSchema } from '../src/schemas.ts';
 import { collectionFileSchema, dailyFileSchema, quizFileSchema } from '../src/set-schemas.ts';
+
+/** Every key of every object schema inside `schema`, however deep: shapes, arrays, unions, wrappers. */
+function schemaKeys(
+  schema: unknown,
+  seen = new Set<unknown>(),
+  keys = new Set<string>(),
+): Set<string> {
+  if (typeof schema !== 'object' || schema === null || seen.has(schema)) return keys;
+  seen.add(schema);
+  if (Array.isArray(schema)) {
+    schema.forEach((item) => schemaKeys(item, seen, keys));
+    return keys;
+  }
+  const def = (schema as { _zod?: { def?: Record<string, unknown> } })._zod?.def;
+  if (def === undefined) return keys;
+  for (const [name, value] of Object.entries(def)) {
+    if (name === 'shape' && typeof value === 'object' && value !== null) {
+      for (const [key, inner] of Object.entries(value)) {
+        keys.add(key);
+        schemaKeys(inner, seen, keys);
+      }
+    } else if (Array.isArray(value)) {
+      value.forEach((item) => schemaKeys(item, seen, keys));
+    } else {
+      schemaKeys(value, seen, keys);
+    }
+  }
+  return keys;
+}
 
 const codes = (text: string): string[] => readYaml(text).issues.map((issue) => issue.code);
 
@@ -201,7 +232,22 @@ describe('yaml.comment_cuts_text (item 3)', () => {
     ]);
   });
 
-  it('every metadata key is a key of a schema, and every schema key is metadata or text', () => {
+  it('every metadata key is a key some schema has: the files, the blocks and the engine', () => {
+    const known = schemaKeys([
+      questionShapeSchema,
+      quizFileSchema,
+      collectionFileSchema,
+      dailyFileSchema,
+      blocksSchema,
+      mvpRegistry.questionSchema,
+    ]);
+    expect(metadataKeys.filter((key) => !known.has(key))).toEqual([]);
+    // The test sees keys: a list that names a key no schema has is a list that has drifted.
+    expect(known.has('prompt')).toBe(true);
+    expect(known.has('maxTypos')).toBe(true);
+  });
+
+  it('every schema key of a file is metadata or text, and no key is both', () => {
     const shapeKeys = [
       ...Object.keys(questionShapeSchema.shape),
       ...Object.keys(quizFileSchema.shape),

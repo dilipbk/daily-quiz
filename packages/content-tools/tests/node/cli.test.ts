@@ -481,6 +481,39 @@ describe('reading bytes (items 2 and 14)', () => {
     ]);
   });
 
+  // Where the first bad byte is, by the WHATWG decoder's rules; columns count UTF-16 units, as
+  // everywhere else in the report.
+  const ascii = (text: string) => [...new TextEncoder().encode(text)];
+  it.each<[string, number[], { line: number; column: number }]>([
+    [
+      'a sequence cut short at the end of the file',
+      [...ascii('k: caf'), 0xc3],
+      { line: 1, column: 7 },
+    ],
+    ['an overlong C0 80', [...ascii('k: '), 0xc0, 0x80], { line: 1, column: 4 }],
+    ['a surrogate, ED A0 80', [...ascii('k: '), 0xed, 0xa0, 0x80], { line: 1, column: 4 }],
+    [
+      'a bad byte after multi-byte characters on its line: é, € and an emoji count 1, 1 and 2',
+      [...new TextEncoder().encode('k: é€😀'), 0xff],
+      { line: 1, column: 8 },
+    ],
+    [
+      'a CRLF file: the line is the third, and the column is not moved by the line ends',
+      [...ascii('a: 1\r\nb: 2\r\nk: x'), 0xff],
+      { line: 3, column: 5 },
+    ],
+    [
+      'a lone continuation byte on the second line',
+      [...ascii('a: 1\nk: '), 0x80],
+      { line: 2, column: 4 },
+    ],
+  ])('file.not_utf8 is placed at the bad byte: %s', async (_name, bytes, place) => {
+    const root = await withBytes(new Uint8Array(bytes));
+    const { files } = await loadContentFolder(root);
+    expect(files[0]?.problem).toMatchObject({ code: 'file.not_utf8', ...place });
+    expect(files[0]?.text).toBe('');
+  });
+
   it('a file that is not UTF-8 from its first byte is placed at 1:1; a byte order mark is kept and read', async () => {
     const root = await withBytes(new Uint8Array([0xff, 0xfe, 0x41]));
     expect((await run([root, '--today', today])).out[0]).toContain(

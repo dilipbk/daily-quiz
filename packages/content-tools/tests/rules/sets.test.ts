@@ -508,8 +508,23 @@ describe('a quiz', () => {
       ]);
       expect(found[0]?.rules).toEqual(['EG-68']);
       expect(found[0]?.message).toBe(
-        '"set-river" is a geography question, and this quiz is about science. Keep a quiz to one subject: swap it.',
+        '"set-river" is in the geography domain, and this quiz is about science. Keep a quiz to one subject: swap it.',
       );
+    });
+
+    it('names a domain without an article: "is in the arts-literature domain"', () => {
+      const found = quizIssues(ids, {
+        'set-river': placed(
+          'set-river',
+          'arts-literature',
+          'literature',
+          'hard',
+          choiceDraft('x', ['Nile', 'Amazon', 'Danube']),
+        ),
+      }).issues;
+      expect(found.map((issue) => issue.message)).toEqual([
+        '"set-river" is in the arts-literature domain, and this quiz is about science. Keep a quiz to one subject: swap it.',
+      ]);
     });
 
     it('refuses each question of another domain, and the quiz is invalid', () => {

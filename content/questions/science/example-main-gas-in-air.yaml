@@ -28,7 +28,8 @@ factCheck:
       tier: A
       openedOn: 2026-12-01
       quote: 'Of the dry composition of the atmosphere, nitrogen by far is the most common.'
-    # Independent of NOAA (FC-04: a measurement): NASA's fact sheet for Earth.
+    # A second page for FC-04 (a measurement): NASA's fact sheet for Earth. Both pages may repeat the
+    # standard dry-air table, so this is a second reading, not shown to be an independent measurement.
     - url: https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
       publisher: NASA
       tier: A
