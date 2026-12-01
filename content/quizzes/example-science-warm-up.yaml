@@ -1,0 +1,16 @@
+id: example-science-warm-up
+locale: en
+title: A science warm-up
+description: Eight science questions, easiest first. An example of the quiz format.
+domain: science
+drafter: { person: example-drafter }
+# In play order. Every question is in the quiz's domain (EG-68).
+questions:
+  - example-red-planet
+  - example-home-galaxy
+  - example-blood-color-in-veins
+  - example-main-gas-in-air
+  - example-molten-rock-below-ground
+  - example-how-plants-make-sugar
+  - example-temperature-base-unit
+  - example-outer-planets-order

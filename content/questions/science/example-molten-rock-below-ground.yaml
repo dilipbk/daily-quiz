@@ -1,0 +1,33 @@
+id: example-molten-rock-below-ground
+locale: en
+domain: science
+topic: earth-science
+difficulty: medium
+drafter: { person: example-drafter }
+prompt: What is hot liquid rock called while it is still under Earth's surface?
+question:
+  type: type_answer
+  payload: { format: text }
+  # No maxTypos: the answer is exact, and the build writes maxTypos 0 (EG-33).
+  key:
+    accepted: [Magma]
+examples:
+  accept: [magma, MAGMA, the magma]
+  reject: [Lava, Magna, Mgama, Basalt]
+explanation: Magma is extremely hot liquid and semi-liquid rock under Earth's surface. When it flows onto the surface, it is called lava.
+sources:
+  - title: 'National Geographic Education: Magma'
+    url: https://education.nationalgeographic.org/resource/magma/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://education.nationalgeographic.org/resource/magma/
+      publisher: National Geographic Society
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'Magma is extremely hot liquid and semi-liquid rock located under Earth’s surface. When magma flows onto Earth’s surface, it is called lava.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

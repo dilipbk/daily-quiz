@@ -1,0 +1,45 @@
+id: example-main-gas-in-air
+locale: en
+domain: science
+topic: earth-science
+difficulty: medium
+drafter: { person: example-drafter }
+prompt: Which gas makes up most of the air in Earth's atmosphere?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Oxygen }
+      - { id: b, content: Carbon dioxide }
+      - { id: c, content: Nitrogen }
+      - { id: d, content: Argon }
+  key: { correctOptionId: c }
+explanation: Nitrogen makes up about 78% of dry air. Oxygen comes second, at about 21%.
+sources:
+  - title: 'NOAA JetStream: The Atmosphere'
+    url: https://www.noaa.gov/jetstream/atmosphere
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.noaa.gov/jetstream/atmosphere
+      publisher: National Oceanic and Atmospheric Administration
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Of the dry composition of the atmosphere, nitrogen by far is the most common.'
+    # Independent of NOAA (FC-04: a measurement): NASA's fact sheet for Earth.
+    - url: https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: '78.08% Nitrogen (N2), 20.95% Oxygen (O2)'
+  checked:
+    - { part: key, source: 1 }
+    - { part: key, source: 2 }
+    - { part: 'option:a', source: 2 }
+    - { part: 'option:b', source: 2 }
+    - { part: 'option:d', source: 2 }
+    - { part: explanation, source: 1 }
+    - { part: explanation, source: 2 }
+  notes: NOAA's table of the gases in dry air gives nitrogen 78.084% and oxygen 20.946%, which agree with NASA's figures. NASA lists argon at 9340 ppm and carbon dioxide at 420 ppm, each under 1%.

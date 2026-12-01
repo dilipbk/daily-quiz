@@ -1,0 +1,44 @@
+id: example-home-galaxy
+locale: en
+domain: science
+topic: space
+difficulty: easy
+drafter: { person: example-drafter }
+prompt: Which galaxy contains the solar system?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Andromeda }
+      - { id: b, content: Whirlpool }
+      - { id: c, content: Milky Way }
+      - { id: d, content: Triangulum }
+  key: { correctOptionId: c }
+explanation: The solar system is in the Milky Way, a barred spiral galaxy. From Earth it looks like a faint, milky band of light across the sky, which is how it got its name.
+sources:
+  - title: 'NASA Science: Solar System Facts'
+    url: https://science.nasa.gov/solar-system/solar-system-facts/
+  - title: 'NASA Science: Galaxies'
+    url: https://science.nasa.gov/universe/galaxies/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://science.nasa.gov/solar-system/solar-system-facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Our solar system is located in the Milky Way, a barred spiral galaxy with two major arms, and two minor arms.'
+    - url: https://science.nasa.gov/universe/galaxies/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'From our perspective on Earth, the Milky Way looks like a faint, milky band of light arcing across the entire sky, which is how it got its name.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:a', source: 1 }
+    - { part: 'option:b', source: 1 }
+    - { part: 'option:d', source: 1 }
+    - { part: explanation, source: 1 }
+    - { part: explanation, source: 2 }

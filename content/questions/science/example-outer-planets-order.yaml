@@ -64,6 +64,11 @@ factCheck:
     - { part: 'item:uranus', source: 6 }
     - { part: 'item:neptune', source: 5 }
     - { part: 'item:neptune', source: 6 }
+    # The order (the fifth to the eighth) from source 1; each distance from its planet's page, 2 to 5.
     - { part: explanation, source: 1 }
+    - { part: explanation, source: 2 }
+    - { part: explanation, source: 3 }
+    - { part: explanation, source: 4 }
+    - { part: explanation, source: 5 }
     - { part: explanation, source: 6 }
   notes: ESA's Table 1.1 gives the mean distances in millions of km as Jupiter 778.3, Saturn 1427.0, Uranus 2869.6 and Neptune 4496.6, which agree with NASA's figures.

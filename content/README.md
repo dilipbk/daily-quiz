@@ -4,7 +4,7 @@ Question, quiz, collection and daily-set files, and the command that checks them
 
 ## What this folder holds
 
-**Examples only.** The 12 files here show the format and pass the command. Every id starts with `example-`, and the handles in them (`example-drafter`, `example-checker`) are invented. They are not questions for players.
+**Examples only.** The 17 files here show the format and pass the command. Every id starts with `example-`, and the handles in them (`example-drafter`, `example-checker`) are invented. They are not questions for players.
 
 Where real content lives is the owner's decision, and it hasn't been made yet. The command takes the folder to check as an argument, so it works on any folder laid out like this one.
 
@@ -103,7 +103,7 @@ Then one summary line:
 <n> files: <r> ready, <d> draft, <i> invalid · <e> errors, <p> pending, <w> warnings
 ```
 
-On this folder it prints one pending issue, for the image example, and then `12 files: 11 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings`.
+On this folder it prints one pending issue, for the image example, and then `17 files: 16 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings`.
 
 | Exit code | When                                                                                                                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -213,6 +213,7 @@ Stage `E` is an error, `P` is pending and `W` is a warning. The rule IDs are the
 
 ## Notes on the examples
 
-- The example quiz, `example-mixed-warm-up`, is mixed and filed under domain `science`, to keep the example set small. EG-68 asks a real quiz to keep to one subject.
+- The example quiz, `example-science-warm-up`, keeps to one subject, as EG-68 asks: its title names it, and every question it lists is in its domain, `science`. The daily set draws on the other domains.
+- `example-molten-rock-below-ground` is a typed answer with no `maxTypos`, so it is exact: the build writes `maxTypos: 0`, and "Magna" is wrong, where the engine's own default would forgive that typo. `example-how-plants-make-sugar` shows tolerance switched on, with `maxTypos: 1` and its `toleranceNote`.
 - The image example, `example-which-is-stegosaurus`, is the one draft, by design (`asset.licence_unrecorded`). Its images are invented, so its fact-check record is illustrative: FC-13 can't hold for an image that doesn't exist. It is left out of the example quiz and daily set, which stay `ready`.
 - `example-outer-planets-order` shows a measurement checked against two independent sources (FC-04): NASA's page for each planet, and ESA's table of distances. Its record's `notes` give the table's figures, because a table has no sentence to quote.

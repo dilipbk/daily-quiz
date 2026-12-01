@@ -83,7 +83,7 @@ describe('content:validate on the examples', () => {
     expect(err).toEqual([]);
     expect(issuesIn(out)).toEqual([{ file: imageExample, code: 'asset.licence_unrecorded' }]);
     expect(out.at(-1)).toBe(
-      '12 files: 11 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings',
+      '17 files: 16 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings',
     );
     expect(code).toBe(0);
 
@@ -91,7 +91,7 @@ describe('content:validate on the examples', () => {
     expect(folder.strays).toEqual([]);
     const report = validateBank({ files: folder.files }, { today: parseLocalDate(today) });
     const kinds = report.files.map((file) => file.kind);
-    expect(kinds.filter((kind) => kind === 'question')).toHaveLength(9);
+    expect(kinds.filter((kind) => kind === 'question')).toHaveLength(14);
     expect(kinds.filter((kind) => kind !== 'question').sort()).toEqual([
       'collection',
       'daily',
@@ -113,7 +113,7 @@ describe('content:validate on the examples', () => {
     expect(err).toEqual([]);
     expect(issuesIn(out)).toEqual([{ file: imageExample, code: 'asset.licence_unrecorded' }]);
     expect(out.at(-1)).toBe(
-      '12 files: 11 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings',
+      '17 files: 16 ready, 1 draft, 0 invalid · 0 errors, 1 pending, 0 warnings',
     );
     expect(code).toBe(1);
   });
@@ -529,7 +529,7 @@ describe('content:validate as a process', () => {
 
     expect([plain.stderr, again.stderr, turkish.stderr]).toEqual(['', '', '']);
     expect(plain.status).toBe(0);
-    expect(plain.stdout).toContain('12 files: 11 ready, 1 draft, 0 invalid');
+    expect(plain.stdout).toContain('17 files: 16 ready, 1 draft, 0 invalid');
     expect(again.stdout).toBe(plain.stdout);
     expect(turkish.stdout).toBe(plain.stdout);
     expect([again.status, turkish.status]).toEqual([0, 0]);
