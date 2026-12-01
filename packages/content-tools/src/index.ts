@@ -1,7 +1,14 @@
 // The pure entry: no Node, no clock, no locale. The folder walker and CLI live in ./node.
 export { assertBuiltKey, buildEngineQuestion, expandShorthand } from './build.ts';
-export { validateBank } from './bank.ts';
-export type { BankContext, BankFile, BankFileKind, BankFileReport, BankReport } from './bank.ts';
+export { tooLarge, validateBank } from './bank.ts';
+export type {
+  BankContext,
+  BankFile,
+  FileProblem,
+  BankFileKind,
+  BankFileReport,
+  BankReport,
+} from './bank.ts';
 export { levelOf } from './issues.ts';
 export type { Issue, IssueCode, Level, Severity } from './issues.ts';
 export { contentPolicy } from './policy.ts';

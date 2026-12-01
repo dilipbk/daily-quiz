@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readYaml } from '../src/index.ts';
+import { metadataKeys } from '../src/policy.ts';
+import { questionShapeSchema } from '../src/schemas.ts';
+import { collectionFileSchema, dailyFileSchema, quizFileSchema } from '../src/set-schemas.ts';
 
 const codes = (text: string): string[] => readYaml(text).issues.map((issue) => issue.code);
 
@@ -132,5 +135,103 @@ describe('readYaml', () => {
       expect(Number.isInteger(place.line) && place.line >= 1).toBe(true);
       expect(Number.isInteger(place.column) && place.column >= 1).toBe(true);
     }
+  });
+});
+
+describe('yaml.comment_cuts_text (item 3)', () => {
+  const found = (text: string) => readYaml(text).issues;
+
+  it('a "#" after a space in a plain prompt cuts the text: error at the value, with the kept text', () => {
+    const issues = found('prompt: Which song reached #1 in 1985?\n');
+    expect(issues).toEqual([
+      {
+        code: 'yaml.comment_cuts_text',
+        severity: 'error',
+        path: [],
+        message:
+          '"#" after a space starts a comment, so this text ends at "Which song reached". Put the whole value in quotes.',
+        rules: [],
+        line: 1,
+        column: 9,
+      },
+    ]);
+  });
+
+  it('the same prompt in quotes is clean, and the value is whole', () => {
+    for (const text of [
+      'prompt: "Which song reached #1 in 1985?"\n',
+      "prompt: 'Which song reached #1 in 1985?'\n",
+      'prompt: Which song reached #1 in 1985?\n'.replace('Which', '"Which').replace('?', '?"'),
+      'prompt: Song number#1 in 1985\n',
+    ]) {
+      expect(found(text)).toEqual([]);
+    }
+    expect(readYaml('prompt: "Which song reached #1 in 1985?"\n').value).toEqual({
+      prompt: 'Which song reached #1 in 1985?',
+    });
+  });
+
+  it('a metadata key may carry a comment', () => {
+    expect(found('difficulty: easy # first pass\n')).toEqual([]);
+    expect(found('id: a-b # note\nlocale: en # note\n')).toEqual([]);
+  });
+
+  it('a list item takes its parent key: under "accepted" it is cut, under "tags" it is not', () => {
+    const cut = found('accepted:\n  - Paris # capital\n  - Rome\n');
+    expect(cut.map(({ code, line, column }) => ({ code, line, column }))).toEqual([
+      { code: 'yaml.comment_cuts_text', line: 2, column: 5 },
+    ]);
+    expect(found('tags:\n  - capitals # note\n')).toEqual([]);
+  });
+
+  it('a "#" with no space before it is part of the text', () => {
+    expect(found('url: https://example.org/a#b\n')).toEqual([]);
+    expect(found('prompt: Item#1 is first\n')).toEqual([]);
+  });
+
+  it('a comment on its own line, or before the value, cuts nothing', () => {
+    expect(found('prompt: Which ocean is the largest?\n# a note\nexplanation: x\n')).toEqual([]);
+    expect(found('accepted:\n  - Paris\n  # a note\n  - Rome\n')).toEqual([]);
+    expect(found('prompt: # note\n  The Pacific.\n')).toEqual([]);
+  });
+
+  it('a multi-line plain value cut by a comment names the text kept so far', () => {
+    expect(found('prompt: first\n  second # rest\n').map((issue) => issue.message)).toEqual([
+      '"#" after a space starts a comment, so this text ends at "first second". Put the whole value in quotes.',
+    ]);
+  });
+
+  it('every metadata key is a key of a schema, and every schema key is metadata or text', () => {
+    const shapeKeys = [
+      ...Object.keys(questionShapeSchema.shape),
+      ...Object.keys(quizFileSchema.shape),
+      ...Object.keys(collectionFileSchema.shape),
+      ...Object.keys(dailyFileSchema.shape),
+    ];
+    const text = [
+      'prompt',
+      'explanation',
+      'toleranceNote',
+      'examples',
+      'question',
+      'sources',
+      'factCheck',
+      'title',
+      'description',
+    ];
+    expect(shapeKeys.filter((key) => !metadataKeys.includes(key) && !text.includes(key))).toEqual(
+      [],
+    );
+    expect(metadataKeys.filter((key) => text.includes(key))).toEqual([]);
+    expect(new Set(metadataKeys).size).toBe(metadataKeys.length);
+  });
+});
+
+describe('locate under keys YAML reads as numbers or booleans (item 5)', () => {
+  it('a number or boolean key is located at its own place, not 1:1', () => {
+    const reading = readYaml('id: a\n1: one\ntrue: yes\nnested:\n  2: deep\n');
+    expect(reading.locate(['1'])).toEqual({ line: 2, column: 4 });
+    expect(reading.locate(['true'])).toEqual({ line: 3, column: 7 });
+    expect(reading.locate(['nested', '2'])).toEqual({ line: 5, column: 6 });
   });
 });

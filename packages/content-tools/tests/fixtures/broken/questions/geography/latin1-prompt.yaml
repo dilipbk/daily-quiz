@@ -1,0 +1,3 @@
+# file.not_utf8: the "é" below is a Latin-1 byte, not UTF-8.
+id: latin1-prompt
+prompt: Café

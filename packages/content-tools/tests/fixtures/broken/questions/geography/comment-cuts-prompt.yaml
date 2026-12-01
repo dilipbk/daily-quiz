@@ -1,0 +1,12 @@
+# yaml.comment_cuts_text: "#" after a space starts a comment, so the prompt ends at "Which song reached".
+id: comment-cuts-prompt
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: someone }
+prompt: Which song reached #1 in 1985?
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: The Pacific covers about a third of the surface of the planet.
+sources:
+  - { title: "Example Publisher: oceans", url: "https://www.example.org/oceans" }

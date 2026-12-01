@@ -1,5 +1,17 @@
-import { LineCounter, isAlias, isNode, parseDocument, visit } from 'yaml';
+import {
+  LineCounter,
+  isAlias,
+  isMap,
+  isNode,
+  isPair,
+  isScalar,
+  isSeq,
+  parseDocument,
+  visit,
+} from 'yaml';
+import type { Node } from 'yaml';
 import type { Issue, IssueCode } from './issues.ts';
+import { metadataKeys } from './policy.ts';
 
 export interface Place {
   line: number;
@@ -14,6 +26,15 @@ export interface YamlReading {
   /** The place of a path, or of its nearest ancestor that exists in the text. Never undefined. */
   locate(path: Issue['path']): Place;
 }
+
+/** The key a value sits under: a list item takes its parent's. Undefined for a bare value. */
+const keyOf = (ancestors: readonly unknown[]): string | undefined => {
+  for (let at = ancestors.length - 1; at >= 0; at -= 1) {
+    const ancestor = ancestors[at];
+    if (isPair(ancestor)) return isScalar(ancestor.key) ? String(ancestor.key.value) : undefined;
+  }
+  return undefined;
+};
 
 const top: Place = { line: 1, column: 1 };
 
@@ -46,6 +67,13 @@ const parserSentence = (message: string): string => {
   return /[.!?]$/u.test(sentence) ? sentence : `${sentence}.`;
 };
 
+/** The reading of a file that was not read: one issue, no value, every place at the top. */
+export const refusedReading = (issue: Issue): YamlReading => ({
+  value: undefined,
+  issues: [issue],
+  locate: () => top,
+});
+
 /**
  * Reads one YAML 1.2 document with the core schema (no implicit dates, no merge keys) and refuses
  * anchors, aliases and explicit tags, so what comes back is plain data.
@@ -67,16 +95,36 @@ export const readYaml = (text: string): YamlReading => {
     return { line, column: col };
   };
 
-  const locate = (path: Issue['path']): Place => {
-    for (let length = path.length; length > 0; length -= 1) {
-      try {
-        const node: unknown = doc.getIn(path.slice(0, length), true);
-        if (isNode(node) && node.range) return placeAt(node.range[0]);
-      } catch {
-        // A path step the document can't take (a key on a scalar): try the parent.
+  // A step into a mapping matches a key by how it is written, so `1:` and `true:` (which the core
+  // schema reads as a number and a boolean) are found by the paths "1" and "true". Each mapping is
+  // indexed once: a file of thousands of keys, each with an issue, stays linear.
+  const indexes = new WeakMap<object, Map<string, unknown>>();
+  const child = (node: Node, step: string | number): unknown => {
+    if (isMap(node)) {
+      let index = indexes.get(node);
+      if (index === undefined) {
+        index = new Map<string, unknown>();
+        for (const item of node.items) {
+          const written = isScalar(item.key) ? String(item.key.value) : undefined;
+          if (written !== undefined && !index.has(written)) index.set(written, item.value);
+        }
+        indexes.set(node, index);
       }
+      return index.get(String(step));
     }
-    return top;
+    if (isSeq(node) && typeof step === 'number') return node.items[step];
+    return undefined;
+  };
+
+  const locate = (path: Issue['path']): Place => {
+    let found: Node | undefined;
+    let node: unknown = doc.contents;
+    for (const step of path) {
+      node = isNode(node) ? child(node, step) : undefined;
+      if (!isNode(node) || !node.range) break;
+      found = node;
+    }
+    return found?.range ? placeAt(found.range[0]) : top;
   };
 
   const issue = (code: IssueCode, message: string, place: Place): Issue => ({
@@ -98,7 +146,21 @@ export const readYaml = (text: string): YamlReading => {
     issues.push(issue(code, message ?? parserSentence(problem.message), place));
   }
 
-  visit(doc, (_key, node) => {
+  /**
+   * The text a plain value keeps when a comment on its own line cuts it short, else undefined.
+   * Quoted and block scalars hold a "#" safely; a metadata key's value is not prose.
+   */
+  const keptBeforeComment = (node: Node, ancestors: readonly unknown[]): string | undefined => {
+    if (!isScalar(node) || node.type !== 'PLAIN' || typeof node.value !== 'string')
+      return undefined;
+    if (!node.comment || !node.range) return undefined;
+    // The comment is this value's own when it starts on the line the value ends on.
+    if (!/^[ \t]+#/u.test(text.slice(node.range[1], node.range[2]))) return undefined;
+    const owner = keyOf(ancestors);
+    return owner !== undefined && metadataKeys.includes(owner) ? undefined : node.value;
+  };
+
+  visit(doc, (key, node, ancestors) => {
     if (!isNode(node)) return;
     const place = node.range ? placeAt(node.range[0]) : top;
     if (isAlias(node)) {
@@ -125,6 +187,16 @@ export const readYaml = (text: string): YamlReading => {
         issue(
           'yaml.tag',
           `Explicit tags (${node.tag}) are not allowed; write the plain value.`,
+          place,
+        ),
+      );
+    }
+    const kept = key === 'key' ? undefined : keptBeforeComment(node, ancestors);
+    if (kept !== undefined) {
+      issues.push(
+        issue(
+          'yaml.comment_cuts_text',
+          `"#" after a space starts a comment, so this text ends at "${kept}". Put the whole value in quotes.`,
           place,
         ),
       );

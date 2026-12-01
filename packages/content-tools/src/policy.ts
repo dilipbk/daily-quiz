@@ -40,6 +40,8 @@ export interface ContentPolicy {
     readonly reuseDays: number;
   };
   readonly checkByMaxDays: number;
+  /** The most a content file may hold, in UTF-8 bytes (ADR 0082). */
+  readonly maxFileBytes: number;
 }
 
 export const contentPolicy: ContentPolicy = Object.freeze({
@@ -75,4 +77,45 @@ export const contentPolicy: ContentPolicy = Object.freeze({
     reuseDays: 365,
   }),
   checkByMaxDays: 366,
+  maxFileBytes: 65_536,
 });
+
+/**
+ * The keys whose values are not prose: ids and slugs, labels from fixed lists, dates, numbers,
+ * links, tiers, results and identity fields. Taken from the file schemas (`schemas.ts`,
+ * `set-schemas.ts`), the blocks and the answer keys. A "#" after a space in a plain value under
+ * one of them starts a comment that cuts nothing a reader sees; under any other key the value is
+ * text a player or reviewer reads, and the cut is an error (`yaml.comment_cuts_text`). A new
+ * schema field that holds prose stays off this list.
+ */
+export const metadataKeys: readonly string[] = Object.freeze([
+  'id',
+  'slug',
+  'date',
+  'locale',
+  'domain',
+  'topic',
+  'tags',
+  'regionTags',
+  'difficulty',
+  'flags',
+  'checkBy',
+  'drafter',
+  'person',
+  'ai',
+  'model',
+  'run',
+  'type',
+  'result',
+  'checker',
+  'checkedOn',
+  'openedOn',
+  'tier',
+  'source',
+  'url',
+  'href',
+  'assetId',
+  'maxTypos',
+  'questions',
+  'quizzes',
+]);

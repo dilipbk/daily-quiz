@@ -78,7 +78,8 @@ const byPath = (a: ReportedFile, b: ReportedFile): number =>
 /**
  * `content:validate [root=content] [--ready] [--today YYYY-MM-DD]`: validates every file under the
  * root and prints one line per issue, then a summary (see ./format.ts). Exits 1 on any error, or,
- * with `--ready`, when any file is below `ready`; warnings never fail. Exits 2 on a usage error, a
+ * with `--ready`, when any file is below `ready`, or when the root holds no content file (strays
+ * don't count); warnings never fail. Exits 2 on a usage error, a
  * root that is not a folder, or an exception, which is printed as `Internal error: <message>`.
  */
 export async function runValidate(argv: string[], io: ValidateIo): Promise<ExitCode> {
@@ -116,6 +117,11 @@ export async function runValidate(argv: string[], io: ValidateIo): Promise<ExitC
       ...strays.map(({ path, issue }) => ({ path, level: 'invalid' as const, issues: [issue] })),
     ].sort(byPath);
     for (const line of formatReport(reported)) io.out(line);
+    // A wrong root passes every check on nothing, with or without `--ready`.
+    if (files.length === 0) {
+      io.out(`No content files under ${root}.`);
+      return 1;
+    }
 
     const issues = reported.flatMap((file) => file.issues);
     if (issues.some((issue) => issue.severity === 'error')) return 1;

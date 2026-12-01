@@ -3,6 +3,7 @@ import { buildForRules } from './build.ts';
 import { levelOf } from './issues.ts';
 import type { Issue, IssueCode, Level, Severity } from './issues.ts';
 import { valueAt } from './path.ts';
+import { contentPolicy } from './policy.ts';
 import type { Path } from './path.ts';
 import {
   nearNeighbours,
@@ -18,7 +19,7 @@ import { validateCollection, validateDaily, validateQuiz } from './set-schemas.t
 import type { CollectionFile, DailyFile, QuizFile, SetValidation } from './set-schemas.ts';
 import { codePointLength } from './text.ts';
 import { answersAsWritten, comparableAnswer, typeMap } from './types.ts';
-import { readYaml } from './yaml.ts';
+import { readYaml, refusedReading } from './yaml.ts';
 import type { YamlReading } from './yaml.ts';
 
 // The whole bank at once: each question file read and validated on its own, then the rules that
@@ -28,11 +29,28 @@ import type { YamlReading } from './yaml.ts';
 
 export type BankFileKind = 'question' | 'quiz' | 'collection' | 'daily';
 
+/** Why a loader could not hand over a file's text: the file is reported with this alone. */
+export interface FileProblem {
+  readonly code: 'file.not_utf8' | 'file.too_large' | 'file.unreadable';
+  readonly message: string;
+  /** Where the problem is in the file; the top when absent. */
+  readonly line?: number;
+  readonly column?: number;
+}
+
+/** The refusal of a file over `contentPolicy.maxFileBytes`; the loader gives it for a file it did not read. */
+export const tooLarge = (bytes: number): FileProblem => ({
+  code: 'file.too_large',
+  message: `This file is ${String(bytes)} bytes, over the limit of ${String(contentPolicy.maxFileBytes)}. Split the content into more files.`,
+});
+
 export interface BankFile {
   /** From the content root, with forward slashes: `questions/geography/example-capital-canberra.yaml`. */
   readonly path: string;
   readonly kind: BankFileKind;
   readonly text: string;
+  /** Set by a loader that could not read the file's text (then `text` is ignored). */
+  readonly problem?: FileProblem;
 }
 
 export interface BankFileReport {
@@ -79,8 +97,43 @@ const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 
 const byPlace = (a: Issue, b: Issue): number =>
   (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0) || byCodeUnits(a.code, b.code);
 
+/** The size of a text in UTF-8 bytes, counted without encoding it. */
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const unit = text.charCodeAt(at);
+    if (unit < 0x80) bytes += 1;
+    else if (unit < 0x800) bytes += 2;
+    else if (unit >= 0xd800 && unit < 0xdc00 && at + 1 < text.length) {
+      bytes += 4; // a surrogate pair is one four-byte character
+      at += 1;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+/** The file read as YAML, unless the loader had a problem with it or it is over the size limit. */
+function readFileYaml(source: BankFile): YamlReading {
+  const problem =
+    source.problem ??
+    (source.text.length * 3 > contentPolicy.maxFileBytes &&
+    utf8Length(source.text) > contentPolicy.maxFileBytes
+      ? tooLarge(utf8Length(source.text))
+      : undefined);
+  if (problem === undefined) return readYaml(source.text);
+  return refusedReading({
+    code: problem.code,
+    severity: 'error',
+    path: [],
+    message: problem.message,
+    rules: [],
+    line: problem.line ?? 1,
+    column: problem.column ?? 1,
+  });
+}
+
 function readQuestion(source: BankFile, context: BankContext): Reading {
-  const yaml = readYaml(source.text);
+  const yaml = readFileYaml(source);
   if (yaml.issues.length > 0) return { source, yaml, file: undefined, issues: yaml.issues };
   const { file, issues } = validateQuestion(yaml.value, context);
   return { source, yaml, file, issues };
@@ -250,7 +303,7 @@ function readSet<File>(
   source: BankFile,
   validate: (value: unknown) => SetValidation<File>,
 ): SetReading<File> {
-  const yaml = readYaml(source.text);
+  const yaml = readFileYaml(source);
   const validation: SetValidation<File> =
     yaml.issues.length > 0 ? { issues: yaml.issues } : validate(yaml.value);
   return { source, yaml, validation };

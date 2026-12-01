@@ -235,3 +235,71 @@ describe('the report', () => {
     expect(reportOf(files)).toEqual(report);
   });
 });
+
+describe('what a file may be before it is read (items 2 and 14)', () => {
+  const sound = questionAt(planets('example-planet-question'));
+  const only = (file: BankFile) => reportOf([file]).files[0];
+
+  it('file.too_large: a file over 65,536 UTF-8 bytes is refused before it is read', () => {
+    // The text is not YAML at all: a refusal comes first, so no syntax issue joins it.
+    const over = { ...sound, text: 'x'.repeat(65_537) };
+    const report = only(over);
+    expect(report?.level).toBe('invalid');
+    expect(report?.issues).toEqual([
+      {
+        code: 'file.too_large',
+        severity: 'error',
+        path: [],
+        message:
+          'This file is 65537 bytes, over the limit of 65536. Split the content into more files.',
+        rules: [],
+        line: 1,
+        column: 1,
+      },
+    ]);
+  });
+
+  it('file.too_large counts UTF-8 bytes, not characters: 21,846 three-byte characters are over', () => {
+    const text = '€'.repeat(21_846);
+    expect(text.length).toBeLessThan(65_536);
+    expect(only({ ...sound, text })?.issues.map((found) => found.code)).toEqual(['file.too_large']);
+    expect(only({ ...sound, text: '€'.repeat(21_845) })?.issues.map((f) => f.code)).not.toContain(
+      'file.too_large',
+    );
+  });
+
+  it('a file of exactly 65,536 bytes is read', () => {
+    const text = `${sound.text}#${'x'.repeat(65_534 - sound.text.length)}\n`;
+    expect(text.length).toBe(65_536);
+    expect(only({ ...sound, text })?.issues.map((found) => found.code)).not.toContain(
+      'file.too_large',
+    );
+  });
+
+  it('a problem the loader found stands alone, for every kind of file', () => {
+    const problem = {
+      code: 'file.unreadable',
+      message: 'This file could not be read (EACCES). Check its permissions.',
+    } as const;
+    for (const kind of ['question', 'quiz', 'collection', 'daily'] as const) {
+      const report = only({ path: `x/${kind}.yaml`, kind, text: '', problem });
+      expect(report?.level).toBe('invalid');
+      expect(report?.issues).toEqual([
+        { ...problem, severity: 'error', path: [], rules: [], line: 1, column: 1 },
+      ]);
+    }
+  });
+
+  // 64 KiB of the two shapes that make a parser or a schema slow. Every file is refused above the
+  // limit, so the limit is the most such a file can cost. Alone, the keys take about 0.4 s and the nesting about
+  // 0.1 s (ADR 0082); the bound here is loose so a busy machine running every test at once passes.
+  it('64 KiB of distinct short keys, and of deep nesting, validate in well under a second', () => {
+    const keys = Array.from({ length: 11_000 }, (_, at) => `${at.toString(36)}x: 1\n`).join('');
+    const nested = `${'['.repeat(32_768)}${']'.repeat(32_768)}`;
+    for (const text of [keys.slice(0, 65_536), nested.slice(0, 65_536)]) {
+      const started = Date.now();
+      only({ ...sound, text });
+      expect(Date.now() - started).toBeLessThan(5_000);
+    }
+  });
+});

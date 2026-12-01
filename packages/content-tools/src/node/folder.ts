@@ -1,6 +1,7 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { BankFile, BankFileKind, Issue } from '../index.ts';
+import { contentPolicy, tooLarge } from '../index.ts';
+import type { BankFile, BankFileKind, FileProblem, Issue } from '../index.ts';
 
 // The walk over a content root (format decision A): the folder decides the kind of a file. Only
 // `.yaml` is read. A `.yml` file, or a `.yaml` outside the layout, is a stray that gets no further
@@ -79,6 +80,91 @@ async function reading<T>(relative: string, read: () => Promise<T>): Promise<T> 
   }
 }
 
+/** The offset of the first byte that is not well-formed UTF-8, or -1 (the WHATWG decoder's rules). */
+function firstBadByte(bytes: Uint8Array): number {
+  let at = 0;
+  while (at < bytes.length) {
+    const lead = bytes[at] ?? 0;
+    if (lead < 0x80) {
+      at += 1;
+      continue;
+    }
+    let follow = 0;
+    let low = 0x80;
+    let high = 0xbf;
+    if (lead >= 0xc2 && lead <= 0xdf) {
+      follow = 1;
+    } else if (lead >= 0xe0 && lead <= 0xef) {
+      follow = 2;
+      if (lead === 0xe0) low = 0xa0;
+      if (lead === 0xed) high = 0x9f;
+    } else if (lead >= 0xf0 && lead <= 0xf4) {
+      follow = 3;
+      if (lead === 0xf0) low = 0x90;
+      if (lead === 0xf4) high = 0x8f;
+    } else {
+      return at;
+    }
+    for (let step = 1; step <= follow; step += 1) {
+      const next = bytes[at + step];
+      if (next === undefined || next < low || next > high) return at;
+      low = 0x80;
+      high = 0xbf;
+    }
+    at += follow + 1;
+  }
+  return -1;
+}
+
+/** Strict decoding keeps a byte order mark, which `readYaml` skips itself. */
+const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/** Where the first bad byte is: the line and the column of the character it would have been. */
+function badBytePlace(bytes: Uint8Array): { line: number; column: number } {
+  const at = firstBadByte(bytes);
+  if (at < 0) return { line: 1, column: 1 };
+  const before = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes.subarray(0, at));
+  const lines = before.replace(/^\uFEFF/u, '').split('\n');
+  return { line: lines.length, column: (lines.at(-1) ?? '').length + 1 };
+}
+
+const unreadable = (error: unknown): FileProblem => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return {
+    code: 'file.unreadable',
+    message: `This file could not be read (${typeof code === 'string' ? code : 'unknown error'}). Check that it exists and that its permissions allow reading.`,
+  };
+};
+
+/**
+ * One content file's text, or the reason it has none. The size is checked first, so a file over
+ * the limit is never read; the bytes are decoded strictly, so a Latin-1 "é" is not swallowed as a
+ * replacement character. A file that cannot be read is a problem of its own, not an abort.
+ */
+async function readContent(full: string): Promise<{ text: string } | { problem: FileProblem }> {
+  let bytes: Uint8Array;
+  try {
+    const { size } = await stat(full);
+    if (size > contentPolicy.maxFileBytes) return { problem: tooLarge(size) };
+    bytes = await readFile(full);
+  } catch (error) {
+    return { problem: unreadable(error) };
+  }
+  // The file may have grown between the two calls.
+  if (bytes.length > contentPolicy.maxFileBytes) return { problem: tooLarge(bytes.length) };
+  try {
+    return { text: strict.decode(bytes) };
+  } catch {
+    return {
+      problem: {
+        code: 'file.not_utf8',
+        message: 'This file is not valid UTF-8, so its text cannot be read. Save it as UTF-8.',
+        ...badBytePlace(bytes),
+      },
+    };
+  }
+}
+
 const linkMessage =
   'This is a symbolic link; content:validate does not follow links. Point the command at the real folder.';
 
@@ -107,7 +193,8 @@ const byPath = (a: { path: string }, b: { path: string }): number => byCodeUnits
 /**
  * Walks a content root and classifies each file by its place: `questions/<domain>/<name>.yaml`,
  * `quizzes/<name>.yaml`, `collections/<name>.yaml` and `dailies/<name>.yaml`. Content files are
- * read as UTF-8, a byte order mark kept for `readYaml`. Paths run from the root, joined with "/".
+ * read as strict UTF-8, a byte order mark kept for `readYaml`; one that is over the size limit,
+ * unreadable or not UTF-8 comes with a `problem` and no text. Paths run from the root, joined with "/".
  */
 export async function loadContentFolder(root: string): Promise<ContentFolder> {
   const files: BankFile[] = [];
@@ -125,8 +212,13 @@ export async function loadContentFolder(root: string): Promise<ContentFolder> {
       strays.push({ path, issue: strayIssue(placement.stray) });
       continue;
     }
-    const text = await reading(path, () => readFile(join(root, ...segments), 'utf8'));
-    files.push({ path, kind: placement.kind, text });
+    const content = await readContent(join(root, ...segments));
+    files.push({
+      path,
+      kind: placement.kind,
+      text: 'text' in content ? content.text : '',
+      ...('problem' in content ? { problem: content.problem } : {}),
+    });
   }
   // The walk goes folder by folder, which puts "arts/b" before "arts-literature/a"; the paths
   // themselves sort the other way, by code units.

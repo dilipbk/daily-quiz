@@ -120,18 +120,21 @@ describe('content:validate on the examples', () => {
 });
 
 describe('content:validate on the broken fixtures', () => {
-  // Every code a file can show. One is left out, and the test below holds the list to that:
+  // Every code a file can show. Two are left out, and the test below holds the list to that:
   // typed.accepted_grades_incorrect, because the engine's schema refuses every file that would
-  // reach it (typed-lints.test.ts builds that question by hand).
+  // reach it (typed-lints.test.ts builds that question by hand), and file.unreadable.
   const expectedCodes = [
     'file.empty',
     'file.unknown_kind',
     'file.name_mismatch',
+    'file.not_utf8',
+    'file.too_large',
     'yaml.syntax',
     'yaml.duplicate_key',
     'yaml.multiple_documents',
     'yaml.alias',
     'yaml.tag',
+    'yaml.comment_cuts_text',
     'schema.unknown_field',
     'schema.missing_field',
     'schema.invalid_value',
@@ -208,7 +211,8 @@ describe('content:validate on the broken fixtures', () => {
     'daily.reused_within_year',
     'daily.date_repeated',
   ] as const satisfies readonly IssueCode[];
-  const unreachable = ['typed.accepted_grades_incorrect'];
+  // file.unreadable needs a file the OS refuses, which a fixture can't be: the test below makes one.
+  const unreachable = ['typed.accepted_grades_incorrect', 'file.unreadable'];
 
   it("broken fixtures: exit 1, and the output lists each fixture's code", async () => {
     const { code, out, err } = await run([brokenRoot, '--today', today]);
@@ -237,14 +241,30 @@ describe('content:validate on the broken fixtures', () => {
 });
 
 describe('content:validate on folders of other shapes', () => {
-  it("empty folder: exit 0, '0 files'", async () => {
+  it('a folder with no content files (item 13): prints that and exits 1, with or without --ready', async () => {
     const root = await tempFolder();
-    const { code, out, err } = await run([root, '--today', today]);
-    expect({ code, out, err }).toEqual({
-      code: 0,
-      out: ['0 files: 0 ready, 0 draft, 0 invalid · 0 errors, 0 pending, 0 warnings'],
-      err: [],
-    });
+    for (const argv of [
+      [root, '--today', today],
+      [root, '--ready', '--today', today],
+    ]) {
+      const { code, out, err } = await run(argv);
+      expect({ code, out, err }).toEqual({
+        code: 1,
+        out: [
+          '0 files: 0 ready, 0 draft, 0 invalid · 0 errors, 0 pending, 0 warnings',
+          `No content files under ${root}.`,
+        ],
+        err: [],
+      });
+    }
+  });
+
+  it('strays and skipped files do not count as content files', async () => {
+    const root = await tempFolder({ 'README.md': '# Notes\n', 'notes/stray.yaml': 'id: a\n' });
+    const { code, out } = await run([root, '--today', today]);
+    expect(code).toBe(1);
+    expect(out.at(-1)).toBe(`No content files under ${root}.`);
+    expect(issuesIn(out)).toEqual([{ file: 'notes/stray.yaml', code: 'file.unknown_kind' }]);
   });
 
   it('missing root: exit 2', async () => {
@@ -314,7 +334,7 @@ describe('content:validate on folders of other shapes', () => {
     const { code, out, err } = await run([root, '--ready', '--today', today]);
     expect(err).toEqual([]);
     expect(issuesIn(out)).toEqual([{ file: 'questions', code: 'file.unknown_kind' }]);
-    expect(out.at(-1)).toBe(
+    expect(out.at(-2)).toBe(
       '1 files: 0 ready, 0 draft, 1 invalid · 1 errors, 0 pending, 0 warnings',
     );
     expect(code).toBe(1);
@@ -395,16 +415,86 @@ describe('content:validate on folders of other shapes', () => {
 
   // Root reads a file whatever its mode, so the case can't be made there.
   it.skipIf(process.getuid?.() === 0)(
-    'a file that cannot be read: exit 2, naming the file',
+    'a file that cannot be read (item 14): file.unreadable with the OS error code, the run goes on, exit 1',
     async () => {
-      const root = await tempFolder({ 'questions/geography/draft-question.yaml': draftQuestion });
-      await chmod(join(root, 'questions', 'geography', 'draft-question.yaml'), 0o000);
-      const { code, err } = await run([root, '--today', today]);
-      expect(code).toBe(2);
-      expect(err.join('\n')).toContain('Internal error: ');
-      expect(err.join('\n')).toContain('questions/geography/draft-question.yaml');
+      const root = await tempFolder({
+        'questions/geography/draft-question.yaml': draftQuestion,
+        'questions/geography/locked-question.yaml': draftQuestion,
+      });
+      await chmod(join(root, 'questions', 'geography', 'locked-question.yaml'), 0o000);
+      const { code, out, err } = await run([root, '--today', today]);
+      expect(err).toEqual([]);
+      expect(code).toBe(1);
+      expect(out).toContain(
+        'questions/geography/locked-question.yaml:1:1 error file.unreadable This file could not be read (EACCES). Check that it exists and that its permissions allow reading. (file)',
+      );
+      // The other file was still checked.
+      expect(issuesIn(out)).toContainEqual({
+        file: 'questions/geography/draft-question.yaml',
+        code: 'factcheck.missing',
+      });
+      expect(out.at(-1)).toMatch(/^2 files: 0 ready, 1 draft, 1 invalid · 1 errors, /u);
     },
   );
+});
+
+describe('reading bytes (items 2 and 14)', () => {
+  const questionPath = 'questions/geography/draft-question.yaml';
+  const withBytes = async (bytes: Uint8Array) => {
+    const root = await tempFolder();
+    await mkdir(join(root, 'questions', 'geography'), { recursive: true });
+    await writeFile(join(root, questionPath), bytes);
+    return root;
+  };
+
+  it('a Latin-1 "é" (0xE9) in a prompt: exit 1, file.not_utf8 at the bad byte, one invalid file', async () => {
+    const before = draftQuestion.split('The Pacific')[0] ?? '';
+    const text = `${before}Caf`;
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode(text),
+      0xe9,
+      ...new TextEncoder().encode(' is open.\nexplanation: x\n'),
+    ]);
+    const root = await withBytes(bytes);
+    const { code, out, err } = await run([root, '--today', today]);
+    expect(err).toEqual([]);
+    expect(code).toBe(1);
+    const line = before.split('\n').length;
+    expect(out).toEqual([
+      `${questionPath}:${String(line)}:${String('prompt: Caf'.length + 1)} error file.not_utf8 This file is not valid UTF-8, so its text cannot be read. Save it as UTF-8. (file)`,
+      '1 files: 0 ready, 0 draft, 1 invalid · 1 errors, 0 pending, 0 warnings',
+    ]);
+  });
+
+  it('a file that is not UTF-8 from its first byte is placed at 1:1; a byte order mark is kept and read', async () => {
+    const root = await withBytes(new Uint8Array([0xff, 0xfe, 0x41]));
+    expect((await run([root, '--today', today])).out[0]).toContain(
+      `${questionPath}:1:1 error file.not_utf8`,
+    );
+
+    const folder = await tempFolder();
+    await mkdir(join(folder, 'questions', 'geography'), { recursive: true });
+    await writeFile(join(folder, questionPath), `\uFEFF${draftQuestion}`);
+    const { files } = await loadContentFolder(folder);
+    expect(files[0]?.text.startsWith('\uFEFF')).toBe(true);
+    expect(files[0]?.problem).toBeUndefined();
+    const { out } = await run([folder, '--today', today]);
+    expect(issuesIn(out)).toEqual([{ file: questionPath, code: 'factcheck.missing' }]);
+  });
+
+  it('a file over 65,536 bytes is not read: refused, still in the report, exit 1', async () => {
+    const root = await tempFolder({ [questionPath]: `${draftQuestion}#${'x'.repeat(65_536)}\n` });
+    const { files } = await loadContentFolder(root);
+    expect(files).toHaveLength(1);
+    expect(files[0]?.text).toBe('');
+    expect(files[0]?.problem?.code).toBe('file.too_large');
+    const { code, out } = await run([root, '--today', today]);
+    expect(code).toBe(1);
+    expect(issuesIn(out)).toEqual([{ file: questionPath, code: 'file.too_large' }]);
+    expect(out.at(-1)).toBe(
+      '1 files: 0 ready, 0 draft, 1 invalid · 1 errors, 0 pending, 0 warnings',
+    );
+  });
 });
 
 describe('content:validate as a process', () => {
