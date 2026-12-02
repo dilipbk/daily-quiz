@@ -6,6 +6,7 @@ import { assertBuiltKey } from '../build.ts';
 import { countryNames } from '../data/region-codes.ts';
 import { elementNameUsSpellings, elementNames } from '../data/word-lists.ts';
 import type { Issue } from '../issues.ts';
+import { contentPolicy } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
 import { visibleText } from '../text.ts';
 import { typeMap } from '../types.ts';
@@ -17,6 +18,11 @@ import { typeMap } from '../types.ts';
 // within k edits (an insert, a delete, a substitution or a swap of neighbours, one each) always
 // share a string reached by at most k deletions from each, so the index misses nothing in reach.
 // The index only chooses what to grade: every verdict is `gradeAnswer`'s, on the built key.
+//
+// The lint runs in two parts (the PM's second review, fix A). The word lists need no other file,
+// so `validateQuestion` looks them up, and a file alone refuses a key EG-35 forbids before it can
+// build. The bank's own answers need the other files, so `validateBank` looks those up, leaving
+// out every text a word list already holds: one issue per neighbour, never one from each part.
 
 const articles = specMvpTunables.type_answer.articles;
 
@@ -159,24 +165,29 @@ const countries: ReadonlySet<string> = new Set(
   wordLists.filter(({ source }) => source === 'countries').map(({ text }) => normalize(text, 'en')),
 );
 
+/** Every word-list text, normalized: the part of the lint `validateQuestion` runs. */
+const wordListTexts: ReadonlySet<string> = new Set(
+  wordLists.map(({ text }) => normalize(text, 'en')),
+);
+
 /**
- * The real answers lint (a) looks among (ADR 0083): the word lists, then, file by file, each
- * typed question's accepted entries and each option's and item's visible text, in its locale.
+ * The bank's real answers lint (a) looks among (ADR 0083): file by file, each typed question's
+ * accepted entries and each option's and item's visible text, in its locale. A text that
+ * normalizes to a word-list entry is left out, as `wordListNeighbours` already looks it up.
  */
 export function neighbourCandidates(files: readonly QuestionFile[]): NeighbourCandidate[] {
-  return [
-    ...wordLists,
-    ...files.flatMap(({ id, locale, question }) => {
-      const source = `question ${id}`;
-      const texts = [
-        ...(question.type === 'type_answer' ? question.key.accepted : []),
-        ...typeMap[question.type]
-          .entries(question)
-          .map(({ blocks }) => visibleText(blocks as readonly Block[])),
-      ];
-      return texts.map((text) => ({ text, source, locale }));
-    }),
-  ];
+  return files.flatMap(({ id, locale, question }) => {
+    const source = `question ${id}`;
+    const texts = [
+      ...(question.type === 'type_answer' ? question.key.accepted : []),
+      ...typeMap[question.type]
+        .entries(question)
+        .map(({ blocks }) => visibleText(blocks as readonly Block[])),
+    ];
+    return texts
+      .filter((text) => !wordListTexts.has(normalize(text, locale)))
+      .map((text) => ({ text, source, locale }));
+  });
 }
 
 // The lint
@@ -265,4 +276,18 @@ export function nearNeighbours(
     }
   });
   return [...found.values()];
+}
+
+/** The word lists' index, built on first use: every file looks up the same one. */
+let wordListIndex: NeighbourIndex | undefined;
+
+/**
+ * Lint (a) against the word lists alone, which `validateQuestion` runs on every file: the
+ * `typed.near_place` and `typed.near_neighbour` a country or an element name gives, with the codes
+ * and messages `nearNeighbours` gives. The bank's own answers are `validateBank`'s part.
+ */
+export function wordListNeighbours(file: QuestionFile, built: Question): Issue[] {
+  if (toleranceEntries(file, built).length === 0) return [];
+  wordListIndex ??= neighbourIndex(wordLists, contentPolicy.typing.typoReach);
+  return nearNeighbours(file, built, wordListIndex);
 }

@@ -9,8 +9,10 @@ import {
   neighbourIndex,
   typedRules,
   validateBank,
+  validateQuestion,
 } from '../../src/index.ts';
 import type { BankFile, Issue } from '../../src/index.ts';
+import { buildForRules } from '../../src/build.ts';
 import { choiceDraft, questionAt, today } from '../bank-files.ts';
 import { fileOf, issuesOf, typedDraft } from '../typed-draft.ts';
 import type { Draft, TypedOptions } from '../typed-draft.ts';
@@ -118,12 +120,70 @@ describe('done-when 5(a): "Iceland" and "Ireland"', () => {
     expect(brief(issues).map(({ code }) => code)).toEqual(['typed.near_neighbour']);
     expect(issues[0]?.message).toContain('"Burma"');
   });
+});
 
-  it('outside a bank, validateQuestion does not run lint (a)', () => {
-    const codes = issuesOf(typedDraft({ accepted: ['Iceland'], maxTypos: 1 })).map(
-      ({ code }) => code,
+describe('Fix A: one file alone refuses what EG-35 forbids outright (word lists in validateQuestion)', () => {
+  const iceland = (options: Partial<TypedOptions> = {}) =>
+    typedDraft({ accepted: ['Iceland'], maxTypos: 1, ...options });
+  const sagas = (options: TypedOptions) =>
+    typedAt('example-land-of-sagas', options, (draft) => draft);
+
+  it('validateQuestion: "Iceland" with maxTypos 1 is typed.near_place, and buildEngineQuestion throws on that file (EG-35)', () => {
+    const { file, issues } = validateQuestion(iceland(), { today });
+    expect(brief(issues)).toEqual([
+      { code: 'typed.near_place', severity: 'error', path: accepted(0), rules: ['EG-35'] },
+    ]);
+    expect(issues[0]?.message).toBe(
+      `"Ireland" (countries) is another place, and the grader would accept it as a typo of "Iceland". Listing it under rejected doesn't clear this: a place a typo away from another stays exact. Set maxTypos to 0.`,
     );
-    expect(codes).not.toContain('typed.near_place');
+    if (file === undefined) throw new Error('the file should parse');
+    expect(() => buildEngineQuestion(file)).toThrow(/not a file that validateQuestion returned/u);
+  });
+
+  it('clean twins: an exact "Iceland", with maxTypos 0 or none, has no issue and builds', () => {
+    for (const draft of [iceland({ maxTypos: 0 }), typedDraft({ accepted: ['Iceland'] })]) {
+      const { file, issues } = validateQuestion(draft, { today });
+      expect(issues).toEqual([]);
+      if (file === undefined) throw new Error('the file should parse');
+      expect(buildEngineQuestion(file).key).toMatchObject({ accepted: ['Iceland'], maxTypos: 0 });
+    }
+  });
+
+  it('the word lists\' typed.near_neighbour comes from validateQuestion too: "Burmah" and "Burma"', () => {
+    const issues = issuesOf(typedDraft({ accepted: ['Burmah'], maxTypos: 1 }));
+    expect(brief(issues)).toEqual([
+      {
+        code: 'typed.near_neighbour',
+        severity: 'warning',
+        path: accepted(0),
+        rules: ['TA-01', 'EG-36'],
+      },
+    ]);
+    expect(issues[0]?.message).toContain('"Burma" (countries)');
+  });
+
+  it('validateBank on a one-file bank reports the typed.near_place once', () => {
+    const typed = sagas({ accepted: ['Iceland'], maxTypos: 1 });
+    expect(brief(issuesIn([typed], typed))).toEqual([
+      { code: 'typed.near_place', severity: 'error', path: accepted(0), rules: ['EG-35'] },
+    ]);
+  });
+
+  it("a bank answer that is also a word-list entry is reported once, as the word list's", () => {
+    const typed = sagas({ accepted: ['Iceland'], maxTypos: 1 });
+    const isles = questionAt(
+      choiceDraft('example-emerald-isle', ['Ireland', 'Scotland', 'Wales', 'England']),
+    );
+    const issues = issuesIn([typed, isles], typed);
+    expect(brief(issues)).toEqual([
+      { code: 'typed.near_place', severity: 'error', path: accepted(0), rules: ['EG-35'] },
+    ]);
+    expect(issues[0]?.message).toContain('"Ireland" (countries)');
+  });
+
+  it("the bank's own part stays in validateBank: validateQuestion alone never names another question", () => {
+    // "Manet" is in no word list, so only the bank holding the question that offers it finds it.
+    expect(issuesOf(typedDraft({ accepted: ['Monet'], maxTypos: 1 }))).toEqual([]);
   });
 });
 
@@ -184,9 +244,11 @@ describe('lint (a): the entry a neighbour is a typo of', () => {
     // "Irlande" (French for Ireland) is one edit from "Islande", French for Iceland, and three
     // from "Iceland", whose lookup still reaches it. A hand-built index, as the English list
     // holds neither French name.
+    // The file has an error of its own ("Ireland" is a typo from "Iceland"), so it is built as
+    // the rules build it.
     const file = fileOf(typedDraft({ accepted: ['Iceland', 'Islande'], maxTypos: 2 }));
     const index = neighbourIndex([{ text: 'Irlande', source: 'countries' }], 2);
-    const issues = nearNeighbours(file, buildEngineQuestion(file), index);
+    const issues = nearNeighbours(file, buildForRules(file), index);
     expect(brief(issues)).toEqual([
       {
         code: 'typed.near_neighbour',

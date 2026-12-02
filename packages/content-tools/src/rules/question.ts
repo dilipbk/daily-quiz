@@ -25,6 +25,7 @@ import { typeMap } from '../types.ts';
 import { duplicateOptions } from './duplicates.ts';
 import { idContainsAnswer } from './ids.ts';
 import { blockLinkIssues, labelIssues, sourceRules } from './labels.ts';
+import { wordListNeighbours } from './neighbours.ts';
 import { optionCount, orderingNotFour, refersToOthers } from './options.ts';
 import { typedRules } from './typed.ts';
 import { bidiControls, codeOverLimit, datedWording, invisibleCharacters } from './wording.ts';
@@ -375,9 +376,10 @@ function assetLicence(contents: readonly Content[]): Issue[] {
  * string's direction controls are all checked, none hiding another. Once the triple parses too,
  * the file comes back, as a frozen copy, and the rules that read a whole file run: the fact-check
  * gate, `checkBy`, lengths, text, code and assets, reading only the content that `validateBlocks`
- * passed, the options and items, and a typed question's rules, on the question as built. A file
- * with no error here is approved for `buildEngineQuestion`; the approval covers the file's own
- * rules, and errors `validateBank` adds don't withdraw it.
+ * passed, the options and items, and a typed question's rules and lint (a) against the word
+ * lists, on the question as built. A file with no error here is approved for
+ * `buildEngineQuestion`; the approval covers the file's own rules, and errors `validateBank` adds
+ * don't withdraw it.
  */
 export function validateQuestion(value: unknown, context: QuestionContext): QuestionValidation {
   const shape = questionShapeSchema.safeParse(value, { error: plainMessages });
@@ -416,6 +418,7 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
   }
 
   const file: QuestionFile = frozenCopy({ ...expanded, question: engine.data });
+  const built = file.question.type === 'type_answer' ? buildForRules(file) : undefined;
   const issues = [
     ...warnings,
     ...blockIssues,
@@ -435,7 +438,9 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
     ...optionCount(file),
     ...orderingNotFour(file),
     ...idContainsAnswer(file),
-    ...(file.question.type === 'type_answer' ? typedRules(file, buildForRules(file)) : []),
+    ...(built === undefined
+      ? []
+      : [...typedRules(file, built), ...wordListNeighbours(file, built)]),
   ];
   if (!issues.some((found) => found.severity === 'error')) approveForBuild(file);
   return { file, issues };

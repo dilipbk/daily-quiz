@@ -23,9 +23,10 @@ import { readYaml, refusedReading } from './yaml.ts';
 import type { YamlReading } from './yaml.ts';
 
 // The whole bank at once: each question file read and validated on its own, then the rules that
-// compare files (TX-10, EG-12, lint (a)), then each issue placed at its line and column. Nothing
-// here reads a disk: the folder walker hands the files in. Files come out in path order and issues
-// in place order, both compared in code units, so two runs on two machines print the same.
+// compare files (TX-10, EG-12, lint (a)'s bank part), then each issue placed at its line and
+// column. Nothing here reads a disk: the folder walker hands the files in. Files come out in path
+// order and issues in place order, both compared in code units, so two runs on two machines print
+// the same.
 
 export type BankFileKind = 'question' | 'quiz' | 'collection' | 'daily';
 
@@ -216,7 +217,9 @@ const sameAnswers: BankRule = (readings) => {
   });
 };
 
-// Lint (a): one index of the bank's real answers, looked up by each typed key with tolerance on.
+// Lint (a), the bank's part: one index of the bank's own answers, looked up by each typed key with
+// tolerance on. `validateQuestion` has already looked up the word lists, and the index leaves out
+// every text they hold, so a neighbour is reported once.
 
 const neighbourLint: BankRule = (readings) => {
   const typed = readings.map(({ file }) =>
@@ -353,9 +356,10 @@ function setReports(
 
 /**
  * Validates a whole bank: each question file on its own (`readYaml`, then `validateQuestion` when
- * the YAML is clean), then the rules across files: `file.name_mismatch`, `id.duplicate`,
- * `bank.same_answer` and lint (a); then each quiz, collection and daily set, whose rules look up
- * the questions and quizzes they name. Every issue carries its line and column in its own file.
+ * the YAML is clean, which runs lint (a) against the word lists), then the rules across files:
+ * `file.name_mismatch`, `id.duplicate`, `bank.same_answer` and lint (a) against the bank's own
+ * answers; then each quiz, collection and daily set, whose rules look up the questions and
+ * quizzes they name. Every issue carries its line and column in its own file.
  */
 export function validateBank(
   input: { readonly files: readonly BankFile[] },

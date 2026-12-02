@@ -122,12 +122,15 @@ export function buildForRules(file: QuestionFile): Question {
 
 /**
  * The engine's question for a file `validateQuestion` returned with no error. Pending issues and
- * warnings are allowed, so a draft builds. Any other object throws, even one equal to such a file:
- * validate the file first, and pass the very file `validateQuestion` returns. The result is built
- * as `buildForRules` builds it, with a typed key's `maxTypos` written. The approval covers the
- * file's own rules only: errors `validateBank` adds, such as `id.duplicate` or lint (a)'s
- * `typed.near_place`, don't withdraw it, so an importer also takes only files the bank reports
- * ready (P11).
+ * warnings are allowed, so a draft builds, as an editor's preview needs. Any other object throws,
+ * even one equal to such a file: validate the file first, and pass the very file
+ * `validateQuestion` returns. The result is built as `buildForRules` builds it, with a typed key's
+ * `maxTypos` written.
+ *
+ * Building is not approval. An import or a publish (BE-04, CMS-01) must also check that the
+ * file's level is `ready` in `validateBank`'s report: a draft builds, and the approval covers the
+ * file's own rules only, so errors `validateBank` adds across files, such as `id.duplicate`, don't
+ * withdraw it (P11).
  */
 export function buildEngineQuestion(file: QuestionFile): Question {
   if (!validated.has(file)) {
