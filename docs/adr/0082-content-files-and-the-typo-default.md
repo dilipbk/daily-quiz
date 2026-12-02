@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-01 |
+| **Status** | Accepted |
+| **Date** | 2026-12-01, accepted 2026-12-02 |
 | **Ticket** | `CT-02` |
 | **Requirements** | SAFE-07, PLAY-06, A11Y-10, DLY-08, L10N-06, QT-03; EG-33 to EG-36; ADR 0008, ADR 0020, ADR 0021; ADR 0083 for the word lists |
 

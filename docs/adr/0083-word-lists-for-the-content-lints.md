@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-11-23 |
+| **Status** | Accepted |
+| **Date** | 2026-11-23, accepted 2026-12-02 |
 | **Ticket** | `CT-02` |
 | **Requirements** | EG-35, EG-36, L10N-06, TX-09; ADR 0021 (the near-neighbour lint) |
 
