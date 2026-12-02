@@ -583,6 +583,7 @@ describe('content:validate as a process', () => {
     const root = await tempFolder({
       'questions/geography/null-key.yaml': withKey('null-key', 'null: a stray value'),
       'questions/geography/list-key.yaml': withKey('list-key', '[a, b]: a stray value'),
+      'questions/geography/both-keys.yaml': withKey('both-keys', 'null: one\n[a, b]: two'),
     });
     const result = spawnSync(process.execPath, [cliPath, root, '--today', today], {
       cwd: repoRoot,
@@ -604,6 +605,14 @@ describe('content:validate as a process', () => {
       expect.stringMatching(
         new RegExp(
           `^questions/geography/null-key\\.yaml:${String(line)}:7 error schema\\.unknown_field `,
+          'u',
+        ),
+      ),
+    );
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        new RegExp(
+          `^questions/geography/both-keys\\.yaml:${String(line + 1)}:1 error yaml\\.collection_key `,
           'u',
         ),
       ),
