@@ -57,11 +57,11 @@ export interface ContentPolicy {
     /** A number key's value at or above this, in either sign, is asked in thousands or millions (EG-39). */
     readonly longNumber: number;
   };
-  /** Query parameters that only track a visit: a name that starts with a prefix, or is a name (EG-44). */
-  readonly trackingParameters: {
-    readonly prefixes: readonly string[];
-    readonly names: readonly string[];
-  };
+  /**
+   * Query parameters that only track a visit, by name, compared case-insensitively (EG-44). Known
+   * names only: another `utm_` name, such as `utm_zone`, may be one a page needs.
+   */
+  readonly trackingParameters: readonly string[];
   /** The script each content locale is written in, as a Unicode script name (TA-17). */
   readonly scripts: Readonly<Record<string, string>>;
   readonly daily: {
@@ -112,10 +112,16 @@ export const contentPolicy: ContentPolicy = Object.freeze({
     toleranceWords: Object.freeze(['about', 'to the nearest']),
     longNumber: 100_000,
   }),
-  trackingParameters: Object.freeze({
-    prefixes: Object.freeze(['utm_']),
-    names: Object.freeze(['fbclid', 'gclid']),
-  }),
+  trackingParameters: Object.freeze([
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_term',
+    'utm_content',
+    'utm_id',
+    'fbclid',
+    'gclid',
+  ]),
   scripts: Object.freeze({ en: 'Latin' }),
   daily: Object.freeze({
     size: 8,

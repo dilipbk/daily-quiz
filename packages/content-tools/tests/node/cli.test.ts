@@ -134,6 +134,7 @@ describe('content:validate on the broken fixtures', () => {
     'yaml.multiple_documents',
     'yaml.alias',
     'yaml.tag',
+    'yaml.collection_key',
     'yaml.comment_cuts_text',
     'schema.unknown_field',
     'schema.missing_field',
@@ -576,6 +577,39 @@ describe('reading bytes (items 2 and 14)', () => {
 });
 
 describe('content:validate as a process', () => {
+  it('a null key and a list as a key: each issue at its key, and nothing on stderr (item 4)', async () => {
+    const withKey = (id: string, line: string) =>
+      `${draftQuestion.replace('id: draft-question', `id: ${id}`)}${line}\n`;
+    const root = await tempFolder({
+      'questions/geography/null-key.yaml': withKey('null-key', 'null: a stray value'),
+      'questions/geography/list-key.yaml': withKey('list-key', '[a, b]: a stray value'),
+    });
+    const result = spawnSync(process.execPath, [cliPath, root, '--today', today], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    const lines = result.stdout.split('\n');
+    const line = draftQuestion.split('\n').length;
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        new RegExp(
+          `^questions/geography/list-key\\.yaml:${String(line)}:1 error yaml\\.collection_key `,
+          'u',
+        ),
+      ),
+    );
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        new RegExp(
+          `^questions/geography/null-key\\.yaml:${String(line)}:7 error schema\\.unknown_field `,
+          'u',
+        ),
+      ),
+    );
+  }, 60_000);
+
   it('output is identical across two runs and with LANG=tr_TR.UTF-8 TZ=Pacific/Kiritimati', () => {
     const runCli = (env: Record<string, string>) =>
       spawnSync(process.execPath, [cliPath, 'content', '--today', today], {

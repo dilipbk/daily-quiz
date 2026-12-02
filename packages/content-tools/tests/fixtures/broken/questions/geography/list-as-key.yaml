@@ -1,0 +1,13 @@
+# yaml.collection_key: a key written as a list. YAML allows it; no content file has such a field.
+id: list-as-key
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: The Pacific is the largest ocean on Earth.
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: An explanation.
+[notes, more]: A list where a field name belongs.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }

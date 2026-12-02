@@ -38,6 +38,19 @@ const keyOf = (ancestors: readonly unknown[]): string | undefined => {
 
 const top: Place = { line: 1, column: 1 };
 
+/**
+ * A scalar key as the value read from the file names it: `1:` is "1", `true:` is "true" and a null
+ * key (`null:`, `~:`) is "", as the `yaml` package writes them. Undefined for any other key.
+ */
+const keyName = (key: unknown): string | undefined => {
+  if (!isScalar(key)) return undefined;
+  const { value } = key;
+  if (value === null) return '';
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : undefined;
+};
+
 /** The parser's error as an issue code, with a message of our own where the parser's is unclear. */
 const parserIssue = (code: string): { code: IssueCode; message?: string } => {
   if (code === 'DUPLICATE_KEY') {
@@ -76,7 +89,8 @@ export const refusedReading = (issue: Issue): YamlReading => ({
 
 /**
  * Reads one YAML 1.2 document with the core schema (no implicit dates, no merge keys) and refuses
- * anchors, aliases and explicit tags, so what comes back is plain data.
+ * anchors, aliases, explicit tags and keys that are lists or mappings, so what comes back is plain
+ * data and nothing is written to the process's stderr.
  */
 export const readYaml = (text: string): YamlReading => {
   const lineCounter = new LineCounter();
@@ -95,9 +109,11 @@ export const readYaml = (text: string): YamlReading => {
     return { line, column: col };
   };
 
-  // A step into a mapping matches a key by how it is written, so `1:` and `true:` (which the core
-  // schema reads as a number and a boolean) are found by the paths "1" and "true". Each mapping is
-  // indexed once: a file of thousands of keys, each with an issue, stays linear.
+  // A step into a mapping matches a key as the value read from the file names it, so `1:` and
+  // `true:` (which the core schema reads as a number and a boolean) are found by the paths "1" and
+  // "true", and `null:` or `~:` by "" (the PM's second review, item 4). A key that is a list or a
+  // mapping is refused below. Each mapping is indexed once: a file of thousands of keys, each with
+  // an issue, stays linear.
   const indexes = new WeakMap<object, Map<string, unknown>>();
   const child = (node: Node, step: string | number): unknown => {
     if (isMap(node)) {
@@ -105,7 +121,7 @@ export const readYaml = (text: string): YamlReading => {
       if (index === undefined) {
         index = new Map<string, unknown>();
         for (const item of node.items) {
-          const written = isScalar(item.key) ? String(item.key.value) : undefined;
+          const written = keyName(item.key);
           if (written !== undefined && !index.has(written)) index.set(written, item.value);
         }
         indexes.set(node, index);
@@ -187,6 +203,17 @@ export const readYaml = (text: string): YamlReading => {
         issue(
           'yaml.tag',
           `Explicit tags (${node.tag}) are not allowed; write the plain value.`,
+          place,
+        ),
+      );
+    }
+    // A key that is a list or a mapping would be read as text the file never holds, and the
+    // reader would warn on the process's stderr. No field has such a name, so it is refused here.
+    if (key === 'key' && (isMap(node) || isSeq(node))) {
+      issues.push(
+        issue(
+          'yaml.collection_key',
+          'This key is a list or a mapping, and every key in a content file is a field name. Write the key as plain text.',
           place,
         ),
       );

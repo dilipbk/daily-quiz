@@ -18,6 +18,7 @@ export type IssueCode =
   | 'yaml.multiple_documents'
   | 'yaml.alias'
   | 'yaml.tag'
+  | 'yaml.collection_key'
   | 'yaml.comment_cuts_text'
   | 'schema.unknown_field'
   | 'schema.missing_field'

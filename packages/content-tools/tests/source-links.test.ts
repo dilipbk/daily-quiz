@@ -71,17 +71,38 @@ describe('source.tracking_parameter', () => {
   it('names every tracking parameter of a link, and keeps the others', () => {
     const draft = {
       ...clean,
-      sources: [{ title: 'A', url: 'https://www.example.org/p?a=1&gclid=2&utm_x=3' }],
+      sources: [{ title: 'A', url: 'https://www.example.org/p?a=1&gclid=2&utm_campaign=3' }],
     };
     const [issue] = found(draft);
     expect(issue?.message).toContain('"gclid"');
-    expect(issue?.message).toContain('"utm_x"');
+    expect(issue?.message).toContain('"utm_campaign"');
     expect(issue?.message).toContain('"https://www.example.org/p?a=1"');
   });
 
-  it('clean twins: ordinary parameters, and a name that only contains the prefix', () => {
+  it.each([
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_term',
+    'utm_content',
+    'utm_id',
+    'fbclid',
+    'gclid',
+  ])('refuses %s, in any case (item 2)', (name) => {
+    for (const written of [name, name.toUpperCase()]) {
+      const url = `https://www.example.org/facts?${written}=1&page=2`;
+      const [issue, ...rest] = found({ ...clean, sources: [{ title: 'A', url }] });
+      expect(rest).toEqual([]);
+      expect(issue?.message).toContain(`"${written}"`);
+      expect(issue?.message).toContain('"https://www.example.org/facts?page=2"');
+    }
+  });
+
+  it('clean twins: ordinary parameters, a name only like a listed one, and utm_zone (item 2)', () => {
     const urls = [
       'https://www.example.org/facts?page=2',
+      'https://www.example.org/facts?utm_zone=33',
+      'https://www.example.org/facts?utm_=1&utm_sources=2',
       'https://www.example.org/facts?autm_source=1&myfbclid=2',
       'https://www.example.org/facts#utm_source=1',
       common.sources[0]?.url ?? '',

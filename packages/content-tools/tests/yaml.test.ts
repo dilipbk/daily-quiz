@@ -361,4 +361,37 @@ describe('locate under keys YAML reads as numbers or booleans (item 5)', () => {
     expect(reading.locate(['true'])).toEqual({ line: 3, column: 7 });
     expect(reading.locate(['nested', '2'])).toEqual({ line: 5, column: 6 });
   });
+
+  it('a null key (null:, ~:) is read as "" and located at its own place, not 1:1 (item 4)', () => {
+    for (const key of ['null', '~', 'NULL']) {
+      const reading = readYaml(`id: a\n${key}: one\n`);
+      expect(reading.issues).toEqual([]);
+      expect(reading.value).toEqual({ id: 'a', '': 'one' });
+      expect(reading.locate([''])).toEqual({ line: 2, column: key.length + 3 });
+    }
+  });
+
+  it('a key that is a list or a mapping is yaml.collection_key at the key, and the file is not read (item 4)', () => {
+    const cases: [string, number, number][] = [
+      ['id: a\n[a, b]: two\n', 2, 1],
+      ['id: a\n{x: 1}: four\n', 2, 1],
+      ['id: a\nnested:\n  ? [a, b]\n  : two\n', 3, 5],
+    ];
+    for (const [text, line, column] of cases) {
+      const reading = readYaml(text);
+      expect(reading.value, text).toBeUndefined();
+      expect(reading.issues, text).toEqual([
+        {
+          code: 'yaml.collection_key',
+          severity: 'error',
+          path: [],
+          message:
+            'This key is a list or a mapping, and every key in a content file is a field name. Write the key as plain text.',
+          rules: [],
+          line,
+          column,
+        },
+      ]);
+    }
+  });
 });

@@ -493,7 +493,7 @@ describe('a quiz', () => {
   });
 
   describe('one subject (EG-68)', () => {
-    it('refuses a question of another domain, at its entry, naming both domains', () => {
+    it('warns on a question of another domain, at its entry, and asks the reviewer to confirm the title covers it (item 1)', () => {
       const found = quizIssues(ids, {
         'set-river': placed(
           'set-river',
@@ -504,11 +504,11 @@ describe('a quiz', () => {
         ),
       }).issues;
       expect(brief(found)).toEqual([
-        { code: 'quiz.off_domain', severity: 'error', path: ['questions', 6] },
+        { code: 'quiz.off_domain', severity: 'warning', path: ['questions', 6] },
       ]);
       expect(found[0]?.rules).toEqual(['EG-68']);
       expect(found[0]?.message).toBe(
-        '"set-river" is in the geography domain, and this quiz is about science. Keep a quiz to one subject: swap it.',
+        '"set-river" is in the geography domain, and this quiz is in science. Confirm that the quiz\'s title, "A quiz", names one subject that covers it, as "The Moon" covers questions from several domains. If it doesn\'t, swap the question.',
       );
     });
 
@@ -523,21 +523,21 @@ describe('a quiz', () => {
         ),
       }).issues;
       expect(found.map((issue) => issue.message)).toEqual([
-        '"set-river" is in the arts-literature domain, and this quiz is about science. Keep a quiz to one subject: swap it.',
+        '"set-river" is in the arts-literature domain, and this quiz is in science. Confirm that the quiz\'s title, "A quiz", names one subject that covers it, as "The Moon" covers questions from several domains. If it doesn\'t, swap the question.',
       ]);
     });
 
-    it('refuses each question of another domain, and the quiz is invalid', () => {
+    it('warns on each question of another domain, and the quiz stays ready (item 1)', () => {
       const report = reportFor([...questionFiles(), quizAt('a-quiz', ids)], 'quizzes/a-quiz.yaml');
       // Six domains: the two science questions (2nd and 8th) are the quiz's own.
       expect(brief(report.issues)).toEqual(
         [0, 2, 3, 4, 5, 6].map((at) => ({
           code: 'quiz.off_domain',
-          severity: 'error',
+          severity: 'warning',
           path: ['questions', at],
         })),
       );
-      expect(report.level).toBe('invalid');
+      expect(report.level).toBe('ready');
     });
 
     it('says nothing of a listed id with no file: set.missing_question covers it', () => {

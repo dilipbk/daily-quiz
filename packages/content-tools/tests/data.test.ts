@@ -81,10 +81,16 @@ describe('contentPolicy', () => {
       toleranceWords: ['about', 'to the nearest'],
       longNumber: 100_000,
     });
-    expect(contentPolicy.trackingParameters).toEqual({
-      prefixes: ['utm_'],
-      names: ['fbclid', 'gclid'],
-    });
+    expect(contentPolicy.trackingParameters).toEqual([
+      'utm_source',
+      'utm_medium',
+      'utm_campaign',
+      'utm_term',
+      'utm_content',
+      'utm_id',
+      'fbclid',
+      'gclid',
+    ]);
     expect(contentPolicy.scripts).toEqual({ en: 'Latin' });
     expect(contentPolicy.quiz).toEqual({ minSize: 8, maxSize: 10 });
     expect(contentPolicy.maxSources).toBe(10);

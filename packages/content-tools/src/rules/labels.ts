@@ -57,11 +57,8 @@ const notHttps = (url: string, path: Path): Issue[] =>
         ),
       ];
 
-const isTracking = (name: string): boolean => {
-  const lower = name.toLowerCase();
-  const { prefixes, names } = contentPolicy.trackingParameters;
-  return names.includes(lower) || prefixes.some((prefix) => lower.startsWith(prefix));
-};
+const isTracking = (name: string): boolean =>
+  contentPolicy.trackingParameters.includes(name.toLowerCase());
 
 /** A parameter's name as written: the text before "=", with a "%xx" it holds decoded where it can be. */
 const parameterName = (parameter: string): string => {

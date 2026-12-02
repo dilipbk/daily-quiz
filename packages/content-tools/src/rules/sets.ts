@@ -157,7 +157,9 @@ export function quizRules(quiz: QuizFile, lookup: QuestionLookup): Issue[] {
     );
   }
 
-  // One subject (EG-68). A domain the taxonomy doesn't know is reported once, at the quiz's own
+  // One subject (EG-68). A subject such as "The Moon" crosses domains, so a question of another
+  // domain is a warning for the reviewer, who confirms the title's subject covers it (the PM's
+  // second review, item 1). A domain the taxonomy doesn't know is reported once, at the quiz's own
   // `domain`: every question would be off it.
   if (domainById(quiz.domain) !== undefined) {
     for (const { index, id, file } of known) {
@@ -165,10 +167,10 @@ export function quizRules(quiz: QuizFile, lookup: QuestionLookup): Issue[] {
       issues.push(
         issue(
           'quiz.off_domain',
-          'error',
+          'warning',
           ['EG-68'],
           ['questions', index],
-          `${quoted(id)} is in the ${file.domain} domain, and this quiz is about ${quiz.domain}. Keep a quiz to one subject: swap it.`,
+          `${quoted(id)} is in the ${file.domain} domain, and this quiz is in ${quiz.domain}. Confirm that the quiz's title, ${quoted(quiz.title)}, names one subject that covers it, as "The Moon" covers questions from several domains. If it doesn't, swap the question.`,
         ),
       );
     }
