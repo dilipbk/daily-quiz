@@ -102,7 +102,9 @@ export function difficultyMultiplier(rating: number, config: ScoringConfig['diff
 
 /**
  * When an answer came, against the question's Standard limit. There is deliberately no field for
- * the player's time setting (A11Y-08): extra time never earns extra points (D13).
+ * the player's time setting (A11Y-08): extra time never earns extra points (D13). So a timed play
+ * is `timed: true` under every setting, Untimed included, and `timed: false` is a play with no
+ * timer, which is Relaxed (PLAY-02) today (ADR 0084).
  */
 export type ScoreTiming =
   | { readonly timed: false }

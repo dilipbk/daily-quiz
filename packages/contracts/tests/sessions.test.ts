@@ -9,6 +9,7 @@ import {
   sessionItemsOf,
   sessionSchema,
 } from '../src/areas/sessions.ts';
+import type { Completion } from '../src/areas/sessions.ts';
 import { globalDailySetFixture } from '../src/fixtures/dailies.ts';
 import {
   completedGlobalDailySessionFixture,
@@ -20,6 +21,8 @@ import {
   daily5SessionFixture,
   globalDailySessionFixture,
   quizSessionFixture,
+  untimedSettingCompletionFixture,
+  untimedSettingEvaluationFixture,
 } from '../src/fixtures/sessions.ts';
 import { accepts, withValue, without } from './support.ts';
 
@@ -239,11 +242,11 @@ describe('from a snapshot and a completion to the engine', () => {
     });
   });
 
-  it('an untimed answer becomes { timed: false } and carries no limit', () => {
-    const untimed = {
+  it('PLAY-02: a Relaxed answer becomes { timed: false }, carries no limit and earns no speed bonus', () => {
+    const relaxed = {
       answers: completionFixture.answers.map((entry) => ({ ...entry, timed: false })),
     };
-    const built = sessionItemsOf(globalDailySetFixture, untimed);
+    const built = sessionItemsOf(globalDailySetFixture, relaxed);
     if (!built.ok) throw new Error(built.reason);
 
     expect(built.items.map((item) => item.timing)).toEqual(
@@ -315,5 +318,118 @@ describe('the result', () => {
     expect(accepts(completionResultSchema, withGrades([{ status: 'correct', credit: 0.5 }]))).toBe(
       false,
     );
+  });
+});
+
+// The owner's ruling of 2026-11-30 (spec D13, §10.3, §10.5; ADR 0084): the timer setting never
+// reaches scoring. An Untimed player's answers are `timed`, with no deadline, and only a play
+// with no timer, Relaxed today, isn't.
+describe('the Untimed timer setting is scored against the Standard limit', () => {
+  const { rules } = globalDailySetFixture;
+
+  const evaluate = (completion: Pick<Completion, 'answers'>) => {
+    const built = sessionItemsOf(globalDailySetFixture, completion);
+    if (!built.ok) throw new Error(`The fixtures do not fit: ${built.reason}.`);
+
+    return {
+      items: built.items,
+      ...evaluateSession(mvpRegistry, built.items, rules.tunables, rules.scoring),
+    };
+  };
+
+  /** The seventh answer: given 95 s into a 30 s limit, where the Standard player timed out. */
+  const late = 6;
+
+  /** The Untimed completion with its late answer changed, and what that answer then scores. */
+  const lateAnswerWith = (change: object) =>
+    evaluate({
+      answers: untimedSettingCompletionFixture.answers.map((entry, index) =>
+        index === late ? { ...entry, ...change } : entry,
+      ),
+    }).score.answers[late];
+
+  it('the engine’s evaluation of the Untimed completion fixture equals its evaluation fixture', () => {
+    const { grades, score } = evaluate(untimedSettingCompletionFixture);
+
+    expect({ grades, score }).toEqual(untimedSettingEvaluationFixture);
+  });
+
+  it('D13: a correct answer far past the Standard limit is no timeout: it keeps its base points and its combo and earns no speed bonus', () => {
+    const { items, grades, score } = evaluate(untimedSettingCompletionFixture);
+
+    expect(untimedSettingCompletionFixture.answers[late]).toMatchObject({
+      questionId: 'q-solitude-author',
+      answer: { type: 'type_answer' },
+      elapsedMs: 95_000,
+      timed: true,
+    });
+    expect(items[late]?.timing).toEqual({
+      timed: true,
+      elapsedMs: 95_000,
+      standardLimitMs: 30_000,
+    });
+    expect(grades[late]).toEqual({ status: 'correct', credit: 1 });
+    expect(score.answers[late]).toEqual({
+      base: 150,
+      speedBonus: 0,
+      combo: 10,
+      total: 160,
+      streak: 2,
+    });
+    // The run goes on through it: the next answer is the third in a row.
+    expect(score.answers[late + 1]).toMatchObject({ combo: 20, streak: 3 });
+  });
+
+  it('D13: the setting does not reach the contract, so a Standard and an Untimed answer at the same moment are one entry and score the same', () => {
+    const untimed = evaluate(untimedSettingCompletionFixture).score.answers;
+    const standard = evaluate(completionFixture).score.answers;
+    const inside = untimedSettingCompletionFixture.answers.flatMap((_, index) =>
+      index === late ? [] : [index],
+    );
+
+    // An answer entry has no field for the timer setting, and refuses one.
+    expect(accepts(completionSchema, withFirstAnswer({ timerSetting: 'untimed' }))).toBe(false);
+
+    // So inside the limit there is nothing to tell the two players apart: the Untimed fixture's
+    // answers there are the Standard fixture's, entry for entry, and each earns the same base
+    // points and speed bonus in both sessions. Only what the late answer does to the run differs.
+    for (const index of inside) {
+      expect(untimedSettingCompletionFixture.answers[index]).toEqual(
+        completionFixture.answers[index],
+      );
+      expect(untimed[index]?.base).toBe(standard[index]?.base);
+      expect(untimed[index]?.speedBonus).toBe(standard[index]?.speedBonus);
+    }
+    expect(inside.filter((index) => (untimed[index]?.speedBonus ?? 0) > 0)).toHaveLength(6);
+  });
+
+  it('D13: an answer at the limit and one a millisecond after it score alike, and a Standard-setting timeout scores nothing', () => {
+    const atTheLimit = { base: 150, speedBonus: 0, combo: 10, total: 160, streak: 2 };
+
+    // 18 of 30 seconds left: 150 × 0.5 × 0.6 = 45.
+    expect(lateAnswerWith({ elapsedMs: 12_000 })).toEqual({
+      ...atTheLimit,
+      speedBonus: 45,
+      total: 205,
+    });
+    expect(lateAnswerWith({ elapsedMs: 30_000 })).toEqual(atTheLimit);
+    expect(lateAnswerWith({ elapsedMs: 30_001 })).toEqual(atTheLimit);
+    // With the Standard setting the limit is the deadline: the device sends `null` at 30 s.
+    expect(lateAnswerWith({ answer: null, elapsedMs: 30_000 })).toEqual({
+      base: 0,
+      speedBonus: 0,
+      combo: 0,
+      total: 0,
+      streak: 0,
+    });
+  });
+
+  it('A11Y-08: an Untimed question never times out, so its answer may come days after it opened, up to a session’s seven', () => {
+    const day = 86_400_000;
+
+    expect(accepts(completionSchema, untimedSettingCompletionFixture)).toBe(true);
+    expect(accepts(completionSchema, withFirstAnswer({ elapsedMs: 2 * day }))).toBe(true);
+    expect(accepts(completionSchema, withFirstAnswer({ elapsedMs: 7 * day }))).toBe(true);
+    expect(accepts(completionSchema, withFirstAnswer({ elapsedMs: 7 * day + 1 }))).toBe(false);
   });
 });

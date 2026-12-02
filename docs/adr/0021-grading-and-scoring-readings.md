@@ -31,7 +31,7 @@ The engine implements the readings below. Every number in them is a tunable pass
 | R7 | Number formats | Parsing never reads a locale. A lone separator followed by exactly three digits has two readings ("1,000" is 1 and 1000), and the answer is correct if either is within the tolerance. |
 | R8 | Whose locale picks the articles | The question's content language, passed in. Only its primary subtag is read. The MVP ships English: the, a, an. |
 | R9 | Diacritics | The combining marks of five blocks are removed: U+0300 to U+036F, U+1AB0 to U+1AFF, U+1DC0 to U+1DFF, U+20D0 to U+20FF and U+FE20 to U+FE2F. They hold the accents of Latin and Greek and the breve and diaeresis of Cyrillic. Nine letters fold (ø to o, ł to l, æ to ae and so on). Every other mark is kept: the marks that carry meaning in other scripts, and the Cyrillic marks U+0483 to U+0489 (the titlo and its neighbours), which sit in the Cyrillic block. |
-| R10 | Untimed and extended time | `timed: false` pays no speed bonus. Scoring has no input for the ×1.5 or ×2 setting, so extra time can't earn points (D13). |
+| R10 | Untimed and extended time | `timed: false` pays no speed bonus. Scoring has no input for the ×1.5 or ×2 setting, so extra time can't earn points (D13). **Note, 2026-12-01:** for the Untimed setting (A11Y-08) this row is superseded by ADR 0084, after the owner's ruling of 2026-11-30. An Untimed answer is `timed: true` and is scored against the Standard limit, as an Extended one is. `timed: false` is Relaxed (PLAY-02) alone. |
 | R11 | An empty typed answer | `null`, a timeout, is `unanswered`. Submitted text that is empty after normalization is `incorrect`. Both score 0. |
 
 Decisions made while building, each from a failing case:

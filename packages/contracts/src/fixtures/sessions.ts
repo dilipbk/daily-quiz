@@ -148,6 +148,60 @@ export const completionResultFixture: CompletionResult = {
   progress: firstDailyProgressFixture,
 };
 
+/**
+ * The same daily played with the Untimed timer setting (A11Y-08): no clock is shown and no
+ * question times out, yet every answer is `timed`, because it is scored against the Standard limit
+ * (D13, ADR 0084). The answers and their moments are `completionFixture`'s but for the seventh:
+ * with no deadline it is answered, correctly, 95 seconds into a 30-second limit, so the session
+ * ends 65 seconds later.
+ */
+export const untimedSettingCompletionFixture: Completion = {
+  ...completionFixture,
+  completedAt: '2026-11-21T12:14:26.900Z',
+  answers: completionFixture.answers.map((entry) =>
+    entry.questionId === 'q-solitude-author'
+      ? {
+          ...entry,
+          answer: { type: 'type_answer', response: { text: 'Gabriel García Márquez' } },
+          elapsedMs: 95_000,
+        }
+      : entry,
+  ),
+};
+
+/**
+ * What the engine makes of `untimedSettingCompletionFixture`, and a test holds the two together.
+ * The six answers inside their limits score as they do in `completionResultFixture`. The seventh
+ * is right, long after its limit: base points and its combo, no speed bonus, and the run goes on.
+ */
+export const untimedSettingEvaluationFixture: CompletionResult['evaluation'] = {
+  grades: [
+    { status: 'correct', credit: 1 },
+    { status: 'correct', credit: 1 },
+    { status: 'correct', credit: 1 },
+    { status: 'correct', credit: 1 },
+    { status: 'incorrect', credit: 0 },
+    { status: 'correct', credit: 1 },
+    { status: 'correct', credit: 1 },
+    { status: 'correct', credit: 1 },
+  ],
+  score: {
+    answers: [
+      { base: 80, speedBonus: 32, combo: 0, total: 112, streak: 1 },
+      { base: 80, speedBonus: 34, combo: 10, total: 124, streak: 2 },
+      { base: 80, speedBonus: 31, combo: 20, total: 131, streak: 3 },
+      { base: 115, speedBonus: 41, combo: 30, total: 186, streak: 4 },
+      { base: 0, speedBonus: 0, combo: 0, total: 0, streak: 0 },
+      { base: 115, speedBonus: 26, combo: 0, total: 141, streak: 1 },
+      { base: 150, speedBonus: 0, combo: 10, total: 160, streak: 2 },
+      { base: 150, speedBonus: 56, combo: 20, total: 226, streak: 3 },
+    ],
+    totalPoints: 1080,
+    correctCount: 7,
+    questionCount: 8,
+  },
+};
+
 /** The same session once completed, as a second device would get it. */
 export const completedGlobalDailySessionFixture: Session = {
   ...globalDailySessionFixture,
@@ -170,7 +224,7 @@ export const daily5SessionFixture: Session = {
   set: { rules: questionSetFixture.rules, questions: questionFixtures.slice(0, 5) },
 };
 
-/** A quiz played in Relaxed mode: untimed, so no answer earns a speed bonus. */
+/** A quiz played in Relaxed mode (PLAY-02): no timer, so no answer earns a speed bonus. */
 export const quizSessionFixture: Session = {
   id: 'session-0003',
   source: 'quiz',

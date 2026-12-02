@@ -127,22 +127,32 @@ export const sessionSchema = z
 /** The furthest a device's clock can be from the server's and still be believed: a century. */
 const maxClockOffsetMs = 3_200_000_000_000;
 
-/** The longest one question can be open, in milliseconds: a day. */
-const maxElapsedMs = 86_400_000;
+/**
+ * The most a completion may report one question open, or paused, in milliseconds: seven days. It
+ * is a sanity bound, not a session's life (that is `expiresAt`, BE-05). With the Untimed setting
+ * (A11Y-08) or in Relaxed nothing times out, so the app sends the bound itself once its measure
+ * passes it, and a late answer is never refused whole (ADR 0084).
+ */
+const maxQuestionMs = 7 * 86_400_000;
 
 const answerEntrySchema = z.strictObject({
   questionId: idSchema,
   /** What the player submitted, tagged with its type, or `null` when the question timed out. */
   answer: mvpRegistry.answerSchema.nullable(),
-  /** Whole milliseconds the question was open, pauses left out: what the speed bonus is measured on. */
-  elapsedMs: z.int().min(0).max(maxElapsedMs),
-  /** Whether a clock ran. Untimed (Relaxed mode, or the A11Y-08 setting) earns no speed bonus. */
+  /**
+   * Whole milliseconds the question was open, pauses left out: what the speed bonus is measured
+   * on. With the Untimed setting it can pass the Standard limit by any amount, up to the bound.
+   */
+  elapsedMs: z.int().min(0).max(maxQuestionMs),
+  /**
+   * Whether the answer is scored against the question's Standard limit (D13, ADR 0084). `true` in
+   * a timed play mode whatever the player's timer setting (A11Y-08), Untimed included: a correct
+   * answer gets the speed bonus for the time left on that limit, and none after it. `false` in a
+   * play mode with no timer, which is Relaxed (PLAY-02) today: no limit, and so no speed bonus.
+   */
   timed: z.boolean(),
   /** Whole milliseconds the question spent paused, for the plausibility check (spec §10.3). */
-  pausedMs: z
-    .int()
-    .min(0)
-    .max(7 * maxElapsedMs),
+  pausedMs: z.int().min(0).max(maxQuestionMs),
 });
 
 /**
@@ -200,7 +210,8 @@ export type SessionItemsResult =
  * A snapshot and a completion as the engine's input: what the app passes to `evaluateSession`
  * when a session finishes and what the server passes when it grades it again. It lives here so
  * there is one way to build it: items in the order answered, each with the snapshot's question,
- * locale and multiplier, and the snapshot's Standard limit when the answer was timed.
+ * locale and multiplier, and the snapshot's Standard limit when the answer is scored against it
+ * (`timed`: every play with a timer, whatever the timer setting).
  */
 export function sessionItemsOf(
   set: Pick<QuestionSet, 'questions'>,
