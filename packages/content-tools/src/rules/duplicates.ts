@@ -6,15 +6,16 @@ import { visibleText } from '../text.ts';
 import { typeMap } from '../types.ts';
 
 // Two options (or items) are duplicates, an error, when they read the same once these are set
-// aside: the Unicode form (NFC), runs of white space, zero-width characters, and case folded with
-// no locale (review item 4, the PM's ruling). Bold and italic don't count; a superscript or a
+// aside: the Unicode form (NFC), runs of white space, every default-ignorable code point (zero-width
+// characters, variation selectors, tags, fillers; the PM's second review, fix B), and case folded
+// with no locale (review item 4, the PM's ruling). Bold and italic don't count; a superscript or a
 // subscript does, as it would written in Unicode ("10²" is not "102"). Math and code compare by
 // their source with white space collapsed, media by asset id. Options alike only under the
 // engine's normalization ("x" and "−x", "its" and "it's") may still be two answers: that is a
 // warning, for the reviewer to confirm. Math and code never get it.
 
-// One alternative each: a zero-width joiner inside a class reads as joining its neighbours.
-const ZERO_WIDTH = /\u200B|\u200C|\u200D|\u2060|\uFEFF/gu;
+/** Every character Unicode says a renderer may show as nothing at all. */
+const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
 const WHITE_SPACE = /\s+/gu;
 const SPACE = /\s/u;
 
@@ -36,9 +37,9 @@ const foldCase = (text: string): string =>
     .map((part) => part.toLowerCase().toUpperCase().toLowerCase().replace(/ς/gu, 'σ'))
     .join('\u0131');
 
-/** One span without zero-width characters, composed and folded, its characters tagged by script. */
+/** One span without ignorable characters, composed and folded, its characters tagged by script. */
 function strictSpan(text: string, marks: readonly string[] = []): string {
-  const folded = foldCase(text.replace(ZERO_WIDTH, '').normalize('NFC')).normalize('NFC');
+  const folded = foldCase(text.replace(IGNORABLE, '').normalize('NFC')).normalize('NFC');
   const script = marks.includes('superscript')
     ? SCRIPT_TAGS.superscript
     : marks.includes('subscript')

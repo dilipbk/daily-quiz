@@ -7,9 +7,9 @@ import { contentPolicy } from '../policy.ts';
 import type { QuestionFile } from '../schemas.ts';
 import { blockStrings, codePointLength, escapeRegExp } from '../text.ts';
 
-// The rules that read text character by character and word by word: characters no one can see,
-// controls that reorder text (review item 6), words that date a question (EG-55) and the size of
-// code (EG-61).
+// The rules that read text character by character and word by word: characters no one can see
+// and the replacement character (the PM's second review, fix B), controls that reorder text
+// (review item 6), words that date a question (EG-55) and the size of code (EG-61).
 
 /** A string and where it stands, from the file's root. */
 interface Placed {
@@ -49,38 +49,57 @@ function stringsIn(value: unknown, path: Path = []): Placed[] {
 const codePointOf = (character: string): string =>
   `U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`;
 
-/** Any one of the characters `names` names, written as alternatives: a joiner in a class would join. */
-const anyOf = (names: Record<string, string>): RegExp =>
-  new RegExp(Object.keys(names).join('|'), 'u');
-
 /**
  * The first character `pattern` finds in `text`, as a message names it: "a soft hyphen (U+00AD)".
  */
 function firstNamed(
   text: string,
-  names: Record<string, string>,
+  nameOf: (character: string) => string,
   pattern: RegExp,
 ): string | undefined {
   const found = pattern.exec(text)?.[0];
-  return found === undefined
-    ? undefined
-    : `${names[found] ?? 'a character'} (${codePointOf(found)})`;
+  return found === undefined ? undefined : `${nameOf(found)} (${codePointOf(found)})`;
 }
 
 const invisibleNames: Record<string, string> = {
   '\u00A0': 'a no-break space',
   '\u00AD': 'a soft hyphen',
+  '\u034F': 'a combining grapheme joiner',
+  '\u115F': 'a Hangul filler',
+  '\u1160': 'a Hangul filler',
+  '\u180E': 'a Mongolian vowel separator',
   '\u200B': 'a zero-width space',
+  '\u200C': 'a zero-width non-joiner',
   '\u200D': 'a zero-width joiner',
   '\u2060': 'a word joiner',
+  '\u2061': 'an invisible function application',
+  '\u2062': 'an invisible times sign',
+  '\u2063': 'an invisible separator',
+  '\u2064': 'an invisible plus sign',
+  '\u3164': 'a Hangul filler',
   '\uFEFF': 'a zero-width no-break space',
+  '\uFFA0': 'a Hangul filler',
 };
-const INVISIBLE = anyOf(invisibleNames);
+
+/** A variation selector or a tag character by its kind; any other unnamed one as "a character". */
+const invisibleName = (character: string): string => {
+  const named = invisibleNames[character];
+  if (named !== undefined) return named;
+  if (/\p{Variation_Selector}/u.test(character)) return 'a variation selector';
+  const point = character.codePointAt(0) ?? 0;
+  return point >= 0xe0000 && point <= 0xe007f ? 'a tag character' : 'a character';
+};
+
+/**
+ * A no-break space, or any default-ignorable code point (one a renderer may show as nothing) but a
+ * direction control, which `bidiControls` refuses: no character gets both issues.
+ */
+const INVISIBLE = /\u00A0|(?!\p{Bidi_Control})\p{Default_Ignorable_Code_Point}/u;
 
 /** One warning per string that holds a character no one can see. */
 const invisibleIn = (strings: readonly Placed[]): Issue[] =>
   strings.flatMap(({ path, text }) => {
-    const named = firstNamed(text, invisibleNames, INVISIBLE);
+    const named = firstNamed(text, invisibleName, INVISIBLE);
     if (named === undefined) return [];
     return [
       {
@@ -93,8 +112,25 @@ const invisibleIn = (strings: readonly Placed[]): Issue[] =>
     ];
   });
 
-/** One warning per string of content or of a typed key that holds a character no one can see. */
-export function invisibleCharacters(file: QuestionFile, contents: readonly Content[]): Issue[] {
+/** One warning per string that holds U+FFFD, which a lossy decoder writes for what it couldn't read. */
+const replacementIn = (strings: readonly Placed[]): Issue[] =>
+  strings.flatMap(({ path, text }) =>
+    text.includes('\uFFFD')
+      ? [
+          {
+            code: 'text.replacement_character',
+            severity: 'warning',
+            rules: [],
+            path,
+            message:
+              'This text holds a replacement character (U+FFFD), which nearly always marks text damaged earlier, when it was copied or converted. Find the original character and write it instead.',
+          },
+        ]
+      : [],
+  );
+
+/** Every string of content, and of a typed key, in a question file. */
+function questionStrings(file: QuestionFile, contents: readonly Content[]): Placed[] {
   const strings = contentStrings(contents);
   const { question } = file;
   if (question.type === 'type_answer') {
@@ -104,8 +140,16 @@ export function invisibleCharacters(file: QuestionFile, contents: readonly Conte
       });
     }
   }
-  return invisibleIn(strings);
+  return strings;
 }
+
+/** One warning per string of content or of a typed key that holds a character no one can see. */
+export const invisibleCharacters = (file: QuestionFile, contents: readonly Content[]): Issue[] =>
+  invisibleIn(questionStrings(file, contents));
+
+/** One warning per string of content or of a typed key that holds U+FFFD (fix B). */
+export const replacementCharacters = (file: QuestionFile, contents: readonly Content[]): Issue[] =>
+  replacementIn(questionStrings(file, contents));
 
 /**
  * One warning per string, anywhere in the file as written, that holds a character no one can see:
@@ -113,6 +157,10 @@ export function invisibleCharacters(file: QuestionFile, contents: readonly Conte
  */
 export const invisibleCharactersAnywhere = (value: unknown): Issue[] =>
   invisibleIn(stringsIn(value));
+
+/** One warning per string, anywhere in the file as written, that holds U+FFFD (fix B). */
+export const replacementCharactersAnywhere = (value: unknown): Issue[] =>
+  replacementIn(stringsIn(value));
 
 const bidiNames: Record<string, string> = {
   '\u061C': 'an Arabic letter mark',
@@ -137,7 +185,7 @@ const BIDI_CONTROL = /\p{Bidi_Control}/u;
  */
 export const bidiControls = (value: unknown): Issue[] =>
   stringsIn(value).flatMap(({ path, text }) => {
-    const named = firstNamed(text, bidiNames, BIDI_CONTROL);
+    const named = firstNamed(text, (found) => bidiNames[found] ?? 'a character', BIDI_CONTROL);
     if (named === undefined) return [];
     return [
       {

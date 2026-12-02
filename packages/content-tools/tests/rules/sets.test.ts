@@ -647,6 +647,15 @@ describe('the text of quiz, collection and daily files (review item 6)', () => {
     ]);
   });
 
+  it('a replacement character (U+FFFD) in any string of a set file is a warning (Fix B)', () => {
+    const quiz = quizAt('a-quiz', ids, {
+      description: 'Eight questions on the Sun\uFFFDs family.',
+    });
+    expect(issuesAt(quiz)).toEqual([
+      { code: 'text.replacement_character', severity: 'warning', path: ['description'] },
+    ]);
+  });
+
   it('a set file with clean text has no text issue', () => {
     expect(issuesAt(quizAt('a-quiz'))).toEqual([]);
     expect(issuesAt(collectionAt('a-collection', ['a-quiz']))).toEqual([]);

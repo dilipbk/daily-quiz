@@ -153,6 +153,26 @@ describe('duplicateOptions: an error when they are the same once case, spacing a
     ]);
   });
 
+  it.each([
+    ['FE0F', 'a variation selector'],
+    ['2063', 'an invisible separator'],
+    ['3164', 'a Hangul filler'],
+    ['180E', 'a Mongolian vowel separator'],
+    ['E0041', 'a tag character'],
+    ['00AD', 'a soft hyphen'],
+    ['034F', 'a combining grapheme joiner'],
+    ['FFA0', 'a halfwidth Hangul filler'],
+    ['E0100', 'a variation selector beyond the BMP'],
+  ])(
+    '"Alpha" and "Alpha" with U+%s, %s, are a duplicate: every default-ignorable code point is set aside (Fix B)',
+    (code) => {
+      const character = String.fromCodePoint(Number.parseInt(code, 16));
+      expect(brief(duplicates(choice(['Alpha', `Alpha${character}`, 'Beta'])))).toEqual([
+        { code: 'options.duplicate', severity: 'error', path: optionPath(1) },
+      ]);
+    },
+  );
+
   it('names both options by id and shows each as written', () => {
     expect(duplicates(choice(['Paris', 'Paris ', 'Lyon']))[0]?.message).toBe(
       'Option "b" ("Paris ") reads the same as option "a" ("Paris"): they differ at most in case, spacing or characters no one can see. Change one of them.',

@@ -1,7 +1,11 @@
 import * as z from 'zod';
 import type { Issue } from './issues.ts';
 import { categoryIssues } from './rules/labels.ts';
-import { bidiControls, invisibleCharactersAnywhere } from './rules/wording.ts';
+import {
+  bidiControls,
+  invisibleCharactersAnywhere,
+  replacementCharactersAnywhere,
+} from './rules/wording.ts';
 import { dateSchema, identitySchema, idSchema } from './schemas.ts';
 import { issuesFromZod, plainMessages } from './zod-issues.ts';
 
@@ -10,7 +14,7 @@ import { issuesFromZod, plainMessages } from './zod-issues.ts';
 // plain text here and `categoryIssues` checks them after the shape, as for a question. Every
 // string is checked for direction controls and characters no one can see, whether or not the shape
 // parses: each string of a daily set has a pattern, so a control there fails the shape too, and
-// only this check says why.
+// only this check says why. A replacement character (U+FFFD) warns in every string too.
 
 const titleSchema = z.string().min(1).max(120);
 const descriptionSchema = z.string().min(1).max(500);
@@ -73,7 +77,11 @@ export interface SetValidation<File> {
  */
 function readShape<File>(schema: z.ZodType<File>, value: unknown): SetValidation<File> {
   const parsed = schema.safeParse(value, { error: plainMessages });
-  const text = [...bidiControls(value), ...invisibleCharactersAnywhere(value)];
+  const text = [
+    ...bidiControls(value),
+    ...invisibleCharactersAnywhere(value),
+    ...replacementCharactersAnywhere(value),
+  ];
   return parsed.success
     ? { file: parsed.data, issues: text }
     : { issues: [...issuesFromZod(parsed.error.issues, value), ...text] };

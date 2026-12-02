@@ -47,6 +47,7 @@ export type IssueCode =
   | 'length.over_aim'
   | 'code.over_limit'
   | 'text.invisible_character'
+  | 'text.replacement_character'
   | 'text.bidi_control'
   | 'text.dated_wording'
   | 'text.looks_like_markup'

@@ -28,7 +28,13 @@ import { blockLinkIssues, labelIssues, sourceRules } from './labels.ts';
 import { wordListNeighbours } from './neighbours.ts';
 import { optionCount, orderingNotFour, refersToOthers } from './options.ts';
 import { typedRules } from './typed.ts';
-import { bidiControls, codeOverLimit, datedWording, invisibleCharacters } from './wording.ts';
+import {
+  bidiControls,
+  codeOverLimit,
+  datedWording,
+  invisibleCharacters,
+  replacementCharacters,
+} from './wording.ts';
 
 export interface QuestionContext {
   /** The day of the check. `checkBy` is measured from it; nothing here reads a clock. */
@@ -430,6 +436,7 @@ export function validateQuestion(value: unknown, context: QuestionContext): Ques
     ...checkBy(file, context.today),
     ...lengthRules(file, contents),
     ...invisibleCharacters(file, contents),
+    ...replacementCharacters(file, contents),
     ...datedWording(contents),
     ...codeOverLimit(contents),
     ...assetLicence(contents),

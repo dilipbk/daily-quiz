@@ -12,7 +12,7 @@ import {
   visibleText,
   type Issue,
 } from '../src/index.ts';
-import { codeOverLimit } from '../src/rules/wording.ts';
+import { bidiControls, codeOverLimit, invisibleCharactersAnywhere } from '../src/rules/wording.ts';
 import { proseText } from '../src/text.ts';
 
 // Each test starts from a valid question of one type and changes one thing.
@@ -1048,6 +1048,93 @@ describe('text warnings (ADR 0008)', () => {
     expect(found[0]?.message).toBe(
       `This text holds ${name} (U+${code}), which no one can see. Remove it.`,
     );
+  });
+
+  it.each([
+    ['200C', 'a zero-width non-joiner'],
+    ['2063', 'an invisible separator'],
+    ['3164', 'a Hangul filler'],
+    ['180E', 'a Mongolian vowel separator'],
+    ['FE0F', 'a variation selector'],
+    ['E0041', 'a tag character'],
+    ['034F', 'a combining grapheme joiner'],
+  ])(
+    'text.invisible_character: U+%s, default-ignorable, is %s, named in the message (Fix B)',
+    (code, name) => {
+      const character = String.fromCodePoint(Number.parseInt(code, 16));
+      const found = issuesOf(
+        change('single_choice', ['explanation'], `Iron${character}oxide dust gives the colour.`),
+      ).filter((issue) => issue.code.startsWith('text.'));
+      expect(brief(found)).toEqual([
+        {
+          code: 'text.invisible_character',
+          severity: 'warning',
+          path: ['explanation', 0, 'children', 0, 'text'],
+        },
+      ]);
+      expect(found[0]?.message).toBe(
+        `This text holds ${name} (U+${code}), which no one can see. Remove it.`,
+      );
+    },
+  );
+
+  it('every default-ignorable code point warns, but a direction control, which is an error alone; U+00A0 warns too (Fix B)', () => {
+    const strings: Record<string, string> = { '00A0': 'a\u00A0b' };
+    for (let point = 0; point <= 0x10ffff; point += 1) {
+      if (point >= 0xd800 && point <= 0xdfff) continue;
+      const character = String.fromCodePoint(point);
+      if (/\p{Default_Ignorable_Code_Point}/u.test(character)) {
+        strings[point.toString(16).toUpperCase()] = `a${character}b`;
+      }
+    }
+    const keys = Object.keys(strings);
+    expect(keys.length).toBeGreaterThan(4000);
+    const invisible = new Set(invisibleCharactersAnywhere(strings).map(({ path }) => path[0]));
+    const bidi = new Set(bidiControls(strings).map(({ path }) => path[0]));
+    expect(bidi.size).toBe(12);
+    expect(
+      keys.filter((key) => !invisible.has(key) && !bidi.has(key)),
+      'unreported',
+    ).toEqual([]);
+    expect(
+      keys.filter((key) => invisible.has(key) && bidi.has(key)),
+      'both',
+    ).toEqual([]);
+  });
+
+  it('text.replacement_character: a U+FFFD in content or a typed key is a warning that asks for the original (Fix B)', () => {
+    const cases: [BaseType, Path, unknown, Path][] = [
+      [
+        'single_choice',
+        ['explanation'],
+        'Iron oxide dust gives the colo\uFFFDr.',
+        ['explanation', 0, 'children', 0, 'text'],
+      ],
+      [
+        'single_choice',
+        ['question', 'payload', 'options', 1, 'content'],
+        'Ven\uFFFDs',
+        ['question', 'payload', 'options', 1, 'content', 0, 'children', 0, 'text'],
+      ],
+      [
+        'type_answer',
+        ['question', 'key', 'accepted', 1],
+        'Commonwealth of Austral\uFFFDa',
+        ['question', 'key', 'accepted', 1],
+      ],
+    ];
+    for (const [type, path, value, where] of cases) {
+      const found = issuesOf(change(type, path, value)).filter((issue) =>
+        issue.code.startsWith('text.'),
+      );
+      expect(brief(found), where.join('.')).toEqual([
+        { code: 'text.replacement_character', severity: 'warning', path: where },
+      ]);
+      expect(found[0]?.rules).toEqual([]);
+      expect(found[0]?.message).toBe(
+        'This text holds a replacement character (U+FFFD), which nearly always marks text damaged earlier, when it was copied or converted. Find the original character and write it instead.',
+      );
+    }
   });
 
   it('text.looks_like_markup: "**Mars**" in shorthand is a warning', () => {
