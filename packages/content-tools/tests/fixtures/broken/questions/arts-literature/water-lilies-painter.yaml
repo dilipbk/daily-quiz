@@ -1,0 +1,28 @@
+# typed.near_neighbour: "Manet", an option of luncheon-on-the-grass, is one typo from "Monet".
+id: water-lilies-painter
+locale: en
+domain: arts-literature
+topic: visual-art
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Who painted the Water Lilies series?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Monet]
+    maxTypos: 1
+toleranceNote: Searched the word lists for neighbours and found none.
+examples: { accept: [Monet, monet, Monat], reject: [Renoir, Degas, Cezanne] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

@@ -1,0 +1,13 @@
+# daily.first_question, daily.type_limits, daily.pattern, daily.domains, daily.same_topic,
+# daily.shared_answer, daily.region_tagged, daily.time_sensitive, set.question_not_ready
+date: 2027-01-05
+drafter: { person: fixture-drafter }
+questions:
+  - vitamin-tolerance
+  - short-answer
+  - capital-paris
+  - city-of-light
+  - region-tagged
+  - no-record
+  - land-of-fire-and-ice
+  - water-lilies-painter

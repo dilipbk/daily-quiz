@@ -1,0 +1,28 @@
+# typed.and_form_missing (TA-07), typed.joined_form_missing (TA-11), typed.other_script (TA-17),
+# typed.rejected_not_exercised (EG-40)
+id: elvis-genre
+locale: en
+domain: entertainment
+topic: popular-music
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Which genre of music did Elvis Presley help to make popular?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Rock and Roll, Rock-n-Roll, Рок-н-ролл]
+    rejected: [Jazz]
+examples: { accept: [Rock and Roll, rock and roll, ROCK AND ROLL], reject: [Country, Blues, Opera] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

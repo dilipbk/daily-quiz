@@ -1,0 +1,22 @@
+# source.too_many: eleven sources.
+id: too-many-sources
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: The Pacific is the largest ocean on Earth.
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: The Pacific covers about a third of the surface of the planet.
+sources:
+  - { title: 'Example Publisher: page 1', url: 'https://www.example.org/facts-1' }
+  - { title: 'Example Publisher: page 2', url: 'https://www.example.org/facts-2' }
+  - { title: 'Example Publisher: page 3', url: 'https://www.example.org/facts-3' }
+  - { title: 'Example Publisher: page 4', url: 'https://www.example.org/facts-4' }
+  - { title: 'Example Publisher: page 5', url: 'https://www.example.org/facts-5' }
+  - { title: 'Example Publisher: page 6', url: 'https://www.example.org/facts-6' }
+  - { title: 'Example Publisher: page 7', url: 'https://www.example.org/facts-7' }
+  - { title: 'Example Publisher: page 8', url: 'https://www.example.org/facts-8' }
+  - { title: 'Example Publisher: page 9', url: 'https://www.example.org/facts-9' }
+  - { title: 'Example Publisher: page 10', url: 'https://www.example.org/facts-10' }
+  - { title: 'Example Publisher: page 11', url: 'https://www.example.org/facts-11' }

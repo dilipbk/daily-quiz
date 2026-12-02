@@ -1,0 +1,19 @@
+# blocks.not_a_block_list: a mapping where an item's block list or text belongs
+id: content-not-a-list
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: Put these rivers in order of length, longest first.
+question:
+  type: ordering
+  payload:
+    items:
+      - { id: nile, content: Nile }
+      - { id: amazon, content: { text: Amazon } }
+      - { id: yangtze, content: Yangtze }
+  key: { order: [nile, amazon, yangtze] }
+explanation: The Nile is the longest, then the Amazon, then the Yangtze.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }

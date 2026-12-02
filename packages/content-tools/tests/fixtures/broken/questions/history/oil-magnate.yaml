@@ -1,0 +1,26 @@
+# typed.initial_no_alias (TA-05), typed.aliases_alike
+id: oil-magnate
+locale: en
+domain: history
+topic: nineteenth-century
+difficulty: hard
+drafter: { person: fixture-drafter }
+prompt: Who founded the Standard Oil Company in 1870?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [John D. Rockefeller, John D Rockefeller]
+examples: { accept: [John D. Rockefeller, john d rockefeller, JOHN D. ROCKEFELLER], reject: [Andrew Carnegie, J. P. Morgan, Cornelius Vanderbilt] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

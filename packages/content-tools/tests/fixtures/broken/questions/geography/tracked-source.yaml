@@ -1,0 +1,21 @@
+# source.tracking_parameter (EG-44), in a source and in the record
+id: tracked-source
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: The Pacific is the largest ocean on Earth.
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts?utm_source=newsletter&page=2' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts?utm_source=newsletter&page=2', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

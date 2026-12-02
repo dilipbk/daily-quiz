@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import base from '@repo/config/eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
@@ -76,6 +77,55 @@ export default defineConfig(
               message: 'The core imports no question type, text helper or fixture.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // The validator is pure (CT-02): only src/node reads files, the clock, the environment or the machine's locale.
+    files: ['packages/content-tools/src/**/*.ts'],
+    ignores: ['packages/content-tools/src/node/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        'Date',
+        'Intl',
+        'process',
+        'performance',
+        'crypto',
+        'globalThis',
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Rules are pure: the same file, the same issues.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', ...builtinModules, ...builtinModules.map((name) => `${name}/*`)],
+              message: 'Only src/node reaches Node.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Sorting and case folding never read the environment locale, in src/node too.
+    files: ['packages/content-tools/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.property.name=/^(toLocaleLowerCase|toLocaleUpperCase|toLocaleString|localeCompare)$/]',
+          message: 'Never read the environment locale: compare code units, pass the locale in.',
         },
       ],
     },

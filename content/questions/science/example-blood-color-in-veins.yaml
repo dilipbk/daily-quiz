@@ -1,0 +1,39 @@
+id: example-blood-color-in-veins
+locale: en
+domain: science
+topic: human-body
+difficulty: medium
+drafter: { person: example-drafter }
+prompt: Human blood is blue while it flows through the veins.
+question:
+  type: true_false
+  payload: {}
+  key: { value: false }
+explanation: Human blood is always red. Blood that carries less oxygen is a darker red, and through light skin some veins look blue.
+sources:
+  - title: 'Arizona State University, Ask A Biologist: Is blood blue?'
+    url: https://askabiologist.asu.edu/questions/is-blood-blue
+  - title: 'Cleveland Clinic: What Color Is Your Blood?'
+    url: https://health.clevelandclinic.org/what-color-is-blood
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://askabiologist.asu.edu/questions/is-blood-blue
+      publisher: Arizona State University School of Life Sciences
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'Well, the quick answer is no, human blood is always red.'
+    # Independent of Ask A Biologist (FC-04: a fact with a well-known false version).
+    - url: https://health.clevelandclinic.org/what-color-is-blood
+      publisher: Cleveland Clinic
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'It might vary from a bright cherry red to a dark brick red, but it’s always red.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: key, source: 2 }
+    - { part: explanation, source: 1 }
+    - { part: explanation, source: 2 }
+  notes: 'Ask A Biologist also says "When less is attached, it’s a darker red." of oxygen on hemoglobin, and "Through light skin, some veins look blue."'

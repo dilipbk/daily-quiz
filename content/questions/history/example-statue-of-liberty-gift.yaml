@@ -1,0 +1,36 @@
+id: example-statue-of-liberty-gift
+locale: en
+domain: history
+topic: nineteenth-century
+difficulty: easy
+drafter: { person: example-drafter }
+prompt: The Statue of Liberty was a gift to the United States from the people of which country?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: United Kingdom }
+      - { id: b, content: France }
+      - { id: c, content: Italy }
+      - { id: d, content: Spain }
+  key: { correctOptionId: b }
+explanation: The Statue of Liberty was a gift of friendship from the people of France to the United States. It was dedicated on 28 October 1886.
+sources:
+  - title: 'National Park Service: Liberty Island Chronology'
+    url: https://www.nps.gov/stli/learn/historyculture/liberty-island-a-chronology.htm
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.nps.gov/stli/learn/historyculture/liberty-island-a-chronology.htm
+      publisher: U.S. National Park Service
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'The U.S. Congress accepts the Statue of Liberty as a gift from the people of France.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:a', source: 1 }
+    - { part: 'option:c', source: 1 }
+    - { part: 'option:d', source: 1 }
+    - { part: explanation, source: 1 }

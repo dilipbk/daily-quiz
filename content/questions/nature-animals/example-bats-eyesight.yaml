@@ -1,0 +1,36 @@
+id: example-bats-eyesight
+locale: en
+domain: nature-animals
+topic: mammals
+difficulty: medium
+drafter: { person: example-drafter }
+prompt: Bats are blind.
+question:
+  type: true_false
+  payload: {}
+  key: { value: false }
+explanation: Bats are not blind. They have small eyes with very sensitive vision, which helps them see when the light is very dim.
+sources:
+  - title: 'U.S. Geological Survey: Are bats blind?'
+    url: https://www.usgs.gov/faqs/are-bats-blind
+  - title: 'National Park Service, Lava Beds National Monument: Bats'
+    url: https://www.nps.gov/labe/learn/nature/bats.htm
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.usgs.gov/faqs/are-bats-blind
+      publisher: U.S. Geological Survey
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'No, bats are not blind.'
+    - url: https://www.nps.gov/labe/learn/nature/bats.htm
+      publisher: U.S. National Park Service
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'It is a common misconception that bats are blind; most have fairly good eyesight.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: key, source: 2 }
+    - { part: explanation, source: 1 }

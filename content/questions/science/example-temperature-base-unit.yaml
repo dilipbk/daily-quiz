@@ -1,0 +1,41 @@
+id: example-temperature-base-unit
+locale: en
+domain: science
+topic: discoveries
+difficulty: hard
+drafter: { person: example-drafter }
+prompt: What is the SI base unit of temperature?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Joule }
+      - { id: b, content: Degree Celsius }
+      - { id: c, content: Degree Fahrenheit }
+      - { id: d, content: Kelvin }
+  key: { correctOptionId: d }
+explanation: The kelvin is the SI base unit of temperature. A change of one kelvin is the same amount of temperature change as one degree Celsius.
+sources:
+  - title: 'BIPM: SI base unit, the kelvin'
+    url: https://www.bipm.org/en/si-base-units/kelvin
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.bipm.org/en/si-base-units/kelvin
+      publisher: Bureau International des Poids et Mesures (BIPM)
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'The kelvin, symbol K, is the SI unit of thermodynamic temperature.'
+    - url: https://www.nist.gov/si-redefinition/kelvin-introduction
+      publisher: National Institute of Standards and Technology
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'A change of one kelvin is the same amount of temperature change as one degree Celsius'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:a', source: 1 }
+    - { part: 'option:b', source: 1 }
+    - { part: 'option:c', source: 1 }
+    - { part: explanation, source: 2 }

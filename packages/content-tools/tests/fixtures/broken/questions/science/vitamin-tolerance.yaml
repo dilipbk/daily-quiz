@@ -1,0 +1,28 @@
+# typed.tolerance_forbidden, typed.too_many_near_misses, typed.tolerance_note_missing,
+# typed.examples_missing
+id: vitamin-tolerance
+locale: en
+domain: science
+topic: human-body
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: Which vitamin does the body make from citrus fruit?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: [Vitamin C]
+    rejected: [Vitamin A, Vitamin B, Vitamin D]
+    maxTypos: 1
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

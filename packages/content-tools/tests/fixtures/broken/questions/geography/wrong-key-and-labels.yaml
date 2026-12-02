@@ -1,0 +1,21 @@
+# question.invalid, locale.unsupported, taxonomy.unknown_topic, taxonomy.unknown_tag,
+# region.invalid_code, source.not_https
+id: wrong-key-and-labels
+locale: fr
+domain: geography
+topic: dragons
+tags: [unicorns]
+regionTags: [UK]
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: Which city is the capital of Peru?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Lima }
+      - { id: b, content: Quito }
+  key: { correctOptionId: z }
+explanation: Lima is the capital of Peru.
+sources:
+  - { title: 'Example Publisher: facts', url: 'http://www.example.org/facts' }

@@ -1,0 +1,12 @@
+date: 2027-01-04
+drafter: { person: example-drafter }
+# In play order: 3 easy, 3 medium, 2 hard (EG-63).
+questions:
+  - example-players-per-side
+  - example-romeo-and-juliet-author
+  - example-statue-of-liberty-gift
+  - example-prime-meridian
+  - example-how-plants-make-sugar
+  - example-bats-eyesight
+  - example-outer-planets-order
+  - example-temperature-base-unit

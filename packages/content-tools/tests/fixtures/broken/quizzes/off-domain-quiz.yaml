@@ -1,0 +1,10 @@
+# quiz.off_domain: capital-paris is a geography question in a science quiz. Also quiz.size,
+# quiz.easiest_first and set.question_not_ready.
+id: off-domain-quiz
+locale: en
+title: A science quiz with a stray
+domain: science
+drafter: { person: fixture-drafter }
+questions:
+  - distance-to-the-sun
+  - capital-paris

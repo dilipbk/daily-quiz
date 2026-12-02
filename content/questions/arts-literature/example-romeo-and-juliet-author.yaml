@@ -1,0 +1,28 @@
+id: example-romeo-and-juliet-author
+locale: en
+domain: arts-literature
+topic: literature
+difficulty: easy
+drafter: { person: example-drafter }
+prompt: William Shakespeare wrote the play Romeo and Juliet.
+question:
+  type: true_false
+  payload: {}
+  key: { value: true }
+explanation: Shakespeare wrote Romeo and Juliet, a tragedy about two young lovers whose families, the Montagues and the Capulets, are caught in a blood feud.
+sources:
+  - title: 'Folger Shakespeare Library: Romeo and Juliet'
+    url: https://www.folger.edu/explore/shakespeares-works/romeo-and-juliet/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.folger.edu/explore/shakespeares-works/romeo-and-juliet/
+      publisher: Folger Shakespeare Library
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'In Romeo and Juliet, Shakespeare creates a violent world, in which two young people fall in love.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

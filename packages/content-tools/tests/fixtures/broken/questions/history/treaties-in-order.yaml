@@ -1,0 +1,32 @@
+# ordering.not_four (three items at medium), options.near_duplicate ("Treaty of Paris" and
+# "The Treaty of Paris."), text.bidi_control (a right-to-left override in the record's quote)
+id: treaties-in-order
+locale: en
+domain: history
+topic: early-modern
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Put these treaties in order, earliest first.
+question:
+  type: ordering
+  payload:
+    items:
+      - { id: paris, content: Treaty of Paris }
+      - { id: westphalia, content: Peace of Westphalia }
+      - { id: paris-again, content: The Treaty of Paris. }
+  key: { order: [westphalia, paris, paris-again] }
+explanation: Westphalia was signed in 1648, and the two treaties of Paris in 1763 and 1783.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: "A line \u202Efrom the page." }
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'item:paris', source: 1 }
+    - { part: 'item:westphalia', source: 1 }
+    - { part: 'item:paris-again', source: 1 }
+    - { part: explanation, source: 1 }

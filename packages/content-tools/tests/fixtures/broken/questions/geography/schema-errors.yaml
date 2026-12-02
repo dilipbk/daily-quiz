@@ -1,0 +1,11 @@
+# schema.unknown_field, schema.missing_field, schema.invalid_value, schema.not_text, source.missing
+id: schema-errors
+locale: 12
+domain: geography
+difficulty: extreme
+colour: red
+drafter: { person: fixture-drafter }
+prompt: The Pacific is the largest ocean on Earth.
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: The Pacific covers about a third of the surface of the planet.
+sources: []

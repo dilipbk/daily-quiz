@@ -1,0 +1,46 @@
+id: example-which-is-stegosaurus
+locale: en
+domain: nature-animals
+topic: prehistoric-life
+difficulty: easy
+drafter: { person: example-drafter }
+prompt: Which of these dinosaurs is a Stegosaurus?
+question:
+  type: image_choice
+  payload:
+    options:
+      - id: a
+        image:
+          type: image
+          assetId: example-dinosaur-1
+          alt: A four-legged dinosaur with three horns on its face and a bony frill
+      - id: b
+        image:
+          type: image
+          assetId: example-dinosaur-2
+          alt: A four-legged dinosaur with tall plates along its back and a spiked tail
+      - id: c
+        image:
+          type: image
+          assetId: example-dinosaur-3
+          alt: A two-legged dinosaur with a huge head, sharp teeth and short arms
+  key: { correctOptionId: b }
+explanation: Stegosaurus had bony plates along its back and a powerful spiked tail, which it would have used to defend itself from predators.
+sources:
+  - title: 'Natural History Museum, Dino Directory: Stegosaurus'
+    url: https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html
+      publisher: Natural History Museum, London
+      tier: B
+      openedOn: 2026-12-01
+      quote: 'Stegosaurus would have defended itself from predators like Allosaurus and Ceratosaurus with its powerful spiked tail.'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'option:a', source: 1 }
+    - { part: 'option:c', source: 1 }
+    - { part: explanation, source: 1 }

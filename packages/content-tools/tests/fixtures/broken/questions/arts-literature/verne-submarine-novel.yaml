@@ -1,0 +1,28 @@
+# typed.grouped_number_no_alias (TA-06)
+id: verne-submarine-novel
+locale: en
+domain: arts-literature
+topic: literature
+difficulty: medium
+drafter: { person: fixture-drafter }
+prompt: Which Jules Verne novel features Captain Nemo?
+question:
+  type: type_answer
+  payload: { format: text }
+  key:
+    accepted: ['20,000 Leagues Under the Sea', Twenty Thousand Leagues Under the Sea]
+examples:
+  accept: ['20,000 Leagues Under the Sea', Twenty Thousand Leagues Under the Sea, twenty thousand leagues under the sea]
+  reject: [Around the World in Eighty Days, The Mysterious Island, Journey to the Center of the Earth]
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

@@ -1,0 +1,29 @@
+# factcheck.not_pass, factcheck.notes_missing, factcheck.checker_is_drafter, factcheck.source_tier,
+# factcheck.source_unchecked, factcheck.part_unchecked, factcheck.date_in_future (with --today 2026-12-01)
+id: record-problems
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: Which is the longest river in South America?
+question:
+  type: single_choice
+  payload:
+    options:
+      - { id: a, content: Amazon }
+      - { id: b, content: Orinoco }
+      - { id: c, content: Paraná }
+  key: { correctOptionId: a }
+explanation: The Amazon runs about 6,400 kilometers.
+sources:
+  - { title: 'Example Publisher: rivers', url: 'https://www.example.org/rivers' }
+  - { title: 'Another Publisher: rivers', url: 'https://www.example.net/rivers' }
+factCheck:
+  result: fix
+  checker: { person: fixture-drafter }
+  checkedOn: 2026-12-03
+  sources:
+    - { url: 'https://www.example.org/rivers', publisher: Example Publisher, tier: C, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }

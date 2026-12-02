@@ -1,0 +1,21 @@
+# id.duplicate: two files hold the id "twin-id"; the second in path order is reported.
+id: twin-id
+locale: en
+domain: geography
+topic: physical
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: The Pacific is the largest ocean on Earth.
+question: { type: true_false, payload: {}, key: { value: true } }
+explanation: The Pacific covers about a third of the surface of the planet.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

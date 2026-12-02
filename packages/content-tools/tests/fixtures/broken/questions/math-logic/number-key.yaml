@@ -1,0 +1,27 @@
+# typed.accepted_outside_tolerance ("12" against 10 ± 1), typed.unit_full_stop ("in.")
+id: number-key
+locale: en
+domain: math-logic
+topic: everyday-math
+difficulty: easy
+drafter: { person: fixture-drafter }
+prompt: How many inches long is the line, to the nearest inch?
+question:
+  type: type_answer
+  payload: { format: number }
+  key:
+    accepted: ['10', '12']
+    numeric: { value: 10, tolerance: 1, units: [in.] }
+examples: { accept: ['10', '10 in.', '9'], reject: ['8', '13', '20'] }
+explanation: An explanation.
+sources:
+  - { title: 'Example Publisher: facts', url: 'https://www.example.org/facts' }
+factCheck:
+  result: pass
+  checker: { person: fixture-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - { url: 'https://www.example.org/facts', publisher: Example Publisher, tier: A, openedOn: 2026-12-01, quote: A line from the page. }
+  checked:
+    - { part: key, source: 1 }
+    - { part: explanation, source: 1 }

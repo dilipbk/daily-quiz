@@ -1,0 +1,74 @@
+id: example-outer-planets-order
+locale: en
+domain: science
+topic: space
+difficulty: hard
+drafter: { person: example-drafter }
+prompt: Put these planets in order of distance from the Sun, nearest first.
+question:
+  type: ordering
+  payload:
+    items:
+      - { id: uranus, content: Uranus }
+      - { id: jupiter, content: Jupiter }
+      - { id: neptune, content: Neptune }
+      - { id: saturn, content: Saturn }
+  key: { order: [jupiter, saturn, uranus, neptune] }
+explanation: 'Average distance from the Sun: Jupiter 778 million km, Saturn 1.4 billion km, Uranus 2.9 billion km and Neptune 4.5 billion km. They are the fifth to the eighth planets.'
+sources:
+  - title: 'NASA Science: About the Planets'
+    url: https://science.nasa.gov/solar-system/planets/
+factCheck:
+  result: pass
+  checker: { person: example-checker }
+  checkedOn: 2026-12-01
+  sources:
+    - url: https://science.nasa.gov/solar-system/planets/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Saturn is the sixth planet from the Sun, the second largest planet in our solar system.'
+    - url: https://science.nasa.gov/jupiter/jupiter-facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'From an average distance of 484 million miles (778 million kilometers), Jupiter is 5.2 astronomical units away from the Sun.'
+    - url: https://science.nasa.gov/saturn/facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'From an average distance of 886 million miles (1.4 billion kilometers), Saturn is 9.5 astronomical units away from the Sun.'
+    - url: https://science.nasa.gov/uranus/facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'From an average distance of 1.8 billion miles (2.9 billion kilometers), Uranus is about 19 astronomical units away from the Sun.'
+    - url: https://science.nasa.gov/neptune/neptune-facts/
+      publisher: NASA
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'From an average distance of 2.8 billion miles (4.5 billion kilometers), Neptune is 30 astronomical units away from the Sun.'
+    # Independent of NASA (FC-04): ESA's own table of the planets' mean distances.
+    - url: https://sci.esa.int/web/education/-/35696-introduction-to-the-universe
+      publisher: European Space Agency
+      tier: A
+      openedOn: 2026-12-01
+      quote: 'Table 1.1: Distance and Orbital Parameters for the Planets'
+  checked:
+    - { part: key, source: 1 }
+    - { part: 'item:jupiter', source: 2 }
+    - { part: 'item:jupiter', source: 6 }
+    - { part: 'item:saturn', source: 3 }
+    - { part: 'item:saturn', source: 6 }
+    - { part: 'item:uranus', source: 4 }
+    - { part: 'item:uranus', source: 6 }
+    - { part: 'item:neptune', source: 5 }
+    - { part: 'item:neptune', source: 6 }
+    # The order (the fifth to the eighth) from source 1; each distance from its planet's page, 2 to 5.
+    - { part: explanation, source: 1 }
+    - { part: explanation, source: 2 }
+    - { part: explanation, source: 3 }
+    - { part: explanation, source: 4 }
+    - { part: explanation, source: 5 }
+    - { part: explanation, source: 6 }
+  notes: ESA's Table 1.1 gives the mean distances in millions of km as Jupiter 778.3, Saturn 1427.0, Uranus 2869.6 and Neptune 4496.6, which agree with NASA's figures.

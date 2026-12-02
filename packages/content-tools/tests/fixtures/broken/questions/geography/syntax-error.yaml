@@ -1,0 +1,3 @@
+# yaml.syntax: an unclosed flow sequence.
+id: syntax-error
+tags: [one, two

@@ -1,0 +1,4 @@
+# collection.repeated_quiz, collection.missing_quiz
+slug: bad-collection
+title: A broken collection
+quizzes: [bad-quiz, bad-quiz, no-such-quiz]
