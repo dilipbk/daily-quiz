@@ -37,7 +37,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0025–0029 | not assigned |
 | 0030–0078 | FND-03 |
 | 0079–0081 | FND-07a and FND-07b (0079 and 0080 are FND-07a's; 0081 is kept for FND-07b) |
-| 0082–0083 | CT-02 (reserved) |
+| 0082–0083 | CT-02 (0082 and 0083 are in use) |
 | 0084 | ENG-04 follow-up (Untimed is scored against the Standard limit) |
 | 0085 onward | not assigned; 0085 is the next free number |
 
@@ -105,3 +105,11 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0079 | The API image: Debian slim, the lockfile's Node, TypeScript run as source |
 | 0080 | Migrations run from the API image with node-pg-migrate on `pg`, under their own connection |
+
+## The content pipeline and the Untimed setting (CT-02, ENG-04 follow-up)
+
+| ADR | Decision |
+|---|---|
+| 0082 | Content files are one YAML item per file around the engine's own triple, and the build writes `maxTypos` 0 into every typed key unless the author opts in |
+| 0083 | The content lints' word lists (region codes, country names, element names) are TypeScript constants with a recorded source, version and licence |
+| 0084 | `timed` means scored against the Standard limit, and the timer setting never reaches scoring, so Untimed is scored as Standard |

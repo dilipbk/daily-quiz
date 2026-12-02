@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-01 |
+| **Status** | Accepted |
+| **Date** | 2026-12-01, accepted 2026-12-02 |
 | **Ticket** | `ENG-04` follow-up (Untimed is scored against the Standard limit) |
 | **Requirements** | A11Y-08, PLAY-02, D13; spec §10.3, §10.5; supersedes ADR 0021's R10 for the Untimed setting |
 
