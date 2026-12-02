@@ -112,7 +112,7 @@ const invisibleIn = (strings: readonly Placed[]): Issue[] =>
     ];
   });
 
-/** One warning per string that holds U+FFFD, which a lossy decoder writes for what it couldn't read. */
+/** One warning per string that holds U+FFFD, which a decoder writes for what it couldn't read. */
 const replacementIn = (strings: readonly Placed[]): Issue[] =>
   strings.flatMap(({ path, text }) =>
     text.includes('\uFFFD')

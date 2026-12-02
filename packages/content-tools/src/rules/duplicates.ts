@@ -6,13 +6,13 @@ import { visibleText } from '../text.ts';
 import { typeMap } from '../types.ts';
 
 // Two options (or items) are duplicates, an error, when they read the same once these are set
-// aside: the Unicode form (NFC), runs of white space, every default-ignorable code point (zero-width
-// characters, variation selectors, tags, fillers; the PM's second review, fix B), and case folded
-// with no locale (review item 4, the PM's ruling). Bold and italic don't count; a superscript or a
-// subscript does, as it would written in Unicode ("10²" is not "102"). Math and code compare by
-// their source with white space collapsed, media by asset id. Options alike only under the
-// engine's normalization ("x" and "−x", "its" and "it's") may still be two answers: that is a
-// warning, for the reviewer to confirm. Math and code never get it.
+// aside: the Unicode form (NFC), runs of white space, every default-ignorable code point
+// (zero-width characters, variation selectors, tags, fillers; the PM's second review, fix B), and
+// case folded with no locale (review item 4, the PM's ruling). Bold and italic don't count; a
+// superscript or a subscript does, as it would written in Unicode ("10²" is not "102"). Math and
+// code compare by their source with white space collapsed, media by asset id. Options alike only
+// under the engine's normalization ("x" and "−x", "its" and "it's") may still be two answers: that
+// is a warning, for the reviewer to confirm. Math and code never get it.
 
 /** Every character Unicode says a renderer may show as nothing at all. */
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
