@@ -99,7 +99,7 @@ describe('public API', () => {
       'problemFixtures',
       'questionFixtures',
     ]);
-    expect(names).toHaveLength(38);
+    expect(names).toHaveLength(40);
   });
 
   it('@repo/contracts/openapi exports the generator and nothing else', () => {

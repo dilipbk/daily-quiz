@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 1.1, approved by the owner on 2026-11-14. |
 | **Date** | 2026-11-14 |
-| **Amended** | 2026-11-21: rulings from the Phase 0 reviews, in the rows for FND-05, FND-05b, FND-06, ENG-04, CT-02, BE-06 and FE-04, gate G0 and O-2. 2026-12-01: FND-07 is split into FND-07a (merged as pull request 12) and FND-07b, and BE-01 depends on each half separately; FND-06 and CT-02 are resized; CT-03's done-when and two lines of §7 are made exact. Scope, order and stack are unchanged. |
+| **Amended** | 2026-11-21: rulings from the Phase 0 reviews, in the rows for FND-05, FND-05b, FND-06, ENG-04, CT-02, BE-06 and FE-04, gate G0 and O-2. 2026-12-01: FND-07 is split into FND-07a (merged as pull request 12) and FND-07b, and BE-01 depends on each half separately; FND-06 and CT-02 are resized; CT-03's done-when and two lines of §7 are made exact. 2026-12-01, from spec 1.2 (the owner's ruling of 2026-11-30 on PLAY-07): FE-17's done-when gains the card state "in progress" and resuming a challenge until its `expiresAt`, and its row cites PLAY-07; FE-15's done-when says that a challenge left midway stays in "Your turn". Scope, order and stack are unchanged. |
 | **Maintained by** | PM / PO |
 | **Inputs** | `docs/spec.md` v1.0 (2026-09-27); stack research against primary sources on 2026-11-14 |
 | **Covers** | Everything from an empty repository to soft launch (the spec's MVP), then the path to V1: design, mobile app, API, admin console, web pages and content. |
@@ -348,7 +348,7 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | BE-19 | Search and ranking: typo-tolerant search over quizzes and topics; rule-based ranking with ~20% exploration | BE | M | BE-13 | EXP-03, EXP-06 | A one-letter typo still finds the quiz; about one result in five lies outside the player's interests |
 | BE-14 | Safety: reports with acknowledgement; automatic suspension of a question on a high report rate | BE | M | BE-06 | PLAY-05, SAFE-01, SAFE-05, SAFE-07, PRIV-07 | A suspended question is never served again until reviewed |
 | FE-14 | Explore: header search, interest chips, category grid, collections, domain to topic to quiz lists, filter sheet | FE | L | BE-13, BE-19 | EXP-01, EXP-02, EXP-03, EXP-04, EXP-05 | Lists hold 60 fps on the emulator; the low-end figure comes from the device pass |
-| FE-15 | Quiz detail; Standard, Relaxed and Practice modes; leave and resume; Continue on Today | FE | M | BE-13 | PLAY-01, PLAY-02, PLAY-07, DLY-03 | A Relaxed quiz shows no timer and gives full XP; a quiz left midway appears under Continue on Today |
+| FE-15 | Quiz detail; Standard, Relaxed and Practice modes; leave and resume; Continue on Today | FE | M | BE-13 | PLAY-01, PLAY-02, PLAY-07, DLY-03 | A Relaxed quiz shows no timer and gives full XP; a quiz left midway appears under Continue on Today (a challenge stays in "Your turn", spec §9.1) |
 | FE-16 | Results actions, the review screen and the report sheet | FE | M | BE-14 | RES-02, RES-03, PLAY-05, SAFE-01, SAFE-05 | A report is acknowledged in the app; the review shows each question with the player's answer, the correct answer, the explanation and its sources |
 
 **M4. Challenges, sharing and web**
@@ -356,7 +356,7 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | ID | Ticket | Owner | Size | Depends on | Spec | Done when |
 |---|---|---|---|---|---|---|
 | BE-15 | Challenges: create, fetch by code, accept, identical question snapshot, comparison, 72-hour expiry enforced on read, "your turn" push, challenge badges; blocks | BE | L | BE-06, BE-12 | CHL-01, CHL-03, CHL-05, BDG-01, SOC-03, SAFE-02, PRIV-07 | A blocked player can't challenge, view or appear; an expired challenge can't be accepted |
-| FE-17 | Challenges: send, the "Your turn" inbox on Today and Compete, comparison, rematch and challenge back; block and the blocked list; the save-progress prompt on a first challenge | FE | L | BE-15 | CHL-01, CHL-03, CHL-05, SOC-03, SAFE-02, ONB-03 | Two emulators complete a challenge and a rematch; each card state (your turn, waiting, won, lost, expired) can be reached |
+| FE-17 | Challenges: send, the "Your turn" inbox on Today and Compete, comparison, rematch and challenge back; block and the blocked list; the save-progress prompt on a first challenge | FE | L | BE-15 | CHL-01, CHL-03, CHL-05, PLAY-07, SOC-03, SAFE-02, ONB-03 | Two emulators complete a challenge and a rematch; each card state (your turn, in progress, waiting, won, lost, expired) can be reached; a challenge left midway resumes until its `expiresAt` |
 | FE-18 | Share card: image and text versions, spoiler-free | FE | M | FE-06 | DLY-05 | Neither version contains an answer; both go through the system share sheet |
 | WB-01 | Universal links, share pages with Open Graph images, deep-link validation | FS | L | BE-15 | CHL-02, WEB-01, SEC-07, NTF-05 | A link opens the app when installed and the web page otherwise; a link never acts without a tap |
 | WB-02 | Landing page, legal pages and the published support contact | FS | S | DS-08 | WEB-03, PRIV-09, SAFE-04 | Every legal link in the app resolves; the support contact matches the store listing |

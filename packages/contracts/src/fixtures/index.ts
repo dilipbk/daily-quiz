@@ -1,4 +1,5 @@
 import type * as z from 'zod';
+import { sessionEvaluationSchema } from '../areas/sessions.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import { errorCodes, problemSchema } from '../errors.ts';
@@ -45,6 +46,8 @@ import {
   globalDailySessionFixture,
   quizSessionFixture,
   sessionParamsFixture,
+  untimedSettingCompletionFixture,
+  untimedSettingEvaluationFixture,
 } from './sessions.ts';
 
 // Fixtures for every endpoint (roadmap, ENG-04): a value for each thing an endpoint takes and
@@ -116,6 +119,7 @@ export const fixtures: readonly Fixture[] = [
   of(endpoints.createSession, 'response', quizSessionFixture, 'quiz'),
   of(endpoints.completeSession, 'params', sessionParamsFixture),
   of(endpoints.completeSession, 'body', completionFixture),
+  of(endpoints.completeSession, 'body', untimedSettingCompletionFixture, 'untimed-setting'),
   of(endpoints.completeSession, 'response', completionResultFixture),
 
   of(endpoints.getProgress, 'query', progressQueryFixture),
@@ -131,6 +135,11 @@ export const fixtures: readonly Fixture[] = [
   })),
 
   { name: 'game-rules', schema: gameRulesSchema, value: gameRulesFixture },
+  {
+    name: 'session-evaluation/untimed-setting',
+    schema: sessionEvaluationSchema,
+    value: untimedSettingEvaluationFixture,
+  },
   ...questionFixtures.map((question): Fixture => ({
     name: `player-question-item/${question.id}`,
     schema: playerQuestionItemSchema,
@@ -173,6 +182,8 @@ export {
   quizSessionFixture,
   quizzesQueryFixture,
   sessionParamsFixture,
+  untimedSettingCompletionFixture,
+  untimedSettingEvaluationFixture,
   updatedPlayerFixture,
   updatePlayerFixture,
   warmUpQuizFixture,
