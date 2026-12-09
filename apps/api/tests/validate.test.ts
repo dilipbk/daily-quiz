@@ -3,6 +3,7 @@ import { defineEndpoint, problemSchema } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { buildApp } from '../src/app.ts';
+import { nobody } from '../src/http/access.ts';
 import type { HandlerInput } from '../src/http/route.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
@@ -165,7 +166,7 @@ describe('validation', () => {
       errors: [],
     });
     const app = buildApp(
-      { now: () => NOW, logger: silentLogger, reporter: noReporter },
+      { now: () => NOW, logger: silentLogger, reporter: noReporter, resolvePrincipal: nobody },
       { bulky },
       { bulky: () => ({ body: undefined }) },
     );

@@ -5,6 +5,7 @@ import { expect } from 'vitest';
 import * as z from 'zod';
 import { buildApp } from '../src/app.ts';
 import type { ApiEnv, AppDeps } from '../src/app.ts';
+import { nobody } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
@@ -120,9 +121,15 @@ export type TestRegistry = typeof testRegistry;
 /** 2026-12-09T12:00:00Z: the clock every test app starts at. */
 export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
-/** Every dependency of the app: a fixed clock and nothing logged or reported, unless given. */
+/** Every dependency of the app: a fixed clock, nothing logged or reported and nobody calling. */
 export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
-  return { now: () => NOW, logger: silentLogger, reporter: noReporter, ...deps };
+  return {
+    now: () => NOW,
+    logger: silentLogger,
+    reporter: noReporter,
+    resolvePrincipal: nobody,
+    ...deps,
+  };
 }
 
 /** The pipeline over the test registry, with `testDeps`. */

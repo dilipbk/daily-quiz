@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { describe, expect, it } from 'vitest';
 import { buildApp, createApp } from '../src/app.ts';
+import { nobody } from '../src/http/access.ts';
 import { ApiError } from '../src/http/problem.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import type { LogFields, Logger } from '../src/observability/log.ts';
@@ -46,7 +47,7 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
 }
 
 function testApp({ reporter = recordingReporter(), logger = silentLogger } = {}) {
-  return buildApp({ now: () => 0, logger, reporter }, {}, {});
+  return buildApp({ now: () => 0, logger, reporter, resolvePrincipal: nobody }, {}, {});
 }
 
 async function problemIn(response: Response) {

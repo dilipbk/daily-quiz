@@ -1,0 +1,245 @@
+import { defineEndpoint, endpointList, idSchema } from '@repo/contracts';
+import type { Access } from '@repo/contracts';
+import { describe, expect, it } from 'vitest';
+import * as z from 'zod';
+import { buildApp } from '../src/app.ts';
+import type { AppDeps } from '../src/app.ts';
+import { nobody, refusalFor } from '../src/http/access.ts';
+import type { Principal, ResolvePrincipal } from '../src/http/access.ts';
+import type { Handlers } from '../src/http/route.ts';
+import type { ErrorReporter } from '../src/observability/reporter.ts';
+import { noReporter } from '../src/observability/reporter.ts';
+import { problemIn, streamedRequest, testDeps, trackedBody } from './support.ts';
+
+const player: Principal = { kind: 'player', playerId: 'player_0001' };
+const admin: Principal = { kind: 'admin', adminId: 'admin_0001' };
+
+type Refusal = 'unauthenticated' | 'forbidden' | null;
+
+/** D3's table: each access level, called by nobody, a player and an admin. */
+const table: readonly (readonly [Access, Principal | null, Refusal])[] = [
+  ['public', null, null],
+  ['public', player, null],
+  ['public', admin, null],
+  ['player', null, 'unauthenticated'],
+  ['player', player, null],
+  ['player', admin, 'unauthenticated'],
+  ['admin', null, 'unauthenticated'],
+  ['admin', player, 'forbidden'],
+  ['admin', admin, null],
+];
+
+const statusOf = { unauthenticated: 401, forbidden: 403 } as const;
+
+function who(principal: Principal | null): string {
+  return principal === null ? 'nobody' : principal.kind;
+}
+
+const noteSchema = z.object({ noteId: idSchema, text: z.string() });
+
+/** A POST with a body, at one access level: the body is what a refusal must never read. */
+function noteEndpoint(id: string, path: `/${string}`, access: Access) {
+  return defineEndpoint({
+    id,
+    area: 'progress',
+    method: 'POST',
+    path,
+    access,
+    summary: `A ${access} POST with a body.`,
+    params: null,
+    query: null,
+    body: z.strictObject({ text: z.string().max(40) }),
+    idempotencyKey: false,
+    caching: 'none',
+    success: { status: 200, body: noteSchema },
+    errors: [],
+  });
+}
+
+const accessRegistry = {
+  openNote: noteEndpoint('notes.open', '/notes/open', 'public'),
+  ownNote: noteEndpoint('notes.own', '/notes/own', 'player'),
+  staffNote: noteEndpoint('notes.staff', '/notes/staff', 'admin'),
+} as const;
+
+const pathOf: Readonly<Record<Access, string>> = {
+  public: '/notes/open',
+  player: '/notes/own',
+  admin: '/notes/staff',
+};
+
+/** The pipeline over `accessRegistry`, with handlers that record who reached them. */
+function accessApp(resolvePrincipal: ResolvePrincipal, deps: Partial<AppDeps> = {}) {
+  const calls: { endpoint: string; principal: Principal | null }[] = [];
+  const handlers: Handlers<typeof accessRegistry> = {
+    openNote: (input) => {
+      calls.push({ endpoint: 'notes.open', principal: input.principal });
+      return { body: { noteId: 'note_1', text: input.body.text } };
+    },
+    ownNote: (input) => {
+      calls.push({ endpoint: 'notes.own', principal: input.principal });
+      return { body: { noteId: 'note_2', text: input.body.text } };
+    },
+    staffNote: (input) => {
+      calls.push({ endpoint: 'notes.staff', principal: input.principal });
+      return { body: { noteId: 'note_3', text: input.body.text } };
+    },
+  };
+  const app = buildApp(testDeps({ resolvePrincipal, ...deps }), accessRegistry, handlers);
+  return { app, calls };
+}
+
+/** A resolver that answers `principal` to every request. */
+function always(principal: Principal | null): ResolvePrincipal {
+  return () => Promise.resolve(principal);
+}
+
+function postNote(app: ReturnType<typeof accessApp>['app'], path: string) {
+  return app.request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'hello' }),
+  });
+}
+
+function recordingReporter() {
+  const reported: unknown[] = [];
+  const reporter: ErrorReporter = {
+    ...noReporter,
+    report: (error) => {
+      reported.push(error);
+    },
+  };
+  return { reporter, reported };
+}
+
+// Access levels come from the registry; who is calling comes from one seam (ADR 0085, D3).
+describe('refusalFor', () => {
+  it("answers D3's table: each level for nobody, a player and an admin", () => {
+    for (const [access, principal, refusal] of table) {
+      expect(refusalFor(access, principal), `${access} for ${who(principal)}`).toBe(refusal);
+    }
+  });
+
+  it('a principal of a kind the code does not know passes only a public endpoint', () => {
+    const stranger = { kind: 'guest', guestId: 'guest_0001' } as unknown as Principal;
+
+    expect(refusalFor('public', stranger)).toBeNull();
+    expect(refusalFor('player', stranger)).toBe('unauthenticated');
+    expect(refusalFor('admin', stranger)).toBe('forbidden');
+  });
+
+  it('nobody answers null, whatever the request carries', async () => {
+    const request = new Request('http://localhost/me', {
+      headers: { Authorization: 'Bearer forged', Cookie: 'session=forged', 'X-Player-Id': '1' },
+    });
+
+    expect(await nobody(request)).toBeNull();
+  });
+
+  it("an access value the code doesn't know is refused for everyone, and mounting such an endpoint throws", () => {
+    for (const unknown of ['staff', 'Public', 'public ', '', '__proto__', 'toString']) {
+      const access = unknown as Access;
+      for (const principal of [null, player, admin]) {
+        expect(refusalFor(access, principal), `${unknown} for ${who(principal)}`).not.toBeNull();
+      }
+
+      const odd = { oddNote: noteEndpoint('notes.odd', '/notes/odd', access) };
+      expect(() => buildApp(testDeps(), odd, {}), unknown).toThrow(/notes\.odd/);
+    }
+  });
+});
+
+describe('access through the pipeline', () => {
+  it("answers D3's table by status and code", async () => {
+    for (const [access, principal, refusal] of table) {
+      const { app } = accessApp(always(principal));
+      const cell = `${access} for ${who(principal)}`;
+
+      const response = await postNote(app, pathOf[access]);
+
+      if (refusal === null) {
+        expect(response.status, cell).toBe(200);
+        continue;
+      }
+      expect(response.status, cell).toBe(statusOf[refusal]);
+      expect(response.headers.get('www-authenticate'), cell).toBe(
+        refusal === 'unauthenticated' ? 'Bearer' : null,
+      );
+      expect(response.headers.get('cache-control'), cell).toBe('no-store');
+      expect((await problemIn(response)).code, cell).toBe(refusal);
+    }
+  });
+
+  it('a refused request never reaches its handler', async () => {
+    for (const [access, principal, refusal] of table) {
+      const { app, calls } = accessApp(always(principal));
+      const cell = `${access} for ${who(principal)}`;
+
+      await postNote(app, pathOf[access]);
+
+      if (refusal === null) {
+        // An allowed request reaches its handler once, with the principal the resolver gave.
+        expect(calls, cell).toHaveLength(1);
+        expect(calls[0]?.principal, cell).toEqual(principal);
+      } else {
+        expect(calls, cell).toEqual([]);
+      }
+    }
+  });
+
+  it("a refused request's body is never read", async () => {
+    for (const [access, principal, refusal] of table) {
+      if (refusal === null) continue;
+      const { app, calls } = accessApp(always(principal));
+      const cell = `${access} for ${who(principal)}`;
+      // A chunked body with no Content-Length: only reading it could find out how long it is.
+      const { stream, state } = trackedBody(1024 * 1024);
+
+      const response = await app.request(streamedRequest(pathOf[access], stream));
+
+      expect(response.status, cell).toBe(statusOf[refusal]);
+      expect(state.pulledBytes, cell).toBe(0);
+      expect(calls, cell).toEqual([]);
+    }
+  });
+
+  it('a resolver that throws answers 500 and the handler does not run', async () => {
+    const failures: ResolvePrincipal[] = [
+      () => Promise.reject(new Error('session store down: do-not-leak')),
+      () => {
+        throw new TypeError('bad cookie: do-not-leak');
+      },
+    ];
+    for (const resolvePrincipal of failures) {
+      for (const access of ['public', 'player', 'admin'] as const) {
+        const { reporter, reported } = recordingReporter();
+        const { app, calls } = accessApp(resolvePrincipal, { reporter });
+        const { stream, state } = trackedBody(1024);
+
+        const response = await app.request(streamedRequest(pathOf[access], stream));
+
+        expect(response.status, access).toBe(500);
+        expect(await response.clone().text()).not.toContain('do-not-leak');
+        expect((await problemIn(response)).code).toBe('internal_error');
+        expect(calls, access).toEqual([]);
+        expect(state.pulledBytes, access).toBe(0);
+        expect(reported, access).toHaveLength(1);
+      }
+    }
+  });
+
+  it("a player's response is private, no-store (ADR 0060)", async () => {
+    const { app } = accessApp(always(player));
+
+    const response = await postNote(app, pathOf.player);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    // Every per-player endpoint of the registry is cached `none`, so each answers the same way.
+    const personal = endpointList.filter((endpoint) => endpoint.access !== 'public');
+    expect(personal.map((endpoint) => [endpoint.id, endpoint.caching])).toEqual(
+      personal.map((endpoint) => [endpoint.id, 'none']),
+    );
+  });
+});

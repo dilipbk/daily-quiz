@@ -1,11 +1,16 @@
 import { problemSchema } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
+import { nobody } from '../src/http/access.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
 
 function testApp() {
-  const app = buildApp({ now: () => 0, logger: silentLogger, reporter: noReporter }, {}, {});
+  const app = buildApp(
+    { now: () => 0, logger: silentLogger, reporter: noReporter, resolvePrincipal: nobody },
+    {},
+    {},
+  );
   app.get('/ok', (c) => c.json({ ok: true }));
   app.get('/boom', () => {
     throw new Error('boom');

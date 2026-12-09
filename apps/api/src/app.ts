@@ -1,6 +1,8 @@
 import { endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
+import { nobody } from './http/access.ts';
+import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, handleNotFound } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
 import { mountEndpoints } from './http/route.ts';
@@ -19,6 +21,7 @@ export interface AppDeps {
   readonly now: () => number; // epoch ms; default Date.now
   readonly logger: Logger; // default silentLogger
   readonly reporter: ErrorReporter; // default noReporter
+  readonly resolvePrincipal: ResolvePrincipal; // default nobody, until BE-03 reads a session
 }
 
 export interface AppOptions extends Partial<AppDeps> {
@@ -35,7 +38,7 @@ export function buildApp<R extends Record<string, Endpoint>>(
   return withPipeline(new Hono<ApiEnv>(), deps, registry, handlers);
 }
 
-/** No endpoint has a handler yet: each answers 404 once its checks pass (ADR 0085). */
+/** No endpoint has a handler yet: each answers 404 once its access check passes (ADR 0085). */
 const handlers: Handlers<typeof endpoints> = {};
 
 /** The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. */
@@ -54,6 +57,7 @@ export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
     now: options.now ?? Date.now,
     logger: options.logger ?? silentLogger,
     reporter: options.reporter ?? noReporter,
+    resolvePrincipal: options.resolvePrincipal ?? nobody,
   };
   return withPipeline(app, deps, endpoints, handlers);
 }

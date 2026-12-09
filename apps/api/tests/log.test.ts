@@ -1,6 +1,7 @@
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it } from 'vitest';
 import { buildApp, createApp } from '../src/app.ts';
+import { nobody } from '../src/http/access.ts';
 import { ApiError } from '../src/http/problem.ts';
 import { createLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
@@ -20,7 +21,7 @@ function recorder() {
 
 function testApp() {
   const { clock, now, lines, logger } = recorder();
-  const app = buildApp({ now, logger, reporter: noReporter }, {}, {});
+  const app = buildApp({ now, logger, reporter: noReporter, resolvePrincipal: nobody }, {}, {});
   return { app, clock, lines };
 }
 
