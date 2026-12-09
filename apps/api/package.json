@@ -12,10 +12,12 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@repo/contracts": "workspace:*",
     "@repo/game-rules": "workspace:*",
     "hono": "^4.13.20",
     "node-pg-migrate": "^9.0.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
