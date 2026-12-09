@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { ConfigError, readCommit, readPort } from './env.ts';
 import { runMigrate } from './migrate.ts';
+import { createLogger } from './observability/log.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
 
 const log = (line: string): void => {
@@ -13,13 +14,18 @@ const log = (line: string): void => {
 async function api(): Promise<void> {
   const port = readPort(process.env);
   const commit = readCommit(process.env);
-  const server = await startServer(createApp({ commit }).fetch, { port, hostname: '0.0.0.0' });
-  log(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
+  // The API logs JSON lines (ADR 0087); the smoke finds the stop's text inside `msg`.
+  const logger = createLogger(console.log, Date.now);
+  const app = createApp({ commit, logger });
+  const server = await startServer(app.fetch, { port, hostname: '0.0.0.0' });
+  logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
   stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,
     exit: (code) => process.exit(code),
-    log,
+    log: (line) => {
+      logger.info(line);
+    },
   });
 }
 

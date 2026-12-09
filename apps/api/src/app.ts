@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { handleError, handleNotFound } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
-import { silentLogger } from './observability/log.ts';
+import { requestLog, silentLogger } from './observability/log.ts';
 import type { Logger } from './observability/log.ts';
 import { noReporter } from './observability/reporter.ts';
 import type { ErrorReporter } from './observability/reporter.ts';
@@ -12,6 +12,7 @@ export interface ApiEnv {
 
 /** What the app is built from. Each field arrives with the task that first reads it. */
 export interface AppDeps {
+  readonly now: () => number; // epoch ms; default Date.now
   readonly logger: Logger; // default silentLogger
   readonly reporter: ErrorReporter; // default noReporter
 }
@@ -39,6 +40,7 @@ export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
   });
 
   return withPipeline(app, {
+    now: options.now ?? Date.now,
     logger: options.logger ?? silentLogger,
     reporter: options.reporter ?? noReporter,
   });
@@ -46,6 +48,7 @@ export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
 
 function withPipeline(app: Hono<ApiEnv>, deps: AppDeps): Hono<ApiEnv> {
   app.use('*', assignRequestId);
+  app.use('*', requestLog(deps));
   app.notFound(handleNotFound);
   app.onError(handleError(deps));
   return app;

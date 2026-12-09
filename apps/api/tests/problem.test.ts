@@ -46,7 +46,7 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
 }
 
 function testApp({ reporter = recordingReporter(), logger = silentLogger } = {}) {
-  return buildApp({ logger, reporter });
+  return buildApp({ now: () => 0, logger, reporter });
 }
 
 async function problemIn(response: Response) {
@@ -131,11 +131,19 @@ describe('problem details', () => {
 
     const response = await app.request('/boom');
 
+    // The request's one line names the error; the error handler writes no line of its own.
     expect(logger.logged).toEqual([
       {
         level: 'error',
-        msg: 'unexpected error',
-        fields: { requestId: response.headers.get('x-request-id'), error: 'TypeError' },
+        msg: 'request',
+        fields: {
+          requestId: response.headers.get('x-request-id'),
+          endpoint: 'none',
+          method: 'GET',
+          status: 500,
+          durationMs: 0,
+          error: 'TypeError',
+        },
       },
     ]);
     expect(JSON.stringify(logger.logged)).not.toContain('do-not-leak');
@@ -174,7 +182,7 @@ describe('problem details', () => {
     await app.request('/nothing-here');
 
     expect(reporter.reported).toEqual([]);
-    expect(logger.logged).toEqual([]);
+    expect(logger.logged.map(({ level }) => level)).toEqual(['info', 'info', 'info']);
   });
 
   it('a 429 carries Retry-After equal to retryAfterSeconds', async () => {

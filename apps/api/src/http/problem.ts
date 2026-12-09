@@ -1,12 +1,11 @@
 // Every error leaves as an RFC 9457 problem with a stable code and the request id (spec §19.2,
-// ADR 0064), from one handler. An unexpected error is reported and logged by its name; its
-// message never reaches the caller or the log, because it can quote a row (roadmap §7).
+// ADR 0064), from one handler. An unexpected error is reported, and the request's log line names
+// it; its message never reaches the caller or the log, because it can quote a row (roadmap §7).
 import { errorCatalog, problemContentType, problemOf } from '@repo/contracts';
 import type { ErrorCode, Problem } from '@repo/contracts';
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ApiEnv } from '../app.ts';
-import type { Logger } from '../observability/log.ts';
 import type { ErrorReporter } from '../observability/reporter.ts';
 
 export type ProblemExtras = Pick<Problem, 'detail' | 'issues' | 'retryAfterSeconds'>;
@@ -57,19 +56,31 @@ const codeOfStatus: Readonly<Partial<Record<number, ErrorCode>>> = {
   413: 'payload_too_large',
 };
 
-export function handleError(deps: {
-  reporter: ErrorReporter;
-  logger: Logger;
-}): ErrorHandler<ApiEnv> {
-  return (error, c) => {
-    if (error instanceof ApiError) return problemResponse(c, error.code, error.extras);
-    const code = error instanceof HTTPException ? codeOfStatus[error.status] : undefined;
-    if (code !== undefined) return problemResponse(c, code);
+/** The problem an error answers with on purpose, or `undefined` when the error is unexpected. */
+function deliberateProblem(
+  error: Error,
+): { readonly code: ErrorCode; readonly extras: ProblemExtras } | undefined {
+  if (error instanceof ApiError) return { code: error.code, extras: error.extras };
+  const code = error instanceof HTTPException ? codeOfStatus[error.status] : undefined;
+  return code === undefined ? undefined : { code, extras: {} };
+}
 
-    const requestId = c.get('requestId');
-    const endpoint = c.get('endpoint');
-    deps.logger.error('unexpected error', { requestId, endpoint, error: error.name });
-    deps.reporter.report(error, { requestId, endpoint, method: c.req.method });
+/** Neither an `ApiError` nor an `HTTPException` whose status has a code: a fault, not an answer. */
+export function isUnexpected(error: Error): boolean {
+  return deliberateProblem(error) === undefined;
+}
+
+/** Writes no log line: the request's one line, from `requestLog`, names an unexpected error. */
+export function handleError(deps: { reporter: ErrorReporter }): ErrorHandler<ApiEnv> {
+  return (error, c) => {
+    const problem = deliberateProblem(error);
+    if (problem !== undefined) return problemResponse(c, problem.code, problem.extras);
+
+    deps.reporter.report(error, {
+      requestId: c.get('requestId'),
+      endpoint: c.get('endpoint'),
+      method: c.req.method,
+    });
     return problemResponse(c, 'internal_error');
   };
 }
