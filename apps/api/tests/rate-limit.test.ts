@@ -78,9 +78,9 @@ function countingStore() {
   const inner = createMemoryStore();
   const keys: string[] = [];
   const store: RateLimitStore = {
-    hit: (key, windowMs, nowMs) => {
+    hit: (key, windowMs, nowMs, overflowKey) => {
       keys.push(key);
-      return inner.hit(key, windowMs, nowMs);
+      return inner.hit(key, windowMs, nowMs, overflowKey);
     },
   };
   return { store, keys };
@@ -300,7 +300,7 @@ describe('the rate limit', () => {
     }
   });
 
-  it('a new caller who finds the store full is counted in the shared overflow, held to the address limit as a whole (ADR 0086)', async () => {
+  it('at the cap, a new player and a new address land in different overflow counters, each held to its own limit (ADR 0086)', async () => {
     const clock = { ms: NOW };
     const { parsed, logger } = recordingLog(() => clock.ms);
     const reporter = recordingReporter();
@@ -313,16 +313,20 @@ describe('the rate limit', () => {
     });
     const newAddress = (index: number) =>
       `198.51.${String(100 + (index >> 8))}.${String(index & 255)}`;
+    const player = (index: number) => ({ Authorization: `Bearer player_${String(index)}` });
     await statusesOf(ADDRESS_MAX, () => get('203.0.113.1'));
 
     // The one live counter stays its caller's own.
     expect((await get('203.0.113.1')).status).toBe(429);
-    // New callers share the overflow, a player among them: 300 pass in all, not 120 for the
-    // player, and then nobody new does.
-    const half = ADDRESS_MAX / 2;
-    const player = { Authorization: 'Bearer player_1' };
-    expect(await statusesOf(half, () => get('203.0.113.9', player))).toEqual(all(half, 200));
-    expect(await statusesOf(half, (index) => get(newAddress(index)))).toEqual(all(half, 200));
+    // New players share the players' overflow, held to a player's limit: 120 pass in all.
+    expect(await statusesOf(PLAYER_MAX, (index) => get('203.0.113.9', player(index)))).toEqual(
+      all(PLAYER_MAX, 200),
+    );
+    expect((await get('203.0.113.9', player(PLAYER_MAX))).status).toBe(429);
+    // New addresses share an overflow of their own, which the players never touched: 300 pass.
+    expect(await statusesOf(ADDRESS_MAX, (index) => get(newAddress(index)))).toEqual(
+      all(ADDRESS_MAX, 200),
+    );
     const refused = await get('203.0.113.2');
 
     expect(refused.status).toBe(429);
@@ -337,15 +341,38 @@ describe('the rate limit', () => {
     expect(warnings()).toEqual([['warn', 1]]);
 
     // Next window: the old counter has expired, so the next new caller gets a counter of its own
-    // again, and the one after it shares the overflow.
+    // again, and the one after it goes to the overflow.
     clock.ms = NOW + 60_000;
     expect(await statusesOf(ADDRESS_MAX, () => get('203.0.113.2'))).toEqual(all(ADDRESS_MAX, 200));
     expect((await get('203.0.113.2')).status).toBe(429);
     expect((await get('203.0.113.3')).status).toBe(200);
-    // The second line counts the 300 overflows held back in the first window, and its own.
+    // The second line counts the overflows of the first window that the first line didn't (121
+    // players and 301 addresses, less the one it told), and its own.
     expect(warnings()).toEqual([
       ['warn', 1],
-      ['warn', ADDRESS_MAX + 1],
+      ['warn', PLAYER_MAX + 1 + ADDRESS_MAX + 1 - 1 + 1],
+    ]);
+  });
+
+  it('the overflow counter a caller would share is named by its kind and its bucket', async () => {
+    const inner = createMemoryStore();
+    const asked: string[] = [];
+    const store: RateLimitStore = {
+      hit: (key, windowMs, nowMs, overflowKey) => {
+        asked.push(`${key} -> ${overflowKey}`);
+        return inner.hit(key, windowMs, nowMs, overflowKey);
+      },
+    };
+    const { get } = limited({ rateLimitStore: store, resolvePrincipal: bearerPlayer });
+
+    await get('203.0.113.1');
+    await get('203.0.113.1', { Authorization: 'Bearer player_1' });
+    await get('2001:db8:1:2::3', {}, '/nowhere');
+
+    expect(asked).toEqual([
+      'default:address:203.0.113.1 -> overflow:address:default',
+      'default:principal:player:player_1 -> overflow:principal:default',
+      'default:address:2001:db8:1:2::/64 -> overflow:address:default',
     ]);
   });
 

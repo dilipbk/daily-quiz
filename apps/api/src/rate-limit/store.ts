@@ -7,15 +7,18 @@ export interface WindowCount {
   readonly count: number;
   /** When the window ends, in epoch ms. */
   readonly resetAtMs: number;
-  /**
-   * Set when the key found the store full and was counted in its one shared overflow counter
-   * instead: then `count` is the overflow's, which the limiter holds to the address limit.
-   */
+  /** Set when the key found the store full and was counted in its overflow counter instead. */
   readonly overflow?: true;
 }
 
 export interface RateLimitStore {
-  hit(key: string, windowMs: number, nowMs: number): Promise<WindowCount>;
+  /**
+   * Counts a hit on `key` in the window of `nowMs`. `overflowKey` names the counter that a new key
+   * shares when the store has no room for one of its own: the memory store's cap. The limiter
+   * names one per kind of caller and bucket, so that kinds never share one (ADR 0086). A store
+   * with no cap never needs it.
+   */
+  hit(key: string, windowMs: number, nowMs: number, overflowKey: string): Promise<WindowCount>;
 }
 
 /** The memory store's cap on keys (ADR 0086). */
@@ -33,9 +36,9 @@ interface Counter {
 
 /**
  * Counters in a `Map`, at most `maxKeys` of them. An expired window is dropped on the next hit,
- * and a live counter is never evicted to make room. A new key that finds none is counted in one
- * overflow counter that every such key shares, outside the cap, so a flood of new addresses that
- * fills the store is still limited as one caller (ADR 0086).
+ * and a live counter is never evicted to make room. A new key that finds none is counted in its
+ * overflow counter, outside the cap, which it shares with every other such key of its overflow
+ * key: a flood of new callers that fills the store is still limited, as one caller (ADR 0086).
  */
 export function createMemoryStore({
   maxKeys = MAX_KEYS,
@@ -46,8 +49,9 @@ export function createMemoryStore({
   // behind a live one is dropped once the ones before it are.
   const lanes = new Map<number, Map<string, Counter>>();
   let size = 0;
-  // The overflow counter of each window length; it holds no key, so no key can collide with it.
-  const overflows = new Map<number, Counter>();
+  // The overflow counters, by window length and overflow key. Apart from the keys, so that no key
+  // can collide with one, and as many as the limiter has kinds of caller and buckets.
+  const overflows = new Map<string, Counter>();
 
   const dropExpired = (nowMs: number): void => {
     for (const [windowMs, lane] of lanes) {
@@ -64,7 +68,7 @@ export function createMemoryStore({
     get size() {
       return size;
     },
-    hit(key, windowMs, nowMs) {
+    hit(key, windowMs, nowMs, overflowKey) {
       // A clock that isn't a number would make every hit a window of its own, and never limit.
       if (!Number.isSafeInteger(windowMs) || windowMs <= 0 || !Number.isFinite(nowMs)) {
         return Promise.reject(new RangeError('A window needs a positive length and a clock.'));
@@ -80,12 +84,13 @@ export function createMemoryStore({
       }
       if (counter === undefined) {
         if (size >= maxKeys) {
-          const shared = overflows.get(windowMs);
+          const id = `${String(windowMs)}:${overflowKey}`;
+          const shared = overflows.get(id);
           if (shared?.windowStart === windowStart) {
             shared.count += 1;
             return Promise.resolve({ count: shared.count, resetAtMs, overflow: true });
           }
-          overflows.set(windowMs, { windowStart, count: 1 });
+          overflows.set(id, { windowStart, count: 1 });
           return Promise.resolve({ count: 1, resetAtMs, overflow: true });
         }
         size += 1;

@@ -48,6 +48,9 @@ export async function checkRateLimit(
       `${limit.bucket}:${caller.kind}:${caller.id}`,
       limit.windowMs,
       nowMs,
+      // At the memory store's cap, new callers of one kind in one bucket share a counter, which
+      // that kind's limit holds as a whole: a player never shares one with nobody (ADR 0086).
+      `overflow:${caller.kind}:${limit.bucket}`,
     );
   } catch (error) {
     // Only a store that fails lets a request through (ADR 0086). Neither the log nor the report
@@ -63,11 +66,8 @@ export async function checkRateLimit(
     }
     return;
   }
-  let max = limit.max;
   if (window.overflow === true) {
-    // A full store counts every new caller in one overflow counter, which the address limit
-    // holds as a whole. Not a fault, so it is logged, not reported.
-    max = limitFor(endpointId, 'address').max;
+    // Not a fault: logged, not reported.
     const overflowed = due(overflowWarnings, deps.store, nowMs);
     if (overflowed !== undefined) {
       deps.logger.warn('rate limit store full: new callers share one counter', {
@@ -76,7 +76,7 @@ export async function checkRateLimit(
       });
     }
   }
-  if (window.count <= max) return;
+  if (window.count <= limit.max) return;
   // Whole seconds to the window's end, never less than 1: a client told to wait no time at all
   // would retry at once.
   const seconds = Math.ceil((window.resetAtMs - nowMs) / 1000);
