@@ -1,10 +1,12 @@
 // Every endpoint of the registry is mounted through one chain, built from its own data (ADR
 // 0085). A handler takes parsed input and returns a body; it never builds a response, so no
 // route can skip the request id, the caching rule or the problem format.
-import type { BodyOf, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
+import { headerNames } from '@repo/contracts';
+import type { BodyOf, Caching, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
 import type { Context, Hono } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
 import type { Principal } from './access.ts';
+import { etagHeader, matchesIfNoneMatch } from './etag.ts';
 import { ApiError } from './problem.ts';
 import {
   checkContentLength,
@@ -85,11 +87,37 @@ function mountEndpoint<E extends Endpoint>(
   });
 }
 
+/** The `Cache-Control` of each caching rule (ADR 0085). */
+const cacheControl: Readonly<Record<Caching, string>> = {
+  none: 'private, no-store',
+  etag: 'no-cache',
+  immutable: 'public, max-age=31536000, immutable',
+};
+
 function send<E extends Endpoint>(
   c: Context<ApiEnv>,
   endpoint: E,
   result: HandlerResult<E>,
 ): Response {
+  const { caching } = endpoint;
+  if (caching === 'none') {
+    c.header('Cache-Control', cacheControl.none);
+  } else {
+    // A cached endpoint whose handler gives no tag, or one that can't be quoted, is a fault: a
+    // 500. Both throw before the first header is set, so the problem carries neither.
+    const { tag } = result;
+    if (tag === undefined) {
+      throw new Error(`${endpoint.id} is cached, and its handler gave no tag.`);
+    }
+    const etag = etagHeader(tag, caching === 'etag' ? 'weak' : 'strong');
+    c.header('Cache-Control', cacheControl[caching]);
+    c.header(headerNames.etag, etag);
+    // 304 is for GET, and so HEAD, only (RFC 9110 §13.1.2).
+    const ifNoneMatch = c.req.header(headerNames.ifNoneMatch);
+    if (endpoint.method === 'GET' && matchesIfNoneMatch(ifNoneMatch, tag)) {
+      return c.body(null, 304);
+    }
+  }
   const { status } = endpoint.success;
   if (status === 204) return c.body(null, 204);
   return c.json(result.body, status);

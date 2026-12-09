@@ -120,16 +120,17 @@ export type TestRegistry = typeof testRegistry;
 /** 2026-12-09T12:00:00Z: the clock every test app starts at. */
 export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
-/** The pipeline over the test registry, with a fixed clock and nothing logged or reported. */
+/** Every dependency of the app: a fixed clock and nothing logged or reported, unless given. */
+export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
+  return { now: () => NOW, logger: silentLogger, reporter: noReporter, ...deps };
+}
+
+/** The pipeline over the test registry, with `testDeps`. */
 export function testApp(
   handlers: Handlers<TestRegistry>,
   deps: Partial<AppDeps> = {},
 ): Hono<ApiEnv> {
-  return buildApp(
-    { now: () => NOW, logger: silentLogger, reporter: noReporter, ...deps },
-    testRegistry,
-    handlers,
-  );
+  return buildApp(testDeps(deps), testRegistry, handlers);
 }
 
 /** Asserts a response is a problem with the contract's media type, and returns it parsed. */
