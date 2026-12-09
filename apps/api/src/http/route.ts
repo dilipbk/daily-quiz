@@ -1,0 +1,96 @@
+// Every endpoint of the registry is mounted through one chain, built from its own data (ADR
+// 0085). A handler takes parsed input and returns a body; it never builds a response, so no
+// route can skip the request id, the caching rule or the problem format.
+import type { BodyOf, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
+import type { Context, Hono } from 'hono';
+import type { ApiEnv, AppDeps } from '../app.ts';
+import type { Principal } from './access.ts';
+import { ApiError } from './problem.ts';
+import {
+  checkContentLength,
+  readBody,
+  readIdempotencyKey,
+  readParams,
+  readQuery,
+} from './validate.ts';
+
+/** The body cap of every endpoint that takes one (ADR 0085). */
+export const DEFAULT_MAX_BODY_BYTES = 65_536;
+
+export interface HandlerInput<E extends Endpoint> {
+  readonly params: ParamsOf<E>;
+  readonly query: QueryOf<E>;
+  readonly body: BodyOf<E>;
+  readonly principal: Principal | null;
+  readonly idempotencyKey: string | undefined;
+  /** The app's clock when the request reached its handler, in epoch ms. */
+  readonly nowMs: number;
+}
+
+export interface HandlerResult<E extends Endpoint> {
+  readonly body: ResponseOf<E>;
+  /** The version of `body`, for an endpoint whose caching rule sends an `ETag`. */
+  readonly tag?: string;
+}
+
+export type Handler<E extends Endpoint> = (
+  input: HandlerInput<E>,
+) => HandlerResult<E> | Promise<HandlerResult<E>>;
+
+/** Handlers by registry name. One left out answers 404, after its endpoint's checks. */
+export type Handlers<R extends Record<string, Endpoint>> = {
+  readonly [K in keyof R]?: Handler<R[K]>;
+};
+
+export function mountEndpoints<R extends Record<string, Endpoint>>(
+  app: Hono<ApiEnv>,
+  registry: R,
+  handlers: Handlers<R>,
+  deps: AppDeps,
+): void {
+  for (const name of Object.keys(registry) as (keyof R)[]) {
+    mountEndpoint(app, registry[name], handlers[name], deps);
+  }
+}
+
+function mountEndpoint<E extends Endpoint>(
+  app: Hono<ApiEnv>,
+  endpoint: E,
+  handler: Handler<E> | undefined,
+  deps: AppDeps,
+): void {
+  app.on(endpoint.method, endpoint.path, async (c) => {
+    // Named before any check can refuse, so a refused request's log line still names it.
+    c.set('endpoint', endpoint.id);
+    // ADR 0085's order: who is calling, the rate limit and the access check, then the handler
+    // and its input, the body last, so it is read only once its caller is counted and allowed.
+    // Each check refuses by throwing. Nobody can sign in until BE-03, so nobody is calling yet.
+    const principal: Principal | null = null;
+    if (handler === undefined) throw new ApiError('not_found');
+    if (endpoint.body !== null) checkContentLength(c.req.raw.headers, DEFAULT_MAX_BODY_BYTES);
+    const idempotencyKey = readIdempotencyKey(endpoint, c.req.raw.headers);
+    const params = readParams(endpoint, c.req.param());
+    const query = readQuery(endpoint, new URL(c.req.url));
+    const body = await readBody(endpoint, c.req.raw, DEFAULT_MAX_BODY_BYTES);
+
+    const result = await handler({
+      params,
+      query,
+      body,
+      principal,
+      idempotencyKey,
+      nowMs: deps.now(),
+    });
+    return send(c, endpoint, result);
+  });
+}
+
+function send<E extends Endpoint>(
+  c: Context<ApiEnv>,
+  endpoint: E,
+  result: HandlerResult<E>,
+): Response {
+  const { status } = endpoint.success;
+  if (status === 204) return c.body(null, 204);
+  return c.json(result.body, status);
+}

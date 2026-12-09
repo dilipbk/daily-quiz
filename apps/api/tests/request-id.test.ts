@@ -5,7 +5,7 @@ import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
 
 function testApp() {
-  const app = buildApp({ now: () => 0, logger: silentLogger, reporter: noReporter });
+  const app = buildApp({ now: () => 0, logger: silentLogger, reporter: noReporter }, {}, {});
   app.get('/ok', (c) => c.json({ ok: true }));
   app.get('/boom', () => {
     throw new Error('boom');

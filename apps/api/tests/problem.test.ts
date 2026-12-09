@@ -46,7 +46,7 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
 }
 
 function testApp({ reporter = recordingReporter(), logger = silentLogger } = {}) {
-  return buildApp({ now: () => 0, logger, reporter });
+  return buildApp({ now: () => 0, logger, reporter }, {}, {});
 }
 
 async function problemIn(response: Response) {

@@ -1,6 +1,10 @@
+import { endpoints } from '@repo/contracts';
+import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
 import { handleError, handleNotFound } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
+import { mountEndpoints } from './http/route.ts';
+import type { Handlers } from './http/route.ts';
 import { requestLog, silentLogger } from './observability/log.ts';
 import type { Logger } from './observability/log.ts';
 import { noReporter } from './observability/reporter.ts';
@@ -22,10 +26,17 @@ export interface AppOptions extends Partial<AppDeps> {
   readonly commit: string;
 }
 
-/** The pipeline with every dependency given and no `/health`: what tests build. */
-export function buildApp(deps: AppDeps): Hono<ApiEnv> {
-  return withPipeline(new Hono<ApiEnv>(), deps);
+/** The pipeline over a registry, with every dependency given and no `/health`: what tests build. */
+export function buildApp<R extends Record<string, Endpoint>>(
+  deps: AppDeps,
+  registry: R,
+  handlers: Handlers<R>,
+): Hono<ApiEnv> {
+  return withPipeline(new Hono<ApiEnv>(), deps, registry, handlers);
 }
+
+/** No endpoint has a handler yet: each answers 404 once its checks pass (ADR 0085). */
+const handlers: Handlers<typeof endpoints> = {};
 
 /** The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. */
 export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
@@ -39,16 +50,23 @@ export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
     return c.json({ status: 'ok', commit });
   });
 
-  return withPipeline(app, {
+  const deps: AppDeps = {
     now: options.now ?? Date.now,
     logger: options.logger ?? silentLogger,
     reporter: options.reporter ?? noReporter,
-  });
+  };
+  return withPipeline(app, deps, endpoints, handlers);
 }
 
-function withPipeline(app: Hono<ApiEnv>, deps: AppDeps): Hono<ApiEnv> {
+function withPipeline<R extends Record<string, Endpoint>>(
+  app: Hono<ApiEnv>,
+  deps: AppDeps,
+  registry: R,
+  handlers: Handlers<R>,
+): Hono<ApiEnv> {
   app.use('*', assignRequestId);
   app.use('*', requestLog(deps));
+  mountEndpoints(app, registry, handlers, deps);
   app.notFound(handleNotFound);
   app.onError(handleError(deps));
   return app;

@@ -20,7 +20,7 @@ function recorder() {
 
 function testApp() {
   const { clock, now, lines, logger } = recorder();
-  const app = buildApp({ now, logger, reporter: noReporter });
+  const app = buildApp({ now, logger, reporter: noReporter }, {}, {});
   return { app, clock, lines };
 }
 
