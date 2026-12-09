@@ -69,12 +69,16 @@ const QUERY_DETAIL = 'The query string did not match the contract.';
 export function readQuery<E extends Endpoint>(endpoint: E, url: URL): QueryOf<E> {
   if (endpoint.query === null) return undefined as QueryOf<E>;
   const entries = [...url.searchParams];
-  const keys = entries.map(([key]) => key);
-  const repeated = [...new Set(keys.filter((key, index) => keys.indexOf(key) !== index))];
-  if (repeated.length > 0) {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const [key] of entries) {
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  if (repeated.size > 0) {
     throw new ApiError('invalid_request', {
       detail: QUERY_DETAIL,
-      issues: repeated
+      issues: [...repeated]
         .slice(0, MAX_ISSUES)
         .map((key) => issue([key], 'This parameter is given more than once.')),
     });
@@ -97,10 +101,24 @@ export function readIdempotencyKey(endpoint: Endpoint, headers: Headers): string
   return key;
 }
 
-/** Refuses a body whose `Content-Length` is over the cap, before a byte of it is read. */
-export function checkContentLength(headers: Headers, maxBytes: number): void {
+/** Whether every coding a `Content-Encoding` lists is `identity`, which leaves a body as sent. */
+function isIdentity(contentEncoding: string): boolean {
+  return contentEncoding.split(',').every((coding) => coding.trim().toLowerCase() === 'identity');
+}
+
+/**
+ * Refuses a body before a byte of it is read: one whose `Content-Length` is over the cap, and one
+ * in an encoding the API doesn't decode, which read as it is would only fail as bad JSON.
+ */
+export function checkBodyHeaders(headers: Headers, maxBytes: number): void {
   const declared = headers.get('Content-Length');
   if (declared !== null && Number(declared) > maxBytes) throw new ApiError('payload_too_large');
+  const encoding = headers.get('Content-Encoding');
+  if (encoding !== null && !isIdentity(encoding)) {
+    throw new ApiError('invalid_request', {
+      detail: 'The request body must be sent with no Content-Encoding other than identity.',
+    });
+  }
 }
 
 function mediaTypeOf(contentType: string | null): string | undefined {

@@ -10,10 +10,18 @@ export type Principal =
   | { readonly kind: 'admin'; readonly adminId: string };
 
 /**
- * Who sent a request, or `null` for nobody. It reads the headers only: the body is read later,
- * once its caller is counted and allowed. If it throws, the request fails with a 500.
+ * Who sent a request, or `null` for nobody. It is shown the request `withoutBody`: the body is
+ * read later, once its caller is counted and allowed. If it throws, the request fails with a 500.
  */
 export type ResolvePrincipal = (request: Request) => Promise<Principal | null>;
+
+/**
+ * A copy of the request with its URL, method and headers and no body, for `ResolvePrincipal`: a
+ * resolver can't read, or start reading, a body before the rate limit and the access check.
+ */
+export function withoutBody(request: Request): Request {
+  return new Request(request.url, { method: request.method, headers: request.headers });
+}
 
 /** The resolver until BE-03 reads a session: whatever a request carries, it is nobody's. */
 export const nobody: ResolvePrincipal = () => Promise.resolve(null);

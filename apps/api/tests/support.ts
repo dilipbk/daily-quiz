@@ -9,6 +9,7 @@ import { nobody } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
+import type { ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
 
 // A small registry for the pipeline's tests, made the way `contracts` makes the real one, so the
 // pipeline can be exercised before the real endpoints have handlers.
@@ -129,6 +130,25 @@ export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
     reporter: noReporter,
     resolvePrincipal: nobody,
     ...deps,
+  };
+}
+
+/** What a reporter was given. */
+export interface Reported {
+  readonly error: unknown;
+  readonly context: ErrorContext;
+}
+
+/** A reporter that keeps every error it is given, with its context. */
+export function recordingReporter(): ErrorReporter & { readonly reported: Reported[] } {
+  const reported: Reported[] = [];
+  return {
+    enabled: true,
+    reported,
+    report: (error, context) => {
+      reported.push({ error, context });
+    },
+    close: () => Promise.resolve(),
   };
 }
 

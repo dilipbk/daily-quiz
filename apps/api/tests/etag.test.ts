@@ -7,9 +7,7 @@ import { buildApp } from '../src/app.ts';
 import type { ApiEnv, AppDeps } from '../src/app.ts';
 import { etagHeader, matchesIfNoneMatch } from '../src/http/etag.ts';
 import type { Handlers } from '../src/http/route.ts';
-import { noReporter } from '../src/observability/reporter.ts';
-import type { ErrorReporter } from '../src/observability/reporter.ts';
-import { problemIn, testDeps } from './support.ts';
+import { problemIn, recordingReporter, testDeps } from './support.ts';
 
 const TAG = 'cfg-0123456789abcdef0123456789abcdef';
 
@@ -54,17 +52,6 @@ function cachingApp(
   deps: Partial<AppDeps> = {},
 ): Hono<ApiEnv> {
   return buildApp(testDeps(deps), cachingRegistry, handlers);
-}
-
-function recordingReporter() {
-  const reported: unknown[] = [];
-  const reporter: ErrorReporter = {
-    ...noReporter,
-    report: (error) => {
-      reported.push(error);
-    },
-  };
-  return { reporter, reported };
 }
 
 describe('etagHeader', () => {
@@ -211,7 +198,7 @@ describe('caching headers through the pipeline', () => {
   });
 
   it('a cached endpoint whose handler returns no tag is a 500', async () => {
-    const { reporter, reported } = recordingReporter();
+    const reporter = recordingReporter();
     const app = cachingApp({ getCurrent: () => ({ body: release }) }, { reporter });
 
     const response = await app.request('/current', { headers: { 'If-None-Match': '*' } });
@@ -220,11 +207,11 @@ describe('caching headers through the pipeline', () => {
     expect((await problemIn(response)).code).toBe('internal_error');
     expect(response.headers.get('etag')).toBeNull();
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(reported).toHaveLength(1);
+    expect(reporter.reported).toHaveLength(1);
   });
 
   it('a tag that cannot be quoted is a 500', async () => {
-    const { reporter, reported } = recordingReporter();
+    const reporter = recordingReporter();
     const app = cachingApp({ getRelease: () => ({ body: release, tag: 'v 1' }) }, { reporter });
 
     const response = await app.request('/releases/rel_1');
@@ -233,7 +220,7 @@ describe('caching headers through the pipeline', () => {
     expect((await problemIn(response)).code).toBe('internal_error');
     expect(response.headers.get('etag')).toBeNull();
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(reported).toHaveLength(1);
+    expect(reporter.reported).toHaveLength(1);
   });
 
   it('HEAD answers the headers without a body', async () => {

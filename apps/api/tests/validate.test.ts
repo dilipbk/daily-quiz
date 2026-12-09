@@ -1,14 +1,12 @@
 import { request } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { defineEndpoint, problemSchema } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { buildApp } from '../src/app.ts';
-import { nobody } from '../src/http/access.ts';
 import type { HandlerInput } from '../src/http/route.ts';
-import { silentLogger } from '../src/observability/log.ts';
-import { noReporter } from '../src/observability/reporter.ts';
 import { startServer } from '../src/server.ts';
-import { NOW, problemIn, streamedRequest, testApp, trackedBody } from './support.ts';
+import { NOW, problemIn, streamedRequest, testApp, testDeps, trackedBody } from './support.ts';
 import type { TestRegistry } from './support.ts';
 
 const KEY = 'key_0123456789abcdef';
@@ -165,11 +163,7 @@ describe('validation', () => {
       success: { status: 204, body: null },
       errors: [],
     });
-    const app = buildApp(
-      { now: () => NOW, logger: silentLogger, reporter: noReporter, resolvePrincipal: nobody },
-      { bulky },
-      { bulky: () => ({ body: undefined }) },
-    );
+    const app = buildApp(testDeps(), { bulky }, { bulky: () => ({ body: undefined }) });
     const longKey = 'k'.repeat(300);
     const unknownKeys = Object.fromEntries(
       Array.from({ length: 150 }, (_, index) => [`extra${String(index)}`, 1]),
@@ -391,6 +385,58 @@ describe('validation', () => {
     } finally {
       await server.stop(0);
     }
+  });
+
+  it('a body with a Content-Encoding other than identity answers 400 invalid_request, with no byte read', async () => {
+    const { app, seen } = recordingApp();
+    const detail = 'The request body must be sent with no Content-Encoding other than identity.';
+
+    // A real gzip body, which read as it is would only fail as "not valid JSON".
+    const gzipped = await app.request('/things', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+      body: gzipSync(JSON.stringify({ name: 'Kettle' })),
+    });
+    expect(gzipped.status).toBe(400);
+    expect(await problemIn(gzipped)).toMatchObject({ code: 'invalid_request', detail });
+
+    for (const encoding of [
+      'br',
+      'deflate',
+      'zstd',
+      'GZIP',
+      'gzip, identity',
+      'identity, br',
+      '',
+    ]) {
+      const { stream, state } = trackedBody(1024);
+
+      const response = await app.request(
+        streamedRequest('/things', stream, { 'Content-Encoding': encoding }),
+      );
+
+      expect(response.status, encoding).toBe(400);
+      expect(await problemIn(response), encoding).toMatchObject({
+        code: 'invalid_request',
+        detail,
+      });
+      expect(state.pulledBytes, encoding).toBe(0);
+    }
+    expect(seen).toEqual([]);
+  });
+
+  it('a body sent with Content-Encoding identity, in any case, is read', async () => {
+    const { app, seen } = recordingApp();
+
+    for (const encoding of ['identity', 'Identity', 'IDENTITY', 'identity, identity']) {
+      const response = await app.request(
+        '/things',
+        postJson({ name: 'Kettle' }, { 'Content-Encoding': encoding }),
+      );
+
+      expect(response.status, encoding).toBe(201);
+    }
+    expect(seen).toHaveLength(4);
   });
 
   it('a body of exactly 64 KiB is read', async () => {

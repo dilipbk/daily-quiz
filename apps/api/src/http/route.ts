@@ -5,12 +5,12 @@ import { headerNames } from '@repo/contracts';
 import type { BodyOf, Caching, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
 import type { Context, Hono } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
-import { isKnownAccess, refusalFor } from './access.ts';
+import { isKnownAccess, refusalFor, withoutBody } from './access.ts';
 import type { Principal } from './access.ts';
 import { etagHeader, matchesIfNoneMatch } from './etag.ts';
 import { ApiError } from './problem.ts';
 import {
-  checkContentLength,
+  checkBodyHeaders,
   readBody,
   readIdempotencyKey,
   readParams,
@@ -72,13 +72,13 @@ function mountEndpoint<E extends Endpoint>(
     // ADR 0085's order: who is calling, the rate limit and the access check, then the handler
     // and its input, the body last, so it is read only once its caller is counted and allowed.
     // Each check refuses by throwing.
-    const principal = await deps.resolvePrincipal(c.req.raw);
+    const principal = await deps.resolvePrincipal(withoutBody(c.req.raw));
     // RATE LIMIT GOES HERE (ADR 0086): after who is calling, so a player is counted as a player,
     // and before the access check, so that guessing at credentials is counted. Not built yet.
     const refusal = refusalFor(endpoint.access, principal);
     if (refusal !== null) throw new ApiError(refusal);
     if (handler === undefined) throw new ApiError('not_found');
-    if (endpoint.body !== null) checkContentLength(c.req.raw.headers, DEFAULT_MAX_BODY_BYTES);
+    if (endpoint.body !== null) checkBodyHeaders(c.req.raw.headers, DEFAULT_MAX_BODY_BYTES);
     const idempotencyKey = readIdempotencyKey(endpoint, c.req.raw.headers);
     const params = readParams(endpoint, c.req.param());
     const query = readQuery(endpoint, new URL(c.req.url));

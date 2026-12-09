@@ -7,9 +7,7 @@ import type { AppDeps } from '../src/app.ts';
 import { nobody, refusalFor } from '../src/http/access.ts';
 import type { Principal, ResolvePrincipal } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
-import type { ErrorReporter } from '../src/observability/reporter.ts';
-import { noReporter } from '../src/observability/reporter.ts';
-import { problemIn, streamedRequest, testDeps, trackedBody } from './support.ts';
+import { problemIn, recordingReporter, streamedRequest, testDeps, trackedBody } from './support.ts';
 
 const player: Principal = { kind: 'player', playerId: 'player_0001' };
 const admin: Principal = { kind: 'admin', adminId: 'admin_0001' };
@@ -100,17 +98,6 @@ function postNote(app: ReturnType<typeof accessApp>['app'], path: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: 'hello' }),
   });
-}
-
-function recordingReporter() {
-  const reported: unknown[] = [];
-  const reporter: ErrorReporter = {
-    ...noReporter,
-    report: (error) => {
-      reported.push(error);
-    },
-  };
-  return { reporter, reported };
 }
 
 // Access levels come from the registry; who is calling comes from one seam (ADR 0085, D3).
@@ -204,6 +191,66 @@ describe('access through the pipeline', () => {
     }
   });
 
+  it('an oversized Content-Length to a refused route answers its refusal, not 413 (ADR 0085)', async () => {
+    for (const [access, principal, refusal] of table) {
+      if (refusal === null) continue;
+      const { app, calls } = accessApp(always(principal));
+      const cell = `${access} for ${who(principal)}`;
+      const { stream, state } = trackedBody(70_000);
+
+      const response = await app.request(
+        streamedRequest(pathOf[access], stream, { 'Content-Length': '65537' }),
+      );
+
+      expect(response.status, cell).toBe(statusOf[refusal]);
+      expect((await problemIn(response)).code, cell).toBe(refusal);
+      expect(state.pulledBytes, cell).toBe(0);
+      expect(calls, cell).toEqual([]);
+    }
+  });
+
+  it('the resolver is shown the URL, method and headers, and never the body', async () => {
+    const shown: unknown[] = [];
+    // A resolver that tries to read the body before its caller is counted and allowed.
+    const peeking =
+      (principal: Principal | null): ResolvePrincipal =>
+      async (request) => {
+        shown.push({
+          method: request.method,
+          url: request.url,
+          authorization: request.headers.get('authorization'),
+          cookie: request.headers.get('cookie'),
+          body: request.body,
+          text: await request.text(),
+        });
+        return principal;
+      };
+    const credentials = { Authorization: 'Bearer forged', Cookie: 'session=forged' };
+    const refused = accessApp(peeking(null));
+    const allowed = accessApp(peeking(player));
+    const { stream, state } = trackedBody(1024);
+
+    const refusal = await refused.app.request(
+      streamedRequest('/notes/own?page=2', stream, credentials),
+    );
+    const answer = await allowed.app.request('/notes/own', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...credentials },
+      body: JSON.stringify({ text: 'hello' }),
+    });
+
+    const view = { authorization: 'Bearer forged', cookie: 'session=forged', body: null, text: '' };
+    expect(shown).toEqual([
+      { method: 'POST', url: 'http://localhost/notes/own?page=2', ...view },
+      { method: 'POST', url: 'http://localhost/notes/own', ...view },
+    ]);
+    // Refused: the real body stays unpulled. Allowed: the handler still reads all of it.
+    expect(refusal.status).toBe(401);
+    expect(state.pulledBytes).toBe(0);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ noteId: 'note_2', text: 'hello' });
+  });
+
   it('a resolver that throws answers 500 and the handler does not run', async () => {
     const failures: ResolvePrincipal[] = [
       () => Promise.reject(new Error('session store down: do-not-leak')),
@@ -213,7 +260,7 @@ describe('access through the pipeline', () => {
     ];
     for (const resolvePrincipal of failures) {
       for (const access of ['public', 'player', 'admin'] as const) {
-        const { reporter, reported } = recordingReporter();
+        const reporter = recordingReporter();
         const { app, calls } = accessApp(resolvePrincipal, { reporter });
         const { stream, state } = trackedBody(1024);
 
@@ -224,7 +271,7 @@ describe('access through the pipeline', () => {
         expect((await problemIn(response)).code).toBe('internal_error');
         expect(calls, access).toEqual([]);
         expect(state.pulledBytes, access).toBe(0);
-        expect(reported, access).toHaveLength(1);
+        expect(reporter.reported, access).toHaveLength(1);
       }
     }
   });

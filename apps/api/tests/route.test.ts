@@ -164,6 +164,50 @@ describe('routes from the registry', () => {
     expect(calls).toEqual([]);
   });
 
+  it('params are validated before the query: a request bad in both reports its params', async () => {
+    const calls: unknown[] = [];
+    const app = testApp({
+      getThing: (input) => {
+        calls.push(input);
+        return { body: { thingId: input.params.thingId, name: 'Kettle' } };
+      },
+    });
+
+    const both = await problemIn(await app.request('/things/bad.id?limit=999&sort=sideways'));
+    const queryOnly = await problemIn(await app.request('/things/abc?limit=999&sort=sideways'));
+
+    expect(both.detail).toBe('The path parameters did not match the contract.');
+    expect(both.issues?.map((issue) => issue.path)).toEqual([['thingId']]);
+    // The same query is refused on its own, so the first answer was the params' by order.
+    expect(queryOnly.detail).toBe('The query string did not match the contract.');
+    expect(calls).toEqual([]);
+  });
+
+  it('a HEAD to a player or admin GET answers 401 with WWW-Authenticate: Bearer and no body', async () => {
+    const calls: string[] = [];
+    const thing = { thingId: 'thing_1', name: 'Kettle' };
+    const app = testApp({
+      getOwnThing: () => {
+        calls.push('things.own');
+        return { body: thing };
+      },
+      getStaffThing: () => {
+        calls.push('things.staff');
+        return { body: thing };
+      },
+    });
+
+    for (const path of ['/me/thing', '/staff/thing']) {
+      const response = await app.request(path, { method: 'HEAD' });
+
+      expect(response.status, path).toBe(401);
+      expect(response.headers.get('www-authenticate'), path).toBe('Bearer');
+      expect(response.headers.get('cache-control'), path).toBe('no-store');
+      expect(await response.text(), path).toBe('');
+    }
+    expect(calls).toEqual([]);
+  });
+
   it('createApp mounts the contracts registry', async () => {
     const { logger, endpoints } = recordedLines();
     const app = createApp({ commit: 'abc1234', now: () => NOW, logger });

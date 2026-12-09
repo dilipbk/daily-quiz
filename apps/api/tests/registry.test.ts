@@ -92,14 +92,15 @@ describe('the registry on the real app', () => {
     }
   });
 
-  it("the app's routes are the registry's plus GET /health, and nothing else", () => {
+  it("the app's routes are the registry's, GET /health and the two middleware, and nothing else", () => {
     const app = createApp({ commit: 'abc1234' });
 
-    // `ALL` entries are the middleware, which every route passes through.
-    const routes = app.routes
-      .filter((route) => route.method !== 'ALL')
-      .map((route) => `${route.method} ${route.path}`);
+    const routes = app.routes.map((route) => `${route.method} ${route.path}`);
+    // The two `ALL /*` are the request id and the log line, which every route passes through. A
+    // new catch-all (`app.all`, `app.use('/admin/*', …)`) fails here until it is listed on purpose.
     const expected = [
+      'ALL /*',
+      'ALL /*',
       'GET /health',
       ...endpointList.map((endpoint) => `${endpoint.method} ${endpoint.path}`),
     ];

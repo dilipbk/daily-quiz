@@ -4,28 +4,10 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { describe, expect, it } from 'vitest';
 import { buildApp, createApp } from '../src/app.ts';
-import { nobody } from '../src/http/access.ts';
+import type { AppDeps } from '../src/app.ts';
 import { ApiError } from '../src/http/problem.ts';
-import { silentLogger } from '../src/observability/log.ts';
 import type { LogFields, Logger } from '../src/observability/log.ts';
-import type { ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
-
-interface Reported {
-  readonly error: unknown;
-  readonly context: ErrorContext;
-}
-
-function recordingReporter(): ErrorReporter & { readonly reported: Reported[] } {
-  const reported: Reported[] = [];
-  return {
-    enabled: true,
-    reported,
-    report: (error, context) => {
-      reported.push({ error, context });
-    },
-    close: () => Promise.resolve(),
-  };
-}
+import { recordingReporter, testDeps } from './support.ts';
 
 interface Logged {
   readonly level: 'info' | 'error';
@@ -46,8 +28,8 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
   };
 }
 
-function testApp({ reporter = recordingReporter(), logger = silentLogger } = {}) {
-  return buildApp({ now: () => 0, logger, reporter, resolvePrincipal: nobody }, {}, {});
+function testApp(deps: Partial<AppDeps> = {}) {
+  return buildApp(testDeps({ reporter: recordingReporter(), ...deps }), {}, {});
 }
 
 async function problemIn(response: Response) {

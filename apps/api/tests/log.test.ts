@@ -1,10 +1,9 @@
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it } from 'vitest';
 import { buildApp, createApp } from '../src/app.ts';
-import { nobody } from '../src/http/access.ts';
 import { ApiError } from '../src/http/problem.ts';
 import { createLogger } from '../src/observability/log.ts';
-import { noReporter } from '../src/observability/reporter.ts';
+import { testDeps } from './support.ts';
 
 const START = Date.UTC(2026, 11, 9, 12, 0, 0);
 
@@ -21,7 +20,7 @@ function recorder() {
 
 function testApp() {
   const { clock, now, lines, logger } = recorder();
-  const app = buildApp({ now, logger, reporter: noReporter, resolvePrincipal: nobody }, {}, {});
+  const app = buildApp(testDeps({ now, logger }), {}, {});
   return { app, clock, lines };
 }
 
