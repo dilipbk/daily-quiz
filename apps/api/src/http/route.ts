@@ -3,12 +3,15 @@
 // route can skip the request id, the caching rule or the problem format.
 import { headerNames } from '@repo/contracts';
 import type { BodyOf, Caching, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
-import type { Context, Hono } from 'hono';
+import type { Context, Hono, NotFoundHandler } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
+import { callerOf, checkRateLimit } from '../rate-limit/limiter.ts';
+import type { LimiterDeps } from '../rate-limit/limiter.ts';
 import { isKnownAccess, refusalFor, withoutBody } from './access.ts';
 import type { Principal } from './access.ts';
+import { clientAddressOf } from './client-address.ts';
 import { etagHeader, matchesIfNoneMatch } from './etag.ts';
-import { ApiError } from './problem.ts';
+import { ApiError, problemResponse } from './problem.ts';
 import {
   checkBodyHeaders,
   readBody,
@@ -51,9 +54,19 @@ export function mountEndpoints<R extends Record<string, Endpoint>>(
   handlers: Handlers<R>,
   deps: AppDeps,
 ): void {
+  const limiter = limiterOf(deps);
   for (const name of Object.keys(registry) as (keyof R)[]) {
-    mountEndpoint(app, registry[name], handlers[name], deps);
+    mountEndpoint(app, registry[name], handlers[name], deps, limiter);
   }
+}
+
+function limiterOf(deps: AppDeps): LimiterDeps {
+  return {
+    store: deps.rateLimitStore,
+    now: deps.now,
+    logger: deps.logger,
+    reporter: deps.reporter,
+  };
 }
 
 function mountEndpoint<E extends Endpoint>(
@@ -61,6 +74,7 @@ function mountEndpoint<E extends Endpoint>(
   endpoint: E,
   handler: Handler<E> | undefined,
   deps: AppDeps,
+  limiter: LimiterDeps,
 ): void {
   // An access level this code doesn't know would have no rule to apply: refuse to serve it at all.
   if (!isKnownAccess(endpoint.access)) {
@@ -73,8 +87,10 @@ function mountEndpoint<E extends Endpoint>(
     // and its input, the body last, so it is read only once its caller is counted and allowed.
     // Each check refuses by throwing.
     const principal = await deps.resolvePrincipal(withoutBody(c.req.raw));
-    // RATE LIMIT GOES HERE (ADR 0086): after who is calling, so a player is counted as a player,
-    // and before the access check, so that guessing at credentials is counted. Not built yet.
+    // After who is calling, so a player is counted as a player, and before the access check, so
+    // that guessing at credentials is counted (ADR 0086).
+    const address = clientAddressOf(c, deps.clientIpHeader);
+    await checkRateLimit(limiter, endpoint.id, callerOf(principal, address));
     const refusal = refusalFor(endpoint.access, principal);
     if (refusal !== null) throw new ApiError(refusal);
     if (handler === undefined) throw new ApiError('not_found');
@@ -94,6 +110,28 @@ function mountEndpoint<E extends Endpoint>(
     });
     return send(c, endpoint, result);
   });
+}
+
+/** The limiter's name for a path that matches no route. */
+const UNMATCHED = 'unmatched';
+
+/**
+ * A path that matches no route is counted against the caller's address, then answers 404 (ADR
+ * 0085, 0086). Its log line names no endpoint. A throw from a not-found handler would skip the
+ * request's log line, so a refusal is answered here.
+ */
+export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
+  const limiter = limiterOf(deps);
+  return async (c) => {
+    try {
+      const address = clientAddressOf(c, deps.clientIpHeader);
+      await checkRateLimit(limiter, UNMATCHED, callerOf(null, address));
+    } catch (error) {
+      if (error instanceof ApiError) return problemResponse(c, error.code, error.extras);
+      throw error;
+    }
+    return problemResponse(c, 'not_found');
+  };
 }
 
 /** The `Cache-Control` of each caching rule (ADR 0085). */

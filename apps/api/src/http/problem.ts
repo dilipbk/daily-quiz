@@ -3,7 +3,7 @@
 // it; its message never reaches the caller or the log, because it can quote a row (roadmap §7).
 import { errorCatalog, problemContentType, problemOf } from '@repo/contracts';
 import type { ErrorCode, Problem } from '@repo/contracts';
-import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
+import type { Context, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ApiEnv } from '../app.ts';
 import type { ErrorReporter } from '../observability/reporter.ts';
@@ -84,5 +84,3 @@ export function handleError(deps: { reporter: ErrorReporter }): ErrorHandler<Api
     return problemResponse(c, 'internal_error');
   };
 }
-
-export const handleNotFound: NotFoundHandler<ApiEnv> = (c) => problemResponse(c, 'not_found');

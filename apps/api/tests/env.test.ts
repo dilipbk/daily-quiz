@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, readCommit, readMigrationUrl, readPort } from '../src/env.ts';
+import {
+  ConfigError,
+  readClientIpHeader,
+  readCommit,
+  readMigrationUrl,
+  readPort,
+} from '../src/env.ts';
 
 // A setting the process can't use stops it at once, names the variable and never prints the
 // value, which may be a connection string (SEC-01, roadmap §7).
@@ -85,5 +91,55 @@ describe('MIGRATION_DATABASE_URL', () => {
 
     expect(message).toContain('MIGRATION_DATABASE_URL');
     expect(message).not.toContain('do-not-print');
+  });
+});
+
+describe('CLIENT_IP_HEADER', () => {
+  it("is undefined when unset: the limiter keys on the socket's address", () => {
+    expect(readClientIpHeader({})).toBeUndefined();
+  });
+
+  it('accepts a header name', () => {
+    for (const name of [
+      'Fly-Client-IP',
+      'CF-Connecting-IP',
+      'x-real-ip',
+      'A',
+      `A${'b'.repeat(63)}`,
+    ]) {
+      expect(readClientIpHeader({ CLIENT_IP_HEADER: name })).toBe(name);
+    }
+  });
+
+  it.each([
+    'x forwarded',
+    'a:b',
+    '',
+    ' Fly-Client-IP',
+    '1-Client-IP',
+    '-Client-IP',
+    'Fly_Client_IP',
+    `A${'b'.repeat(64)}`,
+    'Fly-Client-IP\n',
+  ])('refuses %j, and the message names the variable, not the value', (value) => {
+    const message = refusalOf(() => readClientIpHeader({ CLIENT_IP_HEADER: value }));
+
+    expect(message).toContain('CLIENT_IP_HEADER');
+    if (value.trim() !== '') expect(message).not.toContain(value.trim());
+  });
+
+  // A client can append to these, so trusting one would let it mint a bucket per request.
+  it.each([
+    'X-Forwarded-For',
+    'x-forwarded-for',
+    'X-FORWARDED-FOR',
+    'Forwarded',
+    'forwarded',
+    'FORWARDED',
+  ])('refuses %j in any case, and the message names the variable, not the value', (value) => {
+    const message = refusalOf(() => readClientIpHeader({ CLIENT_IP_HEADER: value }));
+
+    expect(message).toContain('CLIENT_IP_HEADER');
+    expect(message.toLowerCase()).not.toContain(value.toLowerCase());
   });
 });

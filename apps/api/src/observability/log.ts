@@ -8,18 +8,22 @@ export type LogFields = Readonly<Record<string, string | number | boolean | unde
 
 export interface Logger {
   info(msg: string, fields?: LogFields): void;
+  warn(msg: string, fields?: LogFields): void;
   error(msg: string, fields?: LogFields): void;
 }
 
 /** One JSON line per call: `time` (ISO 8601 from `now`), `level`, `msg`, then the fields. */
 export function createLogger(write: (line: string) => void, now: () => number): Logger {
-  const line = (level: 'info' | 'error', msg: string, fields?: LogFields): void => {
+  const line = (level: 'info' | 'warn' | 'error', msg: string, fields?: LogFields): void => {
     // JSON.stringify leaves out an undefined field and escapes every newline.
     write(JSON.stringify({ time: new Date(now()).toISOString(), level, msg, ...fields }));
   };
   return {
     info: (msg, fields) => {
       line('info', msg, fields);
+    },
+    warn: (msg, fields) => {
+      line('warn', msg, fields);
     },
     error: (msg, fields) => {
       line('error', msg, fields);
@@ -30,6 +34,7 @@ export function createLogger(write: (line: string) => void, now: () => number): 
 /** Writes nothing: the default for tests and for an app built without a logger. */
 export const silentLogger: Logger = {
   info: () => undefined,
+  warn: () => undefined,
   error: () => undefined,
 };
 

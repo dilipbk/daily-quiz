@@ -10,7 +10,7 @@ import type { LogFields, Logger } from '../src/observability/log.ts';
 import { recordingReporter, testDeps } from './support.ts';
 
 interface Logged {
-  readonly level: 'info' | 'error';
+  readonly level: 'info' | 'warn' | 'error';
   readonly msg: string;
   readonly fields: LogFields | undefined;
 }
@@ -21,6 +21,9 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
     logged,
     info: (msg, fields) => {
       logged.push({ level: 'info', msg, fields });
+    },
+    warn: (msg, fields) => {
+      logged.push({ level: 'warn', msg, fields });
     },
     error: (msg, fields) => {
       logged.push({ level: 'error', msg, fields });

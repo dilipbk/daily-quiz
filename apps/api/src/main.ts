@@ -2,7 +2,8 @@
 // directly, so it is PID 1 and receives the platform's stop signal itself.
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
-import { ConfigError, readCommit, readPort } from './env.ts';
+import { ConfigError, readClientIpHeader, readCommit, readPort } from './env.ts';
+import { announceClientAddress } from './http/client-address.ts';
 import { runMigrate } from './migrate.ts';
 import { createLogger } from './observability/log.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
@@ -14,11 +15,13 @@ const log = (line: string): void => {
 async function api(): Promise<void> {
   const port = readPort(process.env);
   const commit = readCommit(process.env);
+  const clientIpHeader = readClientIpHeader(process.env);
   // The API logs JSON lines (ADR 0087); the smoke finds the stop's text inside `msg`.
   const logger = createLogger(console.log, Date.now);
-  const app = createApp({ commit, logger });
+  const app = createApp({ commit, logger, clientIpHeader });
   const server = await startServer(app.fetch, { port, hostname: '0.0.0.0' });
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
+  announceClientAddress(logger, clientIpHeader);
   stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,

@@ -1,0 +1,192 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { MAX_KEYS, StoreFullError, createMemoryStore } from '../src/rate-limit/store.ts';
+import { NOW } from './support.ts';
+
+const MINUTE = 60_000;
+
+// The limiter's counters: fixed windows aligned to the clock, in memory until BE-02 (ADR 0086).
+describe('the memory store', () => {
+  it('counts hits in one window and starts again in the next', async () => {
+    const store = createMemoryStore();
+
+    expect((await store.hit('k', MINUTE, NOW)).count).toBe(1);
+    expect((await store.hit('k', MINUTE, NOW + 30_000)).count).toBe(2);
+    expect((await store.hit('k', MINUTE, NOW + MINUTE - 1)).count).toBe(3);
+    expect((await store.hit('k', MINUTE, NOW + MINUTE)).count).toBe(1);
+    expect((await store.hit('k', MINUTE, NOW + MINUTE + 1)).count).toBe(2);
+  });
+
+  it('resetAtMs is the end of the aligned window', async () => {
+    const store = createMemoryStore();
+
+    // NOW is on a minute boundary, so the window of NOW + 20 s ends at NOW + 60 s.
+    expect(await store.hit('k', MINUTE, NOW + 20_000)).toEqual({
+      count: 1,
+      resetAtMs: NOW + MINUTE,
+    });
+    expect(await store.hit('k', MINUTE, NOW + MINUTE - 1)).toEqual({
+      count: 2,
+      resetAtMs: NOW + MINUTE,
+    });
+    expect(await store.hit('k', MINUTE, NOW + MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+    });
+    // A window of another length is aligned to its own length.
+    expect(await store.hit('k', 1_000, NOW + 20_500)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 21_000,
+    });
+  });
+
+  it('keys are independent', async () => {
+    const store = createMemoryStore();
+
+    await store.hit('a', MINUTE, NOW);
+    await store.hit('a', MINUTE, NOW);
+
+    expect((await store.hit('b', MINUTE, NOW)).count).toBe(1);
+    expect((await store.hit('a', MINUTE, NOW)).count).toBe(3);
+    expect(store.size).toBe(2);
+  });
+
+  it('expired windows are dropped', async () => {
+    const store = createMemoryStore();
+    for (const key of ['a', 'b', 'c']) await store.hit(key, MINUTE, NOW);
+    await store.hit('long', 10 * MINUTE, NOW);
+    expect(store.size).toBe(4);
+
+    // One minute on, the three one-minute windows have ended and the ten-minute one has not.
+    await store.hit('d', MINUTE, NOW + MINUTE);
+
+    expect(store.size).toBe(2);
+    expect((await store.hit('long', 10 * MINUTE, NOW + MINUTE)).count).toBe(2);
+  });
+
+  it('at the cap, expired windows go first', async () => {
+    const store = createMemoryStore({ maxKeys: 3 });
+    await store.hit('old', MINUTE, NOW);
+    await store.hit('live-1', MINUTE, NOW + MINUTE);
+    await store.hit('live-2', MINUTE, NOW + MINUTE);
+
+    // Full, but `old`'s window has ended: it makes room, and no live counter is touched.
+    expect((await store.hit('new', MINUTE, NOW + MINUTE)).count).toBe(1);
+    expect(store.size).toBe(3);
+    expect((await store.hit('live-1', MINUTE, NOW + MINUTE)).count).toBe(2);
+    expect((await store.hit('live-2', MINUTE, NOW + MINUTE)).count).toBe(2);
+  });
+
+  it('at the cap with every window live, a new key throws StoreFullError, and no live counter changes or disappears', async () => {
+    const store = createMemoryStore({ maxKeys: 3 });
+    for (const key of ['a', 'b', 'c']) await store.hit(key, MINUTE, NOW);
+    // A counter with a longer window is live too, and is never evicted to make room.
+    const longStore = createMemoryStore({ maxKeys: 1 });
+    await longStore.hit('long', 10 * MINUTE, NOW);
+
+    await expect(store.hit('d', MINUTE, NOW + 59_999)).rejects.toBeInstanceOf(StoreFullError);
+    await expect(longStore.hit('short', MINUTE, NOW + 5 * MINUTE)).rejects.toBeInstanceOf(
+      StoreFullError,
+    );
+
+    expect(store.size).toBe(3);
+    for (const key of ['a', 'b', 'c']) {
+      expect((await store.hit(key, MINUTE, NOW + 59_999)).count, key).toBe(2);
+    }
+    expect((await longStore.hit('long', 10 * MINUTE, NOW + 5 * MINUTE)).count).toBe(2);
+    // The refusal names no key: a key can hold a client's address.
+    const refusal = await store.hit('address:203.0.113.99', MINUTE, NOW).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(refusal).toBeInstanceOf(StoreFullError);
+    expect(String(refusal)).not.toContain('203.0.113.99');
+  });
+
+  it('100,001 distinct addresses leave the store at its cap of 100,000 keys', async () => {
+    expect(MAX_KEYS).toBe(100_000);
+    const store = createMemoryStore();
+    for (let index = 0; index < MAX_KEYS; index += 1) {
+      await store.hit(`address:198.51.${String(index >> 8)}.${String(index & 255)}`, MINUTE, NOW);
+    }
+
+    await expect(store.hit('address:203.0.113.1', MINUTE, NOW)).rejects.toBeInstanceOf(
+      StoreFullError,
+    );
+    expect(store.size).toBe(MAX_KEYS);
+    // A known key still counts, and once the window ends there is room again.
+    expect((await store.hit('address:198.51.0.0', MINUTE, NOW)).count).toBe(2);
+    expect((await store.hit('address:203.0.113.1', MINUTE, NOW + MINUTE)).count).toBe(1);
+    expect(store.size).toBe(1);
+  });
+
+  it('a clock that is not a number is refused, not counted as a window of its own', async () => {
+    const store = createMemoryStore();
+
+    await expect(store.hit('k', MINUTE, Number.NaN)).rejects.toBeInstanceOf(RangeError);
+    await expect(store.hit('k', 0, NOW)).rejects.toBeInstanceOf(RangeError);
+    expect(store.size).toBe(0);
+  });
+
+  // A model of the windows: hits per key, per window length, per aligned window start.
+  const hits = fc.array(
+    fc.record({
+      key: fc.constantFrom('a', 'b', 'c', 'd'),
+      windowMs: fc.constantFrom(1_000, MINUTE),
+      stepMs: fc.nat(90_000),
+    }),
+    { maxLength: 200 },
+  );
+
+  it('property: with a clock that never goes back, count is the hits on that key in that window', async () => {
+    await fc.assert(
+      fc.asyncProperty(hits, async (sequence) => {
+        const store = createMemoryStore();
+        const seen = new Map<string, number>();
+        let nowMs = NOW;
+        for (const { key, windowMs, stepMs } of sequence) {
+          nowMs += stepMs;
+          const start = Math.floor(nowMs / windowMs) * windowMs;
+          const id = `${key}|${String(windowMs)}|${String(start)}`;
+          const expected = (seen.get(id) ?? 0) + 1;
+          seen.set(id, expected);
+
+          expect(await store.hit(key, windowMs, nowMs)).toEqual({
+            count: expected,
+            resetAtMs: start + windowMs,
+          });
+        }
+      }),
+    );
+  });
+
+  it('property: at a small cap, a new key is refused exactly when every counter is live', async () => {
+    await fc.assert(
+      fc.asyncProperty(hits, fc.integer({ min: 1, max: 4 }), async (sequence, maxKeys) => {
+        const store = createMemoryStore({ maxKeys });
+        // The live counters: by key and window length, their window's start and their count.
+        const live = new Map<string, { start: number; count: number }>();
+        let nowMs = NOW;
+        for (const { key, windowMs, stepMs } of sequence) {
+          nowMs += stepMs;
+          for (const [id, counter] of live) {
+            const length = Number(id.split('|')[1]);
+            if (counter.start + length <= nowMs) live.delete(id);
+          }
+          const start = Math.floor(nowMs / windowMs) * windowMs;
+          const id = `${key}|${String(windowMs)}`;
+          const counter = live.get(id);
+
+          if (counter === undefined && live.size >= maxKeys) {
+            await expect(store.hit(key, windowMs, nowMs)).rejects.toBeInstanceOf(StoreFullError);
+          } else {
+            const count = (counter?.count ?? 0) + 1;
+            live.set(id, { start, count });
+            expect((await store.hit(key, windowMs, nowMs)).count).toBe(count);
+          }
+          expect(store.size).toBe(live.size);
+        }
+      }),
+    );
+  });
+});

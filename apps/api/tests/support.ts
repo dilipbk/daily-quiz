@@ -10,6 +10,7 @@ import type { Handlers } from '../src/http/route.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { noReporter } from '../src/observability/reporter.ts';
 import type { ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
+import { createMemoryStore } from '../src/rate-limit/store.ts';
 
 // A small registry for the pipeline's tests, made the way `contracts` makes the real one, so the
 // pipeline can be exercised before the real endpoints have handlers.
@@ -122,13 +123,18 @@ export type TestRegistry = typeof testRegistry;
 /** 2026-12-09T12:00:00Z: the clock every test app starts at. */
 export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
-/** Every dependency of the app: a fixed clock, nothing logged or reported and nobody calling. */
+/**
+ * Every dependency of the app: a fixed clock, nothing logged or reported, nobody calling, and a
+ * rate limit store of its own, keyed on the socket's address.
+ */
 export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
   return {
     now: () => NOW,
     logger: silentLogger,
     reporter: noReporter,
     resolvePrincipal: nobody,
+    rateLimitStore: createMemoryStore(),
+    clientIpHeader: undefined,
     ...deps,
   };
 }

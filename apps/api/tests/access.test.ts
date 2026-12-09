@@ -7,6 +7,7 @@ import type { AppDeps } from '../src/app.ts';
 import { nobody, refusalFor } from '../src/http/access.ts';
 import type { Principal, ResolvePrincipal } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
+import { limitFor } from '../src/rate-limit/policy.ts';
 import { problemIn, recordingReporter, streamedRequest, testDeps, trackedBody } from './support.ts';
 
 const player: Principal = { kind: 'player', playerId: 'player_0001' };
@@ -189,6 +190,19 @@ describe('access through the pipeline', () => {
       expect(state.pulledBytes, cell).toBe(0);
       expect(calls, cell).toEqual([]);
     }
+
+    // Past the rate limit, on a route its caller may otherwise call: 429, and no byte is read.
+    const limited = accessApp(always(null));
+    const { max } = limitFor('notes.open', 'address');
+    for (let index = 0; index < max; index += 1) await postNote(limited.app, pathOf.public);
+    const { stream, state } = trackedBody(1024 * 1024);
+
+    const response = await limited.app.request(streamedRequest(pathOf.public, stream));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toMatch(/^[1-9]\d*$/);
+    expect(state.pulledBytes).toBe(0);
+    expect(limited.calls).toHaveLength(max);
   });
 
   it('an oversized Content-Length to a refused route answers its refusal, not 413 (ADR 0085)', async () => {
