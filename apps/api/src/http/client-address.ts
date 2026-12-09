@@ -48,6 +48,33 @@ function oneAddress(value: string): string | undefined {
 }
 
 /**
+ * The key a client address is counted under (ADR 0086): IPv4 as it is, and IPv6 as its /64, such
+ * as `2001:db8:1:2::/64`. One host or one subscriber commonly holds a whole /64, and could
+ * otherwise take a fresh address, and a fresh bucket, for every request. An address mapped into
+ * IPv6 is its IPv4 address. Anything that isn't an address, such as `unknown`, is kept as it is.
+ */
+export function addressKeyOf(address: string): string {
+  // A zone (a link-local address's interface) is no part of the network.
+  const one = oneAddress(address.split('%', 1)[0] ?? address);
+  if (one === undefined) return address;
+  return one.includes(':') ? `${network64(one)}/64` : one;
+}
+
+/** The first 64 bits of an IPv6 address written canonically, the rest zero, written canonically. */
+function network64(ipv6: string): string {
+  // A canonical address is hexadecimal groups with at most one `::` for a run of zeros.
+  const [head = '', tail = ''] = ipv6.split('::');
+  const left = head === '' ? [] : head.split(':');
+  const right = tail === '' ? [] : tail.split(':');
+  const zeros = Array.from({ length: 8 - left.length - right.length }, () => '0');
+  const groups = [...left, ...zeros, ...right].slice(0, 4);
+  return (
+    URL.parse(`http://[${[...groups, '0', '0', '0', '0'].join(':')}]/`)?.hostname.slice(1, -1) ??
+    ipv6
+  );
+}
+
+/**
  * The start line about client addresses. With no trusted header it warns: behind a proxy, every
  * caller would come from the proxy's address and share one bucket (ADR 0086).
  */

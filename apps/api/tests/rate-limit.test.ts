@@ -300,27 +300,66 @@ describe('the rate limit', () => {
     }
   });
 
-  it('a new caller who finds the store full is let through uncounted, and reported (ADR 0086)', async () => {
-    const { parsed, logger } = recordingLog();
+  it('a new caller who finds the store full is counted in the shared overflow, held to the address limit as a whole (ADR 0086)', async () => {
+    const clock = { ms: NOW };
+    const { parsed, logger } = recordingLog(() => clock.ms);
     const reporter = recordingReporter();
     const { get } = limited({
+      now: () => clock.ms,
       rateLimitStore: createMemoryStore({ maxKeys: 1 }),
       logger,
       reporter,
+      resolvePrincipal: bearerPlayer,
     });
+    const newAddress = (index: number) =>
+      `198.51.${String(100 + (index >> 8))}.${String(index & 255)}`;
     await statusesOf(ADDRESS_MAX, () => get('203.0.113.1'));
 
-    // The one live counter stays: its caller is still limited.
+    // The one live counter stays its caller's own.
     expect((await get('203.0.113.1')).status).toBe(429);
-    // A new caller passes, every time, because nothing can count it.
-    expect(await statusesOf(ADDRESS_MAX + 1, () => get('203.0.113.2'))).toEqual(
-      all(ADDRESS_MAX + 1, 200),
-    );
-    expect(reporter.reported).toHaveLength(1);
-    expect(reporter.reported[0]?.error).toMatchObject({ name: 'StoreFullError' });
-    expect(parsed().filter((line) => line.msg === 'rate limit store failed')).toEqual([
-      expect.objectContaining({ error: 'StoreFullError', failures: 1 }),
+    // New callers share the overflow, a player among them: 300 pass in all, not 120 for the
+    // player, and then nobody new does.
+    const half = ADDRESS_MAX / 2;
+    const player = { Authorization: 'Bearer player_1' };
+    expect(await statusesOf(half, () => get('203.0.113.9', player))).toEqual(all(half, 200));
+    expect(await statusesOf(half, (index) => get(newAddress(index)))).toEqual(all(half, 200));
+    const refused = await get('203.0.113.2');
+
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBe('60');
+    expect((await problemIn(refused)).code).toBe('rate_limited');
+    // A full store is not a fault: it is logged once a minute, and nothing is reported.
+    expect(reporter.reported).toEqual([]);
+    const warnings = () =>
+      parsed()
+        .filter((line) => line.msg === 'rate limit store full: new callers share one counter')
+        .map((line) => [line.level, line.overflowed]);
+    expect(warnings()).toEqual([['warn', 1]]);
+
+    // Next window: the old counter has expired, so the next new caller gets a counter of its own
+    // again, and the one after it shares the overflow.
+    clock.ms = NOW + 60_000;
+    expect(await statusesOf(ADDRESS_MAX, () => get('203.0.113.2'))).toEqual(all(ADDRESS_MAX, 200));
+    expect((await get('203.0.113.2')).status).toBe(429);
+    expect((await get('203.0.113.3')).status).toBe(200);
+    // The second line counts the 300 overflows held back in the first window, and its own.
+    expect(warnings()).toEqual([
+      ['warn', 1],
+      ['warn', ADDRESS_MAX + 1],
     ]);
+  });
+
+  it('an IPv6 caller is counted by its /64, which one host can hold whole', async () => {
+    const { get } = limited();
+
+    expect(
+      await statusesOf(ADDRESS_MAX, (index) => get(`2001:db8:1:2::${index.toString(16)}`)),
+    ).toEqual(all(ADDRESS_MAX, 200));
+
+    expect((await get('2001:db8:1:2:ffff:ffff:ffff:ffff')).status).toBe(429);
+    expect((await get('2001:DB8:1:2:0:0:0:1')).status).toBe(429);
+    expect((await get('2001:db8:1:3::1')).status).toBe(200);
+    expect((await get('2001:db8:1::1')).status).toBe(200);
   });
 
   it('a 429 is counted before the access check, so a 401 loop is limited too', async () => {
@@ -454,6 +493,20 @@ describe('the rate limit', () => {
     expect(player).toEqual({ kind: 'principal', id: 'player:x1' });
     expect(admin).toEqual({ kind: 'principal', id: 'admin:x1' });
     expect(callerOf(null, '203.0.113.1')).toEqual({ kind: 'address', id: '203.0.113.1' });
+  });
+
+  it('callerOf keys an IPv6 address by its /64, and IPv4 by the address', () => {
+    const idOf = (address: string) => callerOf(null, address).id;
+
+    expect(idOf('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
+    expect(idOf('2001:DB8:1:2::')).toBe('2001:db8:1:2::/64');
+    expect(idOf('2001:db8::1')).toBe('2001:db8::/64');
+    expect(idOf('2001:0:0:1::5')).toBe('2001:0:0:1::/64');
+    expect(idOf('::1')).toBe('::/64');
+    expect(idOf('fe80::1%lo0')).toBe('fe80::/64');
+    expect(idOf('::ffff:203.0.113.1')).toBe('203.0.113.1');
+    expect(idOf('203.0.113.1')).toBe('203.0.113.1');
+    expect(idOf('unknown')).toBe('unknown');
   });
 });
 

@@ -7,6 +7,11 @@ export interface WindowCount {
   readonly count: number;
   /** When the window ends, in epoch ms. */
   readonly resetAtMs: number;
+  /**
+   * Set when the key found the store full and was counted in its one shared overflow counter
+   * instead: then `count` is the overflow's, which the limiter holds to the address limit.
+   */
+  readonly overflow?: true;
 }
 
 export interface RateLimitStore {
@@ -15,16 +20,6 @@ export interface RateLimitStore {
 
 /** The memory store's cap on keys (ADR 0086). */
 export const MAX_KEYS = 100_000;
-
-/** A new key found no room: every counter is live. The limiter lets its request through. */
-export class StoreFullError extends Error {
-  override name = 'StoreFullError';
-
-  constructor() {
-    // Never the key: it can hold a client's address.
-    super('The rate limit store is full and every counter in it is live.');
-  }
-}
 
 export interface MemoryStore extends RateLimitStore {
   /** How many keys it holds. */
@@ -37,9 +32,10 @@ interface Counter {
 }
 
 /**
- * Counters in a `Map`, at most `maxKeys` of them. An expired window is dropped on the next hit;
- * a live counter is never evicted to make room, so a new key that finds none is refused with
- * `StoreFullError` (ADR 0086).
+ * Counters in a `Map`, at most `maxKeys` of them. An expired window is dropped on the next hit,
+ * and a live counter is never evicted to make room. A new key that finds none is counted in one
+ * overflow counter that every such key shares, outside the cap, so a flood of new addresses that
+ * fills the store is still limited as one caller (ADR 0086).
  */
 export function createMemoryStore({
   maxKeys = MAX_KEYS,
@@ -50,6 +46,8 @@ export function createMemoryStore({
   // behind a live one is dropped once the ones before it are.
   const lanes = new Map<number, Map<string, Counter>>();
   let size = 0;
+  // The overflow counter of each window length; it holds no key, so no key can collide with it.
+  const overflows = new Map<number, Counter>();
 
   const dropExpired = (nowMs: number): void => {
     for (const [windowMs, lane] of lanes) {
@@ -81,7 +79,15 @@ export function createMemoryStore({
         return Promise.resolve({ count: counter.count, resetAtMs });
       }
       if (counter === undefined) {
-        if (size >= maxKeys) return Promise.reject(new StoreFullError());
+        if (size >= maxKeys) {
+          const shared = overflows.get(windowMs);
+          if (shared?.windowStart === windowStart) {
+            shared.count += 1;
+            return Promise.resolve({ count: shared.count, resetAtMs, overflow: true });
+          }
+          overflows.set(windowMs, { windowStart, count: 1 });
+          return Promise.resolve({ count: 1, resetAtMs, overflow: true });
+        }
         size += 1;
       } else {
         // The clock stepped back into an earlier window: that window starts afresh.

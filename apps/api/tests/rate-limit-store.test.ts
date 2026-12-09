@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MAX_KEYS, StoreFullError, createMemoryStore } from '../src/rate-limit/store.ts';
+import { MAX_KEYS, createMemoryStore } from '../src/rate-limit/store.ts';
 import { NOW } from './support.ts';
 
 const MINUTE = 60_000;
@@ -77,30 +77,65 @@ describe('the memory store', () => {
     expect((await store.hit('live-2', MINUTE, NOW + MINUTE)).count).toBe(2);
   });
 
-  it('at the cap with every window live, a new key throws StoreFullError, and no live counter changes or disappears', async () => {
+  it('at the cap with every window live, a new key is counted in the overflow, and no live counter changes or disappears', async () => {
     const store = createMemoryStore({ maxKeys: 3 });
     for (const key of ['a', 'b', 'c']) await store.hit(key, MINUTE, NOW);
-    // A counter with a longer window is live too, and is never evicted to make room.
-    const longStore = createMemoryStore({ maxKeys: 1 });
-    await longStore.hit('long', 10 * MINUTE, NOW);
 
-    await expect(store.hit('d', MINUTE, NOW + 59_999)).rejects.toBeInstanceOf(StoreFullError);
-    await expect(longStore.hit('short', MINUTE, NOW + 5 * MINUTE)).rejects.toBeInstanceOf(
-      StoreFullError,
-    );
+    // Each new key is a hit on the one shared overflow counter of its window length.
+    expect(await store.hit('d', MINUTE, NOW + 1_000)).toEqual({
+      count: 1,
+      resetAtMs: NOW + MINUTE,
+      overflow: true,
+    });
+    expect(await store.hit('e', MINUTE, NOW + 2_000)).toEqual({
+      count: 2,
+      resetAtMs: NOW + MINUTE,
+      overflow: true,
+    });
+    expect((await store.hit('d', MINUTE, NOW + 59_999)).count).toBe(3);
 
+    // The overflow holds no key: the store stays at its cap, and each live key keeps its own count.
     expect(store.size).toBe(3);
     for (const key of ['a', 'b', 'c']) {
-      expect((await store.hit(key, MINUTE, NOW + 59_999)).count, key).toBe(2);
+      expect(await store.hit(key, MINUTE, NOW + 59_999), key).toEqual({
+        count: 2,
+        resetAtMs: NOW + MINUTE,
+      });
     }
-    expect((await longStore.hit('long', 10 * MINUTE, NOW + 5 * MINUTE)).count).toBe(2);
-    // The refusal names no key: a key can hold a client's address.
-    const refusal = await store.hit('address:203.0.113.99', MINUTE, NOW).then(
-      () => undefined,
-      (error: unknown) => error,
-    );
-    expect(refusal).toBeInstanceOf(StoreFullError);
-    expect(String(refusal)).not.toContain('203.0.113.99');
+  });
+
+  it('a counter with a longer window is live too, and is never evicted to make room', async () => {
+    const store = createMemoryStore({ maxKeys: 1 });
+    await store.hit('long', 10 * MINUTE, NOW);
+
+    expect(await store.hit('short', MINUTE, NOW + 5 * MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 6 * MINUTE,
+      overflow: true,
+    });
+    expect((await store.hit('long', 10 * MINUTE, NOW + 5 * MINUTE)).count).toBe(2);
+  });
+
+  it('once windows expire, new keys get their own counters again, and the overflow starts afresh', async () => {
+    const store = createMemoryStore({ maxKeys: 2 });
+    await store.hit('a', MINUTE, NOW);
+    await store.hit('b', MINUTE, NOW);
+    await store.hit('c', MINUTE, NOW);
+    await store.hit('d', MINUTE, NOW);
+
+    expect(await store.hit('c', MINUTE, NOW + MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+    });
+    expect(await store.hit('d', MINUTE, NOW + MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+    });
+    expect(await store.hit('e', MINUTE, NOW + MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+      overflow: true,
+    });
   });
 
   it('100,001 distinct addresses leave the store at its cap of 100,000 keys', async () => {
@@ -110,13 +145,18 @@ describe('the memory store', () => {
       await store.hit(`address:198.51.${String(index >> 8)}.${String(index & 255)}`, MINUTE, NOW);
     }
 
-    await expect(store.hit('address:203.0.113.1', MINUTE, NOW)).rejects.toBeInstanceOf(
-      StoreFullError,
-    );
+    expect(await store.hit('address:203.0.113.1', MINUTE, NOW)).toEqual({
+      count: 1,
+      resetAtMs: NOW + MINUTE,
+      overflow: true,
+    });
     expect(store.size).toBe(MAX_KEYS);
     // A known key still counts, and once the window ends there is room again.
     expect((await store.hit('address:198.51.0.0', MINUTE, NOW)).count).toBe(2);
-    expect((await store.hit('address:203.0.113.1', MINUTE, NOW + MINUTE)).count).toBe(1);
+    expect(await store.hit('address:203.0.113.1', MINUTE, NOW + MINUTE)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+    });
     expect(store.size).toBe(1);
   });
 
@@ -160,12 +200,14 @@ describe('the memory store', () => {
     );
   });
 
-  it('property: at a small cap, a new key is refused exactly when every counter is live', async () => {
+  it('property: at a small cap, a new key goes to the overflow exactly when every counter is live', async () => {
     await fc.assert(
       fc.asyncProperty(hits, fc.integer({ min: 1, max: 4 }), async (sequence, maxKeys) => {
         const store = createMemoryStore({ maxKeys });
         // The live counters: by key and window length, their window's start and their count.
         const live = new Map<string, { start: number; count: number }>();
+        // The overflow's count, by window length and window start.
+        const overflow = new Map<string, number>();
         let nowMs = NOW;
         for (const { key, windowMs, stepMs } of sequence) {
           nowMs += stepMs;
@@ -177,12 +219,20 @@ describe('the memory store', () => {
           const id = `${key}|${String(windowMs)}`;
           const counter = live.get(id);
 
+          const resetAtMs = start + windowMs;
           if (counter === undefined && live.size >= maxKeys) {
-            await expect(store.hit(key, windowMs, nowMs)).rejects.toBeInstanceOf(StoreFullError);
+            const window = `${String(windowMs)}|${String(start)}`;
+            const count = (overflow.get(window) ?? 0) + 1;
+            overflow.set(window, count);
+            expect(await store.hit(key, windowMs, nowMs)).toEqual({
+              count,
+              resetAtMs,
+              overflow: true,
+            });
           } else {
             const count = (counter?.count ?? 0) + 1;
             live.set(id, { start, count });
-            expect((await store.hit(key, windowMs, nowMs)).count).toBe(count);
+            expect(await store.hit(key, windowMs, nowMs)).toEqual({ count, resetAtMs });
           }
           expect(store.size).toBe(live.size);
         }
