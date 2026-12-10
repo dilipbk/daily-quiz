@@ -8,6 +8,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { connect } from 'node:net';
+import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configSchema, endpointList, problemSchema } from '@repo/contracts';
@@ -185,6 +187,45 @@ const detail = (line: string): void => {
 };
 const seconds = (since: number): string => `${((performance.now() - since) / 1000).toFixed(1)} s`;
 const summary: string[] = [];
+
+/** A raw connection to `base` (`http://host:port`), for what `fetch` can't send. */
+async function rawConnection(base: string): Promise<{
+  readonly socket: Socket;
+  readonly received: () => string;
+  readonly closed: Promise<void>;
+}> {
+  const { hostname, port } = new URL(base);
+  const socket = connect({ host: hostname, port: Number(port) });
+  socket.on('error', () => undefined);
+  let received = '';
+  socket.setEncoding('latin1');
+  socket.on('data', (chunk: string) => (received += chunk));
+  const closed = new Promise<void>((resolve) => {
+    socket.once('close', () => {
+      resolve();
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    socket.once('connect', resolve);
+    socket.once('error', reject);
+  });
+  return { socket, received: () => received, closed };
+}
+
+/** Whether `closed` settles within `ms`. */
+async function closesWithin(closed: Promise<void>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(false);
+    }, ms);
+  });
+  try {
+    return await Promise.race([closed.then(() => true), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function step(name: string, body: () => void | Promise<void>): Promise<void> {
   console.log(`▶ ${name}`);
@@ -518,6 +559,25 @@ async function smoke(): Promise<void> {
     }
   });
 
+  // BE-07: @hono/node-server refuses this target itself; the server sends it through the app.
+  await step(
+    'a request the adapter refuses is answered 400 and closes its connection',
+    async () => {
+      const caller = await rawConnection(api);
+      caller.socket.write(
+        `POST /a\\b HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1024\r\n\r\n${' '.repeat(1024)}`,
+      );
+      const closed = await closesWithin(caller.closed, 3_000);
+      const received = caller.received();
+      caller.socket.destroy();
+      detail(`${received.split('\r\n', 1)[0] ?? '(nothing)'}; closed: ${String(closed)}`);
+      check(received.startsWith('HTTP/1.1 400 '), 'the refused request was not answered 400');
+      check(/^connection: close\r$/im.test(received), 'the answer did not say Connection: close');
+      check(received.includes('"code":"invalid_request"'), 'the answer was not invalid_request');
+      check(closed, 'the connection stayed open after the refusal');
+    },
+  );
+
   await step('/openapi.json is the 3.1.2 document', async () => {
     const { response, text } = await request(`${api}/openapi.json`);
     const document = jsonOf(text) as
@@ -600,11 +660,17 @@ async function smoke(): Promise<void> {
     },
   );
 
-  // The API the step before started, with Sentry on: the stop also closes the reporter.
-  await step('SIGTERM stops the API cleanly', () => {
+  // The API the step before started, with Sentry on: the stop also closes the reporter. A
+  // connection that has sent half a request head must not hold the stop to its deadline (BE-07).
+  await step('SIGTERM stops the API cleanly, with a half-sent request head open', async () => {
+    const caller = await rawConnection(api);
+    caller.socket.write('GET /health HTTP/1.1\r\nHost: loc');
+    await new Promise((resolve) => setTimeout(resolve, 200));
     const started = performance.now();
     ok(run('docker', compose('stop', '--timeout', '10', 'api')), 'compose stop');
+    const stoppedMs = performance.now() - started;
     const stopped = seconds(started);
+    caller.socket.destroy();
     const container = ok(run('docker', compose('ps', '--all', '--quiet', 'api')), 'compose ps');
     const code = ok(
       run('docker', ['inspect', '--format', '{{.State.ExitCode}}', container]),
@@ -614,6 +680,8 @@ async function smoke(): Promise<void> {
     detail(logs.split('\n').slice(-2).join(' | '));
     summary.push(`stop ${stopped}`);
     check(code === '0', `the API exited ${code} on SIGTERM`);
+    // The API's own deadline is 4 s; a stop that waited for the half-sent head would take it.
+    check(stoppedMs < 3_000, `the stop took ${stopped}, as if it waited for the deadline`);
     check(
       logs.includes('stopping on SIGTERM') && logs.includes('stopped (clean)'),
       'the API did not report a clean stop',
