@@ -329,7 +329,7 @@ async function smoke(): Promise<void> {
 
   await step('start Postgres', () => {
     ok(run('docker', compose('up', '--detach', '--wait', 'postgres')), 'compose up postgres');
-    for (const database of ['broken', 'sample', 'stopped', 'dropped']) {
+    for (const database of ['broken', 'leaky', 'sample', 'stopped', 'dropped']) {
       sql('app', `CREATE DATABASE ${database}`);
     }
     detail(sql('app', 'SHOW server_version'));
@@ -356,10 +356,11 @@ async function smoke(): Promise<void> {
       `exit ${String(result.code)}: ${(result.stdout + result.stderr).trim().split('\n').at(-1) ?? ''}`,
     );
     check(result.code !== 0, 'migrate exited 0 on a broken migration', result);
-    // The failure must be the broken migration's, rolled back, not an earlier one.
+    // The failure must be the broken migration's, rolled back, not an earlier one. 42601 is
+    // Postgres's syntax_error; the line names it, never the driver's message (BE-20).
     const output = result.stdout + result.stderr;
     check(
-      output.includes('syntax error at or near ")"') &&
+      output.includes('migrate failed: SQLSTATE 42601 in migration 2_broken (message withheld)') &&
         output.includes('Rolling back attempted migration'),
       'migrate failed for another reason than the broken migration',
       result,
@@ -377,6 +378,23 @@ async function smoke(): Promise<void> {
     check(recorded === '0', `the failed run recorded ${recorded} migrations`);
   });
 
+  await step('a migration that fails on a row prints its SQLSTATE and name, never the row', () => {
+    const result = run('docker', migrateArgs('leaky', 'migrations-leaky'));
+    const output = result.stdout + result.stderr;
+    detail(`exit ${String(result.code)}: ${lastLine(result)}`);
+    // 1, as for every failure: the exit code is unchanged (ADR 0080, BE-20).
+    check(result.code === 1, `migrate exited ${String(result.code)}, not 1`, result);
+    // 22P02 is invalid_text_representation, whose message quotes the value (ADR 0097).
+    check(
+      output.includes('migrate failed: SQLSTATE 22P02 in migration 2_cast_refs (message withheld)'),
+      'no failure line with the SQLSTATE and the migration',
+      result,
+    );
+    // Neither our line nor node-pg-migrate's own output, which quotes the driver's message.
+    check(!output.includes('BE20-row-value-7f3a'), 'migrate printed the row value', result);
+    check(!output.includes('invalid input syntax'), "migrate printed the driver's message", result);
+  });
+
   await step(
     'an index built concurrently; a second run at the same time is refused; a third changes nothing',
     async () => {
@@ -388,7 +406,7 @@ async function smoke(): Promise<void> {
       );
       check(second.code !== 0, 'a second run beside the first exited 0', second);
       check(
-        (second.stdout + second.stderr).includes('Another migration is already running'),
+        (second.stdout + second.stderr).includes('another run holds the migration lock'),
         'the second run failed for another reason',
         second,
       );
