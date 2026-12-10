@@ -42,6 +42,11 @@ services:
     <<: *api-image
     environment:
       PORT: '3000'
+      # Empty unless set where compose runs; .env.example describes them. The smoke script sets
+      # them for each run of the API.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
     ports:
       - '127.0.0.1:${API_HOST_PORT:-3000}:3000'
     healthcheck:

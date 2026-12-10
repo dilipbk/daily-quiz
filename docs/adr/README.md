@@ -39,7 +39,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0079–0081 | FND-07a and FND-07b (0079 and 0080 are FND-07a's; 0081 is kept for FND-07b) |
 | 0082–0083 | CT-02 (0082 and 0083 are in use) |
 | 0084 | ENG-04 follow-up (Untimed is scored against the Standard limit) |
-| 0085 onward | not assigned; 0085 is the next free number |
+| 0085–0088 | BE-01 |
+| 0089 onward | not assigned; 0089 is the next free number |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -113,3 +114,12 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | 0082 | Content files are one YAML item per file around the engine's own triple, and the build writes `maxTypos` 0 into every typed key unless the author opts in |
 | 0083 | The content lints' word lists (region codes, country names, element names) are TypeScript constants with a recorded source, version and licence |
 | 0084 | `timed` means scored against the Standard limit, and the timer setting never reaches scoring, so Untimed is scored as Standard |
+
+## The API skeleton (BE-01)
+
+| ADR | Decision |
+|---|---|
+| 0085 | Routes are mounted from the registry through one pipeline, and access comes from a principal resolver |
+| 0086 | The API's limiter keys on the player or the client address, and counts in memory until BE-02 |
+| 0087 | Errors go to Sentry through our own reporter, which is never loaded without a DSN; logs are JSON lines without a library |
+| 0088 | `/config` is built from code constants, versioned by a hash of its values, and served with a weak ETag |

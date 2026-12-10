@@ -1,20 +1,122 @@
+import { endpoints } from '@repo/contracts';
+import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
+import { createConfigService } from './config/service.ts';
+import { defaultConfigValues } from './config/values.ts';
+import type { ConfigValues } from './config/values.ts';
+import { nobody } from './http/access.ts';
+import type { ResolvePrincipal } from './http/access.ts';
+import { handleError, normaliseThrows } from './http/problem.ts';
+import { assignRequestId } from './http/request-id.ts';
+import { handleUnmatched, mountEndpoints } from './http/route.ts';
+import type { Handlers } from './http/route.ts';
+import { requestLog } from './http/request-log.ts';
+import { silentLogger } from './observability/log.ts';
+import type { Logger } from './observability/log.ts';
+import { noReporter } from './observability/reporter.ts';
+import type { ErrorReporter } from './observability/reporter.ts';
+import { mountOpenApi } from './openapi.ts';
+import { createMemoryStore } from './rate-limit/store.ts';
+import type { RateLimitStore } from './rate-limit/store.ts';
+import { handlersOf } from './routes.ts';
 
-export interface AppOptions {
-  /** The commit the image was built from, or `unknown`. */
-  readonly commit: string;
+export interface ApiEnv {
+  Variables: { requestId: string; endpoint?: string };
 }
 
-/** The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. */
-export function createApp({ commit }: AppOptions): Hono {
-  const app = new Hono();
+/**
+ * What the app is built from. Each field arrives with the task that first reads it, with its
+ * default in `defaultDeps`.
+ */
+export interface AppDeps {
+  readonly now: () => number; // epoch ms
+  readonly monotonicNow: () => number; // ms on a clock that never steps back, for durations
+  readonly logger: Logger;
+  readonly reporter: ErrorReporter;
+  readonly resolvePrincipal: ResolvePrincipal;
+  readonly rateLimitStore: RateLimitStore;
+  readonly clientIpHeader: string | undefined;
+}
+
+/**
+ * Every dependency's default: what `createApp` uses for one it isn't given, and what the tests
+ * build on, so a new dependency is added here once.
+ */
+export function defaultDeps(): AppDeps {
+  return {
+    now: Date.now,
+    monotonicNow: () => performance.now(),
+    logger: silentLogger,
+    reporter: noReporter,
+    resolvePrincipal: nobody, // until BE-03 reads a session
+    rateLimitStore: createMemoryStore(), // until BE-02's (ADR 0086)
+    clientIpHeader: undefined, // none: the socket's address (ADR 0086)
+  };
+}
+
+export interface AppOptions extends Partial<AppDeps> {
+  /** The commit the image was built from, or `unknown`. */
+  readonly commit: string;
+  /** What `GET /config` serves; default the constants of ADR 0088. */
+  readonly configValues?: ConfigValues;
+}
+
+/** The pipeline over a registry, with every dependency given and no `/health`: what tests build. */
+export function buildApp<R extends Record<string, Endpoint>>(
+  deps: AppDeps,
+  registry: R,
+  handlers: Handlers<R>,
+): Hono<ApiEnv> {
+  return withPipeline(new Hono<ApiEnv>(), deps, registry, handlers);
+}
+
+/**
+ * The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health` and
+ * `/openapi.json`. Throws `ConfigError` for config values the contract refuses, and the
+ * generator's error for a registry it can't describe, before anything is served (ADR 0085, 0088).
+ */
+export function createApp({
+  commit,
+  configValues = defaultConfigValues,
+  ...options
+}: AppOptions): Hono<ApiEnv> {
+  const config = createConfigService(configValues);
+  const app = new Hono<ApiEnv>();
 
   // An operations probe for the platform, outside the contracts registry and OpenAPI (ADR 0079).
   // Liveness only: a database blip must not take every machine out of rotation at once.
+  // Registered before the middleware, so nothing else wraps it.
   app.get('/health', (c) => {
     c.header('Cache-Control', 'no-store');
     return c.json({ status: 'ok', commit });
   });
 
+  const deps: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
+  withPipeline(app, deps, endpoints, handlersOf({ config }));
+  // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
+  // request id, a log line, the rate limit and the problem handler (ADR 0085).
+  mountOpenApi(app, deps);
+  return app;
+}
+
+/** Leaves out options given as `undefined`, so each keeps its default, as `??` would. */
+function definedOnly<T extends object>(options: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+}
+
+function withPipeline<R extends Record<string, Endpoint>>(
+  app: Hono<ApiEnv>,
+  deps: AppDeps,
+  registry: R,
+  handlers: Handlers<R>,
+): Hono<ApiEnv> {
+  app.use('*', assignRequestId);
+  app.use('*', requestLog(deps));
+  app.use('*', normaliseThrows);
+  mountEndpoints(app, registry, handlers, deps);
+  app.notFound(handleUnmatched(deps));
+  app.onError(handleError(deps));
   return app;
 }

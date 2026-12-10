@@ -42,3 +42,66 @@ export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
   }
   return value;
 }
+
+/** Forwarding headers a client can append to: never where the client's address is read from. */
+const APPENDABLE_HEADERS: readonly string[] = ['x-forwarded-for', 'forwarded'];
+
+/**
+ * The header the proxy in front writes the client's address to (`CLIENT_IP_HEADER`), or
+ * `undefined` when it is unset or empty and the limiter keys on the socket's address (ADR 0086).
+ */
+export function readClientIpHeader(env: NodeJS.ProcessEnv): string | undefined {
+  const value = env.CLIENT_IP_HEADER;
+  if (value === undefined || value === '') return undefined;
+  if (!/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(value)) {
+    throw new ConfigError(
+      'CLIENT_IP_HEADER must be one header name: a letter, then up to 63 letters, digits or hyphens.',
+    );
+  }
+  if (APPENDABLE_HEADERS.includes(value.toLowerCase())) {
+    throw new ConfigError(
+      'CLIENT_IP_HEADER must name a header the proxy writes itself. A client can append to the standard forwarding headers, so they are refused (ADR 0086).',
+    );
+  }
+  return value;
+}
+
+/** Where an error report is filed (spec §21.2): staging's events never land in production's. */
+const SENTRY_ENVIRONMENTS = ['development', 'preview', 'production'] as const;
+
+export interface SentrySettings {
+  readonly dsn: string;
+  readonly environment: (typeof SENTRY_ENVIRONMENTS)[number];
+}
+
+/**
+ * A DSN as Sentry shows it: `http(s)://<key>[:<secret>]@<host>[:<port>]/[<path>/]<project id>`.
+ * No stricter than Sentry's own parser, which prints a DSN it can't read in full.
+ */
+const DSN_PATTERN =
+  /^https?:\/\/\w+(?::\w*)?@(?:\[[\w:.%]+\]|[\w.-]+)(?::\d+)?\/(?:[\w.-]+\/)*\d+$/;
+
+function isSentryEnvironment(value: string | undefined): value is SentrySettings['environment'] {
+  return SENTRY_ENVIRONMENTS.some((environment) => environment === value);
+}
+
+/**
+ * Error reporting's settings, or `null` when `SENTRY_DSN` is unset or empty: then reporting is
+ * off and the SDK is never loaded (ADR 0087). With a DSN, `SENTRY_ENVIRONMENT` is required.
+ */
+export function readSentry(env: NodeJS.ProcessEnv): SentrySettings | null {
+  const dsn = env.SENTRY_DSN;
+  if (dsn === undefined || dsn === '') return null;
+  if (!DSN_PATTERN.test(dsn) || URL.parse(dsn) === null) {
+    throw new ConfigError(
+      'SENTRY_DSN must be a DSN as Sentry shows it: an http:// or https:// URL with a key and a project id. Leave it empty to turn error reporting off.',
+    );
+  }
+  const environment = env.SENTRY_ENVIRONMENT;
+  if (!isSentryEnvironment(environment)) {
+    throw new ConfigError(
+      'SENTRY_ENVIRONMENT must be development, preview or production when SENTRY_DSN is set.',
+    );
+  }
+  return { dsn, environment };
+}

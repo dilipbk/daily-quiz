@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, readCommit, readMigrationUrl, readPort } from '../src/env.ts';
+import {
+  ConfigError,
+  readClientIpHeader,
+  readCommit,
+  readMigrationUrl,
+  readPort,
+  readSentry,
+} from '../src/env.ts';
 
 // A setting the process can't use stops it at once, names the variable and never prints the
 // value, which may be a connection string (SEC-01, roadmap §7).
@@ -86,4 +93,131 @@ describe('MIGRATION_DATABASE_URL', () => {
     expect(message).toContain('MIGRATION_DATABASE_URL');
     expect(message).not.toContain('do-not-print');
   });
+});
+
+describe('CLIENT_IP_HEADER', () => {
+  it("is undefined when unset: the limiter keys on the socket's address", () => {
+    expect(readClientIpHeader({})).toBeUndefined();
+  });
+
+  // As `.env.example` carries it, and as compose's `${CLIENT_IP_HEADER:-}` passes an unset one.
+  it('is undefined when empty, as if unset', () => {
+    expect(readClientIpHeader({ CLIENT_IP_HEADER: '' })).toBeUndefined();
+  });
+
+  it('accepts a header name', () => {
+    for (const name of [
+      'Fly-Client-IP',
+      'CF-Connecting-IP',
+      'x-real-ip',
+      'A',
+      `A${'b'.repeat(63)}`,
+    ]) {
+      expect(readClientIpHeader({ CLIENT_IP_HEADER: name })).toBe(name);
+    }
+  });
+
+  it.each([
+    'x forwarded',
+    'a:b',
+    ' ',
+    ' Fly-Client-IP',
+    '1-Client-IP',
+    '-Client-IP',
+    'Fly_Client_IP',
+    `A${'b'.repeat(64)}`,
+    'Fly-Client-IP\n',
+  ])('refuses %j, and the message names the variable, not the value', (value) => {
+    const message = refusalOf(() => readClientIpHeader({ CLIENT_IP_HEADER: value }));
+
+    expect(message).toContain('CLIENT_IP_HEADER');
+    if (value.trim() !== '') expect(message).not.toContain(value.trim());
+  });
+
+  // A client can append to these, so trusting one would let it mint a bucket per request.
+  it.each([
+    'X-Forwarded-For',
+    'x-forwarded-for',
+    'X-FORWARDED-FOR',
+    'Forwarded',
+    'forwarded',
+    'FORWARDED',
+  ])('refuses %j in any case, and the message names the variable, not the value', (value) => {
+    const message = refusalOf(() => readClientIpHeader({ CLIENT_IP_HEADER: value }));
+
+    expect(message).toContain('CLIENT_IP_HEADER');
+    expect(message.toLowerCase()).not.toContain(value.toLowerCase());
+  });
+});
+
+// Error reporting is off unless SENTRY_DSN is set; with it, the environment is required, so a
+// staging event is never filed as production (ADR 0087, spec §21.2).
+describe('SENTRY_DSN and SENTRY_ENVIRONMENT', () => {
+  const dsn = 'https://public@o0.ingest.example.invalid/1';
+
+  it('SENTRY_DSN unset or empty is off', () => {
+    expect(readSentry({})).toBeNull();
+    expect(readSentry({ SENTRY_DSN: '' })).toBeNull();
+    // Without a DSN the environment is not read, so an empty one in `.env.example` is fine.
+    expect(readSentry({ SENTRY_DSN: '', SENTRY_ENVIRONMENT: 'staging' })).toBeNull();
+  });
+
+  it('a DSN needs SENTRY_ENVIRONMENT, one of development, preview, production', () => {
+    for (const environment of ['development', 'preview', 'production'] as const) {
+      expect(readSentry({ SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: environment })).toEqual({
+        dsn,
+        environment,
+      });
+    }
+    for (const environment of [undefined, '', 'staging', 'Production', ' production', 'prod']) {
+      const message = refusalOf(() =>
+        readSentry({ SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: environment }),
+      );
+
+      expect(message).toContain('SENTRY_ENVIRONMENT');
+      expect(message).not.toContain('o0.ingest.example.invalid');
+    }
+  });
+
+  it('accepts the DSNs Sentry shows, and the smoke test fake', () => {
+    for (const value of [
+      dsn,
+      'http://smoke@127.0.0.1:9/1',
+      'https://0123abcdef@o42.ingest.example.invalid/4504',
+      'https://public:secret@sentry.example.com/12',
+      'https://public@sentry.example.com/prefix/path/12',
+      'https://public@[2001:db8::1]:8443/3',
+    ]) {
+      expect(readSentry({ SENTRY_DSN: value, SENTRY_ENVIRONMENT: 'preview' })?.dsn).toBe(value);
+    }
+  });
+
+  // Sentry's own parser prints a DSN it can't read, so each of these must stop the process first.
+  it.each([
+    'do-not-print',
+    'https://do-not-print@o0.ingest.example.invalid/1',
+    'ftp://doNotPrint@o0.ingest.example.invalid/1',
+    'https://o0.ingest.example.invalid/1',
+    'https://:doNotPrint@o0.ingest.example.invalid/1',
+    'https://doNotPrint@o0.ingest.example.invalid',
+    'https://doNotPrint@o0.ingest.example.invalid/',
+    'https://doNotPrint@o0.ingest.example.invalid/project',
+    'https://doNotPrint@o0.ingest.example.invalid/1?x=1',
+    'https://doNotPrint@o0.ingest.example.invalid/1#x',
+    'https://doNotPrint@o0.ingest.example.invalid:99999/1',
+    ' https://doNotPrint@o0.ingest.example.invalid/1',
+    'https://doNotPrint@o0.ingest.example.invalid/1\n',
+    'https://doNotPrint@/1',
+  ])(
+    'a DSN that is not an http(s) URL with a key and a project id is refused, naming the variable and never printing the value: %j',
+    (value) => {
+      const message = refusalOf(() =>
+        readSentry({ SENTRY_DSN: value, SENTRY_ENVIRONMENT: 'production' }),
+      );
+
+      expect(message).toContain('SENTRY_DSN');
+      expect(message).not.toMatch(/do-?not-?print/i);
+      expect(message).not.toContain('o0.ingest');
+    },
+  );
 });
