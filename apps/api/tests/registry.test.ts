@@ -92,14 +92,16 @@ describe('the registry on the real app', () => {
     expect(response.status).toBe(200);
   });
 
-  it("the app's routes are the registry's, GET /health, GET /openapi.json and the two middleware, and nothing else", () => {
+  it("the app's routes are the registry's, GET /health, GET /openapi.json and the three middleware, and nothing else", () => {
     const app = createApp({ commit: 'abc1234' });
 
     const routes = app.routes.map((route) => `${route.method} ${route.path}`);
-    // The two `ALL /*` are the request id and the log line, which every route passes through. A
-    // new catch-all (`app.all`, `app.use('/admin/*', …)`) fails here until it is listed on purpose.
-    // `/health` and `/openapi.json` are roadmap §7's two exceptions to contracts first.
+    // The three `ALL /*` are the request id, the log line and `normaliseThrows`, which every route
+    // passes through. A new catch-all (`app.all`, `app.use('/admin/*', …)`) fails here until it is
+    // listed on purpose. `/health` and `/openapi.json` are roadmap §7's two exceptions to contracts
+    // first.
     const expected = [
+      'ALL /*',
       'ALL /*',
       'ALL /*',
       'GET /health',

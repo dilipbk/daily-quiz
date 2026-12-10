@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { errorCatalog, errorCodes, problemOf, problemSchema } from '@repo/contracts';
 import type { ErrorCode } from '@repo/contracts';
 import { HTTPException } from 'hono/http-exception';
@@ -7,7 +8,7 @@ import { buildApp, createApp } from '../src/app.ts';
 import type { AppDeps } from '../src/app.ts';
 import { ApiError } from '../src/http/problem.ts';
 import type { LogFields, Logger } from '../src/observability/log.ts';
-import { problemIn, recordingReporter, testDeps } from './support.ts';
+import { problemIn, recordingReporter, testDeps, testRegistry } from './support.ts';
 
 interface Logged {
   readonly level: 'info' | 'warn' | 'error';
@@ -260,4 +261,123 @@ describe('problem details', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toEqual({ status: 'ok', commit: 'abc1234' });
   });
+});
+
+// Hono hands `onError` only an `Error`: anything else thrown would leave as a bare 500. It must
+// get the same problem, request id, log line and report, and none of them may say what was
+// thrown, which could quote a row.
+const MARKER = 'row (email)=(do-not-leak@example.com)';
+
+/** Throws `value` as it is, as code that throws something other than an `Error` does. */
+function raise(value: unknown): never {
+  throw value;
+}
+
+/** Thrown at once: what a synchronous dependency, such as the clock, can throw too. */
+const thrownSync = [
+  ['a string', () => raise(MARKER)],
+  ['an object', () => raise({ row: MARKER })],
+  ['undefined', () => raise(undefined)],
+] as const;
+
+const nonErrors = [
+  ...thrownSync,
+  [
+    'a promise rejected with a string',
+    async () => {
+      await Promise.resolve();
+      return raise(MARKER);
+    },
+  ],
+] as const;
+
+/**
+ * Asserts `response` is the 500 problem, logged and reported once, the marker in none of them.
+ * `endpoint` is `undefined` for a path that matches no route.
+ */
+async function expectNonErrorHandled(
+  response: Response,
+  logger: ReturnType<typeof recordingLogger>,
+  reporter: ReturnType<typeof recordingReporter>,
+  endpoint: string | undefined,
+): Promise<void> {
+  const text = await response.clone().text();
+  const requestId = response.headers.get('x-request-id') ?? '';
+
+  expect(response.status).toBe(500);
+  expect(requestId).toMatch(/^req_[0-9a-f]{32}$/);
+  expect(await problemIn(response)).toEqual(problemOf('internal_error', { requestId }));
+  expect(logger.logged).toEqual([
+    {
+      level: 'error',
+      msg: 'request',
+      fields: {
+        requestId,
+        endpoint: endpoint ?? 'none',
+        method: 'GET',
+        status: 500,
+        durationMs: expect.any(Number) as number,
+        error: 'NonErrorThrown',
+      },
+    },
+  ]);
+  expect(reporter.reported).toHaveLength(1);
+  const [reported] = reporter.reported;
+  expect(reported?.error).toBeInstanceOf(Error);
+  expect(reported?.error).toMatchObject({
+    name: 'NonErrorThrown',
+    message: 'A value that is not an Error was thrown.',
+  });
+  expect((reported?.error as Error).cause).toBeUndefined();
+  expect(reported?.context).toEqual({ requestId, endpoint, method: 'GET' });
+  const seen = [text, JSON.stringify(logger.logged), inspect(reporter.reported, { depth: null })];
+  for (const where of seen) expect(where).not.toContain('do-not-leak');
+}
+
+describe('a thrown value that is not an Error', () => {
+  it.each(nonErrors)(
+    'from a handler, %s answers the 500 problem with its request id, one error line and one report, none naming it',
+    async (_name, fail) => {
+      const logger = recordingLogger();
+      const reporter = recordingReporter();
+      const app = buildApp(testDeps({ logger, reporter }), testRegistry, { getThing: fail });
+
+      const response = await app.request('/things/abc');
+
+      await expectNonErrorHandled(response, logger, reporter, 'things.get');
+    },
+  );
+
+  it.each(nonErrors)(
+    'from the resolver, %s answers the 500 problem with its request id, one error line and one report, none naming it',
+    async (_name, fail) => {
+      const logger = recordingLogger();
+      const reporter = recordingReporter();
+      const getThing = () => ({ body: { thingId: 'abc', name: 'Kettle' } });
+      const deps = testDeps({ logger, reporter, resolvePrincipal: fail });
+      const app = buildApp(deps, testRegistry, { getThing });
+
+      const response = await app.request('/things/abc');
+
+      await expectNonErrorHandled(response, logger, reporter, 'things.get');
+    },
+  );
+
+  it.each(thrownSync)(
+    'from the clock under /openapi.json and an unmatched path, %s answers the same 500 problem',
+    async (_name, fail) => {
+      for (const [path, endpoint] of [
+        ['/openapi.json', 'openapi'],
+        ['/nothing-here', undefined],
+      ] as const) {
+        const logger = recordingLogger();
+        const reporter = recordingReporter();
+        const app = createApp({ commit: 'abc1234', now: fail, logger, reporter });
+
+        const response = await app.request(path);
+
+        await expectNonErrorHandled(response, logger, reporter, endpoint);
+      }
+    },
+  );
 });

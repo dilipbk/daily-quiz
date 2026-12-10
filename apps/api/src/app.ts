@@ -6,7 +6,7 @@ import { defaultConfigValues } from './config/values.ts';
 import type { ConfigValues } from './config/values.ts';
 import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
-import { handleError } from './http/problem.ts';
+import { handleError, normaliseThrows } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
 import { handleUnmatched, mountEndpoints } from './http/route.ts';
 import type { Handlers } from './http/route.ts';
@@ -114,6 +114,7 @@ function withPipeline<R extends Record<string, Endpoint>>(
 ): Hono<ApiEnv> {
   app.use('*', assignRequestId);
   app.use('*', requestLog(deps));
+  app.use('*', normaliseThrows);
   mountEndpoints(app, registry, handlers, deps);
   app.notFound(handleUnmatched(deps));
   app.onError(handleError(deps));

@@ -3,7 +3,7 @@
 // it; its message never reaches the caller or the log, because it can quote a row (roadmap §7).
 import { errorCatalog, headerNames, problemContentType, problemOf } from '@repo/contracts';
 import type { ErrorCode, Problem } from '@repo/contracts';
-import type { Context, ErrorHandler } from 'hono';
+import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ApiEnv } from '../app.ts';
 import type { ErrorReporter } from '../observability/reporter.ts';
@@ -69,6 +69,31 @@ function deliberateProblem(
 export function isUnexpected(error: Error): boolean {
   return deliberateProblem(error) === undefined;
 }
+
+/**
+ * What a thrown value that is not an `Error` becomes. It says nothing of the value, which could
+ * quote a row (roadmap §7).
+ */
+export class NonErrorThrown extends Error {
+  override name = 'NonErrorThrown';
+
+  constructor() {
+    super('A value that is not an Error was thrown.');
+  }
+}
+
+/**
+ * Hono hands `onError` only an `Error`; anything else thrown in a route, the unmatched handler
+ * included, would leave as a bare 500 with no problem, request id, log line or report. Mounted
+ * inside `requestLog`, so each such throw becomes a `NonErrorThrown`, which leaves the value behind.
+ */
+export const normaliseThrows: MiddlewareHandler<ApiEnv> = async (_c, next) => {
+  try {
+    await next();
+  } catch (thrown) {
+    throw thrown instanceof Error ? thrown : new NonErrorThrown();
+  }
+};
 
 /** Writes no log line: the request's one line, from `requestLog`, names an unexpected error. */
 export function handleError(deps: { reporter: ErrorReporter }): ErrorHandler<ApiEnv> {
