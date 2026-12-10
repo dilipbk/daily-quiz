@@ -1,5 +1,6 @@
 import { createServer, type AddressInfo, type Socket } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { DatabaseError, type Client, type ClientConfig } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runMigrate } from '../src/migrate.ts';
 
@@ -12,6 +13,75 @@ async function migrate(
 ): Promise<{ code: number; output: string }> {
   const lines: string[] = [];
   const code = await runMigrate({ env, dir: migrations, log: (line) => lines.push(line), signal });
+  return { code, output: lines.join('\n') };
+}
+
+/** A row's value, as a server error quotes it: it must never reach the output. */
+const MARKER = 'BE20-row-value-7f3a';
+
+/** A Postgres error as the driver builds it, with the marker in every field that can quote a row. */
+function rowError(code: string, fields: Partial<DatabaseError> = {}): DatabaseError {
+  const error = new DatabaseError(`invalid input syntax for type uuid: "${MARKER}"`, 0, 'error');
+  Object.assign(error, {
+    severity: 'ERROR',
+    code,
+    detail: `Key (ref)=(${MARKER}) already exists.`,
+    hint: MARKER,
+    where: `SQL statement "SELECT '${MARKER}'::uuid"`,
+    ...fields,
+  });
+  return error;
+}
+
+interface Script {
+  /** The error the query `sql` fails with, or undefined when it succeeds. */
+  readonly fail?: (sql: string) => Error | undefined;
+  readonly lockObtained?: boolean;
+  /** The migrations the history table says have run. */
+  readonly ran?: readonly string[];
+}
+
+/**
+ * A client that answers node-pg-migrate's own queries as an empty database would, so the real
+ * runner and the real driver's error class run without a server.
+ */
+function fakeDatabase(script: Script): (config: ClientConfig) => Client {
+  const rowsFor = (sql: string): unknown[] => {
+    if (sql.includes('pg_backend_pid')) return [{ pid: 1 }];
+    if (sql.includes('pg_try_advisory_lock'))
+      return [{ lockObtained: script.lockObtained ?? true }];
+    if (sql.includes('pg_advisory_unlock')) return [{ lockReleased: true }];
+    if (sql.startsWith('SELECT name FROM')) return (script.ran ?? []).map((name) => ({ name }));
+    return [];
+  };
+  return () => {
+    const fake = {
+      connect: () => Promise.resolve(),
+      end: () => Promise.resolve(),
+      on: () => fake,
+      query: (query: string | { text: string }) => {
+        const sql = typeof query === 'string' ? query : query.text;
+        const failure = script.fail?.(sql);
+        if (failure !== undefined) return Promise.reject(failure);
+        const rows = rowsFor(sql);
+        return Promise.resolve({ rows, rowCount: rows.length, command: '', oid: 0, fields: [] });
+      },
+    };
+    return fake as unknown as Client;
+  };
+}
+
+async function migrateFixture(
+  fixture: string,
+  script: Script,
+): Promise<{ code: number; output: string }> {
+  const lines: string[] = [];
+  const code = await runMigrate({
+    env: { MIGRATION_DATABASE_URL: 'postgresql://smoke:do-not-print@127.0.0.1:1/none' },
+    dir: fileURLToPath(new URL(`fixtures/${fixture}`, import.meta.url)),
+    log: (line) => lines.push(line),
+    newClient: fakeDatabase(script),
+  });
   return { code, output: lines.join('\n') };
 }
 
@@ -74,8 +144,100 @@ describe('runMigrate', () => {
     });
 
     expect(code).toBe(1);
-    expect(output).toMatch(/^migrate failed: .+/m);
+    expect(output).toMatch(
+      /^migrate failed: Error ECONNREFUSED before any migration ran \(message withheld\)$/m,
+    );
     expect(output).not.toContain('do-not-print');
+  });
+});
+
+// A data migration's error can quote a row, and roadmap §7 keeps personal data out of logs: the
+// failure line names the SQLSTATE and the migration, never the driver's message (BE-20, ADR 0097).
+describe('runMigrate when a migration fails', () => {
+  it('PRIV-08: a cast that fails on a row prints the SQLSTATE and the migration, not the row', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', {
+      fail: (sql) => (sql.includes('::uuid') ? rowError('22P02') : undefined),
+    });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: SQLSTATE 22P02 in migration 2_cast_refs (message withheld)',
+    );
+    expect(output).toContain('> Rolling back attempted migration ...');
+    expect(output).not.toContain(MARKER);
+    expect(output).not.toContain('invalid input syntax');
+  });
+
+  it("PRIV-08: node-pg-migrate's own failure output holds neither the message nor the SQL", async () => {
+    const { output } = await migrateFixture('migrations-cast', {
+      fail: (sql) => (sql.includes('::uuid') ? rowError('22P02') : undefined),
+    });
+
+    // node-pg-migrate 9 logs `Error executing:`, the statement and the driver's message.
+    expect(output).not.toContain('Error executing');
+    expect(output).not.toContain('ALTER TABLE');
+    expect(output).toContain('migrate: a line of node-pg-migrate output was withheld (error)');
+  });
+
+  it('PRIV-08: a query inside a TypeScript migration is put on that migration', async () => {
+    const { code, output } = await migrateFixture('migrations-in-action', {
+      fail: (sql) => (sql.includes('::uuid') ? rowError('22P02') : undefined),
+    });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: SQLSTATE 22P02 in migration 2_backfill (message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('PRIV-08: a constraint that fails at commit names the commit, the table and the constraint', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', {
+      fail: (sql) =>
+        sql === 'COMMIT'
+          ? rowError('23505', { table: 'fixture_rows', constraint: 'fixture_rows_ref_key' })
+          : undefined,
+    });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: SQLSTATE 23505 at commit, after the last migration (table fixture_rows, constraint fixture_rows_ref_key; message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('PRIV-08: a table or constraint name that is not a plain identifier is withheld', async () => {
+    const { output } = await migrateFixture('migrations-cast', {
+      fail: (sql) =>
+        sql.includes('::uuid')
+          ? rowError('23505', { table: `rows of ${MARKER}`, constraint: `"${MARKER}"` })
+          : undefined,
+    });
+
+    expect(output).toContain(
+      'migrate failed: SQLSTATE 23505 in migration 2_cast_refs (message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('PRIV-08: a failure to release the lock after a good run is reported without its message', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', {
+      fail: (sql) => (sql.includes('pg_advisory_unlock') ? new Error(MARKER) : undefined),
+    });
+
+    expect(code).toBe(0);
+    expect(output).toContain('migrate done: 2 applied');
+    expect(output).toContain('migrate: a line of node-pg-migrate output was withheld (warn)');
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('says another run holds the lock when the advisory lock is taken', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', { lockObtained: false });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: another run holds the migration lock (advisory lock mode is fail)',
+    );
   });
 });
 
@@ -113,5 +275,23 @@ describe('runMigrate when the platform stops it', () => {
 
     expect(code).toBe(143);
     expect(database.connections()).toBe(0);
+  });
+
+  it('names both migrations when one that has not run sorts before one that has', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', { ran: ['2_cast_refs'] });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: migration 1_rows has not run but sorts before 2_cast_refs, which has',
+    );
+  });
+
+  it('says the migration files could not be loaded, without the loader message', async () => {
+    const { code, output } = await migrateFixture('missing', {});
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: the migration files could not be loaded (message withheld)',
+    );
   });
 });
