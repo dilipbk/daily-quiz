@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Ticket:** ENG-08, issue #130 · **Status:** PLAN FOR APPROVAL · **Owner:** fullstack engineer · **Size:** M, confirmed. Three small guards in new files, one new workflow and one ADR. No package, schema or contract changes. The merge gate carries process risk, which is why each refusal is tested.
+**Ticket:** ENG-08, issue #130 · **Status:** APPROVED by the PM on 2026-12-11, D1 to D7 as written · **Owner:** fullstack engineer · **Size:** M, confirmed. Three small guards in new files, one new workflow and one ADR. No package, schema or contract changes. The merge gate carries process risk, which is why each refusal is tested.
 
 **Goal:** close three mechanical failure modes from the Phase 0 retro (findings 2 to 5) with checks, now that `main` has no server-side protection (repo private on GitHub Free since 2026-12-11):
 
@@ -13,6 +13,15 @@
 **Sources:** the Phase 0 retro (`side-session-notes/local_d66ed6d5…/phase-0-retro.md`, findings 2 to 5 and its draft code), roadmap §7 (Quality: test-first, `pnpm verify` green; "a significant decision gets an ADR"), `docs/adr/README.md` (register), `.github/workflows/ci.yml` and `.github/rulesets/main.json` (read only).
 
 **Branch:** `chore/ENG-08-retro-guards`, from `main` at `5320b18`. Pull request body: `Closes #130`.
+
+## Changes during the build
+
+The plan below is as approved. These are the places where what was built differs from it.
+
+1. **The test command is `node --test 'scripts/tests/*.test.mjs'`.** Node 22 and later take a glob pattern; a bare directory is read as a file and fails.
+2. **`merge-pr.sh` also refuses a non-required check that is still running**, besides one that failed. It merges only on a finished picture.
+3. **`CLAUDE_PROJECT_DIR` in a worktree session was checked indirectly.** This session's hooks were captured at startup, and the CLI on this machine isn't signed in, so no live probe could run. The Claude Code process of this worktree session has the worktree as its working directory, and Claude Code sets `CLAUDE_PROJECT_DIR` to the folder it was started in. The first worktree session cut after the merge confirms it: a git write from the root checkout is blocked with a message naming the worktree as home.
+4. **The scripts import `process` and `console` from `node:`**, because the root ESLint config gives plain JavaScript no Node globals.
 
 ## Where the retro's drafts need changing
 
