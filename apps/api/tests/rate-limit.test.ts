@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -321,7 +322,8 @@ describe('the rate limit', () => {
     const reported = reporter.reported[0]?.error;
     expect(reported).toBeInstanceOf(Error);
     expect((reported as Error).name).toBe('NonErrorThrown');
-    expect(JSON.stringify(reporter.reported)).not.toContain(marker);
+    expect(inspect(reporter.reported, { depth: null })).not.toContain(marker);
+    expect(reporter.reported[0]?.context).toEqual({ endpoint: 'things.get' });
     expect((reported as Error).message).not.toContain(marker);
     expect(lines.join('\n')).not.toContain(marker);
   });

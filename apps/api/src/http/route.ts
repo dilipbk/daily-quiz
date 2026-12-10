@@ -76,9 +76,9 @@ function mountEndpoint<E extends Endpoint>(
   app.on(endpoint.method, endpoint.path, async (c) => {
     // Named before any check can refuse, so a refused request's log line still names it.
     c.set('endpoint', endpoint.id);
-    // ADR 0085's order: who is calling, the rate limit, the target and the access check, then the
-    // handler and its input, the body last, so it is read only once its caller is counted and
-    // allowed. Each check refuses by throwing.
+    // ADR 0085's order: the target parsed, who is calling, the rate limit, the target's check and
+    // the access check, then the handler and its input, the body last, so it is read only once
+    // its caller is counted and allowed. Each check refuses by throwing.
     const address = clientAddressOf(c, deps.clientIpHeader);
     let url: URL;
     let principal: Principal | null;
