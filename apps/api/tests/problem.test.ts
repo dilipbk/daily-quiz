@@ -138,6 +138,7 @@ describe('problem details', () => {
       report: () => {
         throw new Error('the reporter failed');
       },
+      reportCrash: () => undefined,
       close: () => Promise.resolve(),
     };
     const app = testApp({ reporter });
