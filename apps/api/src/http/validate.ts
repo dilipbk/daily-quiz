@@ -87,6 +87,18 @@ export function readQuery<E extends Endpoint>(endpoint: E, url: URL): QueryOf<E>
   return parsed(endpoint.query, Object.fromEntries(entries), QUERY_DETAIL) as QueryOf<E>;
 }
 
+/**
+ * A target URI never carries a user name or password (RFC 9110 §4.2.4), and this API reads
+ * neither: one that does is refused rather than read without them.
+ */
+export function checkTarget(url: URL): void {
+  if (url.username !== '' || url.password !== '') {
+    throw new ApiError('invalid_request', {
+      detail: 'The request target must not carry a user name or password.',
+    });
+  }
+}
+
 /** The key, where the endpoint requires one (spec §19.2). Storing and replaying it is BE-06's. */
 export function readIdempotencyKey(endpoint: Endpoint, headers: Headers): string | undefined {
   if (!endpoint.idempotencyKey) return undefined;

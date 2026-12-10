@@ -14,6 +14,7 @@ import { etagHeader, matchesIfNoneMatch } from './etag.ts';
 import { ApiError, problemResponse } from './problem.ts';
 import {
   checkBodyHeaders,
+  checkTarget,
   readBody,
   readIdempotencyKey,
   readParams,
@@ -83,21 +84,32 @@ function mountEndpoint<E extends Endpoint>(
   app.on(endpoint.method, endpoint.path, async (c) => {
     // Named before any check can refuse, so a refused request's log line still names it.
     c.set('endpoint', endpoint.id);
-    // ADR 0085's order: who is calling, the rate limit and the access check, then the handler
-    // and its input, the body last, so it is read only once its caller is counted and allowed.
-    // Each check refuses by throwing.
-    const principal = await deps.resolvePrincipal(withoutBody(c.req.raw));
+    // ADR 0085's order: who is calling, the rate limit, the target and the access check, then the
+    // handler and its input, the body last, so it is read only once its caller is counted and
+    // allowed. Each check refuses by throwing.
+    const address = clientAddressOf(c, deps.clientIpHeader);
+    let principal: Principal | null;
+    try {
+      principal = await deps.resolvePrincipal(withoutBody(c.req.raw));
+    } catch (error) {
+      // A request that fails before its caller is known is still counted, by its address, so a
+      // fault any request can set off is not repeated, or reported, without limit: past the
+      // limit the 429 wins.
+      await checkRateLimit(limiter, endpoint.id, callerOf(null, address));
+      throw error;
+    }
     // After who is calling, so a player is counted as a player, and before the access check, so
     // that guessing at credentials is counted (ADR 0086).
-    const address = clientAddressOf(c, deps.clientIpHeader);
     await checkRateLimit(limiter, endpoint.id, callerOf(principal, address));
+    const url = new URL(c.req.url);
+    checkTarget(url);
     const refusal = refusalFor(endpoint.access, principal);
     if (refusal !== null) throw new ApiError(refusal);
     if (handler === undefined) throw new ApiError('not_found');
     if (endpoint.body !== null) checkBodyHeaders(c.req.raw.headers, DEFAULT_MAX_BODY_BYTES);
     const idempotencyKey = readIdempotencyKey(endpoint, c.req.raw.headers);
     const params = readParams(endpoint, c.req.param());
-    const query = readQuery(endpoint, new URL(c.req.url));
+    const query = readQuery(endpoint, url);
     const body = await readBody(endpoint, c.req.raw, DEFAULT_MAX_BODY_BYTES);
 
     const result = await handler({

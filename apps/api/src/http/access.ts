@@ -11,7 +11,8 @@ export type Principal =
 
 /**
  * Who sent a request, or `null` for nobody. It is shown the request `withoutBody`: the body is
- * read later, once its caller is counted and allowed. If it throws, the request fails with a 500.
+ * read later, once its caller is counted and allowed. If it throws, the request is counted by its
+ * address, then fails with a 500.
  */
 export type ResolvePrincipal = (request: Request) => Promise<Principal | null>;
 
@@ -20,7 +21,12 @@ export type ResolvePrincipal = (request: Request) => Promise<Principal | null>;
  * resolver can't read, or start reading, a body before the rate limit and the access check.
  */
 export function withoutBody(request: Request): Request {
-  return new Request(request.url, { method: request.method, headers: request.headers });
+  // A target in absolute form can carry a user name and password, and `Request` refuses a URL
+  // that does. The pipeline refuses such a target once it is counted (RFC 9110 §4.2.4).
+  const url = new URL(request.url);
+  url.username = '';
+  url.password = '';
+  return new Request(url, { method: request.method, headers: request.headers });
 }
 
 /** The resolver until BE-03 reads a session: whatever a request carries, it is nobody's. */

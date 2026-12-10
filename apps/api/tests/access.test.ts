@@ -1,14 +1,24 @@
+import { connect } from 'node:net';
 import { defineEndpoint, endpointList, idSchema } from '@repo/contracts';
 import type { Access } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
-import { buildApp } from '../src/app.ts';
+import { buildApp, createApp } from '../src/app.ts';
 import type { AppDeps } from '../src/app.ts';
 import { nobody, refusalFor } from '../src/http/access.ts';
 import type { Principal, ResolvePrincipal } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
+import { createLogger } from '../src/observability/log.ts';
 import { limitFor } from '../src/rate-limit/policy.ts';
-import { problemIn, recordingReporter, streamedRequest, testDeps, trackedBody } from './support.ts';
+import { startServer } from '../src/server.ts';
+import {
+  NOW,
+  problemIn,
+  recordingReporter,
+  streamedRequest,
+  testDeps,
+  trackedBody,
+} from './support.ts';
 
 const player: Principal = { kind: 'player', playerId: 'player_0001' };
 const admin: Principal = { kind: 'admin', adminId: 'admin_0001' };
@@ -290,6 +300,25 @@ describe('access through the pipeline', () => {
     }
   });
 
+  it('a resolver that throws is counted by address: past the limit the answer is 429, and reports stop', async () => {
+    const reporter = recordingReporter();
+    const { app, calls } = accessApp(() => Promise.reject(new Error('bad cookie')), { reporter });
+    const { max } = limitFor('notes.open', 'address');
+
+    const statuses: number[] = [];
+    for (let index = 0; index < max; index += 1) {
+      statuses.push((await postNote(app, pathOf.public)).status);
+    }
+    const refused = await postNote(app, pathOf.public);
+
+    expect(statuses).toEqual(Array<number>(max).fill(500));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBe('60');
+    expect((await problemIn(refused)).code).toBe('rate_limited');
+    expect(reporter.reported).toHaveLength(max);
+    expect(calls).toEqual([]);
+  });
+
   it("a player's response is private, no-store (ADR 0060)", async () => {
     const { app } = accessApp(always(player));
 
@@ -302,5 +331,68 @@ describe('access through the pipeline', () => {
     expect(personal.map((endpoint) => [endpoint.id, endpoint.caching])).toEqual(
       personal.map((endpoint) => [endpoint.id, 'none']),
     );
+  });
+});
+
+/** Sends `text` on a raw connection and resolves with everything the server sent back. */
+function exchange(port: number, text: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = connect({ port, host: '127.0.0.1' });
+    let received = '';
+    socket.setEncoding('latin1');
+    socket.on('data', (chunk: string) => (received += chunk));
+    socket.once('error', reject);
+    socket.once('close', () => {
+      resolve(received);
+    });
+    socket.write(text);
+  });
+}
+
+// RFC 9110 §4.2.4: a target URI never carries userinfo. Only a raw socket can send one: `Request`
+// refuses to be built from such a URL, so `app.request` can't.
+describe('a request target with a user name and password', () => {
+  it('over a real socket, it is counted and refused: 400 up to the address limit, then 429, never reported', async () => {
+    const reporter = recordingReporter();
+    const levels: string[] = [];
+    const seen: string[] = [];
+    const app = createApp({
+      commit: 'abc1234',
+      now: () => NOW,
+      reporter,
+      logger: createLogger(
+        (line) => levels.push((JSON.parse(line) as { level: string }).level),
+        () => NOW,
+      ),
+      resolvePrincipal: (request) => {
+        seen.push(request.url);
+        return Promise.resolve(null);
+      },
+    });
+    const server = await startServer(app.fetch, { port: 0, hostname: '127.0.0.1' });
+    const { max } = limitFor('config.get', 'address');
+
+    try {
+      const head = 'GET http://user:secret@localhost/config HTTP/1.1\r\nHost: localhost\r\n';
+      const received = await exchange(
+        server.port,
+        `${head}\r\n`.repeat(max) + `${head}Connection: close\r\n\r\n`,
+      );
+
+      const statuses = received.match(/HTTP\/1\.1 \d+/g) ?? [];
+      expect(statuses).toEqual([...Array<string>(max).fill('HTTP/1.1 400'), 'HTTP/1.1 429']);
+      expect(received.match(/"code":"\w+"/g)).toEqual([
+        ...Array<string>(max).fill('"code":"invalid_request"'),
+        '"code":"rate_limited"',
+      ]);
+      expect(received.match(/^retry-after: \d+/gim)).toEqual(['retry-after: 60']);
+      expect(received).not.toContain('secret');
+      // The resolver is shown the target without its user name and password.
+      expect(new Set(seen)).toEqual(new Set(['http://localhost/config']));
+      expect(reporter.reported).toEqual([]);
+      expect(levels).toEqual(Array<string>(max + 1).fill('info'));
+    } finally {
+      await server.stop(0);
+    }
   });
 });
