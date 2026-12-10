@@ -247,7 +247,7 @@ Week numbers assume the owner answers review requests within one working day. Ow
 
 ## 6. Tickets
 
-**Owners:** PD product designer, UI UI designer, FE frontend engineer, BE backend engineer, FS fullstack engineer, PM, OWN owner.
+**Owners:** PD product designer, UI UI designer, FE frontend engineer, BE backend engineer, FS fullstack engineer, PM, OWN owner. Where a row names two owners, the first leads.
 **Sizes:** S build straight away; M plan first; L plan first, in its own session and branch. `CLAUDE.md` defines the loop each ticket follows.
 Tickets that touch the same files run one at a time. Everything else runs in parallel.
 
