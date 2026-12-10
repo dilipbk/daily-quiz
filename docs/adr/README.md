@@ -40,7 +40,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0082–0083 | CT-02 (0082 and 0083 are in use) |
 | 0084 | ENG-04 follow-up (Untimed is scored against the Standard limit) |
 | 0085–0088 | BE-01 (all four are in use) |
-| 0089 | The design role split and the design critique (pull request 118) |
+| 0089 | The design role split and the design critique (pull request 118; in use) |
 | 0090 onward | not assigned; 0090 is the next free number |
 
 ## Stack and spec-amendment decisions (FND-03)

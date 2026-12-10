@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-10 |
+| **Status** | Accepted |
+| **Date** | 2026-12-10, accepted 2026-12-10 |
 | **Ticket** | None; the owner's agreement of 2026-12-10, written down in pull request 118 |
 | **Requirements** | Roadmap §6 Phase 1 (DS-01 to DS-12), G1; spec §12, §13; ADR 0078 |
 
