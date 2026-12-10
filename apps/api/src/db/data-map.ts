@@ -1,0 +1,358 @@
+import { dataMapEntries as players } from '../players/tables.ts';
+
+// The data map (D3, BE-02): every table the database holds, what part of the product it belongs
+// to, what the application may do to it and what each column holds. Each module writes its
+// tables' entries in its own `tables.ts`; this file merges them and holds the gate. A test runs
+// the gate on the migrated database, so a later ticket cannot put an email address in a game
+// table, or a location anywhere, without a test failing. BE-17's deletion job reads the same map.
+// src/db imports a module's tables.ts for this one purpose (ADR 0091).
+
+export type Area = 'identity' | 'device' | 'game' | 'content' | 'ops';
+export type ColumnClass = 'personal' | 'player_ref' | 'none';
+export type Grant = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
+
+export interface TableEntry {
+  readonly area: Area;
+  readonly kind: 'state' | 'ledger' | 'ephemeral';
+  readonly grants: readonly Grant[];
+  /** A class alone, or a class with the written reason a reviewer accepted for it. */
+  readonly columns: Readonly<
+    Record<string, ColumnClass | { readonly class: ColumnClass; readonly reviewed: string }>
+  >;
+  /** Grants on single columns, by column. Any the database holds and this does not list is a finding. */
+  readonly columnGrants?: Readonly<Record<string, readonly Grant[]>>;
+  /** What deleting an account does to the table's rows. Required when a column is player_ref. */
+  readonly onAccountDeletion?: 'delete' | 'keep';
+}
+
+/** Keyed by the schema-qualified table name, `public.players`. */
+export type DataMap = Readonly<Record<string, TableEntry>>;
+
+export interface DataMapSettings {
+  /** The auth library's user table, schema-qualified. BE-03 names it; until then rule 5 waits. */
+  readonly authUserTable?: string;
+}
+
+export interface CatalogConstraint {
+  readonly name: string;
+  /** A unique index that backs no constraint counts as `unique`: it holds a natural key too. */
+  readonly kind: 'primary' | 'unique' | 'check' | 'foreign';
+  readonly columns: readonly string[];
+  /** The referenced table, schema-qualified, for a foreign key. */
+  readonly references?: string;
+}
+
+export interface CatalogTable {
+  /** Column name to its type's name (`udt_name`: `text`, `int4`, `_point` for an array). */
+  readonly columns: Readonly<Record<string, string>>;
+  /** What the application's role holds on the table, sorted. */
+  readonly grants: readonly string[];
+  /** What it holds on single columns, by column, sorted. */
+  readonly columnGrants: Readonly<Record<string, readonly string[]>>;
+  readonly constraints: readonly CatalogConstraint[];
+}
+
+/** The database as the gate sees it: every table outside the system's schemas. */
+export interface CatalogSnapshot {
+  readonly tables: Readonly<Record<string, CatalogTable>>;
+}
+
+/**
+ * Tables with no entry, each for a reason written here once. The application holds no grant on
+ * any of them, and the gate still reports one if it appears.
+ */
+export const UNMAPPED_TABLES: Readonly<Record<string, string>> = {
+  'public.pgmigrations': "node-pg-migrate's history of applied migrations, read only by migrate",
+};
+
+/**
+ * Rule 3: names that suggest personal data, matched against a name's parts split at `_`. `x`
+ * matches a whole part, `x*` a part that starts with it, `*x` one that ends with it and `*x*` one
+ * that holds it; a pattern with `_` matches that many consecutive parts. `ip` only starts a part,
+ * so `recipient`, `tip` and `skip` pass while `ipv4` does not. `*token*` catches `tokens_used`:
+ * a false positive costs one written reviewed reason, and a false negative is the failure.
+ */
+export const PERSONAL_NAMES: readonly string[] = [
+  '*email*',
+  '*phone*',
+  '*name*',
+  '*address*',
+  'ip*',
+  '*token*',
+  '*secret*',
+  '*password*',
+  '*birth*',
+  '*user_agent*',
+  '*useragent*',
+];
+
+/** Rule 3: types that hold an address on a network or a device. */
+const PERSONAL_TYPES: ReadonlySet<string> = new Set(['inet', 'cidr', 'macaddr', 'macaddr8']);
+
+/**
+ * Rule 4, PRIV-08: names of a contact list or a precise location, matched as PERSONAL_NAMES are.
+ * `lat`, `lng` and `lon` are whole parts only, so `latency_ms` and `translated_at` pass;
+ * `location*` only starts a part, so `allocation` passes (`geolocation` is caught by `geo*`).
+ * `lon` is not in D3's list; it is added because a miss is the failure.
+ */
+export const CONTACT_OR_LOCATION_NAMES: readonly string[] = [
+  '*contact*',
+  '*latitude*',
+  '*longitude*',
+  'lat',
+  'lng',
+  'lon',
+  'geo*',
+  'location*',
+];
+
+/** Rule 4, PRIV-08: Postgres's geometric types and PostGIS's. */
+const LOCATION_TYPES: ReadonlySet<string> = new Set([
+  'point',
+  'line',
+  'lseg',
+  'box',
+  'path',
+  'polygon',
+  'circle',
+  'geometry',
+  'geography',
+  'box2d',
+  'box3d',
+]);
+
+const PERSONAL_AREAS: ReadonlySet<Area> = new Set(['identity', 'device']);
+const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
+
+/** Every module's entries. A module that adds a `tables.ts` with tables adds its entries here. */
+export const dataMap: DataMap = mergeDataMaps(players);
+
+/** The settings the gate runs with. BE-03 sets `authUserTable`. */
+export const dataMapSettings: DataMapSettings = {};
+
+/** One map from the modules' entries; two entries for one table is a mistake, not an override. */
+export function mergeDataMaps(...maps: readonly DataMap[]): DataMap {
+  const merged: Record<string, TableEntry> = {};
+  for (const map of maps) {
+    for (const [name, entry] of Object.entries(map)) {
+      if (name in merged) throw new Error(`${name} has two entries in the data map`);
+      merged[name] = entry;
+    }
+  }
+  return merged;
+}
+
+function partMatches(part: string, pattern: string): boolean {
+  const starts = pattern.startsWith('*');
+  const ends = pattern.endsWith('*');
+  const word = pattern.slice(starts ? 1 : 0, ends ? -1 : undefined);
+  if (starts && ends) return part.includes(word);
+  if (starts) return part.endsWith(word);
+  if (ends) return part.startsWith(word);
+  return part === word;
+}
+
+/** True when the column's name matches one of `patterns`, read as PERSONAL_NAMES describes. */
+function nameMatches(column: string, patterns: readonly string[]): boolean {
+  const parts = column.toLowerCase().split('_');
+  return patterns.some((pattern) => {
+    const width = pattern.split('_').length;
+    for (let i = 0; i + width <= parts.length; i += 1) {
+      if (partMatches(parts.slice(i, i + width).join('_'), pattern)) return true;
+    }
+    return false;
+  });
+}
+
+/** An array type's name is its element's with a leading underscore. */
+function elementType(type: string): string {
+  return type.startsWith('_') ? type.slice(1) : type;
+}
+
+function listed(grants: readonly string[]): string {
+  return grants.length === 0 ? 'nothing' : [...new Set(grants)].sort().join(', ');
+}
+
+function classOf(value: TableEntry['columns'][string] | undefined): {
+  cls: ColumnClass | undefined;
+  reviewed: boolean;
+} {
+  if (value === undefined) return { cls: undefined, reviewed: false };
+  if (typeof value === 'string') return { cls: value, reviewed: false };
+  return { cls: value.class, reviewed: value.reviewed.trim() !== '' };
+}
+
+function checkUnmapped(name: string, table: CatalogTable): string[] {
+  const findings: string[] = [];
+  if (table.grants.length > 0) {
+    findings.push(
+      `${name} is outside the data map but grants the application ${listed(table.grants)}; revoke it`,
+    );
+  }
+  for (const [column, grants] of Object.entries(table.columnGrants)) {
+    findings.push(
+      `${name}.${column} is outside the data map but grants the application ${listed(grants)} on the column; revoke it`,
+    );
+  }
+  return findings;
+}
+
+function checkColumns(name: string, table: CatalogTable, entry: TableEntry): string[] {
+  const findings: string[] = [];
+  for (const [column, type] of Object.entries(table.columns)) {
+    const { cls, reviewed } = classOf(entry.columns[column]);
+    const at = `${name}.${column}`;
+    if (cls === undefined) {
+      findings.push(
+        `${at} is in the database but not in its data map entry; class it personal, player_ref or none`,
+      );
+    }
+    // Rule 2, the done-when.
+    if (cls === 'personal' && !PERSONAL_AREAS.has(entry.area)) {
+      findings.push(
+        `${at} is classed personal in a ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
+      );
+    }
+    // Rule 3: a column with no class is read as none, so a column added behind the map's back
+    // is caught for its name as well as for its missing entry.
+    if ((cls === undefined || cls === 'none') && !reviewed) {
+      const why = nameMatches(column, PERSONAL_NAMES)
+        ? 'its name'
+        : PERSONAL_TYPES.has(elementType(type))
+          ? `its type ${type}`
+          : undefined;
+      if (why !== undefined) {
+        const classed = cls === undefined ? 'has no class' : 'is classed none';
+        findings.push(
+          `${at} ${classed} but ${why} suggests personal data; class it personal or give a reviewed reason`,
+        );
+      }
+    }
+    // Rule 4, PRIV-08: in any table, whatever its class or review.
+    const location = nameMatches(column, CONTACT_OR_LOCATION_NAMES)
+      ? 'its name'
+      : LOCATION_TYPES.has(elementType(type))
+        ? `its type ${type}`
+        : undefined;
+    if (location !== undefined) {
+      findings.push(
+        `${at} looks like a contact list or a precise location by ${location}; PRIV-08 allows neither in any table, so keep a two-letter region code instead`,
+      );
+    }
+  }
+  for (const column of Object.keys(entry.columns)) {
+    if (!(column in table.columns)) {
+      findings.push(
+        `${name}.${column} is in the data map entry but not in the database; remove it from the entry`,
+      );
+    }
+  }
+  return findings;
+}
+
+function checkGrants(name: string, table: CatalogTable, entry: TableEntry): string[] {
+  const findings: string[] = [];
+  if (listed(table.grants) !== listed(entry.grants)) {
+    findings.push(
+      `${name} grants the application ${listed(table.grants)} but its entry says ${listed(entry.grants)}; change the migration or the entry`,
+    );
+  }
+  const columns = new Set([
+    ...Object.keys(table.columnGrants),
+    ...Object.keys(entry.columnGrants ?? {}),
+  ]);
+  for (const column of columns) {
+    const actual = listed(table.columnGrants[column] ?? []);
+    const expected = listed(entry.columnGrants?.[column] ?? []);
+    if (actual !== expected) {
+      findings.push(
+        `${name}.${column} grants the application ${actual} on the column but its entry says ${expected}; change the migration or the entry`,
+      );
+    }
+  }
+  return findings;
+}
+
+function checkKind(name: string, table: CatalogTable, entry: TableEntry): string[] {
+  if (entry.kind !== 'ledger') return [];
+  const findings: string[] = [];
+  const held = new Set<string>([...table.grants, ...entry.grants]);
+  const forbidden = LEDGER_FORBIDDEN.filter((grant) => held.has(grant));
+  if (forbidden.length > 0) {
+    findings.push(
+      `${name} is a ledger but the application may ${forbidden.join(', ')} it; a ledger is only appended to, so grant SELECT and INSERT alone`,
+    );
+  }
+  if (!table.constraints.some((constraint) => constraint.kind === 'unique')) {
+    findings.push(
+      `${name} is a ledger with no unique constraint besides its primary key; add a unique natural key so a retried write cannot append twice`,
+    );
+  }
+  return findings;
+}
+
+function checkPlayerRef(name: string, entry: TableEntry): string[] {
+  const refersToPlayer = Object.values(entry.columns).some(
+    (value) => classOf(value).cls === 'player_ref',
+  );
+  if (!refersToPlayer || entry.onAccountDeletion !== undefined) return [];
+  return [
+    `${name} has a player_ref column but no onAccountDeletion rule; say whether deleting an account deletes or keeps its rows`,
+  ];
+}
+
+function checkAuthReferences(
+  name: string,
+  table: CatalogTable,
+  entry: TableEntry,
+  settings: DataMapSettings,
+): string[] {
+  const auth = settings.authUserTable;
+  if (auth === undefined || entry.area === 'identity') return [];
+  return table.constraints
+    .filter((constraint) => constraint.kind === 'foreign' && constraint.references === auth)
+    .map(
+      (constraint) =>
+        `${name} has foreign key ${constraint.name} to the auth library's user table ${auth} from a ${entry.area} table; only identity tables may reference it, so reference players instead`,
+    );
+}
+
+/**
+ * The findings of D3's six rules, one sentence each naming the table, the column and the rule;
+ * empty when the database and the map agree. Pure, so each rule is tested on a made-up catalog.
+ */
+export function checkDataMap(
+  catalog: CatalogSnapshot,
+  map: DataMap,
+  settings: DataMapSettings = dataMapSettings,
+): readonly string[] {
+  const findings: string[] = [];
+  for (const [name, table] of Object.entries(catalog.tables)) {
+    const entry = map[name];
+    if (entry === undefined) {
+      if (name in UNMAPPED_TABLES) {
+        findings.push(...checkUnmapped(name, table));
+      } else {
+        findings.push(
+          `${name} is in the database but has no entry in the data map; add one to its module's tables.ts`,
+        );
+      }
+      continue;
+    }
+    findings.push(
+      ...checkColumns(name, table, entry),
+      ...checkGrants(name, table, entry),
+      ...checkKind(name, table, entry),
+      ...checkPlayerRef(name, entry),
+      ...checkAuthReferences(name, table, entry, settings),
+    );
+  }
+  for (const name of Object.keys(map)) {
+    if (!(name in catalog.tables)) {
+      findings.push(
+        `${name} has an entry in the data map but no table in the database; remove the entry or add its migration`,
+      );
+    }
+  }
+  return findings;
+}
