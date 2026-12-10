@@ -19,6 +19,19 @@ export const LINGER_MAX_MS = 500;
 /** The most one read from a socket takes in: libuv reads into buffers of 64 KiB. */
 const READ_BYTES = 65_536;
 
+/** How the linger arms and clears its timer: Node's own timers, unless a test watches them. */
+export interface LingerTimer {
+  readonly set: (close: () => void, ms: number) => NodeJS.Timeout;
+  readonly clear: (timer: NodeJS.Timeout) => void;
+}
+
+const nodeTimer: LingerTimer = {
+  set: (close, ms) => setTimeout(close, ms),
+  clear: (timer) => {
+    clearTimeout(timer);
+  },
+};
+
 export type StopOutcome = 'clean' | 'forced';
 
 export interface RunningServer {
@@ -42,7 +55,7 @@ export type Fetch = (
  * sent with the head when the app answers at once: Node runs the answer before its parser reaches
  * that body. A request with no body, or whose body was read, keeps its connection.
  */
-function closingOnUnreadBody(fetch: Fetch): Fetch {
+function closingOnUnreadBody(fetch: Fetch, timer: LingerTimer): Fetch {
   return async (request, env) => {
     try {
       return await fetch(request, env);
@@ -50,7 +63,7 @@ function closingOnUnreadBody(fetch: Fetch): Fetch {
       // Before @hono/node-server writes the answer's head, so the head carries the field.
       if (env.incoming instanceof IncomingMessage && !env.incoming.complete) {
         env.outgoing.setHeader('Connection', 'close');
-        lingerOnClose(env.incoming);
+        lingerOnClose(env.incoming, timer);
       }
     }
   };
@@ -65,7 +78,7 @@ function closingOnUnreadBody(fetch: Fetch): Fetch {
  * the rest is read and dropped, unparsed, up to LINGER_MAX_BYTES, and the connection closes when
  * the caller closes its side or LINGER_MAX_MS after the answer.
  */
-function lingerOnClose(request: IncomingMessage): void {
+function lingerOnClose(request: IncomingMessage, timer: LingerTimer): void {
   const socket = request.socket;
   let lingering = false;
   socket.destroySoon = () => {
@@ -79,9 +92,9 @@ function lingerOnClose(request: IncomingMessage): void {
     const close = (): void => {
       socket.destroy();
     };
-    const timer = setTimeout(close, LINGER_MAX_MS);
+    const lingered = timer.set(close, LINGER_MAX_MS);
     socket.once('close', () => {
-      clearTimeout(timer);
+      timer.clear(lingered);
     });
     // Nothing more on this connection is a request to answer: its bytes bypass the HTTP parser.
     // Nor is its end the end of a request, which the parser would call a body cut short, and
@@ -109,12 +122,12 @@ function lingerOnClose(request: IncomingMessage): void {
 /** Listens on `hostname:port` (port 0 picks a free one) and resolves once it accepts connections. */
 export function startServer(
   fetch: Fetch,
-  options: { port: number; hostname: string },
+  options: { port: number; hostname: string; lingerTimer?: LingerTimer | undefined },
 ): Promise<RunningServer> {
   return new Promise((resolve, reject) => {
     let stopping = false;
     const server = serve({
-      fetch: closingOnUnreadBody(fetch),
+      fetch: closingOnUnreadBody(fetch, options.lingerTimer ?? nodeTimer),
       port: options.port,
       hostname: options.hostname,
     });

@@ -2,10 +2,10 @@ import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { Hono } from 'hono';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { LINGER_MAX_BYTES, LINGER_MAX_MS, startServer } from '../src/server.ts';
-import type { Fetch, RunningServer } from '../src/server.ts';
+import type { Fetch, LingerTimer, RunningServer } from '../src/server.ts';
 import { testApp } from './support.ts';
 
 // An answer given before the request's body was read (401, 403, 429, 413) leaves the rest of the
@@ -57,16 +57,16 @@ afterAll(() => {
 const running: RunningServer[] = [];
 
 afterEach(async () => {
-  vi.restoreAllMocks();
   await Promise.all(running.splice(0).map((server) => server.stop(0)));
   waiting.length = 0;
 });
 
 /** The real app by default: its refusals come before any body is read. */
-async function start(fetch?: Fetch): Promise<RunningServer> {
+async function start(fetch?: Fetch, lingerTimer?: LingerTimer): Promise<RunningServer> {
   const server = await startServer(fetch ?? createApp({ commit: 'abc1234' }).fetch, {
     port: 0,
     hostname: '127.0.0.1',
+    lingerTimer,
   });
   running.push(server);
   return server;
@@ -220,9 +220,21 @@ describe('a request body left unread by its answer', () => {
   );
 
   it('POST /sessions whose caller closes during the linger: the connection closes then, with no error, and its timer is cleared', async () => {
-    const setTimer = vi.spyOn(globalThis, 'setTimeout');
-    const clearTimer = vi.spyOn(globalThis, 'clearTimeout');
-    const server = await start();
+    // The linger's own timer, watched through its seam: @hono/node-server arms a timer of 500 ms
+    // of its own on the same refused request, so the global setTimeout can't tell the two apart.
+    const armed: { readonly ms: number; readonly timer: NodeJS.Timeout }[] = [];
+    const cleared: NodeJS.Timeout[] = [];
+    const server = await start(undefined, {
+      set: (close, ms) => {
+        const timer = setTimeout(close, ms);
+        armed.push({ ms, timer });
+        return timer;
+      },
+      clear: (timer) => {
+        cleared.push(timer);
+        clearTimeout(timer);
+      },
+    });
     const caller = await open(server.port, { halfOpen: true });
     // The caller closes its side as soon as the server has closed its own, after the answer.
     caller.socket.once('end', () => {
@@ -246,11 +258,8 @@ describe('a request body left unread by its answer', () => {
     });
     expect(closedAt - answer.answeredAt).toBeLessThan(LINGER_MAX_MS);
     expect(errors).toEqual([]);
-    const lingerTimers = setTimer.mock.calls.flatMap(([, delay], index): unknown[] =>
-      delay === LINGER_MAX_MS ? [setTimer.mock.results[index]?.value] : [],
-    );
-    expect(lingerTimers).toHaveLength(1);
-    expect(clearTimer).toHaveBeenCalledWith(lingerTimers[0]);
+    expect(armed.map(({ ms }) => ms)).toEqual([LINGER_MAX_MS]);
+    expect(cleared).toEqual(armed.map(({ timer }) => timer));
   });
 
   it('a POST whose body the pipeline read keeps its connection for the next request', async () => {
