@@ -1,0 +1,56 @@
+# Provisioning the API's database
+
+How to prepare a Postgres database for the API: once per environment, by hand, by whoever holds its owner credentials. The reasons are in ADR 0092 (the two roles), ADR 0080 (migrations) and ADR 0094 (the limiter's key).
+
+The database tests need none of this. They build their own database, with throwaway passwords, on every run (ADR 0098).
+
+## What an environment ends up with
+
+| Thing                 | What it is                                                                  | Who uses it                                 |
+| --------------------- | --------------------------------------------------------------------------- | ------------------------------------------- |
+| The owner role        | The database's owner. On Neon, the role the project was created with.       | `migrate`, through `MIGRATION_DATABASE_URL` |
+| `app_runtime`         | A role nobody logs in as. Migrations grant table rights to it.              | Nobody directly                             |
+| `app_api`             | A login role, a member of `app_runtime`. It cannot change the schema.       | The API, through `DATABASE_URL`             |
+| `RATE_LIMIT_HASH_KEY` | 32 random bytes. The limiter hashes every key with it before it writes one. | The API, the same value on every machine    |
+
+## Steps, in order
+
+1. **Create the two roles.** Connect as the owner with `psql` and run `bootstrap.sql`:
+
+   ```bash
+   psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/db/bootstrap.sql
+   ```
+
+   It is safe to run again. On Neon, run it as SQL (with `psql` or the SQL editor). Never create these roles in Neon's console, API or CLI: a role made there is given `neon_superuser`, and the API refuses to start as one.
+
+2. **Give `app_api` a password.** In the same `psql` session:
+
+   ```
+   \password app_api
+   ```
+
+   `psql` asks for it twice and sends only its hash, so it reaches no history file and no log. Use a long random one from the password manager. It never goes in a file, a commit or a chat.
+
+3. **Check the role.** This must return one row of `f` values:
+
+   ```sql
+   SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls,
+          has_database_privilege('app_api', current_database(), 'CREATE') AS can_create
+   FROM pg_roles WHERE rolname = 'app_api';
+   ```
+
+4. **Set the secrets** in the platform's secret store, never in a file:
+   - `MIGRATION_DATABASE_URL`: the owner's connection string. Neon's direct endpoint, not the pooler, with `sslmode=verify-full` (ADR 0080).
+   - `DATABASE_URL`: `app_api`'s connection string, also on the direct endpoint. The API sets its timeouts and time zone when it connects, which the pooler does not pass on. Whether the pooled endpoint can be made to work is FND-07b's to test, not to assume.
+   - `RATE_LIMIT_HASH_KEY`: make one with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
+
+5. **Deploy.** The release runs `migrate` as the owner before any machine starts. The migrations grant `app_runtime` its rights, so step 1 must come first: without the roles the first migration fails, and nothing is half-applied.
+
+6. **Read the API's first log lines.** It checks its own role when it starts. If `DATABASE_URL` names a role that can change the schema, it exits and says so; fix the URL, not the check.
+
+## Later
+
+- **Rotate `app_api`'s password:** `\password app_api` as the owner, update `DATABASE_URL`, deploy. Machines still running hold their open connections until they restart.
+- **Rotate `RATE_LIMIT_HASH_KEY`:** set the new value and deploy. Every rate-limit count starts again once. Nothing else is lost.
+- **A Neon branch for a pull request:** a branch made from a protected branch gets new role passwords, so read its connection strings from Neon each time and never reuse the parent's.
+- **A new table:** its migration grants `app_runtime` what the table's data-map entry lists. No step here changes.
