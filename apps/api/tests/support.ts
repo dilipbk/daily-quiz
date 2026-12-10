@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { buildApp, defaultDeps } from '../src/app.ts';
 import type { ApiEnv, AppDeps } from '../src/app.ts';
 import type { Handlers } from '../src/http/route.ts';
+import type { LogFields, Logger } from '../src/observability/log.ts';
 import type { CrashOrigin, ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
 
 // A small registry for the pipeline's tests, made the way `contracts` makes the real one, so the
@@ -127,6 +128,30 @@ export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
  */
 export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
   return { ...defaultDeps(), now: () => NOW, monotonicNow: () => 0, ...deps };
+}
+
+/** A line a logger was given. */
+export interface Logged {
+  readonly level: 'info' | 'warn' | 'error';
+  readonly msg: string;
+  readonly fields: LogFields | undefined;
+}
+
+/** A logger that keeps every line it is given. */
+export function recordingLogger(): Logger & { readonly logged: Logged[] } {
+  const logged: Logged[] = [];
+  return {
+    logged,
+    info: (msg, fields) => {
+      logged.push({ level: 'info', msg, fields });
+    },
+    warn: (msg, fields) => {
+      logged.push({ level: 'warn', msg, fields });
+    },
+    error: (msg, fields) => {
+      logged.push({ level: 'error', msg, fields });
+    },
+  };
 }
 
 /** What a reporter was given. */

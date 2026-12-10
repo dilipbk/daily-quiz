@@ -2,7 +2,9 @@ import { EventEmitter } from 'node:events';
 import { Agent, request } from 'node:http';
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
-import { startServer, stopOnSignals, type RunningServer } from '../src/server.ts';
+import { createApp } from '../src/app.ts';
+import { SERVER_LIMITS, startServer, stopOnSignals, type RunningServer } from '../src/server.ts';
+import { open, within } from './sockets.ts';
 
 // The platform stops a machine with a signal and expects it gone within its kill timeout
 // (Fly: 5 s). The process must finish what it is doing, drop idle connections and exit.
@@ -124,6 +126,89 @@ describe('RunningServer.stop', () => {
   });
 });
 
+describe('RunningServer.stop with connections that have no response in progress (BE-07)', () => {
+  it('a connection that has sent half a request head does not hold the stop: it resolves clean well before the deadline', async () => {
+    const server = await start(testApp().app);
+    const caller = await open(server.port, { halfOpen: false });
+    caller.socket.write('GET /fast HTTP/1.1\r\nHost: loc');
+    // Let the server read the bytes before it stops.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const started = performance.now();
+
+    expect(await server.stop(4_000)).toBe('clean');
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(await within(caller.closed, 1_000)).not.toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('a connection lingering after a refusal is closed by the stop', async () => {
+    // A linger that would outlast the deadline, so only the stop can close it.
+    const server = await startServer(createApp({ commit: 'abc1234' }).fetch, {
+      port: 0,
+      hostname: '127.0.0.1',
+      lingerTimer: {
+        set: (close) => setTimeout(close, 60_000),
+        clear: (timer) => {
+          clearTimeout(timer);
+        },
+      },
+    });
+    running.push(server);
+    const caller = await open(server.port, { halfOpen: true });
+    caller.socket.write(
+      'POST /sessions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n' +
+        `Content-Length: 1048576\r\n\r\n${' '.repeat(1000)}`,
+    );
+    await new Promise<void>((resolve) =>
+      caller.socket.once('data', () => {
+        resolve();
+      }),
+    );
+    const started = performance.now();
+
+    expect(await server.stop(4_000)).toBe('clean');
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it('two pipelined requests are both answered before the stop closes their connection', async () => {
+    // A caller may send its next request before the first is answered; the connection has a
+    // response in progress until the last of them is done.
+    const app = new Hono();
+    app.get('/wait/:ms', async (c) => {
+      await new Promise((resolve) => setTimeout(resolve, Number(c.req.param('ms'))));
+      return c.text(c.req.param('ms'));
+    });
+    const server = await start(app);
+    const caller = await open(server.port, { halfOpen: false });
+    caller.socket.write(
+      'GET /wait/200 HTTP/1.1\r\nHost: localhost\r\n\r\n' +
+        'GET /wait/800 HTTP/1.1\r\nHost: localhost\r\n\r\n',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const started = performance.now();
+
+    expect(await server.stop(4_000)).toBe('clean');
+    const stoppedIn = performance.now() - started;
+    await within(caller.closed, 1_000);
+
+    expect(caller.received().match(/HTTP\/1\.1 \d+/g)).toEqual(['HTTP/1.1 200', 'HTTP/1.1 200']);
+    expect(stoppedIn).toBeGreaterThanOrEqual(600);
+    expect(stoppedIn).toBeLessThan(2_000);
+  });
+
+  it('a request still uploading its body at the deadline is waited for, then forced', async () => {
+    const app = new Hono();
+    app.post('/echo', async (c) => c.text(await c.req.text()));
+    const server = await start(app);
+    const caller = await open(server.port, { halfOpen: false });
+    caller.socket.write('POST /echo HTTP/1.1\r\nHost: localhost\r\nContent-Length: 100\r\n\r\na');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const started = performance.now();
+
+    expect(await server.stop(300)).toBe('forced');
+    expect(performance.now() - started).toBeGreaterThanOrEqual(290);
+  });
+});
+
 describe('stopOnSignals', () => {
   it.each([
     ['SIGTERM', 'clean', 0],
@@ -138,6 +223,7 @@ describe('stopOnSignals', () => {
       const lines: string[] = [];
       const server: RunningServer = {
         port: 0,
+        limits: SERVER_LIMITS,
         stop: (deadlineMs) => {
           stops.push(deadlineMs);
           return Promise.resolve(outcome);

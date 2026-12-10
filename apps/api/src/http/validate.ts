@@ -97,12 +97,15 @@ export function readQuery<E extends Endpoint>(endpoint: E, url: URL): QueryOf<E>
  */
 export function readTarget(target: string): URL {
   const url = URL.parse(target);
-  if (url === null) {
-    throw new ApiError('invalid_request', {
-      detail: 'The request target, with its Host, is not a valid URL.',
-    });
-  }
+  if (url === null) throw invalidTarget();
   return url;
+}
+
+/** The refusal of a request target that, with its Host, is not a valid URL. */
+export function invalidTarget(): ApiError {
+  return new ApiError('invalid_request', {
+    detail: 'The request target, with its Host, is not a valid URL.',
+  });
 }
 
 /**

@@ -7,30 +7,13 @@ import { describe, expect, it } from 'vitest';
 import { buildApp, createApp } from '../src/app.ts';
 import type { AppDeps } from '../src/app.ts';
 import { ApiError } from '../src/http/problem.ts';
-import type { LogFields, Logger } from '../src/observability/log.ts';
-import { problemIn, recordingReporter, testDeps, testRegistry } from './support.ts';
-
-interface Logged {
-  readonly level: 'info' | 'warn' | 'error';
-  readonly msg: string;
-  readonly fields: LogFields | undefined;
-}
-
-function recordingLogger(): Logger & { readonly logged: Logged[] } {
-  const logged: Logged[] = [];
-  return {
-    logged,
-    info: (msg, fields) => {
-      logged.push({ level: 'info', msg, fields });
-    },
-    warn: (msg, fields) => {
-      logged.push({ level: 'warn', msg, fields });
-    },
-    error: (msg, fields) => {
-      logged.push({ level: 'error', msg, fields });
-    },
-  };
-}
+import {
+  problemIn,
+  recordingLogger,
+  recordingReporter,
+  testDeps,
+  testRegistry,
+} from './support.ts';
 
 function testApp(deps: Partial<AppDeps> = {}) {
   return buildApp(testDeps({ reporter: recordingReporter(), ...deps }), {}, {});

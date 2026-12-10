@@ -29,7 +29,7 @@ async function api(): Promise<void> {
   crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
   const app = createApp({ commit, logger, reporter, clientIpHeader });
-  const server = await startServer(app.fetch, { port, hostname: '0.0.0.0' });
+  const server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
   announceClientAddress(logger, clientIpHeader);
   stopOnSignals(server, {

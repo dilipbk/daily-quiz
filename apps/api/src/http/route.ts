@@ -3,7 +3,7 @@
 // route can skip the request id, the caching rule or the problem format.
 import { headerNames } from '@repo/contracts';
 import type { BodyOf, Caching, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
-import type { Context, Hono, NotFoundHandler } from 'hono';
+import type { Context, Hono, MiddlewareHandler, NotFoundHandler } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
 import { callerOf, checkRateLimit, limiterOf } from '../rate-limit/limiter.ts';
 import type { LimiterDeps } from '../rate-limit/limiter.ts';
@@ -11,10 +11,12 @@ import { isKnownAccess, refusalFor, withoutBody } from './access.ts';
 import type { Principal } from './access.ts';
 import { clientAddressOf } from './client-address.ts';
 import { etagHeader, matchesIfNoneMatch } from './etag.ts';
+import { wasRefusedByAdapter } from './refused-target.ts';
 import { ApiError, problemResponse } from './problem.ts';
 import {
   checkBodyHeaders,
   checkTarget,
+  invalidTarget,
   readBody,
   readTarget,
   readIdempotencyKey,
@@ -137,6 +139,27 @@ export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
       throw error;
     }
     return problemResponse(c, 'not_found');
+  };
+}
+
+/**
+ * A request the adapter refused to build reaches the app as a stand-in (ADR 0095). It is counted
+ * against the caller's address as an unmatched path, then refused as a target that doesn't parse:
+ * 400, or 429 past the limit. Its log line names no endpoint. Any other request passes.
+ */
+export function refuseAdapterRefusals(deps: AppDeps): MiddlewareHandler<ApiEnv> {
+  const limiter = limiterOf(deps);
+  return async (c, next) => {
+    if (!wasRefusedByAdapter(c.env)) {
+      await next();
+      return;
+    }
+    await checkRateLimit(
+      limiter,
+      UNMATCHED,
+      callerOf(null, clientAddressOf(c, deps.clientIpHeader)),
+    );
+    throw invalidTarget();
   };
 }
 
