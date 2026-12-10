@@ -1,0 +1,7 @@
+import * as players from '../../src/players/tables.ts';
+
+/**
+ * Every module's `tables.ts`, whole. A module that adds a table file adds one line here, and the
+ * drift test then holds each table it exports to the migrated schema (ADR 0091, BE-02).
+ */
+export const moduleTables: readonly Readonly<Record<string, unknown>>[] = [players];
