@@ -18,3 +18,6 @@ The words this project uses, as `docs/spec.md` (Appendix A and the sections cite
 | **Outbox**                 | The local queue of results waiting to sync.                                                                            |
 | **Completion**             | What the app sends when a session ends. The API re-grades it and credits the XP and streak-day ledgers (roadmap §4.3). |
 | **Session snapshot**       | The session's immutable copy of its questions, which the API grades the completion against (roadmap §4.3, ADR 0024).   |
+| **Image budget**           | The most the deployed API image may weigh: its accepted size plus 25 MB (ADR 0090). _Avoid:_ image limit, size cap.    |
+| **Accepted size**          | The amd64 size of the API image as last approved in review; the image budget is set from it (ADR 0090).                |
+| **Dev-only package**       | A package that may sit in the workspace's development installs but never in the production API image (ADR 0090).       |
