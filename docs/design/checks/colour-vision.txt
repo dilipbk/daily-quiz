@@ -1,0 +1,168 @@
+== light: category fill against Correct #008133 and Wrong #E10018
+     pair                      normal  prot  deut  trit   gap
+ok   cobalt #003B99 / Correct     53.2  54.1  51.7  20.0  19.0
+ok   cobalt #003B99 / Wrong       47.4  50.4  63.7  59.7  19.2
+ok   indigo #5D00B0 / Correct     55.9  59.1  53.4  33.8  18.9
+ok   indigo #5D00B0 / Wrong       44.9  55.4  65.5  42.5  19.1
+ok   cyan #00C4E5 / Correct       43.1  46.2  46.0  25.7  26.1
+ok   cyan #00C4E5 / Wrong         74.5  54.4  51.0  66.0  25.9
+ok   tangerine #FF9B40 / Correct  52.6  17.7  28.7  58.7  26.0
+ok   tangerine #FF9B40 / Wrong    31.3  32.8  19.2  21.1  25.9
+ok   terracotta #643628 / Correct  47.4  23.2  14.2  50.5  18.8
+ok   terracotta #643628 / Wrong   24.3  13.0  25.1  28.8  19.0
+ok   teal #004B47 / Correct       26.0  27.6  28.5  16.7  18.8
+ok   teal #004B47 / Wrong         54.3  21.3  38.9  56.4  19.0
+ok   magenta #81005E / Correct    76.7  48.2  31.8  61.0  18.8
+ok   magenta #81005E / Wrong      33.7  42.6  42.0  28.1  19.0
+ok   violet #BE82FF / Correct     54.0  53.7  50.5  41.6  18.2
+ok   violet #BE82FF / Wrong       43.7  57.9  57.2  35.0  18.0
+ok   moss #B0BB51 / Correct       28.5  21.2  25.8  33.4  26.2
+ok   moss #B0BB51 / Wrong         57.2  36.4  17.4  35.3  26.1
+ok   sunflower #F7CE3B / Correct  43.0  28.6  35.3  52.2  37.2
+ok   sunflower #F7CE3B / Wrong    52.0  43.1  25.8  30.8  37.0
+ok   rose #FF6A9E / Correct       76.7  33.8  24.7  64.1  18.1
+ok   rose #FF6A9E / Wrong         27.8  38.3  24.7  20.1  17.9
+   tightest in light: rose against Wrong, 19% above the line
+-- light: hue against hue (line: 10 in normal vision; simulations reported)
+   55 pairs, lowest in normal vision 15.8
+   pairs under 10 in a simulation (they rely on the icon and the label, §12.2): 9
+   near cobalt / indigo              15.8   4.7   3.2  23.1
+   near tangerine / moss             31.2   3.9   4.2  25.2
+   near teal / magenta               36.5  18.1   5.8  50.3
+   near tangerine / sunflower        21.4  11.3   7.0  13.6
+   near cyan / violet                37.8  15.0   7.5  43.2
+   near moss / sunflower             16.0   8.3  10.4  19.6
+   near terracotta / magenta         25.6  30.9  24.8   9.0
+   near tangerine / rose             38.6  37.4  21.9   9.0
+   near cobalt / magenta             27.1   9.6  15.2  49.8
+-- light: other accents (reported)
+   Warning  #EAA700 nearest sunflower    11.2   9.0   7.2  10.2
+   XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
+   Streak   #C24700 nearest Wrong        11.9   5.2   2.0  11.4
+   Info     #0073BD nearest cobalt       19.9  16.5  15.0  17.7
+== dark: category fill against Correct #00B64E and Wrong #FF716A
+     pair                      normal  prot  deut  trit   gap
+ok   cobalt #0068EF / Correct     58.7  60.6  58.8  20.1  17.8
+ok   cobalt #0068EF / Wrong       45.9  45.9  60.1  64.3  17.9
+ok   indigo #8C45F0 / Correct     58.9  63.2  57.2  35.3  17.8
+ok   indigo #8C45F0 / Wrong       41.1  47.7  58.4  33.0  17.9
+ok   cyan #5FE2FE / Correct       39.7  42.8  43.5  16.0  19.0
+ok   cyan #5FE2FE / Wrong         66.9  36.8  42.0  69.0  18.9
+ok   tangerine #FFC795 / Correct  42.7  12.6  16.7  50.3  19.1
+ok   tangerine #FFC795 / Wrong    26.0  19.0  11.8  20.9  19.1
+ok   terracotta #956354 / Correct  50.9  26.6  15.8  54.3  18.1
+ok   terracotta #956354 / Wrong   21.8  13.9  20.1  18.2  18.1
+ok   teal #007D75 / Correct       27.6  28.8  32.5  16.7  18.1
+ok   teal #007D75 / Wrong         57.4  15.9  35.2  60.6  18.1
+ok   magenta #CF0F9B / Correct    91.4  57.6  37.2  73.0  18.0
+ok   magenta #CF0F9B / Wrong      30.4  42.6  38.8  13.7  18.1
+ok   violet #DDC8FF / Correct     46.9  45.1  42.0  36.4  18.9
+ok   violet #DDC8FF / Wrong       33.6  37.9  40.3  31.4  18.9
+ok   moss #D0D887 / Correct       23.1  12.1  15.8  30.1  19.1
+ok   moss #D0D887 / Wrong         48.0  21.8  10.9  32.6  19.1
+ok   sunflower #F7CE3B / Correct  35.1  12.3  19.5  48.0  19.1
+ok   sunflower #F7CE3B / Wrong    43.7  25.9  15.6  22.0  19.0
+ok   rose #FFC1D3 / Correct       61.1  30.9  24.9  51.8  19.1
+ok   rose #FFC1D3 / Wrong         22.4  26.4  21.8  21.9  19.0
+   tightest in dark: moss against Wrong, 9% above the line
+-- dark: hue against hue (line: 10 in normal vision; simulations reported)
+   55 pairs, lowest in normal vision 15.4
+   pairs under 10 in a simulation (they rely on the icon and the label, §12.2): 8
+   near tangerine / moss             21.5   4.6   1.7  18.9
+   near cyan / violet                33.4   3.8   2.6  36.1
+   near cobalt / indigo              17.8   3.6   2.6  26.2
+   near tangerine / sunflower        17.4  14.0  11.1   3.8
+   near tangerine / rose             25.1  23.3  17.8   3.9
+   near sunflower / rose             43.1  33.6  26.2   7.5
+   near teal / magenta               45.8  23.7   9.2  62.7
+   near moss / sunflower             15.4  10.0   9.8  17.4
+-- dark: other accents (reported)
+   Warning  #FFCA57 nearest sunflower     5.2   3.4   2.3   1.7
+   XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
+   Streak   #FF9A61 nearest tangerine    12.5  10.6   8.3  12.4
+   Info     #0AA5FD nearest cobalt       21.4  15.1  15.7  15.7
+== hcLight: category fill against Correct #006528 and Wrong #B20010
+     pair                      normal  prot  deut  trit   gap
+ok   cobalt #002872 / Correct     48.2  48.2  45.8  18.0  17.9
+ok   cobalt #002872 / Wrong       43.4  45.5  57.0  52.4  18.0
+ok   indigo #420081 / Correct     51.2  52.4  47.1  31.1  17.9
+ok   indigo #420081 / Wrong       41.3  49.8  58.5  38.5  18.0
+ok   cyan #00C4E5 / Correct       48.4  50.9  50.6  36.8  36.1
+ok   cyan #00C4E5 / Wrong         76.1  61.1  53.5  68.3  36.0
+ok   tangerine #FF9B40 / Correct  56.6  29.5  40.0  60.8  36.1
+ok   tangerine #FF9B40 / Wrong    39.5  40.8  30.8  29.5  36.0
+ok   terracotta #492419 / Correct  42.3  19.6  12.1  46.2  17.8
+ok   terracotta #492419 / Wrong   21.8  12.2  21.3  25.1  17.9
+ok   teal #003532 / Correct       22.9  24.1  24.3  14.5  17.7
+ok   teal #003532 / Wrong         48.4  19.5  33.8  50.2  17.8
+ok   magenta #5D0043 / Correct    66.6  41.6  27.4  53.3  17.9
+ok   magenta #5D0043 / Wrong      30.5  37.6  36.9  24.6  18.0
+ok   violet #BE82FF / Correct     56.5  55.2  53.2  46.4  28.2
+ok   violet #BE82FF / Wrong       48.1  59.7  58.3  39.2  28.1
+ok   moss #B0BB51 / Correct       38.1  32.9  37.3  41.1  36.3
+ok   moss #B0BB51 / Wrong         60.2  46.4  28.7  40.7  36.2
+ok   sunflower #F7CE3B / Correct  50.7  39.9  46.2  57.9  47.2
+ok   sunflower #F7CE3B / Wrong    57.4  53.8  37.1  39.1  47.1
+ok   rose #FF6A9E / Correct       75.8  35.9  34.2  63.9  28.1
+ok   rose #FF6A9E / Wrong         34.9  40.8  31.3  26.5  28.1
+   tightest in hcLight: terracotta against Wrong, 9% above the line
+-- hcLight: hue against hue (line: 10 in normal vision; simulations reported)
+   55 pairs, lowest in normal vision 13.0
+   pairs under 10 in a simulation (they rely on the icon and the label, §12.2): 10
+   near cobalt / indigo              13.0   3.7   2.3  20.7
+   near tangerine / moss             31.2   3.9   4.2  25.2
+   near teal / magenta               32.2  15.5   4.6  44.2
+   near tangerine / sunflower        21.4  11.3   7.0  13.6
+   near cyan / violet                37.8  15.0   7.5  43.2
+   near terracotta / magenta         22.5  26.8  21.4   7.5
+   near moss / sunflower             16.0   8.3  10.4  19.6
+   near cobalt / magenta             23.4   8.4  14.6  42.4
+   near tangerine / rose             38.6  37.4  21.9   9.0
+   near cobalt / teal                27.6  21.7  18.7   9.0
+-- hcLight: other accents (reported)
+   Warning  #EAA700 nearest sunflower    11.2   9.0   7.2  10.2
+   XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
+   Streak   #9C3400 nearest Wrong         9.9   4.2   1.3   9.7
+   Info     #005A99 nearest cobalt       17.3  14.1  13.3  15.6
+== hcDark: category fill against Correct #00B64E and Wrong #FF716A
+     pair                      normal  prot  deut  trit   gap
+ok   cobalt #0050C1 / Correct     61.4  62.4  60.9  28.1  27.9
+ok   cobalt #0050C1 / Wrong       49.8  46.9  63.2  61.7  28.0
+ok   indigo #7422D3 / Correct     63.1  66.8  60.8  41.5  27.9
+ok   indigo #7422D3 / Wrong       46.5  50.3  62.7  38.0  28.0
+ok   cyan #5FE2FE / Correct       39.7  42.8  43.5  16.0  19.0
+ok   cyan #5FE2FE / Wrong         66.9  36.8  42.0  69.0  18.9
+ok   tangerine #FFC795 / Correct  42.7  12.6  16.7  50.3  19.1
+ok   tangerine #FFC795 / Wrong    26.0  19.0  11.8  20.9  19.1
+ok   terracotta #7B4B3C / Correct  55.5  36.3  25.5  58.7  27.9
+ok   terracotta #7B4B3C / Wrong   31.1  22.8  30.4  26.8  28.0
+ok   teal #00625C / Correct       35.8  36.6  38.5  28.0  28.0
+ok   teal #00625C / Wrong         58.9  23.3  42.6  60.6  28.1
+ok   magenta #A6007B / Correct    90.4  61.1  40.5  73.3  28.0
+ok   magenta #A6007B / Wrong      37.0  44.7  43.3  23.8  28.1
+ok   violet #DDC8FF / Correct     46.9  45.1  42.0  36.4  18.9
+ok   violet #DDC8FF / Wrong       33.6  37.9  40.3  31.4  18.9
+ok   moss #D0D887 / Correct       23.1  12.1  15.8  30.1  19.1
+ok   moss #D0D887 / Wrong         48.0  21.8  10.9  32.6  19.1
+ok   sunflower #F7CE3B / Correct  35.1  12.3  19.5  48.0  19.1
+ok   sunflower #F7CE3B / Wrong    43.7  25.9  15.6  22.0  19.0
+ok   rose #FFC1D3 / Correct       61.1  30.9  24.9  51.8  19.1
+ok   rose #FFC1D3 / Wrong         22.4  26.4  21.8  21.9  19.0
+   tightest in hcDark: moss against Wrong, 9% above the line
+-- hcDark: hue against hue (line: 10 in normal vision; simulations reported)
+   55 pairs, lowest in normal vision 15.4
+   pairs under 10 in a simulation (they rely on the icon and the label, §12.2): 8
+   near tangerine / moss             21.5   4.6   1.7  18.9
+   near cyan / violet                33.4   3.8   2.6  36.1
+   near cobalt / indigo              17.0   4.2   2.7  24.4
+   near tangerine / sunflower        17.4  14.0  11.1   3.8
+   near tangerine / rose             25.1  23.3  17.8   3.9
+   near sunflower / rose             43.1  33.6  26.2   7.5
+   near teal / magenta               41.0  21.0   7.6  56.6
+   near moss / sunflower             15.4  10.0   9.8  17.4
+-- hcDark: other accents (reported)
+   Warning  #FFCA57 nearest sunflower     5.2   3.4   2.3   1.7
+   XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
+   Streak   #FFC6A3 nearest tangerine     4.6   3.6   3.0   0.8
+   Info     #0AA5FD nearest cyan         21.6  17.0  17.3  12.8
+0 failure(s)
