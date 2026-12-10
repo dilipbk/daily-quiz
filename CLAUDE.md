@@ -75,3 +75,20 @@ The roadmap's owner column decides who does a ticket; this table shows each role
 - A row in `docs/traceability.md` moves to `built` in the PM's fold-in commit on the branch of the last ticket listed on it; until then it stays `todo`. Only the PM sets `verified`.
 - Ticket state lives on the GitHub Project board, one issue per roadmap ticket. The roadmap stays the plan and `docs/traceability.md` the requirement record; the board only tracks state. Every brief names its issue number, every ticket pull request says `Closes #N`, and the PM moves the cards.
 - The PM reserves ADR numbers per ticket, because parallel branches have collided twice. Take yours from the register in `docs/adr/README.md`, and ask the PM when the ticket has none.
+- ADR numbers always come from the register in `docs/adr/README.md`. A skill never picks "the next number".
+- `docs/spec.md` stays the product's source of truth. `to-spec` is only for new features after the MVP, and must cite requirement IDs.
+- `implement` runs inside the ticket loop in this file: one branch, one pull request, `pnpm verify`, the edge cases, and the report.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub issues in `dilipbk/daily-quiz`, with state on the Project board "Octoday tickets". See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+No triage labels: the five roles map onto the board's Status values and existing labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
