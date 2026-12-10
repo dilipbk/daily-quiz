@@ -1,9 +1,12 @@
-import { endpointList } from '@repo/contracts';
+import { endpointList, endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { fixtures } from '@repo/contracts/fixtures';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
+import { createConfigService } from '../src/config/service.ts';
+import { defaultConfigValues } from '../src/config/values.ts';
 import { createLogger } from '../src/observability/log.ts';
+import { handlersOf } from '../src/routes.ts';
 import { NOW, problemIn } from './support.ts';
 
 /** The endpoint's path, with each `:name` filled from its params fixture in `contracts`. */
@@ -29,6 +32,7 @@ function send(
 
 const personal = endpointList.filter((endpoint) => endpoint.access !== 'public');
 const open = endpointList.filter((endpoint) => endpoint.access === 'public');
+const unbuilt = open.filter((endpoint) => endpoint.id !== endpoints.getConfig.id);
 
 /** Asserts a 401 `unauthenticated` problem with its challenge (ADR 0085). */
 async function expectUnauthenticated(response: Response, endpoint: Endpoint): Promise<void> {
@@ -80,16 +84,25 @@ describe('the registry on the real app', () => {
     }
   });
 
-  it('every public endpoint answers 404, no handler exists yet', async () => {
+  it('every public endpoint but config.get answers 404, no handler exists yet', async () => {
     const app = createApp({ commit: 'abc1234' });
 
     expect(open).toHaveLength(6);
-    for (const endpoint of open) {
+    expect(unbuilt).toHaveLength(5);
+    for (const endpoint of unbuilt) {
       const response = await send(app, endpoint);
 
       expect(response.status, endpoint.id).toBe(404);
       expect((await problemIn(response)).code, endpoint.id).toBe('not_found');
     }
+  });
+
+  it('the only handler today is getConfig', async () => {
+    const handlers = handlersOf({ config: createConfigService(defaultConfigValues) });
+
+    expect(Object.keys(handlers)).toStrictEqual(['getConfig']);
+    const response = await send(createApp({ commit: 'abc1234' }), endpoints.getConfig);
+    expect(response.status).toBe(200);
   });
 
   it("the app's routes are the registry's, GET /health and the two middleware, and nothing else", () => {

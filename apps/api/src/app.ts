@@ -1,6 +1,9 @@
 import { endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
+import { createConfigService } from './config/service.ts';
+import { defaultConfigValues } from './config/values.ts';
+import type { ConfigValues } from './config/values.ts';
 import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError } from './http/problem.ts';
@@ -13,6 +16,7 @@ import { noReporter } from './observability/reporter.ts';
 import type { ErrorReporter } from './observability/reporter.ts';
 import { createMemoryStore } from './rate-limit/store.ts';
 import type { RateLimitStore } from './rate-limit/store.ts';
+import { handlersOf } from './routes.ts';
 
 export interface ApiEnv {
   Variables: { requestId: string; endpoint?: string };
@@ -31,6 +35,8 @@ export interface AppDeps {
 export interface AppOptions extends Partial<AppDeps> {
   /** The commit the image was built from, or `unknown`. */
   readonly commit: string;
+  /** What `GET /config` serves; default the constants of ADR 0088. */
+  readonly configValues?: ConfigValues;
 }
 
 /** The pipeline over a registry, with every dependency given and no `/health`: what tests build. */
@@ -42,11 +48,16 @@ export function buildApp<R extends Record<string, Endpoint>>(
   return withPipeline(new Hono<ApiEnv>(), deps, registry, handlers);
 }
 
-/** No endpoint has a handler yet: each answers 404 once its access check passes (ADR 0085). */
-const handlers: Handlers<typeof endpoints> = {};
-
-/** The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. */
-export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
+/**
+ * The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. Throws
+ * `ConfigError` for config values the contract refuses, before anything is served (ADR 0088).
+ */
+export function createApp({
+  commit,
+  configValues = defaultConfigValues,
+  ...options
+}: AppOptions): Hono<ApiEnv> {
+  const config = createConfigService(configValues);
   const app = new Hono<ApiEnv>();
 
   // An operations probe for the platform, outside the contracts registry and OpenAPI (ADR 0079).
@@ -65,7 +76,7 @@ export function createApp({ commit, ...options }: AppOptions): Hono<ApiEnv> {
     rateLimitStore: options.rateLimitStore ?? createMemoryStore(),
     clientIpHeader: options.clientIpHeader,
   };
-  return withPipeline(app, deps, endpoints, handlers);
+  return withPipeline(app, deps, endpoints, handlersOf({ config }));
 }
 
 function withPipeline<R extends Record<string, Endpoint>>(
