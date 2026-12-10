@@ -271,4 +271,12 @@ describe('GET /config (ADM-04, ADR 0088)', () => {
     expect(revalidated.status).toBe(304);
     expect(revalidated.headers.get('etag')).toBe(etag);
   });
+
+  it('a dependency given as undefined keeps its default', async () => {
+    const app = createApp({ commit: 'abc1234', now: undefined, logger: undefined });
+
+    const response = await app.request('/config');
+
+    expect(response.status).toBe(200);
+  });
 });

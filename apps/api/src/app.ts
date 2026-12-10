@@ -91,12 +91,19 @@ export function createApp({
     return c.json({ status: 'ok', commit });
   });
 
-  const deps: AppDeps = { ...defaultDeps(), ...options };
+  const deps: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
   withPipeline(app, deps, endpoints, handlersOf({ config }));
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
   // request id, a log line, the rate limit and the problem handler (ADR 0085).
   mountOpenApi(app, deps);
   return app;
+}
+
+/** Leaves out options given as `undefined`, so each keeps its default, as `??` would. */
+function definedOnly<T extends object>(options: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
 }
 
 function withPipeline<R extends Record<string, Endpoint>>(
