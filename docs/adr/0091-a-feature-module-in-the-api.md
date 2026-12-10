@@ -42,7 +42,7 @@ The shape is already decided, piece by piece: one container image and one deploy
 
 8. **Tests follow the module:** `tests/<module>.test.ts` for what needs no database and `tests/<module>.db.test.ts` for what runs on Postgres (ADR 0065). A rule is tested in its package, once.
 
-9. **Lint holds the boundaries** (`eslint.config.js`, `no-restricted-imports` on `apps/api/src`): `drizzle-orm` and `pg` are importable only from `queries.ts`, `tables.ts`, `src/db` and `src/rate-limit`; a module's files other than `index.ts` and `tables.ts` are not importable from outside it; `handlers.ts` and `jobs.ts` import neither queries nor tables. A test lints one breaking fixture per rule and expects each to fail (CS-30).
+9. **Lint holds the boundaries** (`eslint.config.js`, `no-restricted-imports` on `apps/api/src`): `drizzle-orm` and `pg` are importable only from `queries.ts`, `tables.ts`, `src/db` and `src/rate-limit`, and from `src/migrate.ts`, which holds its own connection (ADR 0080); other code takes the `Pool` type from `src/db/pool.ts`; a module's files other than `index.ts` and `tables.ts` are not importable from outside it; `handlers.ts` and `jobs.ts` import neither queries nor tables. A test lints one breaking fixture per rule and expects each to fail (CS-30).
 
 BE-02 applies the layout to the two modules it touches: `config` (its handler moves out of `routes.ts` into `config/handlers.ts`, behind `config/index.ts`) and `players` (`tables.ts`, `queries.ts`, `index.ts`; it has no route yet).
 

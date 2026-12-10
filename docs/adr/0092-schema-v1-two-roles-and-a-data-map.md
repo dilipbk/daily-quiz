@@ -1,0 +1,52 @@
+# 0092. Schema v1 is the shared foundation, under two roles and a data map
+
+| | |
+|---|---|
+| **Status** | Proposed |
+| **Date** | 2026-12-10 |
+| **Ticket** | `BE-02` |
+| **Requirements** | Spec §19.5, PRIV-08; roadmap §7 (Data, queries and concurrency; Security and privacy); ADRs 0024, 0053, 0054, 0055, 0057, 0080, 0091 |
+
+## Context
+
+BE-02's row asks for "schema v1" and cites spec §19.5, which lists some thirty entities. ADR 0024 calls the contract v0: BE-03 confirms or replaces the guest credential, BE-05 finalises dailies and sessions after G1, and BE-04 decides how content is versioned. Roadmap §7 wants an application role that cannot alter the schema, personal data confined to identity and device tables, and append-only ledgers with unique natural keys. ADR 0055 leaves pg-boss's schema to BE-02, because the application's role cannot create it.
+
+Checked on Postgres 18.7 on 2026-12-10: `uuidv7()` is in core; a database owner that is not a superuser can install `pg_trgm` and `unaccent` (which ADR 0053 asked BE-02 to confirm) and create a schema; a role with table grants alone is refused every DDL statement with SQLSTATE `42501`; table grants survive `CREATE DATABASE … TEMPLATE`. On Neon, a role made in the console, API or CLI is given `neon_superuser`, and a role made with SQL is not (neon.com/docs/manage/roles).
+
+## Decision
+
+1. **What v1 holds.** `players` (an id and a creation time: the row all game data keys to and every write path locks), `rate_limit_windows` (ADR 0094) and pg-boss's schema. Every other table of §19.5 arrives with the ticket that builds its write path. `docs/plans/BE-02.md` D1 names the owning ticket of each MVP entity.
+2. **Two roles, made outside migrations.** `app_runtime` (no login) holds every grant; `app_api` (login, a member of it) is what `DATABASE_URL` connects as. The migration role is the database's owner and is what `MIGRATION_DATABASE_URL` connects as (ADR 0080). `apps/api/db/bootstrap.sql` creates the two roles once per cluster, sets no password, and on Neon is run as SQL, never through the console. Migrations only `GRANT`.
+3. **Grants are explicit, per table, in the migration that creates the table.** There are no default privileges. A ledger gets `SELECT` and `INSERT` and nothing else.
+4. **The API checks its own role at start** and refuses to run as one that is a superuser, has `CREATEROLE`, `CREATEDB` or `BYPASSRLS`, holds `CREATE` on the database or a schema, or owns a relation. An unreachable database does not stop it: `/health` stays independent of the database (ADR 0079).
+5. **Conventions.** Plural `snake_case` tables. Keys are `uuid` from `uuidv7()`, sent to clients as text. Times are `timestamptz`; a local day is a `date`. A fixed set of values is `text` with a named `CHECK`, never a Postgres enum. A snapshot is `jsonb`. Every game table's `player_id uuid NOT NULL` references `players (id)`, never the auth library's user (ADR 0057). Every constraint and index is named in its migration: `<table>_pkey`, `<table>_<columns>_key`, `<table>_<column>_fkey`, `<table>_<rule>_check`, `<table>_<columns>_idx`. No identifier is built from input, and no function of ours raises an error with its object-name fields set from data (ADR 0099 relies on both).
+6. **Every table has an entry in the data map,** written in its module's `tables.ts` (ADR 0091): its area (`identity`, `device`, `game`, `content`, `ops`), its kind (`state`, `ledger`, `ephemeral`), its grants, each column's class (`personal`, `player_ref`, `none`), and what account deletion does to its rows. `checkDataMap` compares the map with the migrated database, and a test fails on any finding:
+   - a table or column with no entry, or an entry with none;
+   - a `personal` column outside an `identity` or `device` table;
+   - a column whose name or type suggests personal data but is classed `none` without a written reason;
+   - any column for a contact list or a precise location, in any table (PRIV-08);
+   - grants that differ from the entry; a ledger that can be updated or deleted, or has no unique key besides its primary key.
+7. **pg-boss's schema is a migration,** holding the install plan that pg-boss 12.41.0 prints (`getConstructionPlans`) without its own `BEGIN` and `COMMIT`. pg-boss is pinned exactly and started with `migrate: false` and `createSchema: false`; a test compares the file with the pinned version's plan. Partitioned queues, queue statistics and its own reindexing need ownership and are not used.
+8. **Drizzle definitions follow the migrations.** A test compares every `tables.ts` with the migrated schema in both directions. `drizzle-kit` is not installed (ADR 0080).
+
+## Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| Every MVP table of §19.5 now | The shapes are three other tickets' decisions; a table with no write path has no query budget, no parallel-duplicates test and no `EXPLAIN`; and a migration staging has applied is never edited. |
+| The first migration creates the roles | It needs `CREATEROLE` on the migration role everywhere, and still leaves the login role's password to someone else. |
+| `ALTER DEFAULT PRIVILEGES` grants everything to the application | A ledger would be updatable, and a new table's access would never be read by a reviewer. |
+| Revoke `TEMPORARY` from the application | A temporary table is session-local. The right is per database, and a template clone, a branch restore and `pg_dump` each carry it differently. |
+| Postgres enums | A value can be added but not removed, so a contract step would need a new type. |
+| Personal data kept in place by naming and review | Nothing fails when a later ticket adds `email` to a game table. |
+| Let pg-boss install its own schema at start | The application's role would need `CREATE` on the database (ADR 0055). |
+
+## Consequences
+
+- BE-03 to BE-06 each write the migrations for their own tables, with a data-map entry and grants. BE-03 names the auth library's user table in the map, so a foreign key to it from outside `identity` becomes a finding.
+- "Append-only" is a privilege: the application cannot update a ledger even by mistake. A correction is a new row.
+- BE-17's deletion job reads `onAccountDeletion` from the same map, so "deletion removes every row of personal data" has one list to work from.
+- The application can create a temporary table. That is known and accepted.
+- An environment is provisioned once by hand, in the order `apps/api/db/README.md` gives. FND-07b does it for staging, and the owner holds the passwords.
+- A pg-boss upgrade is a pull request with a migration (`getMigrationPlans`), and the test that compares the file with the plan fails until it has one.
+- Revisit the split of roles when the worker exists: it may want a login of its own. Revisit `uuidv7()` if a table needs keys that do not reveal their creation time to a client.
