@@ -113,9 +113,15 @@ export function readIdempotencyKey(endpoint: Endpoint, headers: Headers): string
   return key;
 }
 
-/** Whether every coding a `Content-Encoding` lists is `identity`, which leaves a body as sent. */
+/**
+ * Whether every coding a `Content-Encoding` lists is `identity`, which leaves a body as sent. An
+ * empty element is no coding at all (RFC 9110 §5.6.1), and so is an empty field.
+ */
 function isIdentity(contentEncoding: string): boolean {
-  return contentEncoding.split(',').every((coding) => coding.trim().toLowerCase() === 'identity');
+  return contentEncoding
+    .split(',')
+    .map((coding) => coding.trim().toLowerCase())
+    .every((coding) => coding === '' || coding === 'identity');
 }
 
 /**

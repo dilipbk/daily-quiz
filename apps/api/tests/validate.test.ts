@@ -407,7 +407,8 @@ describe('validation', () => {
       'GZIP',
       'gzip, identity',
       'identity, br',
-      '',
+      'gzip,',
+      ', br',
     ]) {
       const { stream, state } = trackedBody(1024);
 
@@ -437,6 +438,21 @@ describe('validation', () => {
       expect(response.status, encoding).toBe(201);
     }
     expect(seen).toHaveLength(4);
+  });
+
+  it('an empty Content-Encoding, or an empty element of its list, is no coding: the body is read (RFC 9110 §5.6.1)', async () => {
+    const { app, seen } = recordingApp();
+    const encodings = ['', ',', ' , ', ', identity', 'identity,', 'identity, , IDENTITY'];
+
+    for (const encoding of encodings) {
+      const response = await app.request(
+        '/things',
+        postJson({ name: 'Kettle' }, { 'Content-Encoding': encoding }),
+      );
+
+      expect(response.status, encoding).toBe(201);
+    }
+    expect(seen).toHaveLength(encodings.length);
   });
 
   it('a body of exactly 64 KiB is read', async () => {
