@@ -30,6 +30,7 @@ export interface ApiEnv {
  */
 export interface AppDeps {
   readonly now: () => number; // epoch ms
+  readonly monotonicNow: () => number; // ms on a clock that never steps back, for durations
   readonly logger: Logger;
   readonly reporter: ErrorReporter;
   readonly resolvePrincipal: ResolvePrincipal;
@@ -44,6 +45,7 @@ export interface AppDeps {
 export function defaultDeps(): AppDeps {
   return {
     now: Date.now,
+    monotonicNow: () => performance.now(),
     logger: silentLogger,
     reporter: noReporter,
     resolvePrincipal: nobody, // until BE-03 reads a session

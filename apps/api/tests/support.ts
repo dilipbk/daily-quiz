@@ -121,10 +121,10 @@ export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
 /**
  * The app's own defaults (nothing logged or reported, nobody calling, and a rate limit store of
- * its own, keyed on the socket's address) on a fixed clock, with `deps` over them.
+ * its own, keyed on the socket's address) on clocks that stand still, with `deps` over them.
  */
 export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
-  return { ...defaultDeps(), now: () => NOW, ...deps };
+  return { ...defaultDeps(), now: () => NOW, monotonicNow: () => 0, ...deps };
 }
 
 /** What a reporter was given. */

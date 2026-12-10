@@ -97,7 +97,7 @@ describe('the done-when over HTTP (BE-01, D1)', () => {
     expect(Number.isFinite(Date.parse(date))).toBe(true);
   });
 
-  it('the probe fails, naming the line, against a server with no limiter and against one that answers a strong, changing ETag', async () => {
+  it('the probe fails, naming the line, against a server with no limiter, one that answers a strong, changing ETag, and 429s whose Retry-After is 0 or differs from the body', async () => {
     // The real app over a store that counts nothing: every request is the first of its window.
     const unlimited: RateLimitStore = {
       hit: (_key, windowMs, nowMs) =>
@@ -116,12 +116,34 @@ describe('the done-when over HTTP (BE-01, D1)', () => {
       return response;
     });
 
+    // The real app with the Retry-After of its 429 replaced; the body still says 60.
+    const retryAfter = async (value: string): Promise<string> => {
+      const limitedApp = realApp();
+      return serve(async (request, env) => {
+        const answer = await limitedApp.fetch(request, env);
+        if (answer.status !== 429) return answer;
+        const response = new Response(answer.body, answer);
+        response.headers.set('Retry-After', value);
+        return response;
+      });
+    };
+    const retryNow = await retryAfter('0');
+    const retryDiffers = await retryAfter('30');
+
     const unlimitedLines = await probeConfig(noLimiter, { maxRequests: 60 });
     const changingLines = await probeConfig(changingEtag);
+    const retryNowLines = await probeConfig(retryNow);
+    const retryDiffersLines = await probeConfig(retryDiffers);
 
     expect(failed(unlimitedLines)).toStrictEqual([LIMITED]);
     expect(unlimitedLines[2]?.detail).toBe('no 429 in 60 requests: 60 × 200');
     expect(failed(changingLines)).toStrictEqual([NOT_MODIFIED]);
     expect(changingLines[1]?.detail).toMatch(/^200 to If-None-Match: "v1"/);
+    expect(failed(retryNowLines)).toStrictEqual([LIMITED]);
+    expect(retryNowLines[2]?.detail).toBe('429 within 300 requests, Retry-After 0');
+    expect(failed(retryDiffersLines)).toStrictEqual([LIMITED]);
+    expect(retryDiffersLines[2]?.detail).toBe(
+      "429 within 300 requests, Retry-After 30 s, but the body's retryAfterSeconds is 60",
+    );
   });
 });

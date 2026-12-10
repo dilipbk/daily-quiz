@@ -18,9 +18,10 @@ function recorder() {
   return { clock, now, lines, logger };
 }
 
+/** The test clock drives both the wall clock and the monotonic one. */
 function testApp() {
   const { clock, now, lines, logger } = recorder();
-  const app = buildApp(testDeps({ now, logger }), {}, {});
+  const app = buildApp(testDeps({ now, monotonicNow: now, logger }), {}, {});
   return { app, clock, lines };
 }
 
@@ -87,6 +88,39 @@ describe('JSON logs', () => {
         durationMs: 12,
       },
     ]);
+  });
+
+  it('durationMs is measured on the monotonic clock: a wall clock that steps back never makes it negative', async () => {
+    const { clock, now, lines, logger } = recorder();
+    const monotonic = { ms: 5_000 };
+    const app = buildApp(testDeps({ now, monotonicNow: () => monotonic.ms, logger }), {}, {});
+    app.get('/config', (c) => {
+      // The wall clock steps back an hour mid-request, as a time correction can; 7 ms pass.
+      clock.ms -= 3_600_000;
+      monotonic.ms += 7;
+      return c.json({ ok: true });
+    });
+
+    await app.request('/config');
+
+    expect(parsed(lines)).toEqual([expect.objectContaining({ status: 200, durationMs: 7 })]);
+  });
+
+  it("by default durationMs comes from performance.now, so a wall clock that steps back can't make it negative", async () => {
+    const { lines, logger } = recorder();
+    // Each reading of the wall clock is a second behind the one before.
+    let wallMs = START;
+    const steppingBack = (): number => {
+      wallMs -= 1_000;
+      return wallMs;
+    };
+    const app = createApp({ commit: 'abc1234', now: steppingBack, logger });
+
+    await app.request('/nothing-here');
+
+    const durationMs = parsed(lines)[0]?.durationMs;
+    expect(durationMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isInteger(durationMs)).toBe(true);
   });
 
   it('a line holds no address, query string, header value or error message', async () => {
@@ -156,7 +190,7 @@ describe('JSON logs', () => {
 
   it('/health writes no line', async () => {
     const { now, lines, logger } = recorder();
-    const app = createApp({ commit: 'abc1234', now, logger });
+    const app = createApp({ commit: 'abc1234', now, monotonicNow: now, logger });
 
     const health = await app.request('/health');
 
@@ -169,7 +203,7 @@ describe('JSON logs', () => {
 
   it('an unmatched path logs endpoint "none"', async () => {
     const { now, lines, logger } = recorder();
-    const app = createApp({ commit: 'abc1234', now, logger });
+    const app = createApp({ commit: 'abc1234', now, monotonicNow: now, logger });
 
     const response = await app.request('/nothing-here');
 

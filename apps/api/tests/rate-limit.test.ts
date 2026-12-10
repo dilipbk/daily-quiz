@@ -6,6 +6,7 @@ import type { Principal, ResolvePrincipal } from '../src/http/access.ts';
 import { announceClientAddress, clientAddressOf } from '../src/http/client-address.ts';
 import type { Handlers } from '../src/http/route.ts';
 import { createLogger } from '../src/observability/log.ts';
+import type { ErrorReporter } from '../src/observability/reporter.ts';
 import { callerOf } from '../src/rate-limit/limiter.ts';
 import { limitFor } from '../src/rate-limit/policy.ts';
 import { createMemoryStore } from '../src/rate-limit/store.ts';
@@ -298,6 +299,27 @@ describe('the rate limit', () => {
       // Neither the error's message nor the key it quotes reaches the log.
       expect(lines.join('\n')).not.toContain('203.0.113.66');
     }
+  });
+
+  it('a reporter that throws while the store fails still lets the request through, and the failure is logged', async () => {
+    const { logger, parsed } = recordingLog();
+    const throwingReporter: ErrorReporter = {
+      enabled: true,
+      report: () => {
+        throw new Error('reporter down');
+      },
+      close: () => Promise.resolve(),
+    };
+    const { get } = limited({ rateLimitStore: failingStore(), logger, reporter: throwingReporter });
+
+    const response = await get('203.0.113.66');
+
+    // Fail-open holds: the reporter's fault is not the caller's 500.
+    expect(response.status).toBe(200);
+    expect(parsed()).toEqual([
+      expect.objectContaining({ level: 'error', msg: 'rate limit store failed', failures: 1 }),
+      expect.objectContaining({ level: 'info', msg: 'request', status: 200 }),
+    ]);
   });
 
   it('at the cap, a new player and a new address land in different overflow counters, each held to its own limit (ADR 0086)', async () => {

@@ -3,7 +3,7 @@
 // `tests/http.test.ts` runs them on a local socket, `smoke.ts` against the image, and `probe.ts`
 // against any base URL: staging's once FND-07b makes one.
 import { isDeepStrictEqual } from 'node:util';
-import { configSchema, problemSchema } from '@repo/contracts';
+import { configSchema, headerNames, problemSchema } from '@repo/contracts';
 import { jsonOf } from './helpers.ts';
 
 export interface ProbeLine {
@@ -71,14 +71,14 @@ function parses(answer: Answer): Outcome {
       detail: '200, but configSchema changes it: it holds more than the contract',
     };
   }
-  const etag = answer.headers.get('etag') ?? 'none';
+  const etag = answer.headers.get(headerNames.etag) ?? 'none';
   return { ok: true, detail: `200, version ${parsed.data.version}, ETag ${etag}` };
 }
 
 async function notModified(url: URL, first: Answer): Promise<Outcome> {
-  const etag = first.headers.get('etag');
+  const etag = first.headers.get(headerNames.etag);
   if (etag === null) return { ok: false, detail: `the ${String(first.status)} carried no ETag` };
-  const answer = await get(url, { 'If-None-Match': etag });
+  const answer = await get(url, { [headerNames.ifNoneMatch]: etag });
   if (answer.status !== 304) {
     return { ok: false, detail: `${String(answer.status)} to If-None-Match: ${etag}` };
   }
@@ -90,14 +90,22 @@ async function notModified(url: URL, first: Answer): Promise<Outcome> {
 
 function refusal(answer: Answer, sent: number): Outcome {
   const within = `429 within ${String(sent)} requests`;
-  const retryAfter = answer.headers.get('retry-after');
-  if (retryAfter === null || !/^\d+$/.test(retryAfter)) {
+  const retryAfter = answer.headers.get(headerNames.retryAfter);
+  // Whole seconds, at least 1: a client told to wait no time at all would retry at once.
+  if (retryAfter === null || !/^[1-9]\d*$/.test(retryAfter)) {
     return { ok: false, detail: `${within}, Retry-After ${retryAfter ?? 'missing'}` };
   }
   const problem = problemSchema.safeParse(jsonOf(answer.text));
   if (!problem.success || problem.data.code !== 'rate_limited') {
     const code = problem.success ? problem.data.code : 'a body problemSchema refuses';
     return { ok: false, detail: `${within}, Retry-After ${retryAfter} s, ${code}` };
+  }
+  const { retryAfterSeconds } = problem.data;
+  if (retryAfterSeconds !== Number(retryAfter)) {
+    return {
+      ok: false,
+      detail: `${within}, Retry-After ${retryAfter} s, but the body's retryAfterSeconds is ${String(retryAfterSeconds ?? 'missing')}`,
+    };
   }
   return { ok: true, detail: `${within}, Retry-After ${retryAfter} s, rate_limited` };
 }

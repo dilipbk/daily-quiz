@@ -73,7 +73,12 @@ export async function checkRateLimit(
         error: error instanceof Error ? error.name : typeof error,
         failures,
       });
-      deps.reporter.report(error, { endpoint: endpointId });
+      try {
+        deps.reporter.report(error, { endpoint: endpointId });
+      } catch {
+        // A reporter's fault must not turn the fail-open into a 500; the line above names the
+        // store's failure.
+      }
     }
     return;
   }
