@@ -20,7 +20,7 @@ const HEADINGS: Readonly<Record<CrashOrigin, string>> = {
  * A name as code gives one: an identifier of at most 64 characters. A name set from data (an
  * address, words, an id with punctuation) is withheld like the message.
  */
-const CODE_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
+export const CODE_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
 
 /**
  * `<heading>: <name> (message withheld)`, then the frame lines V8 wrote. Never the message, a
