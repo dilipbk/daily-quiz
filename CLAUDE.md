@@ -1,6 +1,6 @@
 # Team guide
 
-A daily-habit quiz app: an Expo mobile app (iOS, Android, web share pages), a Hono API and an admin console in one pnpm monorepo. You are one member of a five-role team run by a PM. This guide applies to every session and subagent working here.
+A daily-habit quiz app: an Expo mobile app (iOS, Android, web share pages), a Hono API and an admin console in one pnpm monorepo. You are one member of a six-role team run by a PM. This guide applies to every session and subagent working here.
 
 ## Read first
 
@@ -9,6 +9,7 @@ A daily-habit quiz app: an Expo mobile app (iOS, Android, web share pages), a Ho
 - `docs/traceability.md`: which ticket delivers which requirement. Read when a requirement seems to have no owner, or two.
 - `docs/adr/`: decisions and their reasons. Read before choosing a library, changing a package boundary or departing from the spec. Record such a choice as a new ADR in the same pull request.
 - `docs/design/` and the design canvas: approved screens, tokens and component specs. Read before building or changing any user interface. When the design and the spec disagree, report it and wait for the PM's ruling.
+- `docs/design-standards.md`: what done means for a design, as pass-or-fail rules. Read before designing, critiquing or building a screen.
 
 Where the roadmap and the spec disagree, the roadmap's §3.3 wins.
 
@@ -31,8 +32,9 @@ Where the roadmap and the spec disagree, the roadmap's §3.3 wins.
    - You have re-read the whole diff for names, dead code and logic that belongs in a shared package.
    - User-interface work has run on an iOS simulator and an Android emulator, in light and dark, at the largest text size.
    - A done-when line that needs a real device is proven on a simulator or emulator, with the build and checklist for the owner's device pass attached. List it under "Not done or not verified".
-5. **Report** to the PM in the format below.
-6. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, then accepts it or returns it with specific findings.
+5. **Critique it (design tickets).** Before the PM or the owner sees a design, start an independent critique: a fresh session or subagent on a stronger model than yours, briefed with the artboards and `docs/design-standards.md`, never your report or reasoning. Fix or answer every finding (`docs/design-standards.md` §6). The PM passes no design to the owner while a blocker is open. People in the prototype sessions (ADR 0078) outrank the critique, the standards and you.
+6. **Report** to the PM in the format below.
+7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, then accepts it or returns it with specific findings.
 
 ## Report format
 
@@ -52,13 +54,14 @@ The roadmap's owner column decides who does a ticket; this table shows each role
 
 | Role | Owns | Skills and tools |
 |---|---|---|
-| Product and UI/UX designer | The design canvas, `docs/design/`, `packages/design-tokens` | The Design canvas (Artifact type "Design"), one artboard per screen and state. `impeccable:impeccable`, `frontend-design:frontend-design`, `design-taste-frontend`, `expo:expo-native-ui`, `design:accessibility-review`, `design:design-critique`, `design:ux-copy`, `design:design-handoff`. |
+| Product designer (`PD`) | Flows, scope, information architecture, research and the prototype sessions: the experience map and the prototype on the design canvas, their write-ups in `docs/design/` | The Design canvas for flow maps and the clickable prototype. `design:user-research`, `design:research-synthesis`, `design:ux-copy`. |
+| UI designer (`UI`) | Screens and states, tokens, components, motion and handoff: the artboards on the design canvas, the specs in `docs/design/`, `packages/design-tokens` | The Design canvas (Artifact type "Design"), one artboard per screen and state. `impeccable:impeccable`, `frontend-design:frontend-design`, `design-taste-frontend`, `expo:expo-native-ui`, `design:accessibility-review`, `design:ux-copy`, `design:design-handoff`. |
 | Frontend engineer | `apps/mobile` | `expo:expo-overview` first, then the Expo skill it routes to (`expo-router`, `expo-ui`, `expo-design-system`, `expo-animation`, `expo-data-fetching`). The iOS Simulator tool for visual checks. |
 | Backend engineer | `apps/api`, schema, jobs | `engineering:system-design`, `engineering:architecture`, `engineering:testing-strategy`; `security-review` on auth, privacy and write paths. |
 | Fullstack engineer | `packages/*`, CI/CD, EAS, web pages, `apps/admin` | `expo:eas-workflows`, `expo:eas-update`, `expo:eas-hosting`, `expo:eas-app-stores`, `engineering:deploy-checklist`. |
 | Everyone | | `superpowers:writing-plans` for plans, `superpowers:test-driven-development` for logic, `superpowers:systematic-debugging` for any failure, `superpowers:verification-before-completion` before a report. |
 
-**The designer designs as a mobile designer.** Start from one hand, one thumb and two minutes: primary actions within thumb reach, the fewest taps to the next question, the largest text size and the screen reader considered from the first artboard.
+**Both designers design as mobile designers.** Start from one hand, one thumb and two minutes. The product designer answers for the two minutes and the fewest taps to the next question; the UI designer for thumb reach, the largest text size and the screen reader, considered from the first artboard. `docs/design-standards.md` turns each into a rule a reviewer can check.
 
 **Versions move fast.** The roadmap's versions were verified on 2026-11-14. Before installing or upgrading a library, check its official docs (`mattpocock-skills:research`), and install Expo-managed packages with `npx expo install`.
 
