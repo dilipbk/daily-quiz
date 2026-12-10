@@ -29,6 +29,8 @@ const sourceLinkSchema = z.object({
  * ADR 0082). So a typed key on the wire without it skipped the build, and is refused rather than
  * graded with the default. This is the one place outside a type's module that names a type
  * (ADR 0096); it throws if the engine's module no longer has the field, so the rule can't lapse.
+ *
+ * @internal Exported from this file for its test; `index.ts` doesn't export it.
  */
 export function requireTypedTolerance(
   modules: readonly AnyQuestionTypeModule[],
@@ -67,6 +69,10 @@ export type PublishedQuestion =
  * set, in the store BE-04 publishes to. The engine's union in every other respect, built from the
  * same modules (ADR 0020), so a sixth type arrives here unchanged. A required field rather than a
  * refinement, so the OpenAPI document says it too (ADR 0023).
+ *
+ * The cast mirrors the engine's own (`packages/quiz-engine/src/core/registry.ts:154`): the union is
+ * built from a list, so zod can't infer its type. `tests/questions.test.ts` holds the type to the
+ * schema at run time, and holds that the engine's `Question` is not a `PublishedQuestion`.
  */
 export const publishedQuestionSchema = createRegistry(requireTypedTolerance(mvpQuestionTypes))
   .questionSchema as z.ZodType as z.ZodType<PublishedQuestion>;

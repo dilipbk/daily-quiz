@@ -1,6 +1,6 @@
 import type { Block } from '@repo/content-blocks';
 import { mvpQuestionTypes, mvpRegistry, scoreInputSchema } from '@repo/quiz-engine';
-import type { AnyQuestionTypeModule } from '@repo/quiz-engine';
+import type { AnyQuestionTypeModule, Question } from '@repo/quiz-engine';
 import { gradingFixtures } from '@repo/quiz-engine/fixtures';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as z from 'zod';
@@ -313,6 +313,9 @@ describe('QT-03: a typed answer carries maxTypos on the wire (ADR 0082, 0096)', 
 
     expectTypeOf<TypedKey['maxTypos']>().toEqualTypeOf<number>();
     expectTypeOf<SessionQuestion['question']>().toEqualTypeOf<PublishedQuestion>();
+    // The engine's own type, whose typed key may lack maxTypos, must not pass for the contract's.
+    expectTypeOf<Question>().not.toExtend<PublishedQuestion>();
+    expectTypeOf<PublishedQuestion>().toExtend<Question>();
   });
 
   it('requireTypedTolerance throws when the engine has no type_answer, or its key has no maxTypos', () => {
