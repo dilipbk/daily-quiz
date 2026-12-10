@@ -90,6 +90,7 @@ export type {
 export {
   maxSessionQuestions,
   playerQuestionItemSchema,
+  publishedQuestionSchema,
   questionSetSchema,
   sessionQuestionSchema,
   sessionRulesSchema,
@@ -97,6 +98,7 @@ export {
 } from './questions.ts';
 export type {
   PlayerQuestionItem,
+  PublishedQuestion,
   QuestionSet,
   SessionQuestion,
   SessionRules,

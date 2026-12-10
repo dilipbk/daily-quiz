@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { publishedQuestionSchema } from '@repo/contracts';
 import { parseLocalDate } from '@repo/game-rules';
 import { correct, gradeAnswer, incorrect, mvpRegistry, specMvpTunables } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
@@ -52,6 +53,19 @@ describe('the examples under content/', () => {
       expect(Object.hasOwn(built.key, 'maxTypos'), source.path).toBe(true);
     }
     expect(typed).toBeGreaterThan(0);
+  });
+
+  it("QT-03: every question built from content/ parses as contracts' publishedQuestionSchema", async () => {
+    const { files } = await loadContentFolder(contentRoot);
+    const questions = files.filter((file) => file.kind === 'question');
+    expect(questions.length).toBeGreaterThan(0);
+
+    for (const source of questions) {
+      const { file } = validateQuestion(readYaml(source.text).value, { today });
+      if (file === undefined) throw new Error(`${source.path} should be a valid question`);
+      const parsed = publishedQuestionSchema.safeParse(buildEngineQuestion(file));
+      expect(parsed.error?.issues, source.path).toBeUndefined();
+    }
   });
 
   it('a typed example with no maxTypos builds as exact: one typo grades incorrect (EG-33, item 15)', async () => {

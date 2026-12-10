@@ -65,6 +65,7 @@ describe('public API', () => {
       'problemSchema',
       'progressQuerySchema',
       'progressSchema',
+      'publishedQuestionSchema',
       'queryIntegerSchema',
       'questionSetSchema',
       'quizPageSchema',
