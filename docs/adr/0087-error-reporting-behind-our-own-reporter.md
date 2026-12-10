@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted |
-| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10 |
+| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10; BE-08's notes accepted 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | SEC-01; roadmap §3.1 (Observability), §7 (Security and privacy); ADRs 0064, 0066, 0079, 0085 |
 
@@ -25,7 +25,7 @@ Checked on 2026-12-02 against docs.sentry.io and the published source of `@sentr
 
 ## Decision
 
-1. **Our own interface.** The app knows `ErrorReporter` (`report`, `close`, `enabled`). `src/observability/sentry.ts` is the only file that imports Sentry.
+1. **Our own interface.** The app knows `ErrorReporter` (`report`, `close`, `enabled`). `src/observability/sentry.ts` is the only file that imports Sentry. *(2026-12-10, BE-08: it also has `reportCrash`, which `src/observability/crash.ts` calls once for a process crash.)*
 2. **Off means not loaded.** With `SENTRY_DSN` unset or empty, `main.ts` never imports that file. With a DSN, `SENTRY_ENVIRONMENT` is required and is `development`, `preview` or `production`.
 3. **Unexpected errors only,** reported from the one error handler (ADR 0064) with `captureException` and three tags: request id, endpoint id, method. The one other place is the limiter, which reports a failing rate limit store at most once a minute, tagged with the endpoint id alone (ADR 0086, decision 7). The two process-level integrations report an uncaught exception or an unhandled rejection. Node is never started with `--import`. *(2026-12-10, BE-08: our crash handler reports both instead, with `reportCrash`; see the fourth gap under Consequences.)*
 4. **Nothing personal leaves.** `init` is called with:
@@ -75,6 +75,8 @@ Checked on 2026-12-02 against docs.sentry.io and the published source of `@sentr
     The SDK's two process integrations are gone. Their shared exit path calls `console.error(error)`, and only the uncaught-exception integration has a hook (`onFatalError`) to replace it: in `strict` mode, the rejection integration calls that exit path directly. `reportCrash` calls `captureException` with the hint those integrations passed (level `fatal`, `handled: false`, mechanism `auto.node.onuncaughtexception` or `auto.node.onunhandledrejection`). Sent side by side on SDK 11.24.0, the two events differ only in their id, their time, the caller's own frame, and `sdk.integrations`, which is now empty. Two behaviours change with a DSN set, both to match Node without one. A library's own `uncaughtException` listener can't keep a crashed process running (as `exitEvenIfOtherHandlersAreRegistered` ensured before). A rejection whose reason is named `AbortError` or `AI_NoOutputGeneratedError`, which the SDK's integration ignored by default while the process kept running, now stops the process with exit 1.
 
     What this still lets through: an error thrown while `main.ts`'s own imports are evaluated, before the handler is installed, is printed by Node in full. Its message comes from code, because nothing has read a row by then. The `migrate` command's own `migrate failed: <message>` line is not a crash and is unchanged.
+
+    Known limits, from the PM's review of BE-08 (pull request 56), each left to a proposed ticket: Node's `--unhandled-rejections=warn` and `--abort-on-uncaught-exception`, set through `NODE_OPTIONS`, print the message before or instead of the handler (the image sets neither); an error class whose own `toString` cuts its message can let a later message line pass as a frame; and a `process.exit(0)`, such as the stop on SIGTERM, that runs within the 2 s wait ends a crashed process with 0. Removing the two integrations was recorded here, as dated notes, rather than in an ADR of its own, because BE-08 was this ADR's named fourth gap.
 
 ## Sources
 
