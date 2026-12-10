@@ -188,7 +188,11 @@ const detail = (line: string): void => {
 const seconds = (since: number): string => `${((performance.now() - since) / 1000).toFixed(1)} s`;
 const summary: string[] = [];
 
-/** A raw connection to `base` (`http://host:port`), for what `fetch` can't send. */
+/**
+ * A raw connection to `base` (`http://host:port`), for what `fetch` can't send. The smoke runs
+ * on its own against the image and imports nothing from the test suite, so this and
+ * `closesWithin` are its own small copies of what `tests/sockets.ts` offers the tests.
+ */
 async function rawConnection(base: string): Promise<{
   readonly socket: Socket;
   readonly received: () => string;

@@ -97,9 +97,9 @@ describe('the registry on the real app', () => {
 
     const routes = app.routes.map((route) => `${route.method} ${route.path}`);
     // The four `ALL /*` are the request id, the log line, `normaliseThrows` and the refusal of a
-    // request the adapter refused (ADR 0095), which every route passes through. A new catch-all (`app.all`, `app.use('/admin/*', …)`) fails here until it is
-    // listed on purpose. `/health` and `/openapi.json` are roadmap §7's two exceptions to contracts
-    // first.
+    // request the adapter refused (ADR 0095), which every route passes through. A new catch-all
+    // (`app.all`, `app.use('/admin/*', …)`) fails here until it is listed on purpose. `/health`
+    // and `/openapi.json` are roadmap §7's two exceptions to contracts first.
     const expected = [
       'ALL /*',
       'ALL /*',
