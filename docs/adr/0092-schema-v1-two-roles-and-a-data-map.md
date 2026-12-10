@@ -23,7 +23,9 @@ Checked on Postgres 18.7 on 2026-12-10: `uuidv7()` is in core; a database owner 
 6. **Every table has an entry in the data map,** written in its module's `tables.ts` (ADR 0091): its area (`identity`, `device`, `game`, `content`, `ops`), its kind (`state`, `ledger`, `ephemeral`), its grants, each column's class (`personal`, `player_ref`, `none`), and what account deletion does to its rows. `checkDataMap` compares the map with the migrated database, and a test fails on any finding:
    - a table or column with no entry, or an entry with none;
    - a `personal` column outside an `identity` or `device` table;
-   - a column whose name or type suggests personal data but is classed `none` without a written reason;
+   - a column whose name or type suggests personal data and is not classed `personal`, without a written reason. A domain is read as its base type;
+   - a column that may hold anything (`json`, `jsonb`, `hstore`, `xml`, a composite type) outside an `identity` or `device` table, without a written reason that says what it holds;
+   - a `player_ref` column that is not a `uuid` referencing `players (id)`;
    - any column for a contact list or a precise location, in any table (PRIV-08);
    - grants that differ from the entry; a ledger that can be updated or deleted, or has no unique key besides its primary key.
 7. **pg-boss's schema is a migration,** holding the install plan that pg-boss 12.41.0 prints (`getConstructionPlans`) without its own `BEGIN` and `COMMIT`. pg-boss is pinned exactly and started with `migrate: false` and `createSchema: false`; a test compares the file with the pinned version's plan. Partitioned queues, queue statistics and its own reindexing need ownership and are not used.

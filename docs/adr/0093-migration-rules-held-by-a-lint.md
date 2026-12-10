@@ -17,8 +17,8 @@ Checked on 2026-12-10: node-pg-migrate 9.0.0 orders files by their numeric prefi
 
 A migration follows six rules. A test in `pnpm verify` checks each on the `-- Up Migration` section of every file in `apps/api/migrations`, and each rule has a breaking fixture that the test must refuse.
 
-1. **Expand, then contract.** A release only adds. Dropping or renaming a column or a table, changing a column's type, and adding `NOT NULL` to an existing column are *contract steps*: they wait until no running code reads the old shape. A contract step carries `-- squawk-ignore <rule>` on the line directly above it, which is the only place squawk honours one, and above that line `-- contract: last reader gone in <release or pull request>`.
-2. **An index on an existing table is built concurrently,** alone in a `.ts` migration that calls `pgm.noTransaction()` and starts with `DROP INDEX CONCURRENTLY IF EXISTS` (ADR 0080). A plain `CREATE INDEX` is allowed only on a table created in the same file.
+1. **Expand, then contract.** A release only adds. Dropping or renaming a column or a table, changing a column's type, and adding `NOT NULL` to an existing column are *contract steps*: they wait until no running code reads the old shape. A contract step carries `-- squawk-ignore <rule>` on the line directly above it, which is the only place squawk honours one, and above that line `-- contract: last reader gone in <release or pull request>`. An ignore of any other rule carries `-- reason: <why>` the same way. An ignore that names no rule, and a file-level ignore outside the library's own SQL, are refused.
+2. **An index on an existing table is built concurrently,** alone in a `.ts` migration that calls `pgm.noTransaction()` and starts with `DROP INDEX CONCURRENTLY IF EXISTS` (ADR 0080). A plain `CREATE INDEX` is allowed only on a table created in the same file. A unique constraint on an existing table is added from an index built that way (`ADD CONSTRAINT … UNIQUE USING INDEX`).
 3. **A constraint on an existing table is added `NOT VALID`** and validated in a later statement. A new column is nullable or has a constant default.
 4. **A migration sets `lock_timeout` first** (5 s). It then fails fast instead of waiting behind a long transaction with every request waiting behind it.
 5. **Every constraint and index is named in the migration** (ADR 0092, decision 5).
@@ -26,7 +26,7 @@ A migration follows six rules. A test in `pnpm verify` checks each on the `-- Up
 
 **How they are checked.** squawk, pinned exactly and installed for development only, checks rules 1 to 4 with `assume_in_transaction` and `pg_version` 18. About 60 lines of our own check rules 5 and 6, the contract note, and the shape of a `.ts` migration. A statement squawk cannot parse takes an ignore comment with its reason; the rule is not dropped.
 
-**The library's own SQL is exempt.** pg-boss's install plan (ADR 0092) is the library's text: its file carries a file-level ignore that names the pinned version, and rule 5 does not apply to it.
+**The library's own SQL is exempt.** pg-boss's install plan (ADR 0092) is the library's text: its file carries a file-level ignore and a `-- vendor:` line that names the pinned version, at its top, and the lint lists the file by name. squawk and rule 5 do not apply to it; every other check does. A marker on a file the lint does not list is refused.
 
 ## Alternatives considered
 
