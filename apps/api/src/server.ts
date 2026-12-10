@@ -1,11 +1,20 @@
-import { Server } from 'node:http';
+import { IncomingMessage, Server } from 'node:http';
+import { Socket } from 'node:net';
 import { serve } from '@hono/node-server';
+import type { Http2Bindings, HttpBindings } from '@hono/node-server';
 
 /**
  * How long a stop waits for requests in flight before it closes their connections. It stays
  * under Fly's default `kill_timeout` of 5 s, so the platform never has to kill the process.
  */
 export const SHUTDOWN_DEADLINE_MS = 4_000;
+
+/**
+ * After an answer that left its request's body unread, the most of that body the server reads and
+ * drops, and how long after the answer it closes the connection (RFC 9112 §9.6).
+ */
+export const LINGER_MAX_BYTES = 1_048_576;
+export const LINGER_MAX_MS = 500;
 
 export type StopOutcome = 'clean' | 'forced';
 
@@ -18,7 +27,73 @@ export interface RunningServer {
   stop(deadlineMs: number): Promise<StopOutcome>;
 }
 
-export type Fetch = (request: Request) => Response | Promise<Response>;
+/** An app's fetch. @hono/node-server passes Node's request and response as its second argument. */
+export type Fetch = (
+  request: Request,
+  env: HttpBindings | Http2Bindings,
+) => Response | Promise<Response>;
+
+/**
+ * An answer given before its request's body was read (a refusal: 401, 403, 413, 429) says
+ * `Connection: close`, and its connection lingers before it closes. That includes a small body
+ * sent with the head when the app answers at once: Node runs the answer before its parser reaches
+ * that body. A request with no body, or whose body was read, keeps its connection.
+ */
+function closingOnUnreadBody(fetch: Fetch): Fetch {
+  return async (request, env) => {
+    try {
+      return await fetch(request, env);
+    } finally {
+      // Before @hono/node-server writes the answer's head, so the head carries the field.
+      if (env.incoming instanceof IncomingMessage && !env.incoming.complete) {
+        env.outgoing.setHeader('Connection', 'close');
+        lingerOnClose(env.incoming);
+      }
+    }
+  };
+}
+
+/**
+ * Node closes a connection after a `Connection: close` answer with `socket.destroySoon()`, as
+ * soon as the answer is written. With the caller's body still arriving, that close is a reset,
+ * which can discard the answer before the caller reads it (RFC 9112 §9.6). Left alone, Node and
+ * @hono/node-server read the rest of the body instead: 500 ms of it at the link's speed on a POST,
+ * and with no limit on a GET or HEAD. So the close is staged: the answer is followed by a FIN, then
+ * the rest is read and dropped, unparsed, up to LINGER_MAX_BYTES, and the connection closes when
+ * the caller closes its side or LINGER_MAX_MS after the answer.
+ */
+function lingerOnClose(request: IncomingMessage): void {
+  const socket = request.socket;
+  let lingering = false;
+  socket.destroySoon = () => {
+    // Its parser has seen the whole body: nothing of it is left to arrive.
+    if (request.complete) {
+      Socket.prototype.destroySoon.call(socket);
+      return;
+    }
+    if (lingering) return;
+    lingering = true;
+    const close = (): void => {
+      socket.destroy();
+    };
+    const timer = setTimeout(close, LINGER_MAX_MS);
+    socket.once('close', () => {
+      clearTimeout(timer);
+    });
+    socket.once('end', close);
+    socket.end();
+    // Nothing more on this connection is a request to answer: its bytes bypass the HTTP parser.
+    socket.removeAllListeners('data');
+    let read = 0;
+    socket.on('data', (chunk: Buffer) => {
+      read += chunk.length;
+      // Its allowance read, the rest waits in TCP's buffers. Closing at once instead would reset
+      // the connection, and a reset can overtake the answer on a fast link.
+      if (read >= LINGER_MAX_BYTES) socket.pause();
+    });
+    socket.resume();
+  };
+}
 
 /** Listens on `hostname:port` (port 0 picks a free one) and resolves once it accepts connections. */
 export function startServer(
@@ -27,7 +102,11 @@ export function startServer(
 ): Promise<RunningServer> {
   return new Promise((resolve, reject) => {
     let stopping = false;
-    const server = serve({ fetch, port: options.port, hostname: options.hostname });
+    const server = serve({
+      fetch: closingOnUnreadBody(fetch),
+      port: options.port,
+      hostname: options.hostname,
+    });
     if (!(server instanceof Server)) {
       reject(new TypeError('Expected an HTTP/1.1 server.'));
       return;
