@@ -2,7 +2,7 @@
 
 |                  |                                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Status**       | Proposed                                                                                                               |
+| **Status**       | Accepted                                                                                                               |
 | **Date**         | 2026-12-10                                                                                                             |
 | **Ticket**       | `ENG-05` (ADR 0082's proposed ticket P1, from CT-02's review, pull request 16)                                         |
 | **Requirements** | QT-03; EG-33; ADR 0020, ADR 0021 (R6), ADR 0023, ADR 0082; coding standards CS-4, CS-5, CS-9                           |
