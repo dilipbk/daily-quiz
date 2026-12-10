@@ -27,7 +27,8 @@ Checked on Postgres 18.7 on 2026-12-10: `uuidv7()` is in core; a database owner 
    - any column for a contact list or a precise location, in any table (PRIV-08);
    - grants that differ from the entry; a ledger that can be updated or deleted, or has no unique key besides its primary key.
 7. **pg-boss's schema is a migration,** holding the install plan that pg-boss 12.41.0 prints (`getConstructionPlans`) without its own `BEGIN` and `COMMIT`. pg-boss is pinned exactly and started with `migrate: false` and `createSchema: false`; a test compares the file with the pinned version's plan. Partitioned queues, queue statistics and its own reindexing need ownership and are not used.
-8. **Drizzle definitions follow the migrations.** A test compares every `tables.ts` with the migrated schema in both directions. `drizzle-kit` is not installed (ADR 0080).
+8. **A command locks its player by id, not by row.** `lockPlayer` takes a transaction-level advisory lock on a key made from the player's id (`pg_advisory_xact_lock(hashtextextended('player:' || id, 0))`), then checks in a second statement that the player exists. Postgres needs an `UPDATE` privilege on a column for `SELECT … FOR UPDATE`, and the application holds none on `players`. Roadmap §4.3 and §7 say "lock the player row"; this keeps what they ask for, one command at a time per player and the lock taken first, by other means.
+9. **Drizzle definitions follow the migrations.** A test compares every `tables.ts` with the migrated schema in both directions. `drizzle-kit` is not installed (ADR 0080).
 
 ## Alternatives considered
 
@@ -37,6 +38,8 @@ Checked on Postgres 18.7 on 2026-12-10: `uuidv7()` is in core; a database owner 
 | The first migration creates the roles | It needs `CREATEROLE` on the migration role everywhere, and still leaves the login role's password to someone else. |
 | `ALTER DEFAULT PRIVILEGES` grants everything to the application | A ledger would be updatable, and a new table's access would never be read by a reviewer. |
 | Revoke `TEMPORARY` from the application | A temporary table is session-local. The right is per database, and a template clone, a branch restore and `pg_dump` each carry it differently. |
+| A row lock on `players`, with `UPDATE (id)` granted to make it legal | The application could then rewrite a player's id. A row lock also writes the row on every command, and blocks other transactions' foreign-key checks on that player. |
+| A column kept only to be granted, or a `SECURITY DEFINER` function that takes the row lock | A column with no meaning, or a function class the schema has none of yet, to buy what an advisory lock gives for nothing. |
 | Postgres enums | A value can be added but not removed, so a contract step would need a new type. |
 | Personal data kept in place by naming and review | Nothing fails when a later ticket adds `email` to a game table. |
 | Let pg-boss install its own schema at start | The application's role would need `CREATE` on the database (ADR 0055). |
@@ -46,6 +49,7 @@ Checked on Postgres 18.7 on 2026-12-10: `uuidv7()` is in core; a database owner 
 - BE-03 to BE-06 each write the migrations for their own tables, with a data-map entry and grants. BE-03 names the auth library's user table in the map, so a foreign key to it from outside `identity` becomes a finding.
 - "Append-only" is a privilege: the application cannot update a ledger even by mistake. A correction is a new row.
 - BE-17's deletion job reads `onAccountDeletion` from the same map, so "deletion removes every row of personal data" has one list to work from.
+- Every command that changes a player's game data calls `lockPlayer` first, in its own transaction, under Postgres's default `READ COMMITTED`: nothing but that convention serialises them, as with a row lock. Two ids that hash alike would wait for each other, which costs a moment and nothing else. Account deletion (BE-17) takes the same lock before it deletes.
 - The application can create a temporary table. That is known and accepted.
 - An environment is provisioned once by hand, in the order `apps/api/db/README.md` gives. FND-07b does it for staging, and the owner holds the passwords.
 - A pg-boss upgrade is a pull request with a migration (`getMigrationPlans`), and the test that compares the file with the plan fails until it has one.
