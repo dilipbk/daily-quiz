@@ -1,8 +1,10 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { IncomingMessage, createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { Socket } from 'node:net';
-import { getRequestListener } from '@hono/node-server';
+import { RequestError, getRequestListener } from '@hono/node-server';
 import type { Http2Bindings, HttpBindings } from '@hono/node-server';
+import { markRefusedByAdapter, wasRefusedByAdapter } from './http/refused-target.ts';
 import { silentLogger } from './observability/log.ts';
 import type { Logger } from './observability/log.ts';
 
@@ -89,7 +91,8 @@ export type Fetch = (
  * An answer given before its request's body was read (a refusal: 401, 403, 413, 429) says
  * `Connection: close`, and its connection lingers before it closes. That includes a small body
  * sent with the head when the app answers at once: Node runs the answer before its parser reaches
- * that body. A request with no body, or whose body was read, keeps its connection.
+ * that body. A request with no body, or whose body was read, keeps its connection, unless the
+ * adapter refused it: nothing after an unparsable target is worth parsing (ADR 0095).
  */
 function closingOnUnreadBody(fetch: Fetch, timer: LingerTimer): Fetch {
   return async (request, env) => {
@@ -97,7 +100,10 @@ function closingOnUnreadBody(fetch: Fetch, timer: LingerTimer): Fetch {
       return await fetch(request, env);
     } finally {
       // Before @hono/node-server writes the answer's head, so the head carries the field.
-      if (env.incoming instanceof IncomingMessage && !env.incoming.complete) {
+      if (
+        env.incoming instanceof IncomingMessage &&
+        (!env.incoming.complete || wasRefusedByAdapter(env))
+      ) {
         env.outgoing.setHeader('Connection', 'close');
         lingerOnClose(env.incoming, timer);
       }
@@ -165,15 +171,63 @@ export interface ServerOptions {
   readonly monotonicNow?: (() => number) | undefined;
 }
 
+/** The request being handled, for the adapter's error handler, which is given only the error. */
+const handling = new AsyncLocalStorage<HttpBindings>();
+
+/** Headers a stand-in never carries: it has no body, and its Host is the one refused. */
+const STAND_IN_DROPS: readonly string[] = ['host', 'content-length', 'transfer-encoding'];
+
+/**
+ * What the app is sent in place of a request the adapter refused to build: the same method where
+ * a `Request` takes it (`TRACE` and `TRACK` it doesn't), the same headers less those above, no
+ * body, and a target of its own. The app sees the mark, never this target (ADR 0095).
+ */
+function standInFor(incoming: IncomingMessage): Request {
+  const headers = new Headers();
+  const raw = incoming.rawHeaders;
+  for (let index = 0; index + 1 < raw.length; index += 2) {
+    const name = raw[index] ?? '';
+    if (STAND_IN_DROPS.includes(name.toLowerCase())) continue;
+    try {
+      headers.append(name, raw[index + 1] ?? '');
+    } catch {
+      // A name or value `Headers` refuses is left out; the request is refused either way.
+    }
+  }
+  const url = 'http://refused.invalid/';
+  try {
+    return new Request(url, { method: incoming.method ?? 'GET', headers });
+  } catch {
+    return new Request(url, { method: 'GET', headers });
+  }
+}
+
+/**
+ * The adapter calls this when it can't build a request (a `RequestError`), and the app gets a
+ * marked stand-in, so the refusal is counted, logged and answered as a problem. The adapter's
+ * listener calls the app only with a request it built, so anything else is its own empty 500.
+ */
+function refusalThroughApp(fetch: Fetch): (error: unknown) => Response | Promise<Response> {
+  return (error) => {
+    const bindings = handling.getStore();
+    if (!(error instanceof RequestError) || bindings === undefined) {
+      return new Response(null, { status: 500 });
+    }
+    markRefusedByAdapter(bindings.incoming);
+    return fetch(standInFor(bindings.incoming), bindings);
+  };
+}
+
 /** Listens on `hostname:port` (port 0 picks a free one) and resolves once it accepts connections. */
 export function startServer(fetch: Fetch, options: ServerOptions): Promise<RunningServer> {
   const limits = options.limits ?? SERVER_LIMITS;
   return new Promise((resolve, reject) => {
     let stopping = false;
-    const listener = getRequestListener(
-      closingOnUnreadBody(fetch, options.lingerTimer ?? nodeTimer),
-      { hostname: options.hostname },
-    );
+    const guarded = closingOnUnreadBody(fetch, options.lingerTimer ?? nodeTimer);
+    const listener = getRequestListener(guarded, {
+      hostname: options.hostname,
+      errorHandler: refusalThroughApp(guarded),
+    });
     // Built here rather than by the adapter's `serve()`, which sets none of these limits.
     const server = createServer(
       {
@@ -184,7 +238,7 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
       },
       (incoming, outgoing) => {
         // The adapter's listener answers every failure itself; it never rejects.
-        void listener(incoming, outgoing);
+        void handling.run({ incoming, outgoing: outgoing }, () => listener(incoming, outgoing));
       },
     );
     server.maxConnections = limits.maxConnections;

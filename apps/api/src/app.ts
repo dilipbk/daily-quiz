@@ -8,7 +8,7 @@ import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
-import { handleUnmatched, mountEndpoints } from './http/route.ts';
+import { handleUnmatched, mountEndpoints, refuseAdapterRefusals } from './http/route.ts';
 import type { Handlers } from './http/route.ts';
 import { requestLog } from './http/request-log.ts';
 import { silentLogger } from './observability/log.ts';
@@ -115,6 +115,7 @@ function withPipeline<R extends Record<string, Endpoint>>(
   app.use('*', assignRequestId);
   app.use('*', requestLog(deps));
   app.use('*', normaliseThrows);
+  app.use('*', refuseAdapterRefusals(deps));
   mountEndpoints(app, registry, handlers, deps);
   app.notFound(handleUnmatched(deps));
   app.onError(handleError(deps));
