@@ -118,6 +118,8 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
     spotlight: false,
     debug: false,
     tracesSampleRate: 0,
+    // Neither SENTRY_NAME nor `os.hostname()` is read; `scrubEvent` drops `server_name` as well.
+    includeServerName: false,
     // No trace headers on outgoing requests.
     tracePropagationTargets: [],
     // Otherwise the SDK adds a span-streaming integration of its own; there are no spans to send.

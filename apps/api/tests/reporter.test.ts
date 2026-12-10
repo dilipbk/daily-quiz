@@ -400,11 +400,13 @@ describe('the Sentry reporter', () => {
     expect(Reflect.get(globalThis, '__SENTRY_ORCHESTRION__')).toBeUndefined();
   });
 
-  it('init turns every dataCollection key off, loads no default integration, propagates no trace, and no environment variable turns on Spotlight, debug logging or tracing', () => {
+  it('init turns every dataCollection key off, loads no default integration, propagates no trace, reads no host name, and no environment variable turns on Spotlight, debug logging or tracing', () => {
     // Each is read by `init` when its option is left out.
     vi.stubEnv('SENTRY_SPOTLIGHT', 'http://spotlight.invalid:8969/stream');
     vi.stubEnv('SENTRY_DEBUG', 'true');
     vi.stubEnv('SENTRY_TRACES_SAMPLE_RATE', '1');
+    // Read before `os.hostname()`, which `includeServerName: false` keeps from being read too.
+    vi.stubEnv('SENTRY_NAME', 'do-not-send-host');
     const { transport } = recordingTransport();
     sentryReporter(transport);
 
@@ -420,6 +422,7 @@ describe('the Sentry reporter', () => {
       spotlight: false,
       debug: false,
       tracesSampleRate: 0,
+      includeServerName: false,
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -435,6 +438,8 @@ describe('the Sentry reporter', () => {
         frameContextLines: 0,
       },
     });
+    // The Node client's own option, which the core type doesn't declare.
+    expect(Reflect.get(options ?? {}, 'serverName')).toBeUndefined();
     // No Spotlight integration posting envelopes to the address in SENTRY_SPOTLIGHT.
     expect(options?.integrations).toEqual([]);
     expect(options?.beforeSend).toBe(scrubEvent);
