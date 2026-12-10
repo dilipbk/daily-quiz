@@ -76,6 +76,7 @@ interface SentEvent {
       readonly stacktrace?: { readonly frames?: readonly SentFrame[] };
     }[];
   };
+  readonly contexts?: unknown;
   readonly request?: unknown;
   readonly user?: unknown;
   readonly server_name?: unknown;
@@ -445,38 +446,128 @@ describe('the Sentry reporter', () => {
     expect(options?.beforeSend).toBe(scrubEvent);
   });
 
-  it('scrubEvent replaces every exception value and drops request, user and server name', () => {
+  it('scrubEvent replaces every exception value and keeps only the allowed fields', () => {
+    const sdk = { name: 'sentry.javascript.node', version: '11.24.0' };
     const event: ErrorEvent = {
       type: undefined,
+      event_id: '0123456789abcdef0123456789abcdef',
+      timestamp: 1_765_000_000,
+      platform: 'node',
+      level: 'error',
+      release: 'abc1234',
+      environment: 'preview',
+      sdk,
       exception: {
         values: [
           {
             type: 'Error',
             value: 'do-not-send (a)',
-            stacktrace: { frames: [{ function: 'handler', lineno: 3 }] },
+            module: 'do-not-send-module',
+            mechanism: { type: 'generic', handled: true, data: { note: 'do-not-send-data' } },
+            stacktrace: {
+              frames: [
+                { function: 'handler', lineno: 3, vars: { email: 'do-not-send@example.com' } },
+              ],
+            },
           },
           { type: 'TypeError', value: 'do-not-send (b)' },
         ],
+      },
+      tags: { request_id: 'req_1', endpoint: 'things.get', method: 'GET', note: 'do-not-send-tag' },
+      contexts: {
+        runtime: { name: 'node', version: 'v26.13.1', raw_description: 'do-not-send-runtime' },
+        os: { name: 'do-not-send-os' },
+        trace: { trace_id: '0123456789abcdef0123456789abcdef', span_id: '0123456789abcdef' },
       },
       request: { url: 'https://api.example.com/do-not-send', cookies: { sid: 'do-not-send' } },
       user: { ip_address: '203.0.113.9' },
       server_name: 'do-not-send-host',
       // Where the SDK serializes a thrown value that is not an Error.
       extra: { __serialized__: { email: 'do-not-send@example.com' } },
-      tags: { request_id: 'req_1' },
+      breadcrumbs: [{ message: 'do-not-send-breadcrumb' }],
+      fingerprint: ['do-not-send-fingerprint'],
+      message: 'do-not-send-message',
+      logentry: { message: 'do-not-send-logentry' },
+      modules: { 'do-not-send-module': '1.0.0' },
+      transaction: 'do-not-send-transaction',
+      dist: 'do-not-send-dist',
+      sdkProcessingMetadata: { normalizedRequest: { url: 'https://api.example.com/do-not-send' } },
     };
 
+    const scrubbed = scrubEvent(event, {});
+
     // No original error in the hint, and two exceptions: no frames for either.
-    expect(scrubEvent(event, {})).toEqual({
+    expect(scrubbed).toEqual({
       type: undefined,
+      event_id: '0123456789abcdef0123456789abcdef',
+      timestamp: 1_765_000_000,
+      platform: 'node',
+      level: 'error',
+      release: 'abc1234',
+      environment: 'preview',
+      sdk,
       exception: {
         values: [
-          { type: 'Error', value: '[withheld]' },
+          { type: 'Error', value: '[withheld]', mechanism: { type: 'generic', handled: true } },
           { type: 'TypeError', value: '[withheld]' },
         ],
       },
-      tags: { request_id: 'req_1' },
+      tags: { request_id: 'req_1', endpoint: 'things.get', method: 'GET' },
+      contexts: { runtime: { name: 'node', version: 'v26.13.1' } },
     });
+    expect(JSON.stringify(scrubbed)).not.toContain('do-not-send');
+  });
+
+  it('a marker put in every other field through the scope is found nowhere in the event', async () => {
+    const { envelopes, transport } = recordingTransport();
+    const reporter = sentryReporter(transport);
+
+    Sentry.withScope((scope) => {
+      scope.setUser({ id: 'do-not-send-user', email: 'do-not-send@example.com' });
+      scope.setTag('note', 'do-not-send-tag');
+      scope.setExtra('note', 'do-not-send-extra');
+      scope.setContext('device', { name: 'do-not-send-device' });
+      scope.setFingerprint(['do-not-send-fingerprint']);
+      scope.setTransactionName('do-not-send-transaction');
+      scope.addBreadcrumb({ message: 'do-not-send-breadcrumb' });
+      // The fields no scope method sets, as an integration's event processor would set them.
+      scope.addEventProcessor((event) => ({
+        ...event,
+        message: 'do-not-send-message',
+        logentry: { message: 'do-not-send-logentry' },
+        modules: { 'do-not-send-module': '1.0.0' },
+        request: { url: 'https://api.example.com/do-not-send' },
+        server_name: 'do-not-send-host',
+        dist: 'do-not-send-dist',
+        contexts: {
+          ...event.contexts,
+          runtime: { ...event.contexts?.runtime, raw_description: 'do-not-send-runtime' },
+        },
+      }));
+      reporter.report(new Error('boom'), {
+        requestId: 'req_1',
+        endpoint: 'things.get',
+        method: 'GET',
+      });
+    });
+    await reporter.close(1_000);
+
+    const [event] = eventsOf(envelopes);
+    expect(Object.keys(event ?? {}).sort()).toEqual([
+      'contexts',
+      'environment',
+      'event_id',
+      'exception',
+      'level',
+      'platform',
+      'release',
+      'sdk',
+      'tags',
+      'timestamp',
+    ]);
+    expect(event?.tags).toEqual({ request_id: 'req_1', endpoint: 'things.get', method: 'GET' });
+    expect(event?.contexts).toEqual({ runtime: { name: 'node', version: process.version } });
+    expect(envelopes.join('\n')).not.toContain('do-not-send');
   });
 
   describe('scrubEvent rebuilds the frames from the original error', () => {

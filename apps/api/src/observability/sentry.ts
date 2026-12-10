@@ -2,7 +2,7 @@
 // Sentry 11 collects request headers, cookies, query strings, bodies and addresses by default and
 // rewrites Hono as it loads; everything here turns that off, and the version is pinned exactly.
 import * as Sentry from '@sentry/node';
-import type { ErrorEvent, EventHint, NodeOptions, StackFrame } from '@sentry/node';
+import type { ErrorEvent, EventHint, Exception, NodeOptions, StackFrame } from '@sentry/node';
 import type { SentrySettings } from '../env.ts';
 import type { ErrorContext, ErrorReporter } from './reporter.ts';
 
@@ -60,26 +60,64 @@ function framesOf(thrown: unknown): StackFrame[] {
   return Sentry.defaultStackParser(below).filter((frame) => typeof frame.lineno === 'number');
 }
 
+/** The tags `report` sets (`tagsOf`). */
+const OUR_TAGS: ReadonlySet<string> = new Set(['request_id', 'endpoint', 'method']);
+
+/** `fields` without those that are undefined, so that a field left out is absent. */
+function present<T extends object>(fields: T): T {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
+}
+
+/** An exception's name and the kind of its mechanism, with `frames`; its message withheld. */
+function scrubException(exception: Exception, frames: StackFrame[]): Exception {
+  const { mechanism } = exception;
+  return present({
+    type: exception.type,
+    value: WITHHELD,
+    mechanism:
+      mechanism &&
+      present({ type: mechanism.type, handled: mechanism.handled, synthetic: mechanism.synthetic }),
+    stacktrace: frames.length > 0 ? { frames } : undefined,
+  });
+}
+
 /**
- * `beforeSend`: an event keeps the error's name and stack, and loses every exception's message,
- * the request, the user, the host name and `extra` (where the SDK serializes a thrown value that
- * is not an Error). The process-level handlers capture without `report`, so this is the one place.
+ * `beforeSend`: the event is rebuilt from an allow-list. It keeps what says which build failed,
+ * where and when (the ids, the time, the release, the environment, the SDK, the runtime's name and
+ * version, and our three tags) and each exception's name and frames, with its message withheld.
+ * Everything else is dropped: the request, the user, the host name, `extra` (where the SDK
+ * serializes a thrown value that is not an Error), breadcrumbs, other tags and contexts, the
+ * fingerprint, a message, the modules. The process-level handlers capture without `report`, so
+ * this is the one place (ADR 0087).
  */
 export function scrubEvent(event: ErrorEvent, hint: EventHint): ErrorEvent {
   const exceptions = event.exception?.values ?? [];
   // The SDK builds one exception from the thrown value (no integration of ours links others). If
   // there were more, nothing would tell which frames are whose, so none would have any.
   const frames = exceptions.length === 1 ? framesOf(hint.originalException) : [];
-  for (const exception of exceptions) {
-    exception.value = WITHHELD;
-    if (frames.length > 0) exception.stacktrace = { frames };
-    else delete exception.stacktrace;
-  }
-  delete event.request;
-  delete event.user;
-  delete event.server_name;
-  delete event.extra;
-  return event;
+  const tags = Object.entries(event.tags ?? {}).filter(
+    ([name, value]) => OUR_TAGS.has(name) && typeof value === 'string',
+  );
+  const runtime = event.contexts?.runtime;
+  return present({
+    type: undefined,
+    event_id: event.event_id,
+    timestamp: event.timestamp,
+    platform: event.platform,
+    level: event.level,
+    release: event.release,
+    environment: event.environment,
+    sdk: event.sdk,
+    exception: event.exception && {
+      values: exceptions.map((exception) => scrubException(exception, frames)),
+    },
+    tags: tags.length > 0 ? Object.fromEntries(tags) : undefined,
+    // The Node version: nothing about the host.
+    contexts:
+      typeof runtime?.name === 'string' && typeof runtime.version === 'string'
+        ? { runtime: { name: runtime.name, version: runtime.version } }
+        : undefined,
+  });
 }
 
 export interface SentryReporterOptions extends SentrySettings {
