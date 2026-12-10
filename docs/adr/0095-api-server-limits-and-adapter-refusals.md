@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-07` |
 | **Requirements** | Roadmap §7 (Security and privacy: rate limits; Availability and recovery: deploys without downtime); `docs/plans/BE-01.md` §11 item 6; ADRs 0079, 0085, 0086, 0087 |
