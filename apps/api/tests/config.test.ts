@@ -279,4 +279,26 @@ describe('GET /config (ADM-04, ADR 0088)', () => {
 
     expect(response.status).toBe(200);
   });
+
+  it('given resolvePrincipal: undefined, a player route still answers 401 unauthenticated', async () => {
+    const app = configApp({ resolvePrincipal: undefined });
+
+    const response = await app.request('/me');
+
+    expect(response.status).toBe(401);
+    expect((await problemIn(response)).code).toBe('unauthenticated');
+  });
+
+  it('given rateLimitStore: undefined, request 301 from one address still answers 429', async () => {
+    const app = configApp({ rateLimitStore: undefined });
+    const get = () => Promise.resolve(app.request('/config', {}, from('203.0.113.7')));
+
+    const statuses: number[] = [];
+    for (let index = 0; index < ADDRESS_MAX; index += 1) statuses.push((await get()).status);
+    const refused = await get();
+
+    expect(statuses).toStrictEqual(Array<number>(ADDRESS_MAX).fill(200));
+    expect(refused.status).toBe(429);
+    expect((await problemIn(refused)).code).toBe('rate_limited');
+  });
 });
