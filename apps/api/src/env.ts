@@ -25,22 +25,29 @@ export function readCommit(env: NodeJS.ProcessEnv): string {
 }
 
 /**
+ * A Postgres connection string from `name`, which must be set and a `postgres://` or
+ * `postgresql://` URL with a host. `unsetHint` follows the "not set" message: which variable it
+ * never falls back to. The one validation both connection strings share, so they cannot drift.
+ */
+function readPostgresUrl(env: NodeJS.ProcessEnv, name: string, unsetHint: string): string {
+  const value = env[name];
+  if (value === undefined || value === '') {
+    throw new ConfigError(`${name} is not set. ${unsetHint}`);
+  }
+  const url = URL.parse(value);
+  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
+    throw new ConfigError(`${name} must be a postgres:// or postgresql:// URL with a host.`);
+  }
+  return value;
+}
+
+/**
  * The migration role's connection string. It has a variable of its own so that the migration
  * role and the application's role stay apart (roadmap §7, ADR 0080); it never falls back to
  * `DATABASE_URL`. TLS is chosen by the URL's `sslmode`.
  */
 export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
-  const value = env.MIGRATION_DATABASE_URL;
-  if (value === undefined || value === '') {
-    throw new ConfigError('MIGRATION_DATABASE_URL is not set. migrate never uses DATABASE_URL.');
-  }
-  const url = URL.parse(value);
-  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
-    throw new ConfigError(
-      'MIGRATION_DATABASE_URL must be a postgres:// or postgresql:// URL with a host.',
-    );
-  }
-  return value;
+  return readPostgresUrl(env, 'MIGRATION_DATABASE_URL', 'migrate never uses DATABASE_URL.');
 }
 
 /**
@@ -49,15 +56,7 @@ export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
  * a role that can change the schema by accident. TLS is chosen by the URL's `sslmode`.
  */
 export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
-  const value = env.DATABASE_URL;
-  if (value === undefined || value === '') {
-    throw new ConfigError('DATABASE_URL is not set. The API never uses MIGRATION_DATABASE_URL.');
-  }
-  const url = URL.parse(value);
-  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
-    throw new ConfigError('DATABASE_URL must be a postgres:// or postgresql:// URL with a host.');
-  }
-  return value;
+  return readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
 }
 
 /** Forwarding headers a client can append to: never where the client's address is read from. */

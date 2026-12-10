@@ -1,46 +1,78 @@
 import type { Pool, PoolClient } from 'pg';
 import { ConfigError } from '../env.ts';
+import { serverSqlstate } from './errors.ts';
 
 // The API refuses to start as a role that can change the schema (D2, BE-02). Migrations run as
 // the owner; the API's role holds only what they grant it, so a bug or an injected statement
 // cannot alter, drop or truncate a table.
 
+/** A schema outside Postgres's own: `pg_*` names are reserved for the system. */
+const USER_SCHEMA = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'`;
+
 /**
- * True when the session's role, or any role it is a member of, could change the schema: a
- * superuser or a role that can create roles or databases or bypass row security; one that may
- * create in the database or in any schema outside the system's; or one that owns a relation
- * outside them, which lets it alter or drop it. The `has_*_privilege` functions already count
- * privileges held through membership.
+ * True when the session's role, or any role it is a member of, could change the schema. Every
+ * test is made on each such role `r` itself, because a member that does not inherit (`NOINHERIT`,
+ * or a grant `WITH INHERIT FALSE`) can still `SET ROLE r`, and the `has_*_privilege` functions
+ * count only inherited rights. A role can change the schema when it is a superuser or can create
+ * roles or databases or bypass row security; when it may create in the database or in a schema
+ * outside the system's; or when it owns such a schema, a relation in one, or a function in one:
+ * an owner can drop the first two and replace the third, which a default or trigger may call.
  */
 const CAN_CHANGE_SCHEMA = `
-  SELECT
-    EXISTS (
-      SELECT FROM pg_catalog.pg_roles r
-       WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
-         AND (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls)
-    )
-    OR pg_catalog.has_database_privilege(current_database(), 'CREATE')
-    OR EXISTS (
-      SELECT FROM pg_catalog.pg_namespace n
-       WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
-         AND pg_catalog.has_schema_privilege(n.oid, 'CREATE')
-    )
-    OR EXISTS (
-      SELECT FROM pg_catalog.pg_class c
-        JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
-         AND pg_catalog.pg_has_role(current_user, c.relowner, 'USAGE')
-    ) AS can_change_schema`;
+  SELECT EXISTS (
+    SELECT FROM pg_catalog.pg_roles r
+     WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
+       AND (
+         r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls
+         OR pg_catalog.has_database_privilege(r.oid, current_database(), 'CREATE')
+         OR EXISTS (
+           SELECT FROM pg_catalog.pg_namespace n
+            WHERE ${USER_SCHEMA}
+              AND (n.nspowner = r.oid OR pg_catalog.has_schema_privilege(r.oid, n.oid, 'CREATE'))
+         )
+         OR EXISTS (
+           SELECT FROM pg_catalog.pg_class c
+             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE ${USER_SCHEMA} AND c.relowner = r.oid
+         )
+         OR EXISTS (
+           SELECT FROM pg_catalog.pg_proc p
+             JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+            WHERE ${USER_SCHEMA} AND p.proowner = r.oid
+         )
+       )
+  ) AS can_change_schema`;
 
-/** A Postgres error code: the server answered, so the database is reachable. */
-const SQLSTATE = /^[0-9A-Z]{5}$/;
+/**
+ * The connection failures that mean the database is out of reach, and so are answered
+ * `'unreachable'` rather than thrown: Node's network errors, and pg-pool's own connect timeout.
+ * DNS failures are among them because a name server's outage is the database being unreachable,
+ * and `/health` stays independent of the database (ADR 0079). Everything else is a
+ * misconfiguration and is thrown: a TLS failure, a refused password, a missing database.
+ */
+const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+]);
+/** pg-pool's error when `connectionTimeoutMillis` passes; it carries no code. */
+const POOL_CONNECT_TIMEOUT = 'timeout exceeded when trying to connect';
 
-function isServerAnswer(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && SQLSTATE.test(code);
+function isUnreachable(error: unknown): boolean {
+  if (!(error instanceof Error) || serverSqlstate(error) !== undefined) return false;
+  const code = (error as { code?: unknown }).code;
+  if (typeof code === 'string') return UNREACHABLE_CODES.has(code);
+  return error.message === POOL_CONNECT_TIMEOUT;
 }
 
-/** A client within `timeoutMs`, or `undefined` when the connection is refused or does not come. */
+/**
+ * A client within `timeoutMs`, or `undefined` when the database is out of reach. A pool with
+ * every connection in use also answers `undefined` here: harmless at start, when it is empty.
+ */
 async function connectWithin(pool: Pool, timeoutMs: number): Promise<PoolClient | undefined> {
   const connecting = pool.connect();
   let timer: NodeJS.Timeout | undefined;
@@ -62,9 +94,8 @@ async function connectWithin(pool: Pool, timeoutMs: number): Promise<PoolClient 
     }
     return client;
   } catch (error) {
-    // Wrong credentials or a missing database are the server's answer, not an outage.
-    if (isServerAnswer(error)) throw error;
-    return undefined;
+    if (isUnreachable(error)) return undefined;
+    throw error;
   } finally {
     clearTimeout(timer);
   }

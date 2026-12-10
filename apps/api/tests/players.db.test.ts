@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createDb, inTransaction } from '../src/db/client.ts';
 import { insertPlayer, lockPlayer } from '../src/players/index.ts';
@@ -10,6 +11,15 @@ const db = useTestDatabase();
 
 /** Postgres's SQLSTATE for "permission denied". */
 const INSUFFICIENT_PRIVILEGE = '42501';
+
+/** Postgres's SQLSTATE for text that is not a valid value of the type, here a uuid. */
+const INVALID_TEXT_REPRESENTATION = '22P02';
+
+/** The SQLSTATE of a failed statement, whether pg's error or Drizzle's wrapper around it. */
+function sqlstateOf(error: unknown): unknown {
+  const { code, cause } = error as { code?: unknown; cause?: { code?: unknown } };
+  return code ?? cause?.code;
+}
 
 /** RFC 9562's version 7, in the lowercase text Postgres prints. */
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -166,6 +176,53 @@ describe('players', () => {
     mayCommit.open();
     await creating;
     expect(await asking).toBe(true);
+  });
+
+  it('lockPlayer takes one lock for a player however its id is written', async () => {
+    // Postgres reads an uppercase uuid as the same row, so it must be the same lock too.
+    const first = createDb(db.pool);
+    const second = createDb(db.createPool());
+    const { id } = await insertPlayer(first);
+    const locked = gate();
+    const release = gate();
+
+    const firstCommand = inTransaction(first, async (tx) => {
+      expect(await lockPlayer(tx, id)).toBe(true);
+      locked.open();
+      await release.opened;
+    });
+    await locked.opened;
+    const secondCommand = inTransaction(second, (tx) => lockPlayer(tx, id.toUpperCase()));
+    try {
+      await sessionsWaitingOnALock(1);
+    } finally {
+      release.open();
+    }
+    await firstCommand;
+    expect(await secondCommand).toBe(true);
+  });
+
+  it('lockPlayer refuses an id that is not a uuid before it takes any lock', async () => {
+    // A failed statement aborts the transaction and releases its locks at once, so what it held
+    // cannot be read afterwards. Instead another session holds the lock the raw text would hash
+    // to: a check made after locking would wait on it, and fail on lock_timeout, not on the id.
+    const malformed = 'not-a-player-id';
+    const holder = await db.pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query(`SELECT pg_advisory_xact_lock(hashtextextended('player:' || $1, 0))`, [
+        malformed,
+      ]);
+      const failure = await inTransaction(createDb(db.createPool()), async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '1s'`);
+        return lockPlayer(tx, malformed);
+      }).catch((error: unknown) => error);
+
+      expect(sqlstateOf(failure)).toBe(INVALID_TEXT_REPRESENTATION);
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
   });
 
   it("the application's role cannot update or delete a player", async () => {

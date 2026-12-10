@@ -4,6 +4,7 @@ import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConfigError } from '../src/env.ts';
 import { createPools } from '../src/db/pool.ts';
+import type { LogFields, Logger } from '../src/observability/log.ts';
 import { checkApplicationRole } from '../src/db/role-check.ts';
 import { useTestDatabase } from './db/harness.ts';
 
@@ -47,16 +48,21 @@ async function withProbeRole(
 ): Promise<void> {
   const role = `probe_${randomBytes(6).toString('hex')}`;
   const password = randomBytes(16).toString('hex');
-  await asAdmin(`CREATE ROLE ${role} LOGIN PASSWORD '${password}'`, ...grant(role));
-  const url = new URL(db.appUrl);
-  url.username = role;
-  url.password = password;
-  const pool = new Pool({ connectionString: url.toString() });
+  let created = false;
+  let pool: Pool | undefined;
+  // Started before the first statement, so a grant that fails still drops the role it made.
   try {
+    await asAdmin(`CREATE ROLE ${role} LOGIN PASSWORD '${password}'`);
+    created = true;
+    await asAdmin(...grant(role));
+    const url = new URL(db.appUrl);
+    url.username = role;
+    url.password = password;
+    pool = new Pool({ connectionString: url.toString() });
     await run(pool);
   } finally {
-    await pool.end();
-    await asAdmin(`DROP OWNED BY ${role}`, `DROP ROLE ${role}`);
+    await pool?.end();
+    if (created) await asAdmin(`DROP OWNED BY ${role}`, `DROP ROLE ${role}`);
   }
 }
 
@@ -216,6 +222,48 @@ describe('checkApplicationRole', () => {
     );
   });
 
+  it('checkApplicationRole refuses a member of app_owner that does not inherit its rights', async () => {
+    // It must SET ROLE app_owner to use them, which it may: the has_*_privilege functions and
+    // pg_has_role(…, 'USAGE') see nothing for it.
+    await withProbeRole(
+      (role) => [`GRANT app_owner TO ${role} WITH INHERIT FALSE`],
+      async (pool) => {
+        const inherited = await pool.query<{ create_in_database: boolean }>(
+          `SELECT has_database_privilege(current_database(), 'CREATE') AS create_in_database`,
+        );
+        expect(inherited.rows).toEqual([{ create_in_database: false }]);
+
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
+  });
+
+  it('checkApplicationRole refuses a role that owns a schema, even without CREATE on it', async () => {
+    // An owner can drop its schema, and grant itself CREATE back, whatever its ACL says.
+    await withProbeRole(
+      (role) => [
+        `CREATE SCHEMA ${role}_schema AUTHORIZATION ${role}`,
+        `REVOKE CREATE ON SCHEMA ${role}_schema FROM ${role}`,
+      ],
+      async (pool) => {
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
+  });
+
+  it('checkApplicationRole refuses a role that owns a function', async () => {
+    // An owner can replace a function that a default or a trigger calls.
+    await withProbeRole(
+      (role) => [
+        `CREATE FUNCTION public.${role}_fn() RETURNS int LANGUAGE sql AS 'SELECT 1'`,
+        `ALTER FUNCTION public.${role}_fn() OWNER TO ${role}`,
+      ],
+      async (pool) => {
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
+  });
+
   it('checkApplicationRole answers unreachable for a closed port within its timeout', async () => {
     const port = await closedPort();
     const pool = new Pool({
@@ -250,10 +298,42 @@ describe('checkApplicationRole', () => {
   });
 });
 
+interface LoggedLine {
+  readonly level: string;
+  readonly msg: string;
+  readonly fields: LogFields | undefined;
+}
+
+/** A logger that keeps its lines, and resolves `next` on the next one. */
+function recordingLogger(): Logger & { lines: LoggedLine[]; next: () => Promise<LoggedLine> } {
+  const lines: LoggedLine[] = [];
+  let waiting: ((line: LoggedLine) => void) | undefined;
+  const record =
+    (level: string) =>
+    (msg: string, fields?: LogFields): void => {
+      const line = { level, msg, fields };
+      lines.push(line);
+      waiting?.(line);
+      waiting = undefined;
+    };
+  return {
+    lines,
+    info: record('info'),
+    warn: record('warn'),
+    error: record('error'),
+    next: () =>
+      new Promise((resolve) => {
+        waiting = resolve;
+      }),
+  };
+}
+
 describe('the pools', () => {
   it('each pool names the API, keeps time in UTC and bounds its statements', async () => {
-    const pools = createPools(db.appUrl);
+    const pools = createPools(db.appUrl, recordingLogger());
     try {
+      // Building them opened nothing.
+      expect([pools.main.totalCount, pools.limiter.totalCount]).toEqual([0, 0]);
       const show = async (pool: Pool) =>
         (
           await pool.query<Record<string, string>>(
@@ -275,30 +355,76 @@ describe('the pools', () => {
         time_zone: 'UTC',
         statement_timeout: '200ms',
       });
-      expect(pools.main.options.max).toBe(10);
-      expect(pools.limiter.options.max).toBe(2);
+      expect(pools.main.options).toMatchObject({ max: 10, connectionTimeoutMillis: 2_000 });
+      expect(pools.limiter.options).toMatchObject({ max: 2, connectionTimeoutMillis: 200 });
     } finally {
       await pools.end();
     }
   });
 
-  it('a session the server ends does not crash the process, and the next query reconnects', async () => {
-    const pools = createPools(db.appUrl);
+  it('the pools listen for errors themselves, on the pool and on every client', async () => {
+    const pools = createPools(db.appUrl, recordingLogger());
+    try {
+      const client = await pools.main.connect();
+      try {
+        // pg-pool takes its own listener off a client it hands out, so this one is the module's.
+        expect(client.listenerCount('error')).toBe(1);
+      } finally {
+        client.release();
+      }
+      expect(pools.main.listenerCount('error')).toBe(1);
+      expect(pools.limiter.listenerCount('error')).toBe(1);
+    } finally {
+      await pools.end();
+    }
+  });
+
+  it('an idle session the server ends is logged without its message, and the pool reconnects', async () => {
+    const logger = recordingLogger();
+    const pools = createPools(db.appUrl, logger);
     try {
       const pid = (await pools.main.query<{ pid: number }>('SELECT pg_backend_pid() AS pid'))
         .rows[0]?.pid;
-      const ended = new Promise<void>((resolve) => {
-        pools.main.once('error', () => {
-          resolve();
-        });
-      });
-      // An idle pooled client whose server ends it emits `error` on the pool: with no listener
-      // Node would treat it as unhandled and stop the process. A role may end its own sessions.
-      await db.pool.query('SELECT pg_terminate_backend($1)', [pid]);
-      await ended;
+      const logged = logger.next();
+      await asAdmin(`SELECT pg_terminate_backend(${String(pid)})`);
 
+      // 57P01: the session was ended by an administrator's command.
+      expect(await logged).toEqual({
+        level: 'warn',
+        msg: 'database connection lost',
+        fields: { pool: 'main', sqlstate: '57P01' },
+      });
+      expect(logger.lines).toHaveLength(1);
       const after = await pools.main.query<{ one: number }>('SELECT 1 AS one');
       expect(after.rows).toEqual([{ one: 1 }]);
+    } finally {
+      await pools.end();
+    }
+  });
+
+  it('a session ended inside a transaction does not crash the process, and its next statement fails', async () => {
+    const logger = recordingLogger();
+    const pools = createPools(db.appUrl, logger);
+    try {
+      const client = await pools.main.connect();
+      let failure: unknown;
+      try {
+        await client.query('BEGIN');
+        const pid = (await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
+          ?.pid;
+        const logged = logger.next();
+        // As idle_in_transaction_session_timeout or a failover would: between two statements.
+        await asAdmin(`SELECT pg_terminate_backend(${String(pid)})`);
+        expect(await logged).toMatchObject({ msg: 'database connection lost' });
+
+        failure = await client.query('SELECT 1').then(
+          () => new Error('expected the statement to fail'),
+          (error: unknown) => error,
+        );
+        expect(failure).toBeInstanceOf(Error);
+      } finally {
+        client.release(failure instanceof Error ? failure : undefined);
+      }
     } finally {
       await pools.end();
     }

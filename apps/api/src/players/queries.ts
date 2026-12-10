@@ -22,8 +22,11 @@ export async function insertPlayer(executor: Executor): Promise<{ id: string; cr
  * waits for this one to finish (roadmap §7). False when there is no such player.
  */
 export async function lockPlayer(tx: Tx, playerId: string): Promise<boolean> {
+  // The key hashes the id as Postgres prints a uuid, so one written in capitals or without hyphens,
+  // which names the same row, takes the same lock. A malformed id fails the cast with 22P02
+  // before any lock is taken.
   await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtextextended('player:' || ${playerId}, 0))`,
+    sql`SELECT pg_advisory_xact_lock(hashtextextended('player:' || ${playerId}::uuid::text, 0))`,
   );
   // A second statement, after the lock: under READ COMMITTED a statement's snapshot is taken
   // before it waits, so a check in the same statement could answer from a state the lock's
