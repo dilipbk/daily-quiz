@@ -4,6 +4,7 @@
 // in and the schema objects involved, and node-pg-migrate's own output passes only where its
 // text is fixed (BE-20, ADR 0097).
 import type { RunnerOption } from 'node-pg-migrate';
+import { DatabaseError } from 'pg';
 import { CODE_NAME } from './observability/crash.ts';
 
 type RunnerLogger = NonNullable<RunnerOption['logger']>;
@@ -12,7 +13,7 @@ type RunnerLogger = NonNullable<RunnerOption['logger']>;
 const MIGRATION_NAME = /^[\w.-]{1,200}$/;
 /** An unquoted Postgres identifier, as the table, column and constraint names of our DDL are. */
 const PG_IDENTIFIER = /^[A-Za-z_][\w$]{0,62}$/;
-/** A Postgres error code. */
+/** A Postgres error code, on an error the server sent (`EPIPE` has five letters too). */
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 /** A Node system error's code, such as `ECONNREFUSED` or `ERR_INVALID_URL`. */
 const NODE_CODE = /^E[A-Z0-9_]{1,40}$/;
@@ -34,12 +35,18 @@ const LOCK_TAKEN = "Another migration is already running. Advisory lock mode is 
 const OUT_OF_ORDER =
   /^Not run migration ([\w.-]{1,200}) is preceding already run migration ([\w.-]{1,200})$/;
 const NOT_LOADED = 'Error loading migration files: ';
+// Its history-table step throws a new Error holding the cause's stack, so the SQLSTATE is lost.
+const NO_HISTORY_TABLE = 'Unable to ensure migrations table: ';
+/** The statements that commit: node-pg-migrate's `COMMIT` and a `COMMIT;` step of its own. */
+const COMMIT = /^COMMIT;?$/;
 
 export interface RunWatch {
   /** The logger node-pg-migrate writes to: it passes the fixed lines and withholds the rest. */
   readonly logger: RunnerLogger;
   /** Told each statement that succeeded, to see which migrations have been recorded. */
   readonly succeeded: (sql: string) => void;
+  /** Told each statement that failed, to see whether a commit did. */
+  readonly failed: (sql: string) => void;
   /** Where the run is: `before any migration ran`, `in migration <name>` or `at commit, …`. */
   readonly where: () => string;
 }
@@ -49,15 +56,20 @@ export interface RunWatch {
  * apply come from its `> - <name>` lines; each one is done once its history row is written, its
  * last statement. The first that is not done is the one a failure stopped in, even when the
  * failure comes from a query inside a TypeScript migration, before node-pg-migrate's
- * `### MIGRATION` line for it.
+ * `### MIGRATION` line for it. A failed commit is put on the commit: node-pg-migrate commits
+ * the migrations before one that calls `pgm.noTransaction()`, and a deferred constraint fails
+ * there, or at the run's last commit.
  */
 export function watchRun(log: (line: string) => void, migrationsTable: string): RunWatch {
   const listed: string[] = [];
-  const recorded = new Set<string>();
+  const recorded: string[] = [];
+  let commitFailed = false;
+  const table = migrationsTable.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const historyRow = new RegExp(
-    `^INSERT INTO "[^"]*"\\."${migrationsTable}" \\(name, run_on\\) VALUES \\('(.*)', NOW\\(\\)\\);$`,
+    `^INSERT INTO "[^"]*"\\."${table}" \\(name, run_on\\) VALUES \\('(.*)', NOW\\(\\)\\);$`,
     's',
   );
+  const shown = (name: string): string => (MIGRATION_NAME.test(name) ? name : '[name withheld]');
   const pass =
     (level: string) =>
     (line: string): void => {
@@ -73,13 +85,19 @@ export function watchRun(log: (line: string) => void, migrationsTable: string): 
     logger: { debug: pass('debug'), info: pass('info'), warn: pass('warn'), error: pass('error') },
     succeeded: (sql) => {
       const name = historyRow.exec(sql)?.[1];
-      if (name !== undefined) recorded.add(name);
+      if (name !== undefined) recorded.push(name);
+    },
+    failed: (sql) => {
+      if (COMMIT.test(sql)) commitFailed = true;
     },
     where: () => {
-      if (listed.length === 0) return 'before any migration ran';
-      const stoppedIn = listed.find((name) => !recorded.has(name));
-      if (stoppedIn === undefined) return 'at commit, after the last migration';
-      return `in migration ${MIGRATION_NAME.test(stoppedIn) ? stoppedIn : '[name withheld]'}`;
+      const stoppedIn = listed.find((name) => !recorded.includes(name));
+      if (commitFailed || (listed.length > 0 && stoppedIn === undefined)) {
+        const last = recorded.at(-1);
+        return `at commit, ${last === undefined ? 'before the first migration' : `after migration ${shown(last)}`}`;
+      }
+      if (stoppedIn === undefined) return 'before any migration ran';
+      return `in migration ${shown(stoppedIn)}`;
     },
   };
 }
@@ -111,10 +129,13 @@ export function failureLine(thrown: unknown, where: string): string {
     if (thrown.message.startsWith(NOT_LOADED)) {
       return 'migrate failed: the migration files could not be loaded (message withheld)';
     }
+    if (thrown.message.startsWith(NO_HISTORY_TABLE)) {
+      return 'migrate failed: the migrations table could not be checked or created (message withheld)';
+    }
     const code = field(thrown, 'code');
     const name = CODE_NAME.test(thrown.name) ? thrown.name : '[name withheld]';
     const what =
-      code !== undefined && SQLSTATE.test(code)
+      thrown instanceof DatabaseError && code !== undefined && SQLSTATE.test(code)
         ? `SQLSTATE ${code}`
         : code !== undefined && NODE_CODE.test(code)
           ? `${name} ${code}`

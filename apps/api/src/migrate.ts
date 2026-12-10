@@ -1,7 +1,7 @@
 import { runner } from 'node-pg-migrate';
 import { Client, type ClientBase, type ClientConfig, type QueryConfig, type QueryResult } from 'pg';
 import { ConfigError, readMigrationUrl } from './env.ts';
-import { failureLine, watchRun } from './migrate-output.ts';
+import { failureLine, watchRun, type RunWatch } from './migrate-output.ts';
 
 /** node-pg-migrate's history table, in the `public` schema (ADR 0080). */
 export const MIGRATIONS_TABLE = 'pgmigrations';
@@ -77,7 +77,7 @@ export async function runMigrate({
       const pid = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
       backendPid = pid.rows[0]?.pid;
       const applied = await runner({
-        dbClient: observed(client, run.succeeded),
+        dbClient: observed(client, run),
         dir,
         direction: 'up',
         migrationsTable: MIGRATIONS_TABLE,
@@ -134,14 +134,21 @@ async function terminateBackend(connectionString: string, pid: number | undefine
 }
 
 /**
- * The client as node-pg-migrate sees it: each statement that succeeds is passed to `succeeded`.
+ * The client as node-pg-migrate sees it: each statement is passed to `watch` once it succeeds
+ * or fails.
  * node-pg-migrate calls only `query` on a client it is given (its `db.ts`, version 9).
  */
-function observed(client: Client, succeeded: (sql: string) => void): ClientBase {
+function observed(client: Client, watch: Pick<RunWatch, 'succeeded' | 'failed'>): ClientBase {
   const query = async (config: string | QueryConfig, values?: unknown[]): Promise<QueryResult> => {
-    const result = await client.query(config, values);
-    succeeded(typeof config === 'string' ? config : config.text);
-    return result;
+    const sql = typeof config === 'string' ? config : config.text;
+    try {
+      const result = await client.query(config, values);
+      watch.succeeded(sql);
+      return result;
+    } catch (error) {
+      watch.failed(sql);
+      throw error;
+    }
   };
   return { query } as unknown as ClientBase;
 }
