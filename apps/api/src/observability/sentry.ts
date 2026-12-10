@@ -4,7 +4,8 @@
 import * as Sentry from '@sentry/node';
 import type { ErrorEvent, EventHint, Exception, NodeOptions, StackFrame } from '@sentry/node';
 import type { SentrySettings } from '../env.ts';
-import type { ErrorContext, ErrorReporter } from './reporter.ts';
+import type { CrashOrigin, ErrorContext, ErrorReporter } from './reporter.ts';
+import { frameLinesOf } from './stack.ts';
 
 /** What every error message becomes: a message can quote a database row (ADR 0087). */
 const WITHHELD = '[withheld]';
@@ -29,35 +30,15 @@ const COLLECT_NOTHING: Required<NonNullable<NodeOptions['dataCollection']>> = {
 };
 
 /**
- * What V8 writes below an error's header: frame lines and nothing else. A message cut after its
- * stack was written leaves the rest of the old message here, so anything else means no frames.
- */
-const V8_FRAME_LINES = /^(?:\n {4}at [^\n]*)*$/;
-
-/**
- * The thrown value's frames, parsed by Sentry's own parser from the stack below the header V8
- * wrote: `String(error)`, the name and the message. The SDK parses every line of the stack but
- * the first, so each later line of a message would become a frame (ADR 0087). If the stack does
- * not begin with that exact header (the name or the message changed after the stack was written,
- * a custom `prepareStackTrace`, a thrown value that is not an Error), nothing tells which lines
- * are frames, and there are none. A frame with no line number (a native frame, or a line the
- * parser misread) is dropped as well.
+ * The thrown value's frames, parsed by Sentry's own parser from the frame lines below the header
+ * V8 wrote (`frameLinesOf`). The SDK parses every line of the stack but the first, so each later
+ * line of a message would become a frame (ADR 0087). A frame with no line number (a native frame,
+ * or a line the parser misread) is dropped as well.
  */
 function framesOf(thrown: unknown): StackFrame[] {
-  if (!(thrown instanceof Error)) return [];
-  let stack: unknown;
-  let header: string;
-  try {
-    stack = thrown.stack;
-    header = String(thrown);
-  } catch {
-    // A throwing getter or `toString`: `beforeSend` itself must never throw.
-    return [];
-  }
-  if (typeof stack !== 'string' || !stack.startsWith(header)) return [];
-  const below = stack.slice(header.length);
-  if (!V8_FRAME_LINES.test(below)) return [];
-  return Sentry.defaultStackParser(below).filter((frame) => typeof frame.lineno === 'number');
+  const lines = frameLinesOf(thrown);
+  if (lines === '') return [];
+  return Sentry.defaultStackParser(lines).filter((frame) => typeof frame.lineno === 'number');
 }
 
 /** The tags `report` sets (`tagsOf`). */
@@ -87,8 +68,8 @@ function scrubException(exception: Exception, frames: StackFrame[]): Exception {
  * version, and our three tags) and each exception's name and frames, with its message withheld.
  * Everything else is dropped: the request, the user, the host name, `extra` (where the SDK
  * serializes a thrown value that is not an Error), breadcrumbs, other tags and contexts, the
- * fingerprint, a message, the modules. The process-level handlers capture without `report`, so
- * this is the one place (ADR 0087).
+ * fingerprint, a message, the modules. `reportCrash` captures without `report`, so this is the
+ * one place (ADR 0087).
  */
 export function scrubEvent(event: ErrorEvent, hint: EventHint): ErrorEvent {
   const exceptions = event.exception?.values ?? [];
@@ -122,14 +103,15 @@ export function scrubEvent(event: ErrorEvent, hint: EventHint): ErrorEvent {
 
 export interface SentryReporterOptions extends SentrySettings {
   readonly release: string;
-  /**
-   * Report uncaught exceptions and unhandled rejections. `main.ts`: true. Tests: false, so
-   * Vitest keeps its own handlers.
-   */
-  readonly processErrors: boolean;
   /** Tests: `Sentry.createTransport` with a recorder. */
   readonly transport?: NodeOptions['transport'];
 }
+
+/** The mechanism the SDK's own process integrations gave each kind of crash. */
+const CRASH_MECHANISMS: Readonly<Record<CrashOrigin, string>> = {
+  uncaughtException: 'auto.node.onuncaughtexception',
+  unhandledRejection: 'auto.node.onunhandledrejection',
+};
 
 /** Calls `Sentry.init`: one reporter per process (a test closes each before the next). */
 export function createSentryReporter(options: SentryReporterOptions): ErrorReporter {
@@ -138,18 +120,11 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
     environment: options.environment,
     release: options.release,
     transport: options.transport,
-    // An allow-list: nothing that reads a request, and no Dedupe, which drops a repeated error.
+    // None: nothing that reads a request, and no Dedupe, which drops a repeated error. Nor the
+    // two process integrations: their exit path prints the error, message and all, with
+    // `console.error`. Our crash handler reports through `reportCrash` instead (BE-08).
     defaultIntegrations: false,
-    integrations: options.processErrors
-      ? [
-          // Stops the process even when a library has an `uncaughtException` listener of its own,
-          // which would otherwise keep a crashed process running.
-          Sentry.onUncaughtExceptionIntegration({ exitEvenIfOtherHandlersAreRegistered: true }),
-          // `strict` reports, then stops the process, as Node does without Sentry. The default,
-          // `warn`, would keep running a process that Node would have stopped.
-          Sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
-        ]
-      : [],
+    integrations: [],
     // No module hooks rewriting Hono as it loads: our one error handler reports.
     enableRuntimeChannelInjection: false,
     // Left out, these are read from SENTRY_SPOTLIGHT (an integration posting every envelope to
@@ -171,6 +146,14 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
     enabled: true,
     report: (error, context) => {
       Sentry.captureException(error, { tags: tagsOf(context) });
+    },
+    // The hint the SDK's own integrations passed, so the event is the one they sent.
+    reportCrash: (thrown, origin) => {
+      Sentry.captureException(thrown, {
+        originalException: thrown,
+        captureContext: { level: 'fatal' },
+        mechanism: { handled: false, type: CRASH_MECHANISMS[origin] },
+      });
     },
     close: closeWithin,
   };
