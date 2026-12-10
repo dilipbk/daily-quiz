@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Ticket:** ENG-05, issue #36 · **Status:** PLAN FOR APPROVAL · **Owner:** fullstack engineer · **Size:** M, confirmed. One package's schemas change, plus one test file and two comments in `content-tools`. The change narrows a contract, which the team guide would call L, but nothing produces these bodies yet: the API has no content or session route (BE-04, BE-05 and BE-06 are unbuilt), so no stored snapshot or shipped client can be refused, and every fixture changes in the same pull request.
+**Ticket:** ENG-05, issue #36 · **Status:** APPROVED by the PM on 2026-12-10, D1 to D4 confirmed, D2's exception to CS-4 accepted · **Owner:** fullstack engineer · **Size:** M, confirmed. One package's schemas change, plus one test file and two comments in `content-tools`. The change narrows a contract, which the team guide would call L, but nothing produces these bodies yet: the API has no content or session route (BE-04, BE-05 and BE-06 are unbuilt), so no stored snapshot or shipped client can be refused, and every fixture changes in the same pull request.
 
 **Goal:** `packages/contracts` refuses a `type_answer` question whose key has no `maxTypos`, wherever a question with its key travels (a session's snapshot, the Global Daily set, the OpenAPI document), so no path reaches a device or the server's grader with the engine's tolerant default.
 
@@ -13,6 +13,15 @@
 **Spec:** QT-03 ("A typed answer is exact by default: it forgives no typo unless the question's author switches tolerance on"). ADR 0082 decision 1 and its "remaining gap (proposed ticket P1)", ADR 0021 R6 and its note of 2026-12-01, ADR 0020, ADR 0023, `docs/plans/CT-02.md` (P1, review item 4, R1), `docs/coding-standards.md` CS-4, CS-5, CS-9, CS-10, CS-29, CS-30.
 
 **Branch:** `feat/ENG-05-maxtypos-contract`, from `main` at `2cc753c`. Pull request body: `Closes #36`.
+
+## Changes during the build
+
+The plan below is as approved. These are the places where what was built differs from it.
+
+1. **Tasks 1 and 2 are one commit.** Once `sessionQuestionSchema` used `publishedQuestionSchema`, the OpenAPI test "bodies are named after their endpoint unless they are shared" failed until `sharedSchemas.Question` named it too, so neither commit was green alone.
+2. **A `maxTypos` held only on the key's prototype is accepted, and the test for it was dropped** (Review Focus 1). zod reads the inherited value and writes it into the parsed output as an own property, and JSON can't carry a prototype, so nothing from the wire reaches that case. `maxTypos: undefined` is still refused and tested. ADR 0096 lists it under the alternatives.
+3. **A second negative control**, beside the one Task 1 step 6 names: the derivation without `.required` makes five QT-03 tests fail. A third, on `content-tools`: a build that stops writing `maxTypos` fails the new property and examples tests.
+4. **The error messages avoid the word "require"**, which `tests/node/boundaries.test.ts` refuses in `src` as a bare word.
 
 ## No disagreement to grill
 
