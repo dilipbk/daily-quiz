@@ -5,9 +5,13 @@ import { createApp } from './app.ts';
 import { ConfigError, readClientIpHeader, readCommit, readPort, readSentry } from './env.ts';
 import { announceClientAddress } from './http/client-address.ts';
 import { runMigrate } from './migrate.ts';
+import { describeCrash, handleProcessCrashes } from './observability/crash.ts';
 import { createLogger } from './observability/log.ts';
 import { REPORTER_CLOSE_MS, loadReporter } from './observability/reporter.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
+
+// Before any command runs: a crash prints its error's name and frames, never its message (BE-08).
+const crashes = handleProcessCrashes();
 
 const log = (line: string): void => {
   console.log(line);
@@ -22,6 +26,7 @@ async function api(): Promise<void> {
   const logger = createLogger(console.log, Date.now);
   // Without SENTRY_DSN the Sentry SDK is never imported (ADR 0087).
   const reporter = await loadReporter(sentry, commit);
+  crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
   const app = createApp({ commit, logger, reporter, clientIpHeader });
   const server = await startServer(app.fetch, { port, hostname: '0.0.0.0' });
@@ -70,8 +75,11 @@ if (command === undefined) {
   try {
     await command();
   } catch (error) {
-    // A setting it can't use, or a port it can't take: say which, then stop.
-    console.error(error instanceof ConfigError ? error.message : error);
+    // A setting it can't use, or a port it can't take: say which, then stop. Our ConfigError's
+    // message names the setting and never its value; any other message could quote a row.
+    console.error(
+      error instanceof ConfigError ? error.message : describeCrash(error, 'start-up failed'),
+    );
     process.exitCode = 1;
   }
 }
