@@ -86,6 +86,35 @@ describe('GET /config (ADM-04, ADR 0088)', () => {
     }
   });
 
+  it('HEAD /config answers 200 with no body, and the ETag and Cache-Control of GET', async () => {
+    const app = configApp();
+    const etag = (await app.request('/config')).headers.get('etag');
+
+    const response = await app.request('/config', { method: 'HEAD' });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+    expect(etag).toMatch(/^W\/"cfg-[0-9a-f]{32}"$/);
+    expect(response.headers.get('etag')).toBe(etag);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(response.headers.get('content-type')).toMatch(/^application\/json/);
+  });
+
+  it('HEAD /config with a matching If-None-Match answers 304 with no body and the same ETag', async () => {
+    const app = configApp();
+    const etag = (await app.request('/config')).headers.get('etag') ?? '';
+
+    const response = await app.request('/config', {
+      method: 'HEAD',
+      headers: { 'If-None-Match': etag },
+    });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe('');
+    expect(response.headers.get('etag')).toBe(etag);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+  });
+
   it('a different If-None-Match answers 200', async () => {
     const app = configApp();
     const stale = 'W/"cfg-00000000000000000000000000000000"';

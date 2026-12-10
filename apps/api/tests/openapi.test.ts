@@ -126,6 +126,21 @@ describe('GET /openapi.json (ADR 0023, 0085)', () => {
     expect(await second.text()).toBe(text);
   });
 
+  it('HEAD /openapi.json answers 200 with no body, and the headers of GET', async () => {
+    const app = openApiApp();
+    const get = await app.request('/openapi.json');
+
+    const response = await app.request('/openapi.json', { method: 'HEAD' });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+    expect(response.headers.get('etag')).toMatch(/^"openapi-[0-9a-f]{32}"$/);
+    expect(response.headers.get('etag')).toBe(get.headers.get('etag'));
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(response.headers.get('content-type')).toBe(get.headers.get('content-type'));
+    expect(response.headers.get('content-type')).toMatch(/^application\/json/);
+  });
+
   it("it is limited like any route, by the caller's address", async () => {
     const app = openApiApp();
     const get = (path: string, address: string) =>

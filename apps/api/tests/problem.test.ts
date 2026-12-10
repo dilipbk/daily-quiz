@@ -7,7 +7,7 @@ import { buildApp, createApp } from '../src/app.ts';
 import type { AppDeps } from '../src/app.ts';
 import { ApiError } from '../src/http/problem.ts';
 import type { LogFields, Logger } from '../src/observability/log.ts';
-import { recordingReporter, testDeps } from './support.ts';
+import { problemIn, recordingReporter, testDeps } from './support.ts';
 
 interface Logged {
   readonly level: 'info' | 'warn' | 'error';
@@ -33,10 +33,6 @@ function recordingLogger(): Logger & { readonly logged: Logged[] } {
 
 function testApp(deps: Partial<AppDeps> = {}) {
   return buildApp(testDeps({ reporter: recordingReporter(), ...deps }), {}, {});
-}
-
-async function problemIn(response: Response) {
-  return problemSchema.parse(await response.json());
 }
 
 // Every error is an RFC 9457 problem with a stable code and the request id (spec §19.2, ADR 0064).
