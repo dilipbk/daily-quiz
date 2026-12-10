@@ -1,7 +1,10 @@
-import { IncomingMessage, Server } from 'node:http';
+import { IncomingMessage, createServer } from 'node:http';
+import type { Server } from 'node:http';
 import { Socket } from 'node:net';
-import { serve } from '@hono/node-server';
+import { getRequestListener } from '@hono/node-server';
 import type { Http2Bindings, HttpBindings } from '@hono/node-server';
+import { silentLogger } from './observability/log.ts';
+import type { Logger } from './observability/log.ts';
 
 /**
  * How long a stop waits for requests in flight before it closes their connections. It stays
@@ -15,6 +18,37 @@ export const SHUTDOWN_DEADLINE_MS = 4_000;
  */
 export const LINGER_MAX_BYTES = 1_048_576;
 export const LINGER_MAX_MS = 500;
+
+/** The limits the server sets itself, where Node's defaults would apply (ADR 0095). */
+export interface ServerLimits {
+  /** How long a request head may take to arrive. Node's default: 60 s. */
+  readonly headersTimeoutMs: number;
+  /** How long a whole request, head and body, may take to arrive. Node's default: 300 s. */
+  readonly requestTimeoutMs: number;
+  /** How long an idle keep-alive connection is kept. Node's default: 5 s. */
+  readonly keepAliveTimeoutMs: number;
+  /** How often Node checks the two request timeouts. Node's default: 30 s. */
+  readonly connectionsCheckingIntervalMs: number;
+  /** The most connections open at once; Node drops a new one past it. Node's default: none. */
+  readonly maxConnections: number;
+}
+
+/**
+ * A head is well under 16 KiB and the body cap is 64 KiB, so 10 s and 30 s admit a poor mobile
+ * link. Fly's proxy closes an idle pooled connection after 60 s, so the server keeps one 65 s and
+ * the proxy always closes first. The cap is a backstop under memory; Fly's own `hard_limit`
+ * should bind well before it (ADR 0095).
+ */
+export const SERVER_LIMITS: ServerLimits = {
+  headersTimeoutMs: 10_000,
+  requestTimeoutMs: 30_000,
+  keepAliveTimeoutMs: 65_000,
+  connectionsCheckingIntervalMs: 1_000,
+  maxConnections: 1_000,
+};
+
+/** How often, at most, a full connection cap is logged. */
+const DROP_LOG_INTERVAL_MS = 60_000;
 
 /** The most one read from a socket takes in: libuv reads into buffers of 64 KiB. */
 const READ_BYTES = 65_536;
@@ -36,6 +70,8 @@ export type StopOutcome = 'clean' | 'forced';
 
 export interface RunningServer {
   readonly port: number;
+  /** The limits as the Node server holds them (it has no property for the check interval). */
+  readonly limits: Omit<ServerLimits, 'connectionsCheckingIntervalMs'>;
   /**
    * Stops accepting connections, closes idle ones and lets requests in flight finish. After
    * `deadlineMs` it closes whatever is left and resolves `forced`.
@@ -119,34 +155,63 @@ function lingerOnClose(request: IncomingMessage, timer: LingerTimer): void {
   };
 }
 
+export interface ServerOptions {
+  readonly port: number;
+  readonly hostname: string;
+  readonly lingerTimer?: LingerTimer | undefined;
+  readonly limits?: ServerLimits | undefined;
+  readonly logger?: Logger | undefined;
+  /** ms on a clock that never steps back, for the drop log's interval. */
+  readonly monotonicNow?: (() => number) | undefined;
+}
+
 /** Listens on `hostname:port` (port 0 picks a free one) and resolves once it accepts connections. */
-export function startServer(
-  fetch: Fetch,
-  options: { port: number; hostname: string; lingerTimer?: LingerTimer | undefined },
-): Promise<RunningServer> {
+export function startServer(fetch: Fetch, options: ServerOptions): Promise<RunningServer> {
+  const limits = options.limits ?? SERVER_LIMITS;
   return new Promise((resolve, reject) => {
     let stopping = false;
-    const server = serve({
-      fetch: closingOnUnreadBody(fetch, options.lingerTimer ?? nodeTimer),
-      port: options.port,
-      hostname: options.hostname,
-    });
-    if (!(server instanceof Server)) {
-      reject(new TypeError('Expected an HTTP/1.1 server.'));
-      return;
-    }
+    const listener = getRequestListener(
+      closingOnUnreadBody(fetch, options.lingerTimer ?? nodeTimer),
+      { hostname: options.hostname },
+    );
+    // Built here rather than by the adapter's `serve()`, which sets none of these limits.
+    const server = createServer(
+      {
+        headersTimeout: limits.headersTimeoutMs,
+        requestTimeout: limits.requestTimeoutMs,
+        keepAliveTimeout: limits.keepAliveTimeoutMs,
+        connectionsCheckingInterval: limits.connectionsCheckingIntervalMs,
+      },
+      (incoming, outgoing) => {
+        // The adapter's listener answers every failure itself; it never rejects.
+        void listener(incoming, outgoing);
+      },
+    );
+    server.maxConnections = limits.maxConnections;
+    logDrops(
+      server,
+      options.logger ?? silentLogger,
+      options.monotonicNow ?? (() => performance.now()),
+    );
     server.once('error', reject);
     server.once('listening', () => {
       server.off('error', reject);
       const address = server.address();
       resolve({
         port: typeof address === 'object' && address !== null ? address.port : options.port,
+        limits: {
+          headersTimeoutMs: server.headersTimeout,
+          requestTimeoutMs: server.requestTimeout,
+          keepAliveTimeoutMs: server.keepAliveTimeout,
+          maxConnections: server.maxConnections,
+        },
         stop: (deadlineMs) => {
           stopping = true;
           return stop(server, deadlineMs);
         },
       });
     });
+    server.listen(options.port, options.hostname);
 
     // close() drops the keep-alive connections that are idle when it is called. One that is
     // carrying a request turns idle when its response finishes, so it is dropped then.
@@ -159,6 +224,23 @@ export function startServer(
         }
       });
     });
+  });
+}
+
+/**
+ * Node drops a connection past `maxConnections` before it is read. A full cap is logged at warn at
+ * most once a minute, with the count dropped since the last line: a flood must not flood the log.
+ */
+function logDrops(server: Server, logger: Logger, monotonicNow: () => number): void {
+  let dropped = 0;
+  let loggedAt: number | undefined;
+  server.on('drop', () => {
+    dropped += 1;
+    const now = monotonicNow();
+    if (loggedAt !== undefined && now - loggedAt < DROP_LOG_INTERVAL_MS) return;
+    loggedAt = now;
+    logger.warn('connection cap reached', { dropped });
+    dropped = 0;
   });
 }
 

@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { Agent, request } from 'node:http';
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
-import { startServer, stopOnSignals, type RunningServer } from '../src/server.ts';
+import { SERVER_LIMITS, startServer, stopOnSignals, type RunningServer } from '../src/server.ts';
 
 // The platform stops a machine with a signal and expects it gone within its kill timeout
 // (Fly: 5 s). The process must finish what it is doing, drop idle connections and exit.
@@ -138,6 +138,7 @@ describe('stopOnSignals', () => {
       const lines: string[] = [];
       const server: RunningServer = {
         port: 0,
+        limits: SERVER_LIMITS,
         stop: (deadlineMs) => {
           stops.push(deadlineMs);
           return Promise.resolve(outcome);
