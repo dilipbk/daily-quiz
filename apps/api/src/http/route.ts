@@ -60,7 +60,7 @@ export function mountEndpoints<R extends Record<string, Endpoint>>(
   }
 }
 
-function limiterOf(deps: AppDeps): LimiterDeps {
+export function limiterOf(deps: AppDeps): LimiterDeps {
   return {
     store: deps.rateLimitStore,
     now: deps.now,

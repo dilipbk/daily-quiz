@@ -14,6 +14,7 @@ import { requestLog, silentLogger } from './observability/log.ts';
 import type { Logger } from './observability/log.ts';
 import { noReporter } from './observability/reporter.ts';
 import type { ErrorReporter } from './observability/reporter.ts';
+import { mountOpenApi } from './openapi.ts';
 import { createMemoryStore } from './rate-limit/store.ts';
 import type { RateLimitStore } from './rate-limit/store.ts';
 import { handlersOf } from './routes.ts';
@@ -49,8 +50,9 @@ export function buildApp<R extends Record<string, Endpoint>>(
 }
 
 /**
- * The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health`. Throws
- * `ConfigError` for config values the contract refuses, before anything is served (ADR 0088).
+ * The API's Hono app. BE-01 mounts the routes of the contracts registry beside `/health` and
+ * `/openapi.json`. Throws `ConfigError` for config values the contract refuses, and the
+ * generator's error for a registry it can't describe, before anything is served (ADR 0085, 0088).
  */
 export function createApp({
   commit,
@@ -76,7 +78,11 @@ export function createApp({
     rateLimitStore: options.rateLimitStore ?? createMemoryStore(),
     clientIpHeader: options.clientIpHeader,
   };
-  return withPipeline(app, deps, endpoints, handlersOf({ config }));
+  withPipeline(app, deps, endpoints, handlersOf({ config }));
+  // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
+  // request id, a log line, the rate limit and the problem handler (ADR 0085).
+  mountOpenApi(app, deps);
+  return app;
 }
 
 function withPipeline<R extends Record<string, Endpoint>>(
