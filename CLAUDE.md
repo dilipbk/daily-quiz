@@ -40,7 +40,7 @@ Where the roadmap and the spec disagree, the roadmap's §3.3 wins.
    - Last, run `superpowers:verification-before-completion`.
 5. **Critique it (design tickets).** Before the PM or the owner sees a design, start an independent critique: a fresh session or subagent on a stronger model than yours (the same model in a fresh context if you are on the strongest), briefed with the artboards and `docs/design-standards.md`, never your report or reasoning. Fix or answer every finding, and link the critique file from your report's Verification line (`docs/design-standards.md` §6). The PM passes no design to the owner while a blocker is open. People in the prototype sessions (ADR 0078) outrank the critique, the standards and you.
 6. **Report** to the PM in the format below.
-7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, then accepts it or returns it with specific findings.
+7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, then accepts it or returns it with specific findings. On M and L, the PM also has an independent reviewer check the work before the owner merges: a fresh subagent in its own worktree, briefed with the code and the ticket, never the PM's conclusions.
 
 ## Report format
 
