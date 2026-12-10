@@ -1,5 +1,5 @@
 import { connect } from 'node:net';
-import { defineEndpoint, endpointList, idSchema } from '@repo/contracts';
+import { defineEndpoint, endpointList, idSchema, problemSchema } from '@repo/contracts';
 import type { Access } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
@@ -395,4 +395,84 @@ describe('a request target with a user name and password', () => {
       await server.stop(0);
     }
   });
+});
+
+// @hono/node-server passes a target on unparsed when its Host is made of letters, digits, dots
+// and hyphens, and the URL parser still refuses these: a Host that isn't valid is a bad request
+// (RFC 9112 §3.2), never a fault. Only a raw socket sends a Host as it is.
+const unparseableHosts = ['256.1.1.1', 'a.1.', '09', '1.2.3.4.5', 'a.999:8080'];
+
+/** The real app on a real socket, recording its reports and the level of each log line. */
+async function recordedServer() {
+  const reporter = recordingReporter();
+  const levels: string[] = [];
+  const app = createApp({
+    commit: 'abc1234',
+    now: () => NOW,
+    reporter,
+    logger: createLogger(
+      (line) => levels.push((JSON.parse(line) as { level: string }).level),
+      () => NOW,
+    ),
+  });
+  const server = await startServer(app.fetch, { port: 0, hostname: '127.0.0.1' });
+  return { server, reporter, levels };
+}
+
+describe('a request whose Host leaves its target unparseable', () => {
+  it.each(['/config', '/me', '/nothing-here', '/openapi.json'])(
+    'GET %s answers 400 invalid_request with its request id, logged at info and never reported, for each such Host',
+    async (path) => {
+      const { server, reporter, levels } = await recordedServer();
+
+      try {
+        for (const host of unparseableHosts) {
+          const received = await exchange(
+            server.port,
+            `GET ${path} HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n\r\n`,
+          );
+          const [head = '', body = ''] = received.split('\r\n\r\n');
+          const requestId = /^x-request-id: (\S+)$/im.exec(head)?.[1];
+
+          expect(head, host).toMatch(/^HTTP\/1\.1 400 /);
+          expect(head, host).toMatch(/^content-type: application\/problem\+json/im);
+          expect(requestId, host).toMatch(/^req_[0-9a-f]{32}$/);
+          expect(problemSchema.parse(JSON.parse(body)), host).toMatchObject({
+            status: 400,
+            code: 'invalid_request',
+            requestId,
+          });
+        }
+        expect(reporter.reported).toEqual([]);
+        expect(levels).toEqual(Array<string>(unparseableHosts.length).fill('info'));
+      } finally {
+        await server.stop(0);
+      }
+    },
+  );
+
+  it.each(['/config', '/me', '/nothing-here', '/openapi.json'])(
+    "GET %s with such a Host is counted by the caller's address: 400 up to the limit, then 429",
+    async (path) => {
+      const { server, reporter } = await recordedServer();
+      const { max } = limitFor('config.get', 'address');
+
+      try {
+        const head = `GET ${path} HTTP/1.1\r\nHost: 256.1.1.1\r\n`;
+        const received = await exchange(
+          server.port,
+          `${head}\r\n`.repeat(max) + `${head}Connection: close\r\n\r\n`,
+        );
+
+        expect(received.match(/HTTP\/1\.1 \d+/g)).toEqual([
+          ...Array<string>(max).fill('HTTP/1.1 400'),
+          'HTTP/1.1 429',
+        ]);
+        expect(received.match(/^retry-after: \d+/gim)).toEqual(['retry-after: 60']);
+        expect(reporter.reported).toEqual([]);
+      } finally {
+        await server.stop(0);
+      }
+    },
+  );
 });

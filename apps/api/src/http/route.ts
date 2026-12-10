@@ -16,6 +16,7 @@ import {
   checkBodyHeaders,
   checkTarget,
   readBody,
+  readTarget,
   readIdempotencyKey,
   readParams,
   readQuery,
@@ -79,20 +80,21 @@ function mountEndpoint<E extends Endpoint>(
     // handler and its input, the body last, so it is read only once its caller is counted and
     // allowed. Each check refuses by throwing.
     const address = clientAddressOf(c, deps.clientIpHeader);
+    let url: URL;
     let principal: Principal | null;
     try {
-      principal = await deps.resolvePrincipal(withoutBody(c.req.raw));
+      url = readTarget(c.req.url);
+      principal = await deps.resolvePrincipal(withoutBody(c.req.raw, url));
     } catch (error) {
-      // A request that fails before its caller is known is still counted, by its address, so a
-      // fault any request can set off is not repeated, or reported, without limit: past the
-      // limit the 429 wins.
+      // A request that fails before its caller is known, on its target or in the resolver, is
+      // still counted, by its address, so a refusal or a fault any request can set off is not
+      // repeated, or reported, without limit: past the limit the 429 wins.
       await checkRateLimit(limiter, endpoint.id, callerOf(null, address));
       throw error;
     }
     // After who is calling, so a player is counted as a player, and before the access check, so
     // that guessing at credentials is counted (ADR 0086).
     await checkRateLimit(limiter, endpoint.id, callerOf(principal, address));
-    const url = new URL(c.req.url);
     checkTarget(url);
     const refusal = refusalFor(endpoint.access, principal);
     if (refusal !== null) throw new ApiError(refusal);
@@ -120,8 +122,8 @@ const UNMATCHED = 'unmatched';
 
 /**
  * A path that matches no route is counted against the caller's address, then answers 404 (ADR
- * 0085, 0086). Its log line names no endpoint. A throw from a not-found handler would skip the
- * request's log line, so a refusal is answered here.
+ * 0085, 0086), or 400 when its target doesn't parse. Its log line names no endpoint. A throw from
+ * a not-found handler would skip the request's log line, so a refusal is answered here.
  */
 export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
   const limiter = limiterOf(deps);
@@ -129,6 +131,7 @@ export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
     try {
       const address = clientAddressOf(c, deps.clientIpHeader);
       await checkRateLimit(limiter, UNMATCHED, callerOf(null, address));
+      readTarget(c.req.url);
     } catch (error) {
       if (error instanceof ApiError) return problemResponse(c, error.code, error.extras);
       throw error;

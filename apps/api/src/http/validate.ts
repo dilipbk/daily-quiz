@@ -88,6 +88,22 @@ export function readQuery<E extends Endpoint>(endpoint: E, url: URL): QueryOf<E>
 }
 
 /**
+ * The request's target as a URL, parsed once. @hono/node-server passes a target on unparsed when
+ * its Host is made of letters, digits, dots and hyphens, and the URL parser can still refuse it,
+ * as it refuses `256.1.1.1` or `09`: a Host that isn't valid makes a bad request (RFC 9112 §3.2),
+ * not a fault.
+ */
+export function readTarget(target: string): URL {
+  const url = URL.parse(target);
+  if (url === null) {
+    throw new ApiError('invalid_request', {
+      detail: 'The request target, with its Host, is not a valid URL.',
+    });
+  }
+  return url;
+}
+
+/**
  * A target URI never carries a user name or password (RFC 9110 §4.2.4), and this API reads
  * neither: one that does is refused rather than read without them.
  */

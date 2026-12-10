@@ -10,6 +10,7 @@ import type { ApiEnv, AppDeps } from './app.ts';
 import { clientAddressOf } from './http/client-address.ts';
 import { etagHeader, matchesIfNoneMatch } from './http/etag.ts';
 import { cacheControl } from './http/route.ts';
+import { readTarget } from './http/validate.ts';
 import { callerOf, checkRateLimit, limiterOf } from './rate-limit/limiter.ts';
 
 /** The document's name in its log line and to the limiter; it has no registry id. */
@@ -41,6 +42,8 @@ export function mountOpenApi(app: Hono<ApiEnv>, deps: AppDeps): void {
     // route is, with no principal to resolve (ADR 0086).
     const address = clientAddressOf(c, deps.clientIpHeader);
     await checkRateLimit(limiter, OPENAPI, callerOf(null, address));
+    // Read only to refuse one that doesn't parse, as every route does.
+    readTarget(c.req.url);
     c.header('Cache-Control', cacheControl.etag);
     c.header(headerNames.etag, etag);
     // Hono answers HEAD from this GET route, and 304 is for both (RFC 9110 §13.1.2).

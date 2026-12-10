@@ -18,15 +18,17 @@ export type ResolvePrincipal = (request: Request) => Promise<Principal | null>;
 
 /**
  * A copy of the request with its URL, method and headers and no body, for `ResolvePrincipal`: a
- * resolver can't read, or start reading, a body before the rate limit and the access check.
+ * resolver can't read, or start reading, a body before the rate limit and the access check. `url`
+ * is the request's target as the pipeline parsed it.
  */
-export function withoutBody(request: Request): Request {
+export function withoutBody(request: Request, url: URL): Request {
   // A target in absolute form can carry a user name and password, and `Request` refuses a URL
-  // that does. The pipeline refuses such a target once it is counted (RFC 9110 §4.2.4).
-  const url = new URL(request.url);
-  url.username = '';
-  url.password = '';
-  return new Request(url, { method: request.method, headers: request.headers });
+  // that does. The pipeline refuses such a target once it is counted (RFC 9110 §4.2.4), so it
+  // keeps its own `url` whole.
+  const shown = new URL(url);
+  shown.username = '';
+  shown.password = '';
+  return new Request(shown, { method: request.method, headers: request.headers });
 }
 
 /** The resolver until BE-03 reads a session: whatever a request carries, it is nobody's. */
