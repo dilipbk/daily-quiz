@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Proposed |
-| **Date** | 2026-12-02 |
+| **Date** | 2026-12-02, revised 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | ADM-04; spec §19.2 (server time, ETag, `/config`); roadmap §7 (Caching); ADR 0024 (S13) |
 
@@ -15,8 +15,8 @@
 
 ## Decision
 
-1. **Values are constants in `apps/api/src/config/values.ts`.** The tunables are the packages' own defaults (`specScoringConfig`, `specTimingConfig`, `specMvpTunables`, `DEFAULT_GAME_RULES`). `minAppVersion` is `0.0.0` on both platforms, which forces nobody. `updateUrl` and `flags` are empty.
-2. **`version` is `cfg-` plus the first 32 hex characters of the SHA-256 of the values as canonical JSON** (keys sorted). It changes exactly when a value does, and two machines on one commit agree.
+1. **Values are constants in `apps/api/src/config/values.ts`.** The tunables are the packages' own defaults: `specScoringConfig`, `specTimingConfig` and `specMvpTunables` from `@repo/quiz-engine`, and `DEFAULT_GAME_RULES` from `@repo/game-rules`. `minAppVersion` is `0.0.0` on both platforms, which forces nobody. `updateUrl` and `flags` are empty.
+2. **`version` is `cfg-` plus the first 32 hex characters of the SHA-256 of the values as canonical JSON** (keys sorted), taken after the contract has parsed them, so it is the hash of what is served. It changes exactly when a value does, and two machines on one commit agree.
 3. **The ETag is weak: `W/"<version>"`.** A strong validator may not ignore the bytes `serverTime` changes (RFC 9110 §8.8.1). `If-None-Match` is compared weakly, as the RFC requires for it, so a client that echoes the header or builds it from `version` gets its 304. `Cache-Control` is `no-cache`.
 4. **The values are parsed with `configSchema` once, at start.** A constant the contract refuses stops the process.
 
