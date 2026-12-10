@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { IncomingMessage, createServer } from 'node:http';
-import type { Server } from 'node:http';
+import type { Server, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { RequestError, getRequestListener } from '@hono/node-server';
 import type { Http2Bindings, HttpBindings } from '@hono/node-server';
@@ -75,7 +75,8 @@ export interface RunningServer {
   /** The limits as the Node server holds them (it has no property for the check interval). */
   readonly limits: Omit<ServerLimits, 'connectionsCheckingIntervalMs'>;
   /**
-   * Stops accepting connections, closes idle ones and lets requests in flight finish. After
+   * Stops accepting connections, closes every connection with no response in progress (idle,
+   * part-way through a head, lingering) and lets responses in progress finish. After
    * `deadlineMs` it closes whatever is left and resolves `forced`.
    */
   stop(deadlineMs: number): Promise<StopOutcome>;
@@ -242,6 +243,7 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
       },
     );
     server.maxConnections = limits.maxConnections;
+    const closeWithoutResponse = trackResponses(server);
     logDrops(
       server,
       options.logger ?? silentLogger,
@@ -261,20 +263,18 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
         },
         stop: (deadlineMs) => {
           stopping = true;
-          return stop(server, deadlineMs);
+          return stop(server, deadlineMs, closeWithoutResponse);
         },
       });
     });
     server.listen(options.port, options.hostname);
 
-    // close() drops the keep-alive connections that are idle when it is called. One that is
-    // carrying a request turns idle when its response finishes, so it is dropped then.
+    // A connection carrying a response is closed once that response is done. A stop closes the
+    // rest at once (`closeWithoutResponse`), and closes each one again as its response ends.
     server.on('request', (_request, response) => {
-      response.once('finish', () => {
+      response.once('close', () => {
         if (stopping) {
-          setImmediate(() => {
-            server.closeIdleConnections();
-          });
+          setImmediate(closeWithoutResponse);
         }
       });
     });
@@ -298,7 +298,44 @@ function logDrops(server: Server, logger: Logger, monotonicNow: () => number): v
   });
 }
 
-function stop(server: Server, deadlineMs: number): Promise<StopOutcome> {
+/**
+ * Tracks which connections have a response in progress: from the request's head, when Node
+ * emits `request`, until that response closes. Returns what closes every other connection: idle
+ * ones, one part-way through a request head, one lingering after a refusal (ADR 0095).
+ * `closeIdleConnections` alone leaves a half-sent head open, which held a stop to its deadline.
+ */
+function trackResponses(server: Server): () => void {
+  const connections = new Set<Socket>();
+  const inProgress = new Map<Socket, number>();
+  server.on('connection', (socket: Socket) => {
+    connections.add(socket);
+    socket.once('close', () => {
+      connections.delete(socket);
+      inProgress.delete(socket);
+    });
+  });
+  server.on('request', (request: IncomingMessage, response: ServerResponse) => {
+    const socket = request.socket;
+    // A count, since a caller may pipeline a request behind one still being answered.
+    inProgress.set(socket, (inProgress.get(socket) ?? 0) + 1);
+    response.once('close', () => {
+      const left = (inProgress.get(socket) ?? 1) - 1;
+      if (left > 0) inProgress.set(socket, left);
+      else inProgress.delete(socket);
+    });
+  });
+  return () => {
+    for (const socket of connections) {
+      if (!inProgress.has(socket)) socket.destroy();
+    }
+  };
+}
+
+function stop(
+  server: Server,
+  deadlineMs: number,
+  closeWithoutResponse: () => void,
+): Promise<StopOutcome> {
   return new Promise((resolve) => {
     let outcome: StopOutcome = 'clean';
     const deadline = setTimeout(() => {
@@ -309,6 +346,7 @@ function stop(server: Server, deadlineMs: number): Promise<StopOutcome> {
       clearTimeout(deadline);
       resolve(outcome);
     });
+    closeWithoutResponse();
   });
 }
 
