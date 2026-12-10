@@ -37,7 +37,15 @@ describe('checkApplicationRole on a failed connection', () => {
     expect(await outcome(nodeError(code))).toBe('unreachable');
   });
 
-  it("answers unreachable for pg-pool's own connect timeout", async () => {
+  // pg-pool 3.14's two timeouts, by their exact text: neither error carries a code.
+  it("answers unreachable when a new connection hits the pool's connectionTimeoutMillis", async () => {
+    const timedOut = new Error('Connection terminated due to connection timeout', {
+      cause: new Error('Connection terminated unexpectedly'),
+    });
+    expect(await outcome(timedOut)).toBe('unreachable');
+  });
+
+  it("answers unreachable when a wait in a full pool's queue times out", async () => {
     expect(await outcome(new Error('timeout exceeded when trying to connect'))).toBe('unreachable');
   });
 

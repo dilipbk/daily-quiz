@@ -15,8 +15,12 @@ const USER_SCHEMA = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_s
  * or a grant `WITH INHERIT FALSE`) can still `SET ROLE r`, and the `has_*_privilege` functions
  * count only inherited rights. A role can change the schema when it is a superuser or can create
  * roles or databases or bypass row security; when it may create in the database or in a schema
- * outside the system's; or when it owns such a schema, a relation in one, or a function in one:
- * an owner can drop the first two and replace the third, which a default or trigger may call.
+ * outside the system's; or when it owns such a schema, or a relation, a function or a type in
+ * one: an owner can drop a schema or a relation, replace a function that a default or trigger
+ * calls, and `DROP TYPE … CASCADE`, which takes the columns of that type with it. Of the types,
+ * only those a role makes on its own count (an enum, a domain, a range, a multirange, a
+ * free-standing composite): a table's row type and every array type follow an owner already
+ * judged above.
  */
 const CAN_CHANGE_SCHEMA = `
   SELECT EXISTS (
@@ -40,6 +44,13 @@ const CAN_CHANGE_SCHEMA = `
              JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
             WHERE ${USER_SCHEMA} AND p.proowner = r.oid
          )
+         OR EXISTS (
+           SELECT FROM pg_catalog.pg_type t
+             JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+             LEFT JOIN pg_catalog.pg_class tc ON tc.oid = t.typrelid
+            WHERE ${USER_SCHEMA} AND t.typowner = r.oid
+              AND (t.typtype IN ('e', 'd', 'r', 'm') OR (t.typtype = 'c' AND tc.relkind = 'c'))
+         )
        )
   ) AS can_change_schema`;
 
@@ -59,19 +70,28 @@ const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
 ]);
-/** pg-pool's error when `connectionTimeoutMillis` passes; it carries no code. */
-const POOL_CONNECT_TIMEOUT = 'timeout exceeded when trying to connect';
+/**
+ * pg-pool's errors when its `connectionTimeoutMillis` passes, by their exact text, since neither
+ * carries a code (pg-pool 3.14). The first ends a new connection that the server has not
+ * answered in time, the start-up case: an empty pool and a host that does not answer. The second
+ * ends a wait in the queue of a pool whose every connection is in use.
+ */
+const POOL_CONNECT_TIMEOUTS: ReadonlySet<string> = new Set([
+  'Connection terminated due to connection timeout',
+  'timeout exceeded when trying to connect',
+]);
 
 function isUnreachable(error: unknown): boolean {
   if (!(error instanceof Error) || serverSqlstate(error) !== undefined) return false;
   const code = (error as { code?: unknown }).code;
   if (typeof code === 'string') return UNREACHABLE_CODES.has(code);
-  return error.message === POOL_CONNECT_TIMEOUT;
+  return POOL_CONNECT_TIMEOUTS.has(error.message);
 }
 
 /**
  * A client within `timeoutMs`, or `undefined` when the database is out of reach. A pool with
- * every connection in use also answers `undefined` here: harmless at start, when it is empty.
+ * every connection in use also answers `undefined`, by this timer or by pg-pool's queue timeout:
+ * harmless at start, when the pool is empty.
  */
 async function connectWithin(pool: Pool, timeoutMs: number): Promise<PoolClient | undefined> {
   const connecting = pool.connect();

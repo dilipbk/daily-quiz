@@ -251,6 +251,19 @@ describe('checkApplicationRole', () => {
     );
   });
 
+  it('checkApplicationRole refuses a role that owns a type', async () => {
+    // An owner can DROP TYPE … CASCADE, and the columns of that type go with it.
+    await withProbeRole(
+      (role) => [
+        `CREATE TYPE public.${role}_kind AS ENUM ('a', 'b')`,
+        `ALTER TYPE public.${role}_kind OWNER TO ${role}`,
+      ],
+      async (pool) => {
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
+  });
+
   it('checkApplicationRole refuses a role that owns a function', async () => {
     // An owner can replace a function that a default or a trigger calls.
     await withProbeRole(
@@ -292,6 +305,24 @@ describe('checkApplicationRole', () => {
       const elapsed = performance.now() - started;
       expect(elapsed).toBeGreaterThanOrEqual(290);
       expect(elapsed).toBeLessThan(1_500);
+    } finally {
+      silent.close();
+    }
+  });
+
+  it("checkApplicationRole answers unreachable when the pool's own connect timeout fires first", async () => {
+    // At start the main pool's connectionTimeoutMillis (2 s) can end a new connection before the
+    // check's timer does: pg-pool then fails it with its own error, which is still an outage.
+    const silent = await silentServer();
+    const { port } = silent.server.address() as { port: number };
+    const pool = new Pool({
+      connectionString: `postgresql://app_api:x@127.0.0.1:${String(port)}/app`,
+      connectionTimeoutMillis: 200,
+    });
+    pools.push(pool);
+
+    try {
+      expect(await checkApplicationRole(pool, 1_000)).toBe('unreachable');
     } finally {
       silent.close();
     }
