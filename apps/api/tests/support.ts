@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import { gunzipSync } from 'node:zlib';
 import { defineEndpoint, idSchema, problemSchema, queryIntegerSchema } from '@repo/contracts';
 import type { Problem } from '@repo/contracts';
 import type { Hono } from 'hono';
@@ -6,7 +8,7 @@ import * as z from 'zod';
 import { buildApp, defaultDeps } from '../src/app.ts';
 import type { ApiEnv, AppDeps } from '../src/app.ts';
 import type { Handlers } from '../src/http/route.ts';
-import type { ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
+import type { CrashOrigin, ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
 
 // A small registry for the pipeline's tests, made the way `contracts` makes the real one, so the
 // pipeline can be exercised before the real endpoints have handlers.
@@ -133,14 +135,28 @@ export interface Reported {
   readonly context: ErrorContext;
 }
 
-/** A reporter that keeps every error it is given, with its context. */
-export function recordingReporter(): ErrorReporter & { readonly reported: Reported[] } {
+/** A crash a reporter was given. */
+export interface ReportedCrash {
+  readonly thrown: unknown;
+  readonly origin: CrashOrigin;
+}
+
+/** A reporter that keeps every error it is given, with its context, and every crash. */
+export function recordingReporter(): ErrorReporter & {
+  readonly reported: Reported[];
+  readonly crashes: ReportedCrash[];
+} {
   const reported: Reported[] = [];
+  const crashes: ReportedCrash[] = [];
   return {
     enabled: true,
     reported,
+    crashes,
     report: (error, context) => {
       reported.push({ error, context });
+    },
+    reportCrash: (thrown, origin) => {
+      crashes.push({ thrown, origin });
     },
     close: () => Promise.resolve(),
   };
@@ -198,4 +214,93 @@ export function streamedRequest(
     body: stream,
     duplex: 'half',
   });
+}
+
+/** A frame of a Sentry event, as it is sent. */
+export interface SentFrame {
+  readonly function?: string;
+  readonly filename?: string;
+  readonly lineno?: number;
+}
+
+/** A Sentry event, as it is sent. */
+export interface SentEvent {
+  readonly level?: string;
+  readonly release?: string;
+  readonly environment?: string;
+  readonly tags?: Record<string, string>;
+  readonly exception?: {
+    readonly values?: readonly {
+      readonly type?: string;
+      readonly value?: string;
+      readonly mechanism?: { readonly type?: string; readonly handled?: boolean };
+      readonly stacktrace?: { readonly frames?: readonly SentFrame[] };
+    }[];
+  };
+  readonly contexts?: unknown;
+  readonly request?: unknown;
+  readonly user?: unknown;
+  readonly server_name?: unknown;
+  readonly extra?: unknown;
+}
+
+interface Item {
+  readonly type: string;
+  readonly payload: SentEvent;
+}
+
+/** Every item of every envelope: JSON lines, an envelope header, then header-payload pairs. */
+export function itemsOf(envelopes: readonly string[]): Item[] {
+  return envelopes.flatMap((envelope) => {
+    const [, ...lines] = envelope
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const items: Item[] = [];
+    for (let index = 0; index < lines.length; index += 2) {
+      items.push({
+        type: String(lines[index]?.type),
+        payload: lines[index + 1] ?? {},
+      });
+    }
+    return items;
+  });
+}
+
+export function eventsOf(envelopes: readonly string[]): SentEvent[] {
+  return itemsOf(envelopes)
+    .filter(({ type }) => type === 'event')
+    .map(({ payload }) => payload);
+}
+
+/** An HTTP server that keeps what the Sentry SDK's own transport posts to it. */
+export async function envelopeSink() {
+  const envelopes: string[] = [];
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    request.on('end', () => {
+      const body = Buffer.concat(chunks);
+      const gzipped = request.headers['content-encoding'] === 'gzip';
+      envelopes.push((gzipped ? gunzipSync(body) : body).toString('utf8'));
+      response.writeHead(200).end();
+    });
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  return {
+    envelopes,
+    dsn: `http://public@127.0.0.1:${String(port)}/1`,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+      }),
+  };
 }

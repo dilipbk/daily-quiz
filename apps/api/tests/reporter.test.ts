@@ -1,6 +1,4 @@
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { gunzipSync } from 'node:zlib';
 import * as Sentry from '@sentry/node';
 import type { ErrorEvent, NodeOptions } from '@sentry/node';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +7,8 @@ import { REPORTER_CLOSE_MS, loadReporter, noReporter } from '../src/observabilit
 import type { ErrorReporter } from '../src/observability/reporter.ts';
 import { createSentryReporter, scrubEvent } from '../src/observability/sentry.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer } from '../src/server.ts';
-import { testApp } from './support.ts';
+import { envelopeSink, eventsOf, itemsOf, testApp } from './support.ts';
+import type { SentFrame } from './support.ts';
 
 // Unexpected errors go to Sentry behind our own reporter, and nothing personal goes with them:
 // no request data, no user, no host name and no error message (ADR 0087, roadmap §7).
@@ -19,7 +18,6 @@ const SETTINGS = {
   dsn: DSN,
   environment: 'preview',
   release: 'abc1234',
-  processErrors: false,
 } as const;
 
 /**
@@ -50,66 +48,12 @@ function recordingTransport(answer: MakeRequest = () => Promise.resolve({ status
   return { envelopes, transport };
 }
 
-interface SentFrame {
-  readonly function?: string;
-  readonly filename?: string;
-  readonly lineno?: number;
-}
-
 /** Every frame has a line number, and none is a line of a message's dashes. */
 function expectRealFrames(frames: readonly SentFrame[]): void {
   for (const frame of frames) {
     expect(frame.lineno).toEqual(expect.any(Number));
     expect(frame.filename).not.toMatch(DASHES);
   }
-}
-
-interface SentEvent {
-  readonly release?: string;
-  readonly environment?: string;
-  readonly tags?: Record<string, string>;
-  readonly exception?: {
-    readonly values?: readonly {
-      readonly type?: string;
-      readonly value?: string;
-      readonly mechanism?: { readonly type?: string; readonly handled?: boolean };
-      readonly stacktrace?: { readonly frames?: readonly SentFrame[] };
-    }[];
-  };
-  readonly contexts?: unknown;
-  readonly request?: unknown;
-  readonly user?: unknown;
-  readonly server_name?: unknown;
-  readonly extra?: unknown;
-}
-
-interface Item {
-  readonly type: string;
-  readonly payload: SentEvent;
-}
-
-/** Every item of every envelope: JSON lines, an envelope header, then header-payload pairs. */
-function itemsOf(envelopes: readonly string[]): Item[] {
-  return envelopes.flatMap((envelope) => {
-    const [, ...lines] = envelope
-      .split('\n')
-      .filter((line) => line !== '')
-      .map((line) => JSON.parse(line) as Record<string, unknown>);
-    const items: Item[] = [];
-    for (let index = 0; index < lines.length; index += 2) {
-      items.push({
-        type: String(lines[index]?.type),
-        payload: lines[index + 1] ?? {},
-      });
-    }
-    return items;
-  });
-}
-
-function eventsOf(envelopes: readonly string[]): SentEvent[] {
-  return itemsOf(envelopes)
-    .filter(({ type }) => type === 'event')
-    .map(({ payload }) => payload);
 }
 
 const opened: ErrorReporter[] = [];
@@ -143,9 +87,14 @@ describe('loadReporter', () => {
     expect(reporter.enabled).toBe(false);
   });
 
-  it('with settings the loader is called once, for a reporter that also catches process errors', async () => {
+  it('with settings the loader is called once, with the release', async () => {
     const made: unknown[] = [];
-    const fake = { enabled: true, report: () => undefined, close: () => Promise.resolve() };
+    const fake = {
+      enabled: true,
+      report: () => undefined,
+      reportCrash: () => undefined,
+      close: () => Promise.resolve(),
+    };
 
     const reporter = await loadReporter({ dsn: DSN, environment: 'production' }, 'abc1234', () =>
       Promise.resolve({
@@ -158,15 +107,14 @@ describe('loadReporter', () => {
     );
 
     expect(reporter).toBe(fake);
-    expect(made).toEqual([
-      { dsn: DSN, environment: 'production', release: 'abc1234', processErrors: true },
-    ]);
+    expect(made).toEqual([{ dsn: DSN, environment: 'production', release: 'abc1234' }]);
   });
 
-  it('noReporter.report and close do nothing and never throw', async () => {
+  it('noReporter.report, reportCrash and close do nothing and never throw', async () => {
     expect(noReporter.enabled).toBe(false);
     expect(() => {
       noReporter.report(new Error('nothing'), { requestId: 'req_1' });
+      noReporter.reportCrash(new Error('nothing'), 'uncaughtException');
     }).not.toThrow();
     await expect(noReporter.close(REPORTER_CLOSE_MS)).resolves.toBeUndefined();
   });
@@ -304,6 +252,41 @@ describe('the Sentry reporter', () => {
     expect(eventsOf(envelopes)).toHaveLength(2);
     expect(envelopes.join('\n')).not.toContain('do-not-send');
   });
+
+  // What the SDK's own process integrations sent, before BE-08 replaced them (ADR 0087).
+  it.each([
+    { origin: 'uncaughtException', mechanism: 'auto.node.onuncaughtexception' },
+    { origin: 'unhandledRejection', mechanism: 'auto.node.onunhandledrejection' },
+  ] as const)(
+    'reportCrash sends an $origin as one fatal event, unhandled, with its mechanism and frames and without its message',
+    async ({ origin, mechanism }) => {
+      const { envelopes, transport } = recordingTransport();
+      const reporter = sentryReporter(transport);
+
+      reporter.reportCrash(new RangeError('do-not-send-crash'), origin);
+      reporter.reportCrash('do-not-send as a string', origin);
+      await reporter.close(1_000);
+
+      const [event, nonError] = eventsOf(envelopes);
+      expect(event).toMatchObject({
+        level: 'fatal',
+        exception: {
+          values: [
+            {
+              type: 'RangeError',
+              value: '[withheld]',
+              mechanism: { type: mechanism, handled: false },
+            },
+          ],
+        },
+      });
+      expectRealFrames(event?.exception?.values?.[0]?.stacktrace?.frames ?? []);
+      expect(event?.exception?.values?.[0]?.stacktrace?.frames).not.toEqual([]);
+      expect(nonError).toMatchObject({ level: 'fatal' });
+      expect(eventsOf(envelopes)).toHaveLength(2);
+      expect(envelopes.join('\n')).not.toContain('do-not-send');
+    },
+  );
 
   it('the same error three times is three events', async () => {
     const { envelopes, transport } = recordingTransport();
@@ -669,22 +652,27 @@ describe('the Sentry reporter', () => {
 function runNode(
   args: readonly string[],
   env: NodeJS.ProcessEnv,
-): Promise<{ code: number | null; stdout: string }> {
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'ignore'] });
+    const child = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
+    let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
       stdout += chunk;
     });
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+      stderr += chunk;
+    });
     child.once('error', reject);
     child.once('close', (code) => {
-      resolve({ code, stdout });
+      resolve({ code, stdout, stderr });
     });
   });
 }
 
 const url = (path: string): string => new URL(path, import.meta.url).href;
 const sentryModule = url('../src/observability/sentry.ts');
+const crashModule = url('../src/observability/crash.ts');
 
 /** The environment without any Sentry setting of the test runner's. */
 function cleanEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -746,41 +734,9 @@ describe('the Sentry SDK in a process of its own', () => {
     expect(stdout).toMatch(/^resolved .*\/@sentry\/node\//m);
   }, 15_000);
 
-  /** An HTTP server that keeps what the SDK's own transport posts to it. */
-  async function envelopeSink() {
-    const envelopes: string[] = [];
-    const server = createServer((request, response) => {
-      const chunks: Buffer[] = [];
-      request.on('data', (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
-      request.on('end', () => {
-        const body = Buffer.concat(chunks);
-        const gzipped = request.headers['content-encoding'] === 'gzip';
-        envelopes.push((gzipped ? gunzipSync(body) : body).toString('utf8'));
-        response.writeHead(200).end();
-      });
-    });
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
-    return {
-      envelopes,
-      dsn: `http://public@127.0.0.1:${String(port)}/1`,
-      close: () =>
-        new Promise<void>((resolve) => {
-          server.close(() => {
-            resolve();
-          });
-        }),
-    };
-  }
-
-  // The process-level handlers capture without passing through `report`, so `beforeSend` is
-  // what withholds the message. Node's default is to stop the process, and Sentry keeps it.
-  // The uncaught exception's message has every line the parser would read as a frame.
+  // Our crash handler (BE-08) captures with `reportCrash`, not `report`, so `beforeSend` is what
+  // withholds the message, and stderr gets the name and frames alone. It stops the process, as
+  // Node does. The uncaught exception's message has every line the parser would read as a frame.
   const uncaughtMessage = ['do-not-send-uncaught', ...Object.values(MULTI_LINE_MESSAGES)].join(
     '\n',
   );
@@ -798,7 +754,7 @@ describe('the Sentry SDK in a process of its own', () => {
       mechanism: 'auto.node.onunhandledrejection',
     },
     {
-      // A library's own listener: by default Sentry would then leave the process running.
+      // A library's own listener: the process stops all the same.
       kind: 'an uncaught exception with another uncaughtException listener',
       fail: `
         process.on('uncaughtException', () => undefined);
@@ -808,22 +764,24 @@ describe('the Sentry SDK in a process of its own', () => {
       mechanism: 'auto.node.onuncaughtexception',
     },
   ])(
-    '$kind is reported without its message, and the process still exits 1',
+    '$kind is reported without its message, nor is it printed, and the process still exits 1',
     async ({ fail, type, mechanism }) => {
       const sink = await envelopeSink();
       try {
-        const { code } = await runNode(
+        const { code, stderr } = await runNode(
           [
             '--input-type=module',
             '-e',
             `
               const { createSentryReporter } = await import(${JSON.stringify(sentryModule)});
-              createSentryReporter({
-                dsn: ${JSON.stringify(sink.dsn)},
-                environment: 'development',
-                release: 'abc1234',
-                processErrors: true,
-              });
+              const { handleProcessCrashes } = await import(${JSON.stringify(crashModule)});
+              handleProcessCrashes().reportTo(
+                createSentryReporter({
+                  dsn: ${JSON.stringify(sink.dsn)},
+                  environment: 'development',
+                  release: 'abc1234',
+                }),
+              );
               ${fail}
             `,
           ],
@@ -831,7 +789,11 @@ describe('the Sentry SDK in a process of its own', () => {
         );
 
         expect(code).toBe(1);
+        expect(stderr).toMatch(new RegExp(`^[a-z ]+: ${type} \\(message withheld\\)\n {4}at `));
+        expect(stderr).not.toContain('do-not-send');
+        expect(eventsOf(sink.envelopes)).toHaveLength(1);
         const [event] = eventsOf(sink.envelopes);
+        expect(event).toMatchObject({ level: 'fatal' });
         const [exception] = event?.exception?.values ?? [];
         expect(exception).toMatchObject({
           type,

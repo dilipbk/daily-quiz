@@ -9,10 +9,15 @@ export interface ErrorContext {
   readonly method?: string;
 }
 
+/** How a crash reached the process: the `process` event that carried it. */
+export type CrashOrigin = 'uncaughtException' | 'unhandledRejection';
+
 export interface ErrorReporter {
   /** Whether reported errors leave the process. */
   readonly enabled: boolean;
   report(error: unknown, context: ErrorContext): void;
+  /** Reports a crash, which the process does not survive: fatal, and handled by nothing. */
+  reportCrash(thrown: unknown, origin: CrashOrigin): void;
   /** Sends what is queued, waiting at most `timeoutMs`. */
   close(timeoutMs: number): Promise<void>;
 }
@@ -21,6 +26,7 @@ export interface ErrorReporter {
 export const noReporter: ErrorReporter = {
   enabled: false,
   report: () => undefined,
+  reportCrash: () => undefined,
   close: () => Promise.resolve(),
 };
 
@@ -41,5 +47,5 @@ export async function loadReporter(
 ): Promise<ErrorReporter> {
   if (settings === null) return noReporter;
   const { createSentryReporter } = await load();
-  return createSentryReporter({ ...settings, release, processErrors: true });
+  return createSentryReporter({ ...settings, release });
 }
