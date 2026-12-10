@@ -2,13 +2,18 @@
 //   pnpm --filter @repo/api smoke
 // It builds the image, checks its Node and time-zone data, starts Postgres, runs the migration
 // step in its failure and success cases (a stop signal and a dropped session among them),
-// starts the API, probes /health, stops it with SIGTERM and tears everything down, the image
-// included. It stops at the first failure. Docker is needed; nothing else is.
+// starts the API, probes /health, the routes that need a player, /openapi.json and BE-01's
+// done-when, starts it again with Sentry on, stops it with SIGTERM and tears everything down,
+// the image included. It stops at the first failure. Docker is needed; nothing else is.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { configSchema, endpointList, problemSchema } from '@repo/contracts';
+import type { Endpoint } from '@repo/contracts';
+import { fixtures } from '@repo/contracts/fixtures';
+import { probeConfig, probeLineText } from './api-checks.ts';
 import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from './checks.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -28,6 +33,13 @@ const urlOf = (database: string): string =>
   `postgresql://postgres:postgres@postgres:5432/${database}?sslmode=disable`;
 // Never a real password: the unreachable case checks that the step never prints it.
 const unreachableUrl = 'postgresql://smoke:do-not-print@127.0.0.1:1/none?sslmode=disable';
+// A DSN whose host is the container's own closed port: the SDK loads and nothing is ever received.
+const closedPortDsn = 'http://smoke@127.0.0.1:9/1';
+const forgedCredentials = {
+  Authorization: 'Bearer forged',
+  Cookie: 'session=forged',
+  'X-Player-Id': '1',
+};
 
 interface Result {
   readonly code: number;
@@ -156,6 +168,41 @@ function sql(database: string, query: string): string {
   );
 }
 
+/** The endpoint's path, with each `:name` filled from its params fixture in `contracts`. */
+function pathOf(endpoint: Endpoint): string {
+  const fixture = fixtures.find(
+    (candidate) => candidate.endpoint === endpoint.id && candidate.part === 'params',
+  );
+  const params = (fixture?.value ?? {}) as Readonly<Record<string, string>>;
+  return endpoint.path.replace(/:(\w+)/g, (_match, name: string) => {
+    const value = params[name];
+    if (value === undefined)
+      throw new SmokeFailure(`no params fixture gives ${endpoint.id} ${name}`);
+    return encodeURIComponent(value);
+  });
+}
+
+/** A request to the API, its body read as text. */
+async function request(
+  url: string,
+  init: { method?: string; headers?: Record<string, string> } = {},
+): Promise<{ readonly response: Response; readonly text: string }> {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  return { response, text: await response.text() };
+}
+
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether the API's JSON log lines hold one whose `msg` is `msg`. */
+const logged = (logs: string, msg: string): boolean =>
+  logs.split('\n').some((line) => (jsonOf(line) as { msg?: unknown } | undefined)?.msg === msg);
+
 const detail = (line: string): void => {
   console.log(`    ${line}`);
 };
@@ -176,8 +223,19 @@ async function smoke(): Promise<void> {
     }
   ).devEngines.runtime.version;
   const commit = ok(run('git', ['rev-parse', 'HEAD']), 'git rev-parse');
-  composeEnv = { ...process.env, API_IMAGE: image, API_HOST_PORT: '0', GIT_COMMIT: commit };
+  // The API's settings as a fresh platform has them, whatever this shell holds: Sentry off, and
+  // the limit keyed on the socket's address. A step sets SENTRY_DSN for the second run.
+  composeEnv = {
+    ...process.env,
+    API_IMAGE: image,
+    API_HOST_PORT: '0',
+    GIT_COMMIT: commit,
+    SENTRY_DSN: '',
+    SENTRY_ENVIRONMENT: '',
+    CLIENT_IP_HEADER: '',
+  };
   let workspace: RuntimeReport | undefined;
+  let api = '';
 
   await step('preflight', () => {
     detail(
@@ -431,8 +489,8 @@ async function smoke(): Promise<void> {
       'compose up api',
     );
     summary.push(`healthy ${seconds(started)} after up`);
-    const address = ok(run('docker', compose('port', 'api', '3000')), 'compose port');
-    const response = await fetch(`http://${address}/health`, {
+    api = `http://${ok(run('docker', compose('port', 'api', '3000')), 'compose port')}`;
+    const response = await fetch(`${api}/health`, {
       signal: AbortSignal.timeout(10_000),
     });
     const body = (await response.json()) as { status?: string; commit?: string };
@@ -457,6 +515,115 @@ async function smoke(): Promise<void> {
     check(pid1 === 'node apps/api/src/main.ts api', `PID 1 is ${pid1}`);
   });
 
+  // The image as main.ts composes it, which registry.test.ts can't see (PM review, must-change 3).
+  await step('no route that needs a player answers anything but 401', async () => {
+    const personal = endpointList.filter((endpoint) => endpoint.access !== 'public');
+    check(personal.length > 0, 'the registry has no route that needs a player');
+    for (const endpoint of personal) {
+      const route = `${endpoint.method} ${endpoint.path}`;
+      const answers: string[] = [];
+      for (const headers of [{}, forgedCredentials]) {
+        const { response, text } = await request(`${api}${pathOf(endpoint)}`, {
+          method: endpoint.method,
+          headers,
+        });
+        const problem = problemSchema.safeParse(jsonOf(text));
+        const code = problem.success ? problem.data.code : 'no problem body';
+        answers.push(`${String(response.status)} ${code}`);
+        check(
+          response.status === 401 &&
+            code === 'unauthenticated' &&
+            response.headers.get('www-authenticate') === 'Bearer',
+          `${route} answered ${String(response.status)} ${code}${headers === forgedCredentials ? ' to forged credentials' : ''}`,
+        );
+      }
+      detail(`${route}: ${answers.join('; forged: ')}`);
+    }
+  });
+
+  await step('/openapi.json is the 3.1.2 document', async () => {
+    const { response, text } = await request(`${api}/openapi.json`);
+    const document = jsonOf(text) as
+      | { openapi?: unknown; paths?: Readonly<Record<string, Readonly<Record<string, unknown>>>> }
+      | undefined;
+    const operations = Object.entries(document?.paths ?? {})
+      .flatMap(([path, byMethod]) =>
+        Object.keys(byMethod).map((method) => `${method.toUpperCase()} ${path}`),
+      )
+      .sort();
+    const registry = endpointList
+      .map((endpoint) => `${endpoint.method} ${endpoint.path.replace(/:(\w+)/g, '{$1}')}`)
+      .sort();
+    detail(
+      `GET /openapi.json ${String(response.status)}: openapi ${String(document?.openapi)}, ${String(operations.length)} operations, ETag ${response.headers.get('etag') ?? '-'}`,
+    );
+    check(response.status === 200, `/openapi.json answered ${String(response.status)}`);
+    check(document?.openapi === '3.1.2', 'the document is not OpenAPI 3.1.2');
+    check(
+      operations.join() === registry.join(),
+      `its operations are not the registry's: ${operations.join(', ')}`,
+    );
+  });
+
+  await step("BE-01's done-when against the container", async () => {
+    const lines = await probeConfig(api);
+    for (const line of lines) detail(probeLineText(line));
+    const failed = lines.filter((line) => !line.ok).map((line) => line.name);
+    check(failed.length === 0, `the probe failed: ${failed.join('; ')}`);
+  });
+
+  await step('/health still answers after the limit is reached', async () => {
+    const config = await request(`${api}/config`);
+    const health = await request(`${api}/health`);
+    detail(
+      `GET /config ${String(config.response.status)}; GET /health ${String(health.response.status)} ${health.text}`,
+    );
+    check(config.response.status === 429, `/config answered ${String(config.response.status)}`);
+    check(health.response.status === 200, `/health answered ${String(health.response.status)}`);
+  });
+
+  await step(
+    'with SENTRY_DSN aimed at a closed port the API starts, answers /config and logs sentry: on',
+    async () => {
+      const first = ok(run('docker', compose('logs', '--no-log-prefix', 'api')), 'compose logs');
+      check(logged(first, 'sentry: off'), 'the first run did not log sentry: off');
+      detail('the first run logged sentry: off');
+      composeEnv = { ...composeEnv, SENTRY_DSN: closedPortDsn, SENTRY_ENVIRONMENT: 'development' };
+      const started = performance.now();
+      ok(
+        run(
+          'docker',
+          compose(
+            'up',
+            '--detach',
+            '--wait',
+            '--wait-timeout',
+            '30',
+            '--no-deps',
+            '--force-recreate',
+            'api',
+          ),
+        ),
+        'compose up api with SENTRY_DSN',
+      );
+      summary.push(`healthy with Sentry on ${seconds(started)} after up`);
+      api = `http://${ok(run('docker', compose('port', 'api', '3000')), 'compose port')}`;
+      const { response, text } = await request(`${api}/config`);
+      const config = configSchema.safeParse(jsonOf(text));
+      detail(
+        `GET /config ${String(response.status)}${config.success ? `, version ${config.data.version}` : ''}`,
+      );
+      check(
+        response.status === 200 && config.success,
+        `/config answered ${String(response.status)} with Sentry on`,
+      );
+      const logs = ok(run('docker', compose('logs', '--no-log-prefix', 'api')), 'compose logs');
+      check(logged(logs, 'sentry: on'), 'the API did not log sentry: on');
+      detail('this run logged sentry: on');
+    },
+  );
+
+  // The API the step before started, with Sentry on: the stop also closes the reporter.
   await step('SIGTERM stops the API cleanly', () => {
     const started = performance.now();
     ok(run('docker', compose('stop', '--timeout', '10', 'api')), 'compose stop');
