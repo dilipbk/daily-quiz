@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { POSTGRES_IMAGE } from './db/global-setup.ts';
+import { POSTGRES_IMAGE } from './db/server.ts';
 import { inParallel, useTestDatabase } from './db/harness.ts';
 
 // The harness itself (D5, BE-02): what every other database test rests on.
@@ -73,6 +73,11 @@ describe('the database test harness', () => {
     );
     const expected = await first.pool.query<{ db: string }>('SELECT current_database() AS db');
     expect(result.rows[0]).toEqual({ name: 'app_api', db: expected.rows[0]?.db });
+
+    // Independently of the code under test: a per-file database, and not the second handle's.
+    expect(result.rows[0]?.db).toMatch(/^test_[0-9a-f]{16}$/);
+    const other = await second.pool.query<{ db: string }>('SELECT current_database() AS db');
+    expect(result.rows[0]?.db).not.toBe(other.rows[0]?.db);
   });
 
   it('inParallel starts every call before any finishes', async () => {

@@ -6,33 +6,11 @@ import { Client } from 'pg';
 import { getContainerRuntimeClient } from 'testcontainers';
 import type { ProvidedContext } from 'vitest';
 import { runMigrate } from '../../src/migrate.ts';
+import { POSTGRES_IMAGE, TEMPLATE_DATABASE } from './server.ts';
 
 // One Postgres container for the whole `api-db` run, and one migrated template that each test
 // file clones (D5, BE-02). Every run proves the migrations apply from nothing, as a role that is
 // not a superuser, which is what Neon gives us.
-
-/** The image compose.yaml pins, digest and all: a test fails if the two drift apart. */
-export const POSTGRES_IMAGE =
-  'postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a';
-
-/** The database every test file clones. Nothing stays connected to it once it is migrated. */
-export const TEMPLATE_DATABASE = 'app_template';
-
-/** How a test file reaches the run's server. Each URL names the `postgres` database. */
-export interface DatabaseServer {
-  /** The container's superuser: creates and drops the per-file databases, nothing else. */
-  readonly adminUrl: string;
-  /** `app_owner`, the non-superuser that owns each database and runs the migrations. */
-  readonly ownerUrl: string;
-  /** `app_api`, what the API connects as. */
-  readonly appUrl: string;
-}
-
-declare module 'vitest' {
-  export interface ProvidedContext {
-    databaseServer: DatabaseServer;
-  }
-}
 
 /**
  * The part of Vitest's TestProject the setup uses. Importing the type from `vitest/node` would
@@ -68,9 +46,12 @@ async function run(url: string, ...statements: string[]): Promise<void> {
 export default async function setup(project: SetupProject): Promise<() => Promise<void>> {
   try {
     await getContainerRuntimeClient();
-  } catch {
+  } catch (error) {
     // A skipped database test would prove nothing, so the run fails, and says why in one line.
-    throw new Error("Docker is not running: the API's database tests need it (ADR 0065).");
+    // The cause keeps a bad DOCKER_HOST or a socket permission error apart from a stopped Docker.
+    throw new Error("Docker is not running: the API's database tests need it (ADR 0065).", {
+      cause: error,
+    });
   }
 
   const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(POSTGRES_IMAGE)
@@ -87,7 +68,10 @@ export default async function setup(project: SetupProject): Promise<() => Promis
     const ownerPassword = throwaway();
     const appPassword = throwaway();
 
-    await run(adminUrl, readFileSync(bootstrap, 'utf8'));
+    // Twice, so its idempotence is executed on every run and not only read.
+    const bootstrapSql = readFileSync(bootstrap, 'utf8');
+    await run(adminUrl, bootstrapSql);
+    await run(adminUrl, bootstrapSql);
     // The passwords and app_owner exist only here: bootstrap.sql sets no password, and
     // elsewhere the database's owner is the platform's (D2).
     await run(
@@ -120,7 +104,8 @@ export default async function setup(project: SetupProject): Promise<() => Promis
       appUrl: urlFor(host, port, 'app_api', appPassword),
     });
   } catch (error) {
-    await container.stop();
+    // A failing stop must not replace the setup's own error.
+    await container.stop().catch(() => undefined);
     throw error;
   }
 

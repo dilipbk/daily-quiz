@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, inject } from 'vitest';
-import { TEMPLATE_DATABASE } from './global-setup.ts';
+import { TEMPLATE_DATABASE } from './server.ts';
 
 // A database of its own for each test file, cloned from the template the global setup migrated
 // (D5, BE-02). Files run in parallel and share nothing; tests in a file run in order and share
@@ -85,7 +85,8 @@ export function useTestDatabase(): TestDatabase {
   });
 
   afterAll(async () => {
-    await Promise.all(pools.map((open) => open.end()));
+    // Settled, not all: one pool that fails to end must not leave the database behind.
+    await Promise.allSettled(pools.map((open) => open.end()));
     await asAdmin(server.adminUrl, (client) =>
       client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`),
     );
