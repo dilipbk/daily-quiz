@@ -1,5 +1,6 @@
 import { builtinModules } from 'node:module';
 import base from '@repo/config/eslint';
+import repo from '@repo/config/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 const outsideTheEngine = [
@@ -129,5 +130,36 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    // Styles take colours, spacing, radii and typography from @repo/design-tokens, and text
+    // that reaches the user comes from i18n (roadmap §7, CS-12, ADR 0102).
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    plugins: { repo },
+    rules: { 'repo/tokens-only-styles': 'error', 'repo/i18n-only-text': 'error' },
+  },
+  {
+    // The admin console's copy goes through i18n too (L10N-01). How it is styled is CMS-01's
+    // call: React Admin's MUI theme and its `sx` spacing numbers don't fit the tokens rule.
+    files: ['apps/admin/src/**/*.{ts,tsx}'],
+    plugins: { repo },
+    rules: { 'repo/i18n-only-text': 'error' },
+  },
+  {
+    // Tests render and query literal text.
+    files: ['apps/{mobile,admin}/src/**/*.test.{ts,tsx}'],
+    plugins: { repo },
+    rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
+  },
+  {
+    // The FND-05 smoke shell, named file by file: there are no tokens (DS-11) or i18n (FE-01)
+    // to move its values to yet. FE-01 replaces the shell and deletes this block (ADR 0102).
+    files: [
+      'apps/mobile/src/smoke/**',
+      'apps/mobile/src/unistyles.ts',
+      'apps/mobile/src/app/_layout.tsx',
+    ],
+    plugins: { repo },
+    rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
   },
 );
