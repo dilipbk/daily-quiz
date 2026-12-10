@@ -76,6 +76,8 @@ Checked on 2026-12-02 against docs.sentry.io and the published source of `@sentr
 
     What this still lets through: an error thrown while `main.ts`'s own imports are evaluated, before the handler is installed, is printed by Node in full. Its message comes from code, because nothing has read a row by then. The `migrate` command's own `migrate failed: <message>` line is not a crash and is unchanged.
 
+    **Changed on 2026-12-10 by BE-20 (ADR 0097).** The `migrate failed` line no longer carries a message: it names the SQLSTATE, the migration and the schema objects, and node-pg-migrate's own output passes only where its text is fixed.
+
     Known limits, from the PM's review of BE-08 (pull request 56), each left to a proposed ticket: Node's `--unhandled-rejections=warn` and `--abort-on-uncaught-exception`, set through `NODE_OPTIONS`, print the message before or instead of the handler (the image sets neither); an error class whose own `toString` cuts its message can let a later message line pass as a frame; and a `process.exit(0)`, such as the stop on SIGTERM, that runs within the 2 s wait ends a crashed process with 0. Removing the two integrations was recorded here, as dated notes, rather than in an ADR of its own, because BE-08 was this ADR's named fourth gap.
 
 ## Sources
