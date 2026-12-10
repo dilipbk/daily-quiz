@@ -43,6 +43,23 @@ export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
   return value;
 }
 
+/**
+ * The application's connection string (`DATABASE_URL`): the role that holds only what migrations
+ * grant it (D2, BE-02). It never falls back to `MIGRATION_DATABASE_URL`, so the API cannot run as
+ * a role that can change the schema by accident. TLS is chosen by the URL's `sslmode`.
+ */
+export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
+  const value = env.DATABASE_URL;
+  if (value === undefined || value === '') {
+    throw new ConfigError('DATABASE_URL is not set. The API never uses MIGRATION_DATABASE_URL.');
+  }
+  const url = URL.parse(value);
+  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
+    throw new ConfigError('DATABASE_URL must be a postgres:// or postgresql:// URL with a host.');
+  }
+  return value;
+}
+
 /** Forwarding headers a client can append to: never where the client's address is read from. */
 const APPENDABLE_HEADERS: readonly string[] = ['x-forwarded-for', 'forwarded'];
 

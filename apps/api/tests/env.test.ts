@@ -3,6 +3,7 @@ import {
   ConfigError,
   readClientIpHeader,
   readCommit,
+  readDatabaseUrl,
   readMigrationUrl,
   readPort,
   readSentry,
@@ -91,6 +92,41 @@ describe('MIGRATION_DATABASE_URL', () => {
     const message = refusalOf(() => readMigrationUrl({ MIGRATION_DATABASE_URL: value }));
 
     expect(message).toContain('MIGRATION_DATABASE_URL');
+    expect(message).not.toContain('do-not-print');
+  });
+});
+
+describe('DATABASE_URL', () => {
+  it('is required and never borrowed from MIGRATION_DATABASE_URL', () => {
+    const message = refusalOf(() =>
+      readDatabaseUrl({ MIGRATION_DATABASE_URL: 'postgresql://owner:do-not-print@db.example/app' }),
+    );
+
+    expect(message).toContain('DATABASE_URL');
+    expect(message).not.toContain('do-not-print');
+  });
+
+  it('refuses an empty value and names the variable', () => {
+    expect(refusalOf(() => readDatabaseUrl({ DATABASE_URL: '' }))).toContain('DATABASE_URL');
+  });
+
+  it('returns a postgres URL unchanged', () => {
+    for (const url of [
+      'postgresql://app_api:do-not-print@db.example:5432/app?sslmode=verify-full',
+      'postgres://app_api:do-not-print@postgres/app?sslmode=disable',
+    ]) {
+      expect(readDatabaseUrl({ DATABASE_URL: url })).toBe(url);
+    }
+  });
+
+  it.each([
+    'mysql://app_api:do-not-print@db.example/app',
+    'do-not-print',
+    'postgresql://app_api:do-not-print@/app',
+  ])('refuses %j without printing it', (value) => {
+    const message = refusalOf(() => readDatabaseUrl({ DATABASE_URL: value }));
+
+    expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('do-not-print');
   });
 });
