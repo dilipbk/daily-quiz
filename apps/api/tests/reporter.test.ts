@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import * as Sentry from '@sentry/node';
 import type { ErrorEvent, NodeOptions } from '@sentry/node';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/http/problem.ts';
 import { REPORTER_CLOSE_MS, loadReporter, noReporter } from '../src/observability/reporter.ts';
 import type { ErrorReporter } from '../src/observability/reporter.ts';
@@ -124,6 +124,7 @@ function sentryReporter(transport: NodeOptions['transport']): ErrorReporter {
 // next `init` never meets an active client.
 afterEach(async () => {
   await Promise.all(opened.splice(0).map((reporter) => reporter.close(50)));
+  vi.unstubAllEnvs();
 });
 
 describe('loadReporter', () => {
@@ -399,7 +400,11 @@ describe('the Sentry reporter', () => {
     expect(Reflect.get(globalThis, '__SENTRY_ORCHESTRION__')).toBeUndefined();
   });
 
-  it('init turns every dataCollection key off, loads no default integration and propagates no trace', () => {
+  it('init turns every dataCollection key off, loads no default integration, propagates no trace, and no environment variable turns on Spotlight, debug logging or tracing', () => {
+    // Each is read by `init` when its option is left out.
+    vi.stubEnv('SENTRY_SPOTLIGHT', 'http://spotlight.invalid:8969/stream');
+    vi.stubEnv('SENTRY_DEBUG', 'true');
+    vi.stubEnv('SENTRY_TRACES_SAMPLE_RATE', '1');
     const { transport } = recordingTransport();
     sentryReporter(transport);
 
@@ -412,6 +417,9 @@ describe('the Sentry reporter', () => {
       enableRuntimeChannelInjection: false,
       tracePropagationTargets: [],
       traceLifecycle: 'static',
+      spotlight: false,
+      debug: false,
+      tracesSampleRate: 0,
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -427,8 +435,8 @@ describe('the Sentry reporter', () => {
         frameContextLines: 0,
       },
     });
+    // No Spotlight integration posting envelopes to the address in SENTRY_SPOTLIGHT.
     expect(options?.integrations).toEqual([]);
-    expect(options?.tracesSampleRate).toBeUndefined();
     expect(options?.beforeSend).toBe(scrubEvent);
   });
 

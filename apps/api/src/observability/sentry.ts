@@ -112,7 +112,13 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
       : [],
     // No module hooks rewriting Hono as it loads: our one error handler reports.
     enableRuntimeChannelInjection: false,
-    // No trace headers on outgoing requests; tracing stays off (`tracesSampleRate` is never set).
+    // Left out, these are read from SENTRY_SPOTLIGHT (an integration posting every envelope to
+    // the address it holds), SENTRY_DEBUG and SENTRY_TRACES_SAMPLE_RATE. Nothing of ours starts a
+    // span; were one started, a rate of 0 keeps it from being sent whatever the environment says.
+    spotlight: false,
+    debug: false,
+    tracesSampleRate: 0,
+    // No trace headers on outgoing requests.
     tracePropagationTargets: [],
     // Otherwise the SDK adds a span-streaming integration of its own; there are no spans to send.
     traceLifecycle: 'static',
