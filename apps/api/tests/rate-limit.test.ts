@@ -335,6 +335,7 @@ describe('the rate limit', () => {
       report: () => {
         throw new Error('reporter down');
       },
+      reportCrash: () => undefined,
       close: () => Promise.resolve(),
     };
     const { get } = limited({ rateLimitStore: failingStore(), logger, reporter: throwingReporter });
