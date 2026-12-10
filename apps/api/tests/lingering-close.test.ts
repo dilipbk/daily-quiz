@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { LINGER_MAX_BYTES, LINGER_MAX_MS, startServer } from '../src/server.ts';
-import type { Fetch, LingerTimer, RunningServer } from '../src/server.ts';
+import type { Fetch, RunningServer, Timer } from '../src/server.ts';
 import {
   MiB,
   answersIn,
@@ -33,7 +33,7 @@ afterEach(async () => {
 });
 
 /** The real app by default: its refusals come before any body is read. */
-async function start(fetch?: Fetch, lingerTimer?: LingerTimer): Promise<RunningServer> {
+async function start(fetch?: Fetch, lingerTimer?: Timer): Promise<RunningServer> {
   const server = await startServer(fetch ?? createApp({ commit: 'abc1234' }).fetch, {
     port: 0,
     hostname: '127.0.0.1',

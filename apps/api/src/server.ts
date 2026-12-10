@@ -55,14 +55,14 @@ const DROP_LOG_INTERVAL_MS = 60_000;
 /** The most one read from a socket takes in: libuv reads into buffers of 64 KiB. */
 const READ_BYTES = 65_536;
 
-/** How the linger arms and clears its timer: Node's own timers, unless a test watches them. */
-export interface LingerTimer {
-  readonly set: (close: () => void, ms: number) => NodeJS.Timeout;
+/** How the linger and the drop log arm and clear a timer: Node's own, unless a test watches. */
+export interface Timer {
+  readonly set: (fire: () => void, ms: number) => NodeJS.Timeout;
   readonly clear: (timer: NodeJS.Timeout) => void;
 }
 
-const nodeTimer: LingerTimer = {
-  set: (close, ms) => setTimeout(close, ms),
+const nodeTimer: Timer = {
+  set: (fire, ms) => setTimeout(fire, ms),
   clear: (timer) => {
     clearTimeout(timer);
   },
@@ -95,7 +95,7 @@ export type Fetch = (
  * that body. A request with no body, or whose body was read, keeps its connection, unless the
  * adapter refused it: nothing after an unparsable target is worth parsing (ADR 0095).
  */
-function closingOnUnreadBody(fetch: Fetch, timer: LingerTimer): Fetch {
+function closingOnUnreadBody(fetch: Fetch, timer: Timer): Fetch {
   return async (request, env) => {
     try {
       return await fetch(request, env);
@@ -121,7 +121,7 @@ function closingOnUnreadBody(fetch: Fetch, timer: LingerTimer): Fetch {
  * the rest is read and dropped, unparsed, up to LINGER_MAX_BYTES, and the connection closes when
  * the caller closes its side or LINGER_MAX_MS after the answer.
  */
-function lingerOnClose(request: IncomingMessage, timer: LingerTimer): void {
+function lingerOnClose(request: IncomingMessage, timer: Timer): void {
   const socket = request.socket;
   let lingering = false;
   socket.destroySoon = () => {
@@ -165,7 +165,9 @@ function lingerOnClose(request: IncomingMessage, timer: LingerTimer): void {
 export interface ServerOptions {
   readonly port: number;
   readonly hostname: string;
-  readonly lingerTimer?: LingerTimer | undefined;
+  readonly lingerTimer?: Timer | undefined;
+  /** Arms the line for drops held back until the end of their minute. */
+  readonly dropLogTimer?: Timer | undefined;
   readonly limits?: ServerLimits | undefined;
   readonly logger?: Logger | undefined;
   /** ms on a clock that never steps back, for the drop log's interval. */
@@ -205,14 +207,16 @@ function standInFor(incoming: IncomingMessage): Request {
 
 /**
  * The adapter calls this when it can't build a request (a `RequestError`), and the app gets a
- * marked stand-in, so the refusal is counted, logged and answered as a problem. The adapter's
- * listener calls the app only with a request it built, so anything else is its own empty 500.
+ * marked stand-in, so the refusal is counted, logged and answered as a problem. Anything else
+ * would be a synchronous throw from the app's fetch, which is async and so never throws: it gets
+ * the adapter's own answer all the same, 504 for a `TimeoutError` and 500 otherwise.
  */
 function refusalThroughApp(fetch: Fetch): (error: unknown) => Response | Promise<Response> {
   return (error) => {
     const bindings = handling.getStore();
     if (!(error instanceof RequestError) || bindings === undefined) {
-      return new Response(null, { status: 500 });
+      const timedOut = error instanceof Error && error.name === 'TimeoutError';
+      return new Response(null, { status: timedOut ? 504 : 500 });
     }
     markRefusedByAdapter(bindings.incoming);
     return fetch(standInFor(bindings.incoming), bindings);
@@ -238,8 +242,13 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
         connectionsCheckingInterval: limits.connectionsCheckingIntervalMs,
       },
       (incoming, outgoing) => {
-        // The adapter's listener answers every failure itself; it never rejects.
-        void handling.run({ incoming, outgoing }, () => listener(incoming, outgoing));
+        // The adapter answers its own failures, but not a rejection from our error handler, such
+        // as the stand-in's fetch failing: that would be an unhandled rejection, and a crash.
+        handling
+          .run({ incoming, outgoing }, () => listener(incoming, outgoing))
+          .catch(() => {
+            outgoing.destroy();
+          });
       },
     );
     server.maxConnections = limits.maxConnections;
@@ -248,6 +257,7 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
       server,
       options.logger ?? silentLogger,
       options.monotonicNow ?? (() => performance.now()),
+      options.dropLogTimer ?? nodeTimer,
     );
     server.once('error', reject);
     server.once('listening', () => {
@@ -284,18 +294,35 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
 /**
  * Node drops a connection past `maxConnections` before it is read. A full cap is logged at warn at
  * most once a minute, with the count dropped since the last line: a flood must not flood the log.
+ * Drops held back are written when their minute ends, or when the server closes, so the last of a
+ * burst is never lost.
  */
-function logDrops(server: Server, logger: Logger, monotonicNow: () => number): void {
+function logDrops(server: Server, logger: Logger, monotonicNow: () => number, timer: Timer): void {
   let dropped = 0;
   let loggedAt: number | undefined;
+  let pending: NodeJS.Timeout | undefined;
+  const flush = (): void => {
+    if (pending !== undefined) timer.clear(pending);
+    pending = undefined;
+    if (dropped === 0) return;
+    loggedAt = monotonicNow();
+    logger.warn('connection cap reached', { dropped });
+    dropped = 0;
+  };
   server.on('drop', () => {
     dropped += 1;
     const now = monotonicNow();
-    if (loggedAt !== undefined && now - loggedAt < DROP_LOG_INTERVAL_MS) return;
-    loggedAt = now;
-    logger.warn('connection cap reached', { dropped });
-    dropped = 0;
+    if (loggedAt === undefined || now - loggedAt >= DROP_LOG_INTERVAL_MS) {
+      flush();
+      return;
+    }
+    if (pending === undefined) {
+      pending = timer.set(flush, loggedAt + DROP_LOG_INTERVAL_MS - now);
+      // A line still to write never keeps the process alive.
+      pending.unref();
+    }
   });
+  server.once('close', flush);
 }
 
 /**

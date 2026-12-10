@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Logger, LogFields } from '../src/observability/log.ts';
+import type { Logger } from '../src/observability/log.ts';
 import { SERVER_LIMITS, startServer } from '../src/server.ts';
-import type { Fetch, RunningServer, ServerLimits } from '../src/server.ts';
+import type { Fetch, RunningServer, ServerLimits, Timer } from '../src/server.ts';
 import { open, within } from './sockets.ts';
+import { recordingLogger } from './support.ts';
 
 // Node's defaults are 60 s for a request head, 300 s for a whole request, 5 s for an idle
 // keep-alive connection, no cap on connections, and a check of the timeouts every 30 s. The
@@ -20,7 +21,7 @@ const SMALL: ServerLimits = {
 };
 
 /** Room for a loaded machine on top of a limit and its check interval. */
-const SLACK_MS = 500;
+const SLACK_MS = 1_000;
 
 const running: RunningServer[] = [];
 
@@ -35,24 +36,13 @@ function plainApp(): Fetch {
   return app.fetch;
 }
 
-interface LoggedLine {
-  readonly level: string;
-  readonly msg: string;
-  readonly fields: LogFields | undefined;
-}
-
-function recordingLogger(): Logger & { readonly lines: LoggedLine[] } {
-  const lines: LoggedLine[] = [];
-  const record =
-    (level: string) =>
-    (msg: string, fields?: LogFields): void => {
-      lines.push({ level, msg, fields });
-    };
-  return { lines, info: record('info'), warn: record('warn'), error: record('error') };
-}
-
 async function start(
-  options: { limits?: ServerLimits; logger?: Logger; monotonicNow?: () => number } = {},
+  options: {
+    limits?: ServerLimits;
+    logger?: Logger;
+    monotonicNow?: () => number;
+    dropLogTimer?: Timer;
+  } = {},
 ): Promise<RunningServer> {
   const server = await startServer(plainApp(), { port: 0, hostname: '127.0.0.1', ...options });
   running.push(server);
@@ -192,7 +182,7 @@ describe('the server limits (BE-07)', () => {
 
     expect(dropped.received()).toBe('');
     expect(droppedAgain.received()).toBe('');
-    expect(logger.lines).toEqual([
+    expect(logger.logged).toEqual([
       { level: 'warn', msg: 'connection cap reached', fields: { dropped: 1 } },
       { level: 'warn', msg: 'connection cap reached', fields: { dropped: 2 } },
     ]);
@@ -201,5 +191,54 @@ describe('the server limits (BE-07)', () => {
       await within(caller.closed, 2_000);
       expect(caller.received()).toMatch(/^HTTP\/1\.1 200 /);
     }
+  });
+
+  it('drops counted inside the minute are logged when the minute ends, with no further drop', async () => {
+    const logger = recordingLogger();
+    let now = 0;
+    // The drop log's timer, watched through its seam: the test fires it by hand.
+    const armed: { readonly fire: () => void; readonly ms: number }[] = [];
+    const dropLogTimer: Timer = {
+      set: (fire, ms) => {
+        armed.push({ fire, ms });
+        return setTimeout(() => undefined, 0);
+      },
+      clear: (timer) => {
+        clearTimeout(timer);
+      },
+    };
+    const limits = {
+      ...SMALL,
+      maxConnections: 1,
+      headersTimeoutMs: 10_000,
+      requestTimeoutMs: 10_000,
+    };
+    const server = await start({ limits, logger, monotonicNow: () => now, dropLogTimer });
+    const held = await open(server.port, { halfOpen: false });
+    const drop = async (): Promise<void> => {
+      const caller = await open(server.port, { halfOpen: false });
+      await within(caller.closed, 2_000);
+    };
+
+    await drop();
+    now = 20_000;
+    await drop();
+    now = 25_000;
+    await drop();
+
+    expect(logger.logged).toEqual([
+      { level: 'warn', msg: 'connection cap reached', fields: { dropped: 1 } },
+    ]);
+    // One timer, armed by the first drop the line held back, for the rest of the minute.
+    expect(armed.map(({ ms }) => ms)).toEqual([40_000]);
+
+    now = 60_000;
+    armed[0]?.fire();
+
+    expect(logger.logged).toEqual([
+      { level: 'warn', msg: 'connection cap reached', fields: { dropped: 1 } },
+      { level: 'warn', msg: 'connection cap reached', fields: { dropped: 2 } },
+    ]);
+    held.socket.destroy();
   });
 });

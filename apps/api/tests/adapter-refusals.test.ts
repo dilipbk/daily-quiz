@@ -182,6 +182,21 @@ describe('a request the adapter refuses (BE-07)', () => {
     expect(reporter.reported).toEqual([]);
   });
 
+  it('a refusal whose app fetch rejects closes the connection, and nothing is left unhandled', async () => {
+    const server = await startServer(() => Promise.reject(new Error('the app failed')), {
+      port: 0,
+      hostname: '127.0.0.1',
+    });
+    running.push(server);
+    const caller = await open(server.port, { halfOpen: false });
+    caller.socket.write(refused[0]?.request ?? '');
+
+    const closedAt = await within(caller.closed, 2_000);
+
+    expect(closedAt).not.toBe(Number.POSITIVE_INFINITY);
+    expect(caller.received()).toBe('');
+  });
+
   it('a header named like the mark does not make a parseable request a refusal', async () => {
     const server = await start();
     const caller = await open(server.port, { halfOpen: false });
