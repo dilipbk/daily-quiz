@@ -22,6 +22,7 @@ import { problemSchema } from './errors.ts';
 import { imageAssetSchema, renderingsSchema } from './published.ts';
 import {
   playerQuestionItemSchema,
+  publishedQuestionSchema,
   questionSetSchema,
   sessionQuestionSchema,
   sessionRulesSchema,
@@ -60,7 +61,7 @@ export const endpointList: readonly Endpoint[] = Object.values(endpoints);
 export const sharedSchemas: Readonly<Record<string, z.ZodType>> = {
   Problem: problemSchema,
   Blocks: blocksSchema,
-  Question: mvpRegistry.questionSchema,
+  Question: publishedQuestionSchema,
   PlayerQuestion: mvpRegistry.playerQuestionSchema,
   Answer: mvpRegistry.answerSchema,
   Grade: gradeSchema,

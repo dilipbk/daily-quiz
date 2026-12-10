@@ -1,5 +1,12 @@
 import { blocksSchema } from '@repo/content-blocks';
-import { mvpRegistry, scoringConfigSchema, toPlayerQuestion } from '@repo/quiz-engine';
+import {
+  createRegistry,
+  mvpQuestionTypes,
+  mvpRegistry,
+  scoringConfigSchema,
+  toPlayerQuestion,
+} from '@repo/quiz-engine';
+import type { AnyQuestionTypeModule, Question } from '@repo/quiz-engine';
 import * as z from 'zod';
 import { httpsUrlSchema, idSchema, localeSchema, slugSchema } from './primitives.ts';
 import { renderingsSchema } from './published.ts';
@@ -13,6 +20,56 @@ const sourceLinkSchema = z.object({
   title: z.string().min(1).max(200),
   url: httpsUrlSchema,
 });
+
+/**
+ * The engine's question modules, with one change: a `type_answer` key must hold `maxTypos`.
+ *
+ * The engine reads a missing `maxTypos` as its own tolerant default (ADR 0021, R6). Authored
+ * content never relies on it: the build writes 0 unless the author opts in (QT-03, EG-33,
+ * ADR 0082). So a typed key on the wire without it skipped the build, and is refused rather than
+ * graded with the default. This is the one place outside a type's module that names a type
+ * (ADR 0096); it throws if the engine's module no longer has the field, so the rule can't lapse.
+ */
+export function requireTypedTolerance(
+  modules: readonly AnyQuestionTypeModule[],
+): readonly AnyQuestionTypeModule[] {
+  if (!modules.some(({ type }) => type === 'type_answer')) {
+    throw new Error(
+      'The engine has no type_answer module, so its maxTypos rule has no key to hold.',
+    );
+  }
+
+  return modules.map((module) => {
+    if (module.type !== 'type_answer') return module;
+
+    const { keySchema } = module;
+    if (!(keySchema instanceof z.ZodObject)) {
+      throw new Error(
+        'The type_answer key schema is not an object, so maxTypos cannot be required.',
+      );
+    }
+    if (!Object.hasOwn(keySchema.shape, 'maxTypos')) {
+      throw new Error('The type_answer key schema has no maxTypos field to hold.');
+    }
+    return { ...module, keySchema: keySchema.required({ maxTypos: true }) };
+  });
+}
+
+/** The engine's question, with a typed answer's `maxTypos` always present. */
+export type PublishedQuestion =
+  | Exclude<Question, { type: 'type_answer' }>
+  | (Extract<Question, { type: 'type_answer' }> & {
+      key: Extract<Question, { type: 'type_answer' }>['key'] & { maxTypos: number };
+    });
+
+/**
+ * A question with its key, wherever it travels: in a session's snapshot, in the Global Daily
+ * set, in the store BE-04 publishes to. The engine's union in every other respect, built from the
+ * same modules (ADR 0020), so a sixth type arrives here unchanged. A required field rather than a
+ * refinement, so the OpenAPI document says it too (ADR 0023).
+ */
+export const publishedQuestionSchema = createRegistry(requireTypedTolerance(mvpQuestionTypes))
+  .questionSchema as z.ZodType as z.ZodType<PublishedQuestion>;
 
 /** What a question carries whether or not its key travels with it. */
 const itemShape = {
@@ -42,7 +99,7 @@ const itemShape = {
  */
 export const sessionQuestionSchema = z.object({
   ...itemShape,
-  question: mvpRegistry.questionSchema,
+  question: publishedQuestionSchema,
   explanation: z.object({
     blocks: blocksSchema,
     /** PLAY-06: every question cites what it rests on. */

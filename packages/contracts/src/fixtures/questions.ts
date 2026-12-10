@@ -192,7 +192,7 @@ const solveForX: SessionQuestion = {
   question: {
     type: 'type_answer',
     payload: { format: 'number' },
-    key: { accepted: ['7'], numeric: { value: 7, tolerance: 0 } },
+    key: { accepted: ['7'], maxTypos: 0, numeric: { value: 7, tolerance: 0 } },
   },
   explanation: {
     blocks: [
@@ -325,7 +325,7 @@ const solitudeAuthor: SessionQuestion = {
   question: {
     type: 'type_answer',
     payload: { format: 'text' },
-    key: { accepted: ['Gabriel García Márquez', 'García Márquez'] },
+    key: { accepted: ['Gabriel García Márquez', 'García Márquez'], maxTypos: 0 },
   },
   explanation: {
     blocks: text(
