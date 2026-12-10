@@ -1,6 +1,7 @@
 import { runner } from 'node-pg-migrate';
-import { Client } from 'pg';
+import { Client, type ClientBase, type ClientConfig, type QueryConfig, type QueryResult } from 'pg';
 import { ConfigError, readMigrationUrl } from './env.ts';
+import { failureLine, watchRun, type RunWatch } from './migrate-output.ts';
 
 /** node-pg-migrate's history table, in the `public` schema (ADR 0080). */
 export const MIGRATIONS_TABLE = 'pgmigrations';
@@ -12,6 +13,8 @@ export interface MigrateOptions {
   readonly log: (line: string) => void;
   /** Aborted with the signal's name, `SIGTERM` or `SIGINT`, when the platform stops the run. */
   readonly signal?: AbortSignal;
+  /** Makes the migration's client: a pg `Client`, or a fake in tests. */
+  readonly newClient?: (config: ClientConfig) => Client;
 }
 
 /** Exit codes for a run stopped by a signal: 128 plus the signal's number, as a shell reports. */
@@ -20,9 +23,16 @@ const EXIT_ON_SIGNAL: Readonly<Record<string, number>> = { SIGINT: 130, SIGTERM:
 /**
  * Applies every pending migration in `dir` and returns the process's exit code: 0 when the
  * database is up to date, 1 when it failed, 143 or 130 when SIGTERM or SIGINT stopped it. It
- * reads only `MIGRATION_DATABASE_URL`, and nothing it prints contains the connection string.
+ * reads only `MIGRATION_DATABASE_URL`. Nothing it prints contains the connection string or an
+ * error's message: a failure names its SQLSTATE and the migration it stopped in (BE-20).
  */
-export async function runMigrate({ env, dir, log, signal }: MigrateOptions): Promise<number> {
+export async function runMigrate({
+  env,
+  dir,
+  log,
+  signal,
+  newClient = (config) => new Client(config),
+}: MigrateOptions): Promise<number> {
   let connectionString: string;
   try {
     connectionString = readMigrationUrl(env);
@@ -51,10 +61,11 @@ export async function runMigrate({ env, dir, log, signal }: MigrateOptions): Pro
   if (signal?.aborted === true) stop();
   else signal?.addEventListener('abort', stop, { once: true });
 
+  const run = watchRun(log, MIGRATIONS_TABLE);
   const apply = async (): Promise<number> => {
     try {
       // Inside the try, so even a connection string the driver can't read fails the same way.
-      client = new Client({
+      client = newClient({
         connectionString,
         connectionTimeoutMillis: 10_000,
         application_name: 'daily-quiz-migrate',
@@ -66,7 +77,7 @@ export async function runMigrate({ env, dir, log, signal }: MigrateOptions): Pro
       const pid = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
       backendPid = pid.rows[0]?.pid;
       const applied = await runner({
-        dbClient: client,
+        dbClient: observed(client, run),
         dir,
         direction: 'up',
         migrationsTable: MIGRATIONS_TABLE,
@@ -77,13 +88,15 @@ export async function runMigrate({ env, dir, log, signal }: MigrateOptions): Pro
         checkOrder: true,
         // A second run while one holds the lock fails at once and changes nothing.
         advisoryLockMode: 'fail',
-        log,
+        // node-pg-migrate's own output: its failure lines quote the statement and the message.
+        logger: run.logger,
+        verbose: false,
       });
       log(`migrate done: ${String(applied.length)} applied`);
       return 0;
     } catch (error) {
       if (stoppedBy === undefined) {
-        log(`migrate failed: ${redacted(describe(error), connectionString)}`);
+        log(failureLine(error, run.where()));
       }
       return 1;
     } finally {
@@ -120,21 +133,22 @@ async function terminateBackend(connectionString: string, pid: number | undefine
   }
 }
 
-function describe(error: unknown): string {
-  if (!(error instanceof Error)) return String(error);
-  const code = (error as { code?: unknown }).code;
-  return error.message || (typeof code === 'string' ? code : error.name);
-}
-
-/** Belt and braces: no message the driver or the tool writes may carry the password. */
-function redacted(message: string, connectionString: string): string {
-  const password = URL.parse(connectionString)?.password ?? '';
-  if (password === '') return message;
-  let decoded = password;
-  try {
-    decoded = decodeURIComponent(password);
-  } catch {
-    // A malformed escape: the raw form is the only one that could appear.
-  }
-  return message.replaceAll(password, '***').replaceAll(decoded, '***');
+/**
+ * The client as node-pg-migrate sees it: each statement is passed to `watch` once it succeeds
+ * or fails.
+ * node-pg-migrate calls only `query` on a client it is given (its `db.ts`, version 9).
+ */
+function observed(client: Client, watch: Pick<RunWatch, 'succeeded' | 'failed'>): ClientBase {
+  const query = async (config: string | QueryConfig, values?: unknown[]): Promise<QueryResult> => {
+    const sql = typeof config === 'string' ? config : config.text;
+    try {
+      const result = await client.query(config, values);
+      watch.succeeded(sql);
+      return result;
+    } catch (error) {
+      watch.failed(sql);
+      throw error;
+    }
+  };
+  return { query } as unknown as ClientBase;
 }
