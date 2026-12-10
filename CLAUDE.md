@@ -68,5 +68,6 @@ The roadmap's owner column decides who does a ticket; this table shows each role
 
 - One ticket, one branch, one pull request: `<type>/<ticket-id>-<slug>`, with conventional commits.
 - Tickets that touch the same files run one at a time.
-- A row in `docs/traceability.md` moves to `built` in the pull request of the last ticket listed on it; until then it stays `todo`. Only the PM sets `verified`.
+- Docs fold-in: before the owner merges a ticket, the PM adds one commit to that ticket's branch that accepts its ADRs, updates its roadmap row and moves its traceability rows. No separate docs pull request follows a merge.
+- A row in `docs/traceability.md` moves to `built` in the PM's fold-in commit on the branch of the last ticket listed on it; until then it stays `todo`. Only the PM sets `verified`.
 - The PM reserves ADR numbers per ticket, because parallel branches have collided twice. Take yours from the register in `docs/adr/README.md`, and ask the PM when the ticket has none.
