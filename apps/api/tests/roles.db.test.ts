@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServer, type Server, type Socket } from 'node:net';
 import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,6 +23,48 @@ async function asOwner<T extends object>(sql: string): Promise<T[]> {
   } finally {
     await client.end();
   }
+}
+
+/** Runs each statement as the container's superuser, in this file's database. */
+async function asAdmin(...statements: string[]): Promise<void> {
+  const client = new Client({ connectionString: db.adminUrl });
+  await client.connect();
+  try {
+    for (const sql of statements) await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * A login role made for one test, given what `grant` gives it, and a pool connected as it.
+ * Roles are cluster-wide and files run in parallel, so its name is unique, and it is dropped
+ * with everything it owns when the test ends.
+ */
+async function withProbeRole(
+  grant: (role: string) => string[],
+  run: (pool: Pool) => Promise<void>,
+): Promise<void> {
+  const role = `probe_${randomBytes(6).toString('hex')}`;
+  const password = randomBytes(16).toString('hex');
+  await asAdmin(`CREATE ROLE ${role} LOGIN PASSWORD '${password}'`, ...grant(role));
+  const url = new URL(db.appUrl);
+  url.username = role;
+  url.password = password;
+  const pool = new Pool({ connectionString: url.toString() });
+  try {
+    await run(pool);
+  } finally {
+    await pool.end();
+    await asAdmin(`DROP OWNED BY ${role}`, `DROP ROLE ${role}`);
+  }
+}
+
+async function roleCheckRefusal(pool: Pool): Promise<unknown> {
+  return checkApplicationRole(pool, 2_000).then(
+    () => new Error('expected a ConfigError'),
+    (error: unknown) => error,
+  );
 }
 
 async function refusalCode(sql: string): Promise<unknown> {
@@ -131,6 +174,46 @@ describe('checkApplicationRole', () => {
     ]) {
       expect(message).not.toContain(part);
     }
+  });
+
+  it('checkApplicationRole refuses a role that owns a table and holds nothing else', async () => {
+    await withProbeRole(
+      (role) => [
+        `CREATE TABLE ${role}_table (id int)`,
+        `ALTER TABLE ${role}_table OWNER TO ${role}`,
+      ],
+      async (pool) => {
+        // Owning the table is all it has: no attribute, no CREATE anywhere, no membership.
+        const rights = await pool.query<Record<string, boolean>>(
+          `SELECT r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls AS attribute,
+                  has_database_privilege(current_database(), 'CREATE') AS create_in_database,
+                  has_schema_privilege('public', 'CREATE') AS create_in_public,
+                  EXISTS (SELECT FROM pg_auth_members m WHERE m.member = r.oid) AS a_member
+             FROM pg_roles r WHERE r.rolname = current_user`,
+        );
+        expect(rights.rows).toEqual([
+          { attribute: false, create_in_database: false, create_in_public: false, a_member: false },
+        ]);
+
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
+  });
+
+  it('checkApplicationRole refuses a role that is a member of app_owner', async () => {
+    await withProbeRole(
+      (role) => [`GRANT app_owner TO ${role}`],
+      async (pool) => {
+        // It owns nothing and was granted nothing itself: what it can do comes from app_owner.
+        const own = await pool.query<{ owned: number }>(
+          `SELECT count(*)::int AS owned FROM pg_class WHERE relowner =
+             (SELECT oid FROM pg_roles WHERE rolname = current_user)`,
+        );
+        expect(own.rows).toEqual([{ owned: 0 }]);
+
+        expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+      },
+    );
   });
 
   it('checkApplicationRole answers unreachable for a closed port within its timeout', async () => {

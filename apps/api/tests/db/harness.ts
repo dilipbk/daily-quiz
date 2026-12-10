@@ -12,6 +12,12 @@ export interface TestDatabase {
   readonly appUrl: string;
   /** Connects as app_owner: for migrations and catalog reads only. */
   readonly ownerUrl: string;
+  /**
+   * Connects to this database as the container's superuser: for cluster-level negative controls
+   * only, such as making a role the API must refuse. Roles are cluster-wide and files run in
+   * parallel, so a test names its roles uniquely and drops them itself.
+   */
+  readonly adminUrl: string;
   /** A pool connected as app_api, closed after the file's tests. */
   readonly pool: Pool;
   /** Another pool as app_api to the same database, for tests that need a second one. Closed after the file's tests. */
@@ -88,6 +94,7 @@ export function useTestDatabase(): TestDatabase {
   return {
     appUrl,
     ownerUrl: withDatabase(server.ownerUrl, name),
+    adminUrl: withDatabase(server.adminUrl, name),
     get pool(): Pool {
       if (pool === undefined) throw new Error('The test database is ready only inside a test.');
       return pool;
