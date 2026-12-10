@@ -239,7 +239,7 @@ export function startServer(fetch: Fetch, options: ServerOptions): Promise<Runni
       },
       (incoming, outgoing) => {
         // The adapter's listener answers every failure itself; it never rejects.
-        void handling.run({ incoming, outgoing: outgoing }, () => listener(incoming, outgoing));
+        void handling.run({ incoming, outgoing }, () => listener(incoming, outgoing));
       },
     );
     server.maxConnections = limits.maxConnections;
