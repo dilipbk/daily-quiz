@@ -6,7 +6,7 @@ The skills speak in five canonical triage roles. Here this repo has no triage la
 |---|---|---|
 | `needs-triage` | Status **Backlog** | Close. Backlog also holds triaged tickets that wait on a dependency. |
 | `needs-info` | Status **Blocked on owner** | Close. Use it when the owner must answer; add `owner-decision` for a roadmap §8 decision. |
-| `ready-for-agent` | Status **Ready** | Exact, for a ticket whose `role:*` label is an agent role (`role:fe`, `role:be`, `role:fs`, `role:des`, `role:pm`). |
+| `ready-for-agent` | Status **Ready** | Exact, for a ticket whose `role:*` label is an agent role (`role:fe`, `role:be`, `role:fs`, `role:pd`, `role:ui`, `role:pm`). |
 | `ready-for-human` | Status **Ready** with `role:owner` or `role:own` | No Status of its own. The role label says who takes it. |
 | `wontfix` | Existing GitHub label **`wontfix`**, and close the issue | No Status fits: Done means built. |
 
