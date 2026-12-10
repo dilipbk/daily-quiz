@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-20` (issue 122), from BE-08's report |
 | **Requirements** | PRIV-08; roadmap §7 (Security and privacy); ADRs 0080, 0087 |
