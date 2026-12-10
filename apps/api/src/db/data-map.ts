@@ -37,18 +37,40 @@ export interface CatalogConstraint {
   readonly name: string;
   /** A unique index that backs no constraint counts as `unique`: it holds a natural key too. */
   readonly kind: 'primary' | 'unique' | 'check' | 'foreign';
+  /** In key order. An expression in an index has no column, so it is left out. */
   readonly columns: readonly string[];
   /** The referenced table, schema-qualified, for a foreign key. */
   readonly references?: string;
+  /** The referenced table's columns, in key order, for a foreign key. */
+  readonly referencedColumns?: readonly string[];
+  /** A unique index with a WHERE clause. */
+  readonly partial?: boolean;
+  /** A unique index on an expression. */
+  readonly expression?: boolean;
+}
+
+/**
+ * A column's type as the rules read it: through any domain to its base type and through an
+ * array to its element, so `CREATE DOMAIN spot AS point` reads as `point`.
+ */
+export interface CatalogColumn {
+  /** The base type's name: `text`, `int4`, `point`, or a composite type's own name. */
+  readonly type: string;
+  readonly array: boolean;
+  readonly domain: boolean;
+  readonly composite: boolean;
+  /** For a composite, the base types of its fields, nested composites' fields included. */
+  readonly fieldTypes: readonly string[];
 }
 
 export interface CatalogTable {
-  /** Column name to its type's name (`udt_name`: `text`, `int4`, `_point` for an array). */
-  readonly columns: Readonly<Record<string, string>>;
+  readonly columns: Readonly<Record<string, CatalogColumn>>;
   /** What the application's role holds on the table, sorted. */
   readonly grants: readonly string[];
   /** What it holds on single columns, by column, sorted. */
   readonly columnGrants: Readonly<Record<string, readonly string[]>>;
+  /** What it holds on each of the table's partitions, by partition, schema-qualified. */
+  readonly partitionGrants: Readonly<Record<string, readonly string[]>>;
   readonly constraints: readonly CatalogConstraint[];
 }
 
@@ -74,6 +96,7 @@ export const UNMAPPED_TABLES: Readonly<Record<string, string>> = {
  */
 export const PERSONAL_NAMES: readonly string[] = [
   '*email*',
+  '*mail*',
   '*phone*',
   '*name*',
   '*address*',
@@ -84,6 +107,8 @@ export const PERSONAL_NAMES: readonly string[] = [
   '*birth*',
   '*user_agent*',
   '*useragent*',
+  'dob',
+  'ssn',
 ];
 
 /** Rule 3: types that hold an address on a network or a device. */
@@ -93,7 +118,9 @@ const PERSONAL_TYPES: ReadonlySet<string> = new Set(['inet', 'cidr', 'macaddr', 
  * Rule 4, PRIV-08: names of a contact list or a precise location, matched as PERSONAL_NAMES are.
  * `lat`, `lng` and `lon` are whole parts only, so `latency_ms` and `translated_at` pass;
  * `location*` only starts a part, so `allocation` passes (`geolocation` is caught by `geo*`).
- * `lon` is not in D3's list; it is added because a miss is the failure.
+ * `lon`, `latlng*`, `latlon*`, `coords`, `coordinates` and `gps*` are not in D3's list; they are
+ * added because a miss is the failure. `coords` and `coordinates` are whole parts, so
+ * `coordinator_id` passes.
  */
 export const CONTACT_OR_LOCATION_NAMES: readonly string[] = [
   '*contact*',
@@ -104,6 +131,11 @@ export const CONTACT_OR_LOCATION_NAMES: readonly string[] = [
   'lon',
   'geo*',
   'location*',
+  'latlng*',
+  'latlon*',
+  'coords',
+  'coordinates',
+  'gps*',
 ];
 
 /** Rule 4, PRIV-08: Postgres's geometric types and PostGIS's. */
@@ -120,6 +152,16 @@ const LOCATION_TYPES: ReadonlySet<string> = new Set([
   'box2d',
   'box3d',
 ]);
+
+/**
+ * Types that may hold anything, a person included (I6): outside identity and device tables a
+ * column of one is classed personal or carries a reviewed reason saying what it holds.
+ */
+const CONTAINER_TYPES: ReadonlySet<string> = new Set(['json', 'jsonb', 'hstore', 'xml']);
+
+/** The table every player reference points at, and its key. */
+const PLAYERS_TABLE = 'public.players';
+const PLAYERS_KEY = 'id';
 
 const PERSONAL_AREAS: ReadonlySet<Area> = new Set(['identity', 'device']);
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
@@ -164,9 +206,13 @@ function nameMatches(column: string, patterns: readonly string[]): boolean {
   });
 }
 
-/** An array type's name is its element's with a leading underscore. */
-function elementType(type: string): string {
-  return type.startsWith('_') ? type.slice(1) : type;
+/** The first of the column's base types, its composite's fields' included, that is in `types`. */
+function typeIn(column: CatalogColumn, types: ReadonlySet<string>): string | undefined {
+  return [column.type, ...column.fieldTypes].find((type) => types.has(type));
+}
+
+function sameColumns(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((column, i) => column === b[i]);
 }
 
 function listed(grants: readonly string[]): string {
@@ -182,8 +228,25 @@ function classOf(value: TableEntry['columns'][string] | undefined): {
   return { cls: value.class, reviewed: value.reviewed.trim() !== '' };
 }
 
-function checkUnmapped(name: string, table: CatalogTable): string[] {
+function checkPartitionGrants(
+  name: string,
+  table: CatalogTable,
+  allowed: readonly string[],
+): string[] {
   const findings: string[] = [];
+  for (const [partition, grants] of Object.entries(table.partitionGrants)) {
+    const extra = grants.filter((grant) => !allowed.includes(grant));
+    if (extra.length > 0) {
+      findings.push(
+        `${partition} is a partition of ${name} and grants the application ${listed(extra)}, which its parent's entry does not list; revoke it`,
+      );
+    }
+  }
+  return findings;
+}
+
+function checkUnmapped(name: string, table: CatalogTable): string[] {
+  const findings: string[] = [...checkPartitionGrants(name, table, [])];
   if (table.grants.length > 0) {
     findings.push(
       `${name} is outside the data map but grants the application ${listed(table.grants)}; revoke it`,
@@ -201,6 +264,7 @@ function checkColumns(name: string, table: CatalogTable, entry: TableEntry): str
   const findings: string[] = [];
   for (const [column, type] of Object.entries(table.columns)) {
     const { cls, reviewed } = classOf(entry.columns[column]);
+    const personalArea = PERSONAL_AREAS.has(entry.area);
     const at = `${name}.${column}`;
     if (cls === undefined) {
       findings.push(
@@ -208,31 +272,41 @@ function checkColumns(name: string, table: CatalogTable, entry: TableEntry): str
       );
     }
     // Rule 2, the done-when.
-    if (cls === 'personal' && !PERSONAL_AREAS.has(entry.area)) {
+    if (cls === 'personal' && !personalArea) {
       findings.push(
         `${at} is classed personal in a ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
       );
     }
-    // Rule 3: a column with no class is read as none, so a column added behind the map's back
-    // is caught for its name as well as for its missing entry.
-    if ((cls === undefined || cls === 'none') && !reviewed) {
+    // Rule 3, for every class but personal: a column with no class is caught for its name as
+    // well as for its missing entry, and a player_ref named `email` is still caught (I3).
+    if (cls !== 'personal' && !reviewed) {
+      const personalType = typeIn(type, PERSONAL_TYPES);
       const why = nameMatches(column, PERSONAL_NAMES)
         ? 'its name'
-        : PERSONAL_TYPES.has(elementType(type))
-          ? `its type ${type}`
+        : personalType !== undefined
+          ? `its type ${personalType}`
           : undefined;
       if (why !== undefined) {
-        const classed = cls === undefined ? 'has no class' : 'is classed none';
+        const classed = cls === undefined ? 'has no class' : `is classed ${cls}`;
         findings.push(
           `${at} ${classed} but ${why} suggests personal data; class it personal or give a reviewed reason`,
         );
       }
     }
+    // A column that may hold anything, outside the tables that may hold a person (I6).
+    const container = type.composite ? type.type : typeIn(type, CONTAINER_TYPES);
+    if (container !== undefined && !personalArea && cls !== 'personal' && !reviewed) {
+      findings.push(
+        `${at} is of type ${container}, which may hold anything; class it personal (in an identity or device table) or give a reviewed reason saying what it holds`,
+      );
+    }
+    if (cls === 'player_ref') findings.push(...checkPlayerRefColumn(name, column, type, table));
     // Rule 4, PRIV-08: in any table, whatever its class or review.
+    const locationType = typeIn(type, LOCATION_TYPES);
     const location = nameMatches(column, CONTACT_OR_LOCATION_NAMES)
       ? 'its name'
-      : LOCATION_TYPES.has(elementType(type))
-        ? `its type ${type}`
+      : locationType !== undefined
+        ? `its type ${locationType}`
         : undefined;
     if (location !== undefined) {
       findings.push(
@@ -250,8 +324,38 @@ function checkColumns(name: string, table: CatalogTable, entry: TableEntry): str
   return findings;
 }
 
+/**
+ * A player reference is a uuid, and either is `public.players.id` itself or has a foreign key of
+ * its own to it (I3), so account deletion can follow it.
+ */
+function checkPlayerRefColumn(
+  name: string,
+  column: string,
+  type: CatalogColumn,
+  table: CatalogTable,
+): string[] {
+  const at = `${name}.${column}`;
+  if (type.type !== 'uuid' || type.array || type.composite) {
+    const shown = type.array ? `${type.type}[]` : type.type;
+    return [`${at} is classed player_ref but is of type ${shown}; a player reference is a uuid`];
+  }
+  if (name === PLAYERS_TABLE && column === PLAYERS_KEY) return [];
+  const referenced = table.constraints.some(
+    (constraint) =>
+      constraint.kind === 'foreign' &&
+      constraint.references === PLAYERS_TABLE &&
+      sameColumns(constraint.columns, [column]) &&
+      sameColumns(constraint.referencedColumns ?? [], [PLAYERS_KEY]),
+  );
+  return referenced
+    ? []
+    : [
+        `${at} is classed player_ref but has no foreign key to ${PLAYERS_TABLE} (${PLAYERS_KEY}); add one, or class the column otherwise`,
+      ];
+}
+
 function checkGrants(name: string, table: CatalogTable, entry: TableEntry): string[] {
-  const findings: string[] = [];
+  const findings: string[] = [...checkPartitionGrants(name, table, entry.grants)];
   if (listed(table.grants) !== listed(entry.grants)) {
     findings.push(
       `${name} grants the application ${listed(table.grants)} but its entry says ${listed(entry.grants)}; change the migration or the entry`,
@@ -283,7 +387,16 @@ function checkKind(name: string, table: CatalogTable, entry: TableEntry): string
       `${name} is a ledger but the application may ${forbidden.join(', ')} it; a ledger is only appended to, so grant SELECT and INSERT alone`,
     );
   }
-  if (!table.constraints.some((constraint) => constraint.kind === 'unique')) {
+  // A natural key is whole: not partial, not on an expression, and not the primary key again.
+  const primary = table.constraints.find((constraint) => constraint.kind === 'primary');
+  const naturalKey = table.constraints.some(
+    (constraint) =>
+      constraint.kind === 'unique' &&
+      constraint.partial !== true &&
+      constraint.expression !== true &&
+      !sameColumns([...constraint.columns].sort(), [...(primary?.columns ?? [])].sort()),
+  );
+  if (!naturalKey) {
     findings.push(
       `${name} is a ledger with no unique constraint besides its primary key; add a unique natural key so a retried write cannot append twice`,
     );

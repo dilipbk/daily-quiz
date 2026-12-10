@@ -1,10 +1,11 @@
 import { sql } from 'drizzle-orm';
 import type { Executor } from '../src/db/client.ts';
-import { players } from '../src/players/index.ts';
+import { players } from '../src/players/tables.ts';
 
 // Players for local work and for the plans tests assert on (D6, BE-02). A seed is the one writer
 // to a module's table from outside the module (ADR 0091): it fills the table the way a migration
-// shapes it, so it reaches the table through the module's index rather than through a command.
+// shapes it, so it imports the module's tables.ts rather than going through a command. The
+// module's index does not export the table, so no other module can write to it this way.
 
 /**
  * Inserts players `00000000-0000-7000-8000-000000000001` up to `count`, in one statement however

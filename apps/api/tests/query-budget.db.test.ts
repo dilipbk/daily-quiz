@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { seedPlayers } from '../seed/players.ts';
 import { createDb, inTransaction } from '../src/db/client.ts';
-import { insertPlayer, players } from '../src/players/index.ts';
+import { insertPlayer } from '../src/players/index.ts';
+import { players } from '../src/players/tables.ts';
 import {
   countQueries,
   expectIndexUsed,
