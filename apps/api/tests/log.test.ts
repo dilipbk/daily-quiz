@@ -42,6 +42,16 @@ describe('JSON logs', () => {
     ]);
   });
 
+  it('a field can never overwrite time, level or msg', () => {
+    const { lines, logger } = recorder();
+
+    logger.info('real', { time: 'forged', level: 'debug', msg: 'forged', requestId: 'req_1' });
+
+    expect(lines).toEqual([
+      '{"time":"2026-12-09T12:00:00.000Z","level":"info","msg":"real","requestId":"req_1"}',
+    ]);
+  });
+
   it('one line per request, as JSON, with time, level, msg, requestId, endpoint, method, status and durationMs', async () => {
     const { app, clock, lines } = testApp();
     app.get('/config', (c) => {

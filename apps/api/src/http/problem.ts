@@ -76,11 +76,16 @@ export function handleError(deps: { reporter: ErrorReporter }): ErrorHandler<Api
     const problem = deliberateProblem(error);
     if (problem !== undefined) return problemResponse(c, problem.code, problem.extras);
 
-    deps.reporter.report(error, {
-      requestId: c.get('requestId'),
-      endpoint: c.get('endpoint'),
-      method: c.req.method,
-    });
+    try {
+      deps.reporter.report(error, {
+        requestId: c.get('requestId'),
+        endpoint: c.get('endpoint'),
+        method: c.req.method,
+      });
+    } catch {
+      // A reporter's fault must not cost the caller the problem and its request id (ADR 0064).
+      // The request's log line still names the error.
+    }
     return problemResponse(c, 'internal_error');
   };
 }

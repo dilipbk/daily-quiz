@@ -15,8 +15,10 @@ export interface Logger {
 /** One JSON line per call: `time` (ISO 8601 from `now`), `level`, `msg`, then the fields. */
 export function createLogger(write: (line: string) => void, now: () => number): Logger {
   const line = (level: 'info' | 'warn' | 'error', msg: string, fields?: LogFields): void => {
+    const head = { time: new Date(now()).toISOString(), level, msg };
+    // `head` twice: its keys come first, and its values win over a field of the same name.
     // JSON.stringify leaves out an undefined field and escapes every newline.
-    write(JSON.stringify({ time: new Date(now()).toISOString(), level, msg, ...fields }));
+    write(JSON.stringify({ ...head, ...fields, ...head }));
   };
   return {
     info: (msg, fields) => {

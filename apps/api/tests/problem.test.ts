@@ -135,6 +135,29 @@ describe('problem details', () => {
     expect(JSON.stringify(logger.logged)).not.toContain('do-not-leak');
   });
 
+  it('a reporter that throws still answers 500 with the problem and the request id', async () => {
+    const reporter = {
+      enabled: true,
+      report: () => {
+        throw new Error('the reporter failed');
+      },
+      close: () => Promise.resolve(),
+    };
+    const app = testApp({ reporter });
+    app.get('/boom', () => {
+      throw new Error('boom');
+    });
+
+    const response = await app.request('/boom');
+    const requestId = response.headers.get('x-request-id');
+
+    expect(response.status).toBe(500);
+    expect(requestId).toMatch(/^req_[0-9a-f]{32}$/);
+    expect(await problemIn(response)).toEqual(
+      problemOf('internal_error', { requestId: requestId ?? '' }),
+    );
+  });
+
   it("a 5xx ApiError answers without its detail, and isn't reported", async () => {
     const reporter = recordingReporter();
     const app = testApp({ reporter });
