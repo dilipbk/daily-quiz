@@ -19,10 +19,14 @@ function byKey([a]: readonly [string, unknown], [b]: readonly [string, unknown])
   return a < b ? -1 : 1;
 }
 
-/** JSON with every object's keys sorted, so equal values give equal text whatever their order. */
+/**
+ * JSON with every object's keys sorted, so equal values give equal text whatever their order. As
+ * in JSON.stringify, an undefined member is left out and an undefined item is null; undefined
+ * itself is null too, so there is always a text.
+ */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
-    return `[${value.map((item: unknown) => canonicalJson(item ?? null)).join(',')}]`;
+    return `[${value.map((item: unknown) => canonicalJson(item)).join(',')}]`;
   }
   if (typeof value === 'object' && value !== null) {
     const entries = Object.entries(value)
@@ -30,6 +34,10 @@ export function canonicalJson(value: unknown): string {
       .sort(byKey)
       .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`);
     return `{${entries.join(',')}}`;
+  }
+  // JSON.stringify gives no text for these, whatever its type says.
+  if (value === undefined || typeof value === 'function' || typeof value === 'symbol') {
+    return 'null';
   }
   return JSON.stringify(value);
 }

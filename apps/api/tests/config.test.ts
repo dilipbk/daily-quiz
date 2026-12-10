@@ -179,6 +179,17 @@ describe('GET /config (ADM-04, ADR 0088)', () => {
     expect(canonicalJson({ b: 1, a: 2 })).toBe(canonicalJson({ a: 2, b: 1 }));
   });
 
+  it('canonical JSON leaves out an undefined member, writes an undefined item as null, and undefined as null', () => {
+    expect(canonicalJson({ b: undefined, a: 1 })).toBe('{"a":1}');
+    expect(canonicalJson([1, undefined, 2])).toBe('[1,null,2]');
+    // JSON.stringify gives no text at all for undefined; canonical JSON always gives one.
+    expect(canonicalJson(undefined)).toBe('null');
+    expect(canonicalJson(Symbol('s'))).toBe('null');
+    expect(canonicalJson({ a: [undefined], b: undefined })).toBe(
+      JSON.stringify({ a: [undefined], b: undefined }),
+    );
+  });
+
   it("the tunables are the engine's and the game rules' own defaults", async () => {
     const config = await configOf(await configApp().request('/config'));
 
