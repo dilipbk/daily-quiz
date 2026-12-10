@@ -6,9 +6,7 @@ Cite a rule by its number (`CS-12`). Numbers are stable: add new rules at the en
 
 ## What lint enforces
 
-**CS-1** `pnpm verify` is green and lint allows no warnings. Lint runs typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, fails on an unused disable directive, and leaves layout to Prettier. Beyond that base, lint enforces two purity zones: `packages/quiz-engine` (no clock, `Intl`, randomness, locale methods, platform or React imports, module-level mutable state or caches; `src/core` also imports no question type) and `packages/content-tools` outside `src/node` (no `node:` imports, `process`, clock, `Intl` or randomness; no locale methods anywhere in the package). Source: `eslint.config.js`, `packages/config/eslint.js`, ADR 0070, roadmap §7 (Quality).
-
-Not enforced by lint yet, so check by eye: tokens-only styling and i18n-only text (CS-12). Roadmap §7 says lint enforces both, but no such rule is in `eslint.config.js`.
+**CS-1** `pnpm verify` is green and lint allows no warnings. Lint runs typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, fails on an unused disable directive, and leaves layout to Prettier. Beyond that base, lint enforces two purity zones: `packages/quiz-engine` (no clock, `Intl`, randomness, locale methods, platform or React imports, module-level mutable state or caches; `src/core` also imports no question type) and `packages/content-tools` outside `src/node` (no `node:` imports, `process`, clock, `Intl` or randomness; no locale methods anywhere in the package). In `apps/mobile/src` it enforces tokens-only styling and i18n-only text with `repo/tokens-only-styles` and `repo/i18n-only-text` (CS-12); `apps/admin/src` gets the i18n rule only. Source: `eslint.config.js`, `packages/config/eslint.js`, `packages/config/eslint-plugin`, ADRs 0070 and 0102, roadmap §7 (Quality).
 
 ## Contracts and package boundaries
 
@@ -25,7 +23,7 @@ Not enforced by lint yet, so check by eye: tokens-only styling and i18n-only tex
 ## The app
 
 **CS-11** A component is built once in the design system and shown in the gallery in every state; screens compose components. Source: roadmap §7, ADR 0043.
-**CS-12** Colours, spacing, radii and font sizes come from `packages/design-tokens` through Unistyles; user-facing text comes from i18n (i18next, ICU messages). No literals. Source: roadmap §7, ADRs 0033, 0044.
+**CS-12** Colours, spacing, radii and font sizes come from `packages/design-tokens` through Unistyles; user-facing text comes from i18n (i18next, ICU messages). No literals. Lint enforces this (CS-1), except for text that reaches JSX through a variable or an array, which is checked by eye. Source: roadmap §7, ADRs 0033, 0044, 0102.
 **CS-13** A value has one home: server data in TanStack Query, the session in XState behind the versioned adapter, client-only state in Zustand. Server data is never copied into a store. Source: ADRs 0037, 0038, 0039.
 **CS-14** Session tokens and the device secret go in SecureStore, never MMKV; sign-out and account deletion clear both. Source: ADR 0040, ADR 0073.
 **CS-15** Skia is imported only by confetti and share cards, never by web share pages; long lists use FlashList. Source: ADRs 0035, 0036.

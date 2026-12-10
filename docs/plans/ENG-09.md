@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Ticket:** ENG-09, issue #131 · **Status:** PLAN FOR APPROVAL · **Owner:** fullstack engineer · **Size:** M, confirmed. One package gains a pattern it doesn't have yet (local lint rules with their own tests), and the root ESLint config wires them to the app. No schema, contract or runtime code changes; nothing ships to a device.
+**Ticket:** ENG-09, issue #131 · **Status:** APPROVED by the PM on 2026-12-11, D1 to D4 and D6 as written, D5 changed (below) · **Owner:** fullstack engineer · **Size:** M, confirmed. One package gains a pattern it doesn't have yet (local lint rules with their own tests), and the root ESLint config wires them to the app. No schema, contract or runtime code changes; nothing ships to a device.
 
 **Goal:** `pnpm verify` fails when app code writes a raw colour, spacing, radius or typography value into a style, or writes user-visible text (JSX text, accessibility labels and hints, navigation titles) as a literal instead of an i18n message. The failure names the value, the rule and the way to fix it.
 
@@ -13,6 +13,15 @@
 **Spec and sources:** roadmap §7 (Architecture and reuse: "Colours, spacing, radii and font sizes come from tokens; user-facing text comes from i18n. Lint enforces both"), L10N-01 ("No hard-coded copy"), A11Y-01 (labels are user-visible text), ADRs 0033, 0044, 0070, `docs/coding-standards.md` CS-1, CS-12, CS-10, CS-30.
 
 **Branch:** `chore/ENG-09-tokens-i18n-lint`, from `main` at `5320b18`. Pull request body: `Closes #131`.
+
+## Changes during the build
+
+The plan below is as approved. These are the places where what was built differs from it.
+
+1. **D5, changed by the PM:** the admin console gets `repo/i18n-only-text` only. CMS-01 builds on React Admin's stock layout, whose MUI theme and `sx` spacing numbers would trip the tokens rule, so CMS-01 decides how the admin console is styled. The config test asserts the tokens rule is not set for an admin path. ADR 0102 says so.
+2. **The plugin is TypeScript, not JavaScript with JSDoc.** This was the plan's named fallback. The base tsconfig already allows `.ts` imports with erasable syntax only, and Node 26 (the pinned runtime) loads the plugin as source when ESLint reads `eslint.config.js`, so the rules are type-checked and linted like the rest of the workspace. ESLint's types stop at ESTree, so `eslint-plugin/ast.ts` declares the few JSX shapes the rules read.
+3. **Two exemption blocks, not one:** tests (`apps/{mobile,admin}/src/**/*.test.{ts,tsx}`) are a lasting exemption, and the smoke shell's three paths are a temporary one that FE-01 deletes. Keeping them apart means FE-01 deletes one whole block.
+4. **The i18n rule's red step wasn't run on its own.** Its tests were written before the rule, but they were first run after it existed. The tokens rule's red run, the seeded `pnpm verify` run that fails on both rules, and the config test are the negative controls (CS-30).
 
 ## What the code looks like today
 
