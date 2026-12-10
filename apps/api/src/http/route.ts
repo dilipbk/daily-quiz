@@ -122,8 +122,8 @@ const UNMATCHED = 'unmatched';
 
 /**
  * A path that matches no route is counted against the caller's address, then answers 404 (ADR
- * 0085, 0086), or 400 when its target doesn't parse. Its log line names no endpoint. A throw from
- * a not-found handler would skip the request's log line, so a refusal is answered here.
+ * 0085, 0086), or 400 when its target doesn't parse. Its log line names no endpoint. A refusal is
+ * answered here; anything else thrown reaches the problem handler through `normaliseThrows`.
  */
 export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
   const limiter = limiterOf(deps);
