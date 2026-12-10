@@ -2,7 +2,7 @@
 // Sentry 11 collects request headers, cookies, query strings, bodies and addresses by default and
 // rewrites Hono as it loads; everything here turns that off, and the version is pinned exactly.
 import * as Sentry from '@sentry/node';
-import type { ErrorEvent, NodeOptions } from '@sentry/node';
+import type { ErrorEvent, EventHint, NodeOptions, StackFrame } from '@sentry/node';
 import type { SentrySettings } from '../env.ts';
 import type { ErrorContext, ErrorReporter } from './reporter.ts';
 
@@ -29,12 +29,52 @@ const COLLECT_NOTHING: Required<NonNullable<NodeOptions['dataCollection']>> = {
 };
 
 /**
+ * What V8 writes below an error's header: frame lines and nothing else. A message cut after its
+ * stack was written leaves the rest of the old message here, so anything else means no frames.
+ */
+const V8_FRAME_LINES = /^(?:\n {4}at [^\n]*)*$/;
+
+/**
+ * The thrown value's frames, parsed by Sentry's own parser from the stack below the header V8
+ * wrote: `String(error)`, the name and the message. The SDK parses every line of the stack but
+ * the first, so each later line of a message would become a frame (ADR 0087). If the stack does
+ * not begin with that exact header (the name or the message changed after the stack was written,
+ * a custom `prepareStackTrace`, a thrown value that is not an Error), nothing tells which lines
+ * are frames, and there are none. A frame with no line number (a native frame, or a line the
+ * parser misread) is dropped as well.
+ */
+function framesOf(thrown: unknown): StackFrame[] {
+  if (!(thrown instanceof Error)) return [];
+  let stack: unknown;
+  let header: string;
+  try {
+    stack = thrown.stack;
+    header = String(thrown);
+  } catch {
+    // A throwing getter or `toString`: `beforeSend` itself must never throw.
+    return [];
+  }
+  if (typeof stack !== 'string' || !stack.startsWith(header)) return [];
+  const below = stack.slice(header.length);
+  if (!V8_FRAME_LINES.test(below)) return [];
+  return Sentry.defaultStackParser(below).filter((frame) => typeof frame.lineno === 'number');
+}
+
+/**
  * `beforeSend`: an event keeps the error's name and stack, and loses every exception's message,
  * the request, the user, the host name and `extra` (where the SDK serializes a thrown value that
  * is not an Error). The process-level handlers capture without `report`, so this is the one place.
  */
-export function scrubEvent(event: ErrorEvent): ErrorEvent {
-  for (const exception of event.exception?.values ?? []) exception.value = WITHHELD;
+export function scrubEvent(event: ErrorEvent, hint: EventHint): ErrorEvent {
+  const exceptions = event.exception?.values ?? [];
+  // The SDK builds one exception from the thrown value (no integration of ours links others). If
+  // there were more, nothing would tell which frames are whose, so none would have any.
+  const frames = exceptions.length === 1 ? framesOf(hint.originalException) : [];
+  for (const exception of exceptions) {
+    exception.value = WITHHELD;
+    if (frames.length > 0) exception.stacktrace = { frames };
+    else delete exception.stacktrace;
+  }
   delete event.request;
   delete event.user;
   delete event.server_name;

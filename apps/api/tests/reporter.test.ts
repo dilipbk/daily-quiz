@@ -22,6 +22,19 @@ const SETTINGS = {
   processErrors: false,
 } as const;
 
+/**
+ * Messages whose later lines Sentry's stack parser reads as frames: it skips only the stack's
+ * first line, and V8 writes the whole message at the stack's head.
+ */
+const MULTI_LINE_MESSAGES = {
+  'a line with "at" in it': 'save failed\nqueued at do-not-send-A@example.com',
+  'a line shaped like a frame': 'bad input:\n    at do-not-send-C (do-not-send-C.ts:1:1)',
+  'a line of dashes': 'see below\n-----\ndo-not-send-D',
+} as const;
+
+/** A line of four or more dashes, which the parser turns into a frame of that name. */
+const DASHES = /^\s*-{4,}$/;
+
 type MakeRequest = Parameters<typeof Sentry.createTransport>[1];
 
 /** A transport that keeps the text of every envelope and never touches the network. */
@@ -37,6 +50,20 @@ function recordingTransport(answer: MakeRequest = () => Promise.resolve({ status
   return { envelopes, transport };
 }
 
+interface SentFrame {
+  readonly function?: string;
+  readonly filename?: string;
+  readonly lineno?: number;
+}
+
+/** Every frame has a line number, and none is a line of a message's dashes. */
+function expectRealFrames(frames: readonly SentFrame[]): void {
+  for (const frame of frames) {
+    expect(frame.lineno).toEqual(expect.any(Number));
+    expect(frame.filename).not.toMatch(DASHES);
+  }
+}
+
 interface SentEvent {
   readonly release?: string;
   readonly environment?: string;
@@ -46,7 +73,7 @@ interface SentEvent {
       readonly type?: string;
       readonly value?: string;
       readonly mechanism?: { readonly type?: string; readonly handled?: boolean };
-      readonly stacktrace?: { readonly frames?: readonly { readonly function?: string }[] };
+      readonly stacktrace?: { readonly frames?: readonly SentFrame[] };
     }[];
   };
   readonly request?: unknown;
@@ -232,21 +259,34 @@ describe('the Sentry reporter', () => {
   it("an error's message never leaves", async () => {
     const { envelopes, transport } = recordingTransport();
     const reporter = sentryReporter(transport);
+    // One line, then each message whose later lines the parser would read as frames.
+    const messages = [
+      'duplicate key (email)=(do-not-send@example.com)',
+      ...Object.values(MULTI_LINE_MESSAGES),
+    ];
+    let message = '';
     const failingHandler = () => {
-      throw new TypeError('duplicate key (email)=(do-not-send@example.com)');
+      throw new TypeError(message);
     };
     const app = testApp({ getThing: failingHandler }, { reporter });
 
-    await app.request('/things/abc');
+    for (const next of messages) {
+      message = next;
+      await app.request('/things/abc');
+    }
     await reporter.close(1_000);
 
-    const [event] = eventsOf(envelopes);
-    const [exception] = event?.exception?.values ?? [];
-    expect(exception?.type).toBe('TypeError');
-    expect(exception?.value).toBe('[withheld]');
-    expect(exception?.stacktrace?.frames?.map((frame) => frame.function)).toContain(
-      'failingHandler',
-    );
+    const events = eventsOf(envelopes);
+    expect(events).toHaveLength(messages.length);
+    for (const event of events) {
+      const [exception] = event.exception?.values ?? [];
+      expect(exception?.type).toBe('TypeError');
+      expect(exception?.value).toBe('[withheld]');
+      const frames = exception?.stacktrace?.frames ?? [];
+      // The real frames still go: the function that threw, with its file and line.
+      expect(frames.map((frame) => frame.function)).toContain('failingHandler');
+      expectRealFrames(frames);
+    }
     expect(envelopes.join('\n')).not.toContain('do-not-send');
   });
 
@@ -413,19 +453,110 @@ describe('the Sentry reporter', () => {
       tags: { request_id: 'req_1' },
     };
 
-    expect(scrubEvent(event)).toEqual({
+    // No original error in the hint, and two exceptions: no frames for either.
+    expect(scrubEvent(event, {})).toEqual({
       type: undefined,
       exception: {
         values: [
-          {
-            type: 'Error',
-            value: '[withheld]',
-            stacktrace: { frames: [{ function: 'handler', lineno: 3 }] },
-          },
+          { type: 'Error', value: '[withheld]' },
           { type: 'TypeError', value: '[withheld]' },
         ],
       },
       tags: { request_id: 'req_1' },
+    });
+  });
+
+  describe('scrubEvent rebuilds the frames from the original error', () => {
+    // A frame V8 writes, and a native one with no line number, which is dropped.
+    const FRAME_LINES = '    at handler (/app/src/routes.ts:3:7)\n    at new Promise (<anonymous>)';
+    const REAL_FRAME = {
+      filename: '/app/src/routes.ts',
+      function: 'handler',
+      lineno: 3,
+      colno: 7,
+      in_app: true,
+    };
+
+    /** An error with the stack V8 writes: the `Name: message` header, then the frames. */
+    function errorWithStack(message: string): Error {
+      const error = new Error(message);
+      error.stack = `${String(error)}\n${FRAME_LINES}`;
+      return error;
+    }
+
+    /** The event the SDK builds from an error: every line of the stack but the first parsed. */
+    function eventFrom(error: Error): ErrorEvent {
+      const frames = Sentry.defaultStackParser(error.stack ?? '', 1);
+      return {
+        type: undefined,
+        exception: { values: [{ type: error.name, value: error.message, stacktrace: { frames } }] },
+      };
+    }
+
+    it.each([
+      { kind: 'a one-line message', message: 'boom' },
+      ...Object.entries(MULTI_LINE_MESSAGES).map(([kind, message]) => ({
+        kind: `a message with ${kind}`,
+        message,
+      })),
+    ])('$kind: only the frames below the header, each with a line number', ({ message }) => {
+      const error = errorWithStack(message);
+      const event = eventFrom(error);
+
+      const scrubbed = scrubEvent(event, { originalException: error });
+
+      expect(scrubbed.exception?.values).toEqual([
+        {
+          type: 'Error',
+          value: '[withheld]',
+          stacktrace: { frames: [expect.objectContaining(REAL_FRAME)] },
+        },
+      ]);
+      expect(JSON.stringify(scrubbed)).not.toContain('do-not-send');
+    });
+
+    it.each([
+      {
+        kind: 'its name was changed after the stack was written',
+        make: () => {
+          const error = errorWithStack('boom');
+          error.name = 'DatabaseError';
+          return { original: error, event: eventFrom(error) };
+        },
+      },
+      {
+        kind: 'its message was cut after the stack was written',
+        make: () => {
+          const error = errorWithStack(MULTI_LINE_MESSAGES['a line with "at" in it']);
+          error.message = 'save failed';
+          return { original: error, event: eventFrom(error) };
+        },
+      },
+      {
+        kind: 'its stack was written by a custom prepareStackTrace',
+        make: () => {
+          const error = new Error('boom');
+          error.stack = `boom\n${FRAME_LINES}`;
+          return { original: error, event: eventFrom(error) };
+        },
+      },
+      {
+        kind: 'the thrown value is not an Error',
+        make: () => ({
+          original: 'do-not-send as a string',
+          // The SDK takes its frames from an Error of its own.
+          event: eventFrom(errorWithStack('Sentry syntheticException')),
+        }),
+      },
+    ])('no frames at all when $kind', ({ make }) => {
+      const { original, event } = make();
+
+      const scrubbed = scrubEvent(event, { originalException: original });
+
+      const [exception] = scrubbed.exception?.values ?? [];
+      expect(exception?.value).toBe('[withheld]');
+      expect(exception).not.toHaveProperty('stacktrace');
+      expect(JSON.stringify(scrubbed)).not.toContain('do-not-send');
     });
   });
 });
@@ -545,10 +676,14 @@ describe('the Sentry SDK in a process of its own', () => {
 
   // The process-level handlers capture without passing through `report`, so `beforeSend` is
   // what withholds the message. Node's default is to stop the process, and Sentry keeps it.
+  // The uncaught exception's message has every line the parser would read as a frame.
+  const uncaughtMessage = ['do-not-send-uncaught', ...Object.values(MULTI_LINE_MESSAGES)].join(
+    '\n',
+  );
   it.each([
     {
       kind: 'an uncaught exception',
-      fail: "setImmediate(() => { throw new TypeError('do-not-send-uncaught'); });",
+      fail: `setImmediate(() => { throw new TypeError(${JSON.stringify(uncaughtMessage)}); });`,
       type: 'TypeError',
       mechanism: 'auto.node.onuncaughtexception',
     },
@@ -589,6 +724,9 @@ describe('the Sentry SDK in a process of its own', () => {
           value: '[withheld]',
           mechanism: { type: mechanism, handled: false },
         });
+        const frames = exception?.stacktrace?.frames ?? [];
+        expect(frames).not.toEqual([]);
+        expectRealFrames(frames);
         expect(event).not.toHaveProperty('server_name');
         expect(sink.envelopes.join('\n')).not.toContain('do-not-send');
       } finally {
