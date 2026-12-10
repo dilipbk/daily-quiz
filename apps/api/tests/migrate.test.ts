@@ -201,7 +201,7 @@ describe('runMigrate when a migration fails', () => {
 
     expect(code).toBe(1);
     expect(output).toContain(
-      'migrate failed: SQLSTATE 23505 at commit, after the last migration (table fixture_rows, constraint fixture_rows_ref_key; message withheld)',
+      'migrate failed: SQLSTATE 23505 at commit, after migration 2_cast_refs (table fixture_rows, constraint fixture_rows_ref_key; message withheld)',
     );
     expect(output).not.toContain(MARKER);
   });
@@ -293,5 +293,44 @@ describe('runMigrate when the platform stops it', () => {
     expect(output).toContain(
       'migrate failed: the migration files could not be loaded (message withheld)',
     );
+  });
+
+  it('PRIV-08: a commit before a migration that runs outside the transaction is put on the commit', async () => {
+    const { code, output } = await migrateFixture('migrations-no-transaction', {
+      fail: (sql) =>
+        sql === 'COMMIT;'
+          ? rowError('23505', { table: 'fixture_rows', constraint: 'fixture_rows_ref_key' })
+          : undefined,
+    });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: SQLSTATE 23505 at commit, after migration 1_rows (table fixture_rows, constraint fixture_rows_ref_key; message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('PRIV-08: a Node error code of five letters is not called a SQLSTATE', async () => {
+    const { output } = await migrateFixture('migrations-cast', {
+      fail: (sql) =>
+        sql.includes('::uuid') ? Object.assign(new Error(MARKER), { code: 'EPIPE' }) : undefined,
+    });
+
+    expect(output).toContain(
+      'migrate failed: Error EPIPE in migration 2_cast_refs (message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
+  });
+
+  it('PRIV-08: a history table that cannot be created is said in fixed words', async () => {
+    const { code, output } = await migrateFixture('migrations-cast', {
+      fail: (sql) => (sql.includes('information_schema.tables') ? rowError('42501') : undefined),
+    });
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'migrate failed: the migrations table could not be checked or created (message withheld)',
+    );
+    expect(output).not.toContain(MARKER);
   });
 });
