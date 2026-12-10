@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-02, revised 2026-12-10 |
+| **Status** | Accepted |
+| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | Spec §19.2 (429 with `Retry-After`), SEC-06; roadmap §3.1 (Cache and rate limits), §7 (Security and privacy); ADRs 0052, 0056, 0060, 0085 |
 
