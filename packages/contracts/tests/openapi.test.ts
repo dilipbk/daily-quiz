@@ -1,3 +1,4 @@
+import { mvpRegistry } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { defineEndpoint } from '../src/endpoint.ts';
@@ -271,6 +272,33 @@ describe('the OpenAPI document', () => {
         progress: { $ref: '#/components/schemas/Progress' },
         evaluation: { $ref: '#/components/schemas/SessionEvaluation' },
       },
+    });
+  });
+
+  it('QT-03: the document’s Question requires maxTypos on a type_answer key, as the schema does', () => {
+    // The same document with the engine's own union under the name, to compare branch by branch.
+    const engines = generateOpenApi({
+      endpoints: endpointList,
+      schemas: { ...sharedSchemas, Question: mvpRegistry.questionSchema },
+      info,
+    });
+    interface Branch {
+      properties: { type: { const: string }; key: { required: string[] } };
+    }
+    const branchesOf = (schema: unknown) => (schema as { oneOf: Branch[] }).oneOf;
+    const published = branchesOf(document.components.schemas.Question);
+    const engine = branchesOf(engines.components.schemas.Question);
+
+    expect(published.map((branch) => branch.properties.type.const)).toEqual(
+      engine.map((branch) => branch.properties.type.const),
+    );
+    published.forEach((branch, index) => {
+      const expected = JSON.parse(JSON.stringify(engine[index])) as Branch;
+      if (expected.properties.type.const === 'type_answer') {
+        expect(expected.properties.key.required).not.toContain('maxTypos');
+        expected.properties.key.required.push('maxTypos');
+      }
+      expect(branch).toEqual(expected);
     });
   });
 

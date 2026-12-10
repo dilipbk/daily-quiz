@@ -1,16 +1,23 @@
 import type { Block } from '@repo/content-blocks';
-import { scoreInputSchema } from '@repo/quiz-engine';
-import { describe, expect, it } from 'vitest';
+import { mvpQuestionTypes, mvpRegistry, scoreInputSchema } from '@repo/quiz-engine';
+import type { AnyQuestionTypeModule, Question } from '@repo/quiz-engine';
+import { gradingFixtures } from '@repo/quiz-engine/fixtures';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import * as z from 'zod';
+import { dailySetSchema } from '../src/areas/dailies.ts';
+import { globalDailySetFixture } from '../src/fixtures/dailies.ts';
 import { questionFixtures, questionSetFixture } from '../src/fixtures/questions.ts';
 import { unrenderedBlocks } from '../src/published.ts';
 import {
   maxSessionQuestions,
   playerQuestionItemSchema,
+  publishedQuestionSchema,
   questionSetSchema,
+  requireTypedTolerance,
   sessionQuestionSchema,
   toPlayerQuestionItem,
 } from '../src/questions.ts';
-import type { SessionQuestion } from '../src/questions.ts';
+import type { PublishedQuestion, SessionQuestion } from '../src/questions.ts';
 import { accepts, withValue, without } from './support.ts';
 
 // A question on the wire: the engine's triple plus what a session needs around it. A snapshot
@@ -216,5 +223,123 @@ describe('a question set', () => {
     expect(
       accepts(questionSetSchema, withValue(questionSetFixture, 'questions', many.slice(1))),
     ).toBe(true);
+  });
+});
+
+describe('QT-03: a typed answer carries maxTypos on the wire (ADR 0082, 0096)', () => {
+  const author = fixtureNamed('q-solitude-author');
+
+  /** A question whose key is `key`, everything else as in `item`. */
+  const withKey = (item: SessionQuestion, key: unknown) =>
+    withValue(item, 'question', { ...item.question, key });
+
+  /** The key of `item` with `maxTypos` left out. */
+  const keyWithoutMaxTypos = (item: SessionQuestion) => without(item.question.key, 'maxTypos');
+
+  /** The issue paths a schema raises for `value`. */
+  const issuePaths = (schema: z.ZodType, value: unknown) =>
+    (schema.safeParse(value).error?.issues ?? []).map((issue) => issue.path);
+
+  it('QT-03: a type_answer key with no maxTypos is refused, at question.key.maxTypos', () => {
+    const untyped = withKey(author, keyWithoutMaxTypos(author));
+
+    expect(issuePaths(sessionQuestionSchema, untyped)).toEqual([['question', 'key', 'maxTypos']]);
+    expect(issuePaths(publishedQuestionSchema, (untyped as SessionQuestion).question)).toEqual([
+      ['key', 'maxTypos'],
+    ]);
+
+    const inASet = (set: { questions: readonly SessionQuestion[] }) =>
+      withValue(
+        set,
+        'questions',
+        set.questions.map((item) => (item.id === author.id ? untyped : item)),
+      );
+    expect(accepts(questionSetSchema, inASet(questionSetFixture))).toBe(false);
+    expect(accepts(dailySetSchema, inASet(globalDailySetFixture))).toBe(false);
+  });
+
+  it('QT-03: a number question needs maxTypos too', () => {
+    expect(accepts(sessionQuestionSchema, withKey(algebra, keyWithoutMaxTypos(algebra)))).toBe(
+      false,
+    );
+  });
+
+  it('QT-03: maxTypos undefined is refused, as if it were missing', () => {
+    expect(
+      accepts(
+        sessionQuestionSchema,
+        withKey(author, { ...author.question.key, maxTypos: undefined }),
+      ),
+    ).toBe(false);
+  });
+
+  it('QT-03: maxTypos 0 to 3 is accepted and 4 is refused (ADR 0021 decision 6)', () => {
+    const at = (maxTypos: unknown) =>
+      accepts(sessionQuestionSchema, withKey(author, { ...author.question.key, maxTypos }));
+
+    expect([0, 1, 2, 3].map(at)).toEqual([true, true, true, true]);
+    expect([4, -1, 1.5].map(at)).toEqual([false, false, false]);
+  });
+
+  it('QT-03: apart from a typed key without maxTypos, the contract accepts exactly what the engine accepts', () => {
+    const questions: unknown[] = [
+      ...gradingFixtures.map(({ question }) => question),
+      ...questionFixtures.map(({ question }) => question),
+      ...questionFixtures.map(({ question }) => ({
+        ...question,
+        key: without(question.key, 'maxTypos'),
+      })),
+    ];
+    const typedWithoutMaxTypos = (question: unknown) => {
+      const { type, key } = question as { type: string; key: object };
+      return type === 'type_answer' && !Object.hasOwn(key, 'maxTypos');
+    };
+
+    // The cases must hold both kinds, or the equivalence below proves nothing.
+    expect(questions.some(typedWithoutMaxTypos)).toBe(true);
+    expect(new Set(questions.map((question) => (question as { type: string }).type))).toEqual(
+      new Set(mvpRegistry.types),
+    );
+
+    for (const question of questions) {
+      const expected =
+        mvpRegistry.questionSchema.safeParse(question).success && !typedWithoutMaxTypos(question);
+      expect(accepts(publishedQuestionSchema, question), JSON.stringify(question)).toBe(expected);
+    }
+  });
+
+  it('QT-03: a session question’s typed key has maxTypos in its type, not only at run time', () => {
+    type TypedKey = Extract<PublishedQuestion, { type: 'type_answer' }>['key'];
+
+    expectTypeOf<TypedKey['maxTypos']>().toEqualTypeOf<number>();
+    expectTypeOf<SessionQuestion['question']>().toEqualTypeOf<PublishedQuestion>();
+    // The engine's own type, whose typed key may lack maxTypos, must not pass for the contract's.
+    expectTypeOf<Question>().not.toExtend<PublishedQuestion>();
+    expectTypeOf<PublishedQuestion>().toExtend<Question>();
+  });
+
+  it('requireTypedTolerance throws when the engine has no type_answer, or its key has no maxTypos', () => {
+    const others = mvpQuestionTypes.filter(({ type }) => type !== 'type_answer');
+    const typeAnswer = mvpQuestionTypes.find(({ type }) => type === 'type_answer');
+    if (typeAnswer === undefined) throw new Error('The engine has no type_answer module.');
+    const keyWithout = z.strictObject({ accepted: z.array(z.string()) });
+    const opaqueKey = z.unknown();
+
+    expect(() => requireTypedTolerance(others)).toThrow(/type_answer/);
+    expect(() =>
+      requireTypedTolerance([
+        ...others,
+        { ...typeAnswer, keySchema: keyWithout } as AnyQuestionTypeModule,
+      ]),
+    ).toThrow(/no maxTypos field/);
+    expect(() =>
+      requireTypedTolerance([
+        ...others,
+        { ...typeAnswer, keySchema: opaqueKey } as AnyQuestionTypeModule,
+      ]),
+    ).toThrow(/object/);
+    expect(requireTypedTolerance(mvpQuestionTypes).map(({ type }) => type)).toEqual(
+      mvpQuestionTypes.map(({ type }) => type),
+    );
   });
 });
