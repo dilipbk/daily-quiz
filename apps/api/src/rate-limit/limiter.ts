@@ -4,7 +4,7 @@
 import type { AppDeps } from '../app.ts';
 import type { Principal } from '../http/access.ts';
 import { addressKeyOf } from '../http/client-address.ts';
-import { ApiError } from '../http/problem.ts';
+import { ApiError, NonErrorThrown } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
 import type { ErrorReporter } from '../observability/reporter.ts';
 import { limitFor } from './policy.ts';
@@ -74,7 +74,10 @@ export async function checkRateLimit(
         failures,
       });
       try {
-        deps.reporter.report(error, { endpoint: endpointId });
+        // A thrown value that isn't an Error is left behind, as in the problem handler.
+        deps.reporter.report(error instanceof Error ? error : new NonErrorThrown(), {
+          endpoint: endpointId,
+        });
       } catch {
         // A reporter's fault must not turn the fail-open into a 500; the line above names the
         // store's failure.

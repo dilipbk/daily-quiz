@@ -301,6 +301,31 @@ describe('the rate limit', () => {
     }
   });
 
+  it('a store that throws a value that is not an Error reports a NonErrorThrown, and the value goes nowhere', async () => {
+    const marker = 'do-not-send-store-203.0.113.67';
+    const thrown: unknown = marker;
+    const throwing: RateLimitStore = {
+      hit: async () => {
+        await Promise.resolve();
+        throw thrown;
+      },
+    };
+    const { lines, logger } = recordingLog();
+    const reporter = recordingReporter();
+    const { get } = limited({ rateLimitStore: throwing, logger, reporter });
+
+    const response = await get('203.0.113.67');
+
+    expect(response.status).toBe(200);
+    expect(reporter.reported).toHaveLength(1);
+    const reported = reporter.reported[0]?.error;
+    expect(reported).toBeInstanceOf(Error);
+    expect((reported as Error).name).toBe('NonErrorThrown');
+    expect(JSON.stringify(reporter.reported)).not.toContain(marker);
+    expect((reported as Error).message).not.toContain(marker);
+    expect(lines.join('\n')).not.toContain(marker);
+  });
+
   it('a reporter that throws while the store fails still lets the request through, and the failure is logged', async () => {
     const { logger, parsed } = recordingLog();
     const throwingReporter: ErrorReporter = {
