@@ -797,6 +797,16 @@ describe('the Sentry SDK in a process of its own', () => {
       type: 'RangeError',
       mechanism: 'auto.node.onunhandledrejection',
     },
+    {
+      // A library's own listener: by default Sentry would then leave the process running.
+      kind: 'an uncaught exception with another uncaughtException listener',
+      fail: `
+        process.on('uncaughtException', () => undefined);
+        setImmediate(() => { throw new TypeError('do-not-send-uncaught'); });
+      `,
+      type: 'TypeError',
+      mechanism: 'auto.node.onuncaughtexception',
+    },
   ])(
     '$kind is reported without its message, and the process still exits 1',
     async ({ fail, type, mechanism }) => {

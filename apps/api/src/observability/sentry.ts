@@ -142,7 +142,9 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
     defaultIntegrations: false,
     integrations: options.processErrors
       ? [
-          Sentry.onUncaughtExceptionIntegration(),
+          // Stops the process even when a library has an `uncaughtException` listener of its own,
+          // which would otherwise keep a crashed process running.
+          Sentry.onUncaughtExceptionIntegration({ exitEvenIfOtherHandlersAreRegistered: true }),
           // `strict` reports, then stops the process, as Node does without Sentry. The default,
           // `warn`, would keep running a process that Node would have stopped.
           Sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
