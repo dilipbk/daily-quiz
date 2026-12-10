@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-02, revised 2026-12-10 |
+| **Status** | Accepted |
+| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | Spec §19.2; roadmap §3.1 (Errors), §7 (Architecture and reuse; Security and privacy); ADRs 0023, 0064, 0079, 0086 |
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-02, revised 2026-12-10 |
+| **Status** | Accepted |
+| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | SEC-01; roadmap §3.1 (Observability), §7 (Security and privacy); ADRs 0064, 0066, 0079, 0085 |
 
@@ -68,7 +68,7 @@ Checked on 2026-12-02 against docs.sentry.io and the published source of `@sentr
   - A message cut after its stack was read, at a line boundary, whose dropped lines all look exactly like V8 frame lines (`    at X (file:1:1)`), still gives those lines as frames: nothing in the stack tells them from real ones. Contrived, but possible.
   - An error inside Sentry's own pipeline, such as in an event processor or while building the envelope, is sent as an internal event that skips `beforeSend`. The error would be the SDK's, not ours, and we register no event processor.
   - Frame file names are absolute paths: `/app/…` in the image, but a home folder on a developer's machine with `SENTRY_DSN` set. A small change to `beforeSend` would make them relative.
-  - A crash still prints the error, message included, to stderr, as Node does without Sentry: the SDK's exit path calls `console.error` before `process.exit(1)`. It is not an event, but it is a line that can quote a row. Proposed ticket: a process-level handler of our own that prints only the error's name and frames.
+  - A crash still prints the error, message included, to stderr, as Node does without Sentry: the SDK's exit path calls `console.error` before `process.exit(1)`. It is not an event, but it is a line that can quote a row. Ticket BE-08 adds a process-level handler of our own that prints only the error's name and frames.
 
 ## Sources
 

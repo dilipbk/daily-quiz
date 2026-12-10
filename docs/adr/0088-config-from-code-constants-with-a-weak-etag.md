@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-02, revised 2026-12-10 |
+| **Status** | Accepted |
+| **Date** | 2026-12-02, revised 2026-12-10, accepted 2026-12-10 |
 | **Ticket** | `BE-01` |
 | **Requirements** | ADM-04; spec §19.2 (server time, ETag, `/config`); roadmap §7 (Caching); ADR 0024 (S13) |
 
