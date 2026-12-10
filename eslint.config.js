@@ -134,30 +134,34 @@ export default defineConfig(
   {
     // Styles take colours, spacing, radii and typography from @repo/design-tokens, and text
     // that reaches the user comes from i18n (roadmap §7, CS-12, ADR 0102).
-    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    files: ['apps/mobile/src/**/*.{ts,tsx,js,jsx}'],
     plugins: { repo },
     rules: { 'repo/tokens-only-styles': 'error', 'repo/i18n-only-text': 'error' },
   },
   {
     // The admin console's copy goes through i18n too (L10N-01). How it is styled is CMS-01's
     // call: React Admin's MUI theme and its `sx` spacing numbers don't fit the tokens rule.
-    files: ['apps/admin/src/**/*.{ts,tsx}'],
+    files: ['apps/admin/src/**/*.{ts,tsx,js,jsx}'],
     plugins: { repo },
     rules: { 'repo/i18n-only-text': 'error' },
   },
   {
     // Tests render and query literal text.
-    files: ['apps/{mobile,admin}/src/**/*.test.{ts,tsx}'],
+    files: ['apps/{mobile,admin}/src/**/*.test.{ts,tsx,js,jsx}'],
     plugins: { repo },
     rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
   },
   {
-    // The FND-05 smoke shell, named file by file: there are no tokens (DS-11) or i18n (FE-01)
-    // to move its values to yet. FE-01 replaces the shell and deletes this block (ADR 0102).
+    // The FND-05 smoke shell's files that hold literals, named one by one: there are no tokens
+    // (DS-11) or i18n (FE-01) to move them to yet. FE-01 replaces the shell and deletes this
+    // block (ADR 0102). Its other files, and every new file, are linted.
     files: [
-      'apps/mobile/src/smoke/**',
+      'apps/mobile/src/smoke/checks.ts',
+      'apps/mobile/src/smoke/render-strip.tsx',
+      'apps/mobile/src/smoke/results-list.tsx',
+      'apps/mobile/src/smoke/skia-swatch.tsx',
+      'apps/mobile/src/smoke/smoke-screen.tsx',
       'apps/mobile/src/unistyles.ts',
-      'apps/mobile/src/app/_layout.tsx',
     ],
     plugins: { repo },
     rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },

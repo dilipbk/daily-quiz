@@ -5,6 +5,7 @@ import {
   attributeExpression,
   attributeName,
   calleeName,
+  fixedParts,
   is,
   outcomes,
   propertyName,
@@ -23,21 +24,28 @@ type Kind = 'colour' | 'spacing' | 'radius' | 'typography' | 'shadow';
 
 const typography = new Set(['fontSize', 'lineHeight', 'letterSpacing', 'fontFamily', 'fontWeight']);
 const gaps = new Set(['gap', 'rowGap', 'columnGap']);
+const shadows = new Set(['boxShadow', 'shadowRadius', 'textShadowRadius']);
 
 function kindOf(name: string): Kind | undefined {
   if (/color$/i.test(name) || name === 'stroke' || name === 'fill') return 'colour';
   if (/^(padding|margin)/.test(name) || gaps.has(name)) return 'spacing';
+  // A shadow's blur is a shadow value, not a corner radius.
+  if (shadows.has(name)) return 'shadow';
   if (name.endsWith('Radius')) return 'radius';
   if (typography.has(name)) return 'typography';
-  if (name === 'boxShadow') return 'shadow';
   return undefined;
 }
 
-/** Literals that carry no design decision: nothing, auto, the colour keywords. */
+/** Literals that carry no design decision: nothing, auto, the colour keywords, an SVG paint server. */
 function isNeutral(kind: Kind, name: string, value: string | number): boolean {
   switch (kind) {
     case 'colour':
-      return value === 'transparent' || value === 'currentColor' || value === 'none';
+      return (
+        value === 'transparent' ||
+        value === 'currentColor' ||
+        value === 'none' ||
+        (typeof value === 'string' && /^\s*url\(/i.test(value))
+      );
     case 'spacing':
       return value === 0 || value === 'auto';
     case 'radius':
@@ -53,11 +61,20 @@ function isNeutral(kind: Kind, name: string, value: string | number): boolean {
 const colourLiteral =
   /^\s*(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgba?|hsla?)\([^)]*\))\s*$/i;
 
+/** A template that builds a colour: `` `#${hex}` ``, `` `rgba(0, 0, 0, ${opacity})` ``. */
+const colourTemplateStart = /^\s*(?:#[\da-f]*|(?:rgba?|hsla?)\(.*)$/i;
+
 const platformColours = new Set(['PlatformColor', 'DynamicColorIOS']);
 
-/** What a style value can be: its outcomes, and each branch of a `Platform.select({ … })`. */
+/**
+ * What a style value is made of: its outcomes, both sides of a subtraction, and each branch of
+ * a `Platform.select({ … })`. `theme.space(2) + 4` yields the 4.
+ */
 function styleValues(node: Node): Node[] {
   return outcomes(node).flatMap((outcome) => {
+    if (is(outcome, 'BinaryExpression') && outcome.operator === '-') {
+      return [...styleValues(outcome.left), ...styleValues(outcome.right)];
+    }
     if (is(outcome, 'CallExpression') && calleeName(outcome) === 'select') {
       const [branches] = outcome.arguments;
       if (is(branches, 'ObjectExpression')) {
@@ -68,6 +85,23 @@ function styleValues(node: Node): Node[] {
     }
     return [outcome];
   });
+}
+
+/** The value a style writes out: a literal, or a template's fixed text when it holds any. */
+function writtenValue(node: Node): string | number | undefined {
+  const value = staticValue(node);
+  if (value !== undefined || !is(node, 'TemplateLiteral')) return value;
+  const fixed = fixedParts(node);
+  return /\S/.test(fixed) ? fixed : undefined;
+}
+
+/** A colour written out (`'#fff'`) or built in a template (`` `#${hex}` ``). */
+function isColour(node: Node): boolean {
+  const value = staticValue(node);
+  if (typeof value === 'string') return colourLiteral.test(value);
+  if (!is(node, 'TemplateLiteral')) return false;
+  const [first] = node.quasis;
+  return first !== undefined && colourTemplateStart.test(first.value.cooked ?? first.value.raw);
 }
 
 const rule: Rule.RuleModule = {
@@ -105,7 +139,7 @@ const rule: Rule.RuleModule = {
       const kind = kindOf(name);
       if (kind === undefined) return;
       for (const candidate of styleValues(value)) {
-        const literal = staticValue(candidate);
+        const literal = writtenValue(candidate);
         if (literal === undefined || isNeutral(kind, name, literal)) continue;
         claimed.add(candidate);
         context.report({
@@ -117,9 +151,7 @@ const rule: Rule.RuleModule = {
     }
 
     function checkColourLiteral(node: Node) {
-      if (claimed.has(node) || platformColourDepth > 0) return;
-      const value = staticValue(node);
-      if (typeof value !== 'string' || !colourLiteral.test(value)) return;
+      if (claimed.has(node) || platformColourDepth > 0 || !isColour(node)) return;
       context.report({
         loc: node.loc,
         messageId: 'colourLiteral',

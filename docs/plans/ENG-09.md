@@ -23,6 +23,16 @@ The plan below is as approved. These are the places where what was built differs
 3. **Two exemption blocks, not one:** tests (`apps/{mobile,admin}/src/**/*.test.{ts,tsx}`) are a lasting exemption, and the smoke shell's three paths are a temporary one that FE-01 deletes. Keeping them apart means FE-01 deletes one whole block.
 4. **The i18n rule's red step wasn't run on its own.** Its tests were written before the rule, but they were first run after it existed. The tokens rule's red run, the seeded `pnpm verify` run that fails on both rules, and the config test are the negative controls (CS-30).
 
+## Changes after the independent review of #137
+
+The PM relayed the review (no blockers). Each item was fixed test-first: 34 new cases were red before the change.
+
+1. **`+`, `-` and templates.** `outcomes` follows both sides of `+`. The tokens rule also follows `-` and reports a template whose fixed parts hold a value. The colour check reports a template that builds a colour (`` `#${hex}` ``, `` `rgba(0, 0, 0, ${o})` ``).
+2. **More text props and calls.** The i18n rule adds `subtitle`, `description`, `message`, `heading`, `caption`, `text` and `children` on any component. It also checks `accessibilityActions[].label`, `headerSearchBarOptions.placeholder`, `alert` and `window.alert`, `AccessibilityInfo.announceForAccessibility*`, `ToastAndroid.show*`, and `Share.share`'s `message` and `title`. CS-12 and ADR 0102 now claim only these places.
+3. **Node.** Loading the plugin as `.ts` needs Node 22.18 or later. ADR 0102 says so. The pin is `devEngines.runtime` 26.13.1 (ADR 0001, read by pnpm and by CI's `setup-node`); there is no `.nvmrc`, and ADR 0001 rejected one. Node 22.14 outside pnpm fails to load the config, as the ADR records.
+4. **Narrower exemption.** The smoke block names only the six files that hold literals. `app/_layout.tsx` is linted, with one disable comment on its "Shell" label.
+5. **Nits.** `url(#…)` is not a colour. `shadowRadius` and `textShadowRadius` are shadows. `alt=""` passes. A whitespace-only template is treated alike in a child and in a prop. `.js` and `.jsx` files get the rules. Token names as props are left to DS-11, as ADR 0102 notes.
+
 ## What the code looks like today
 
 - The tokens package is `@repo/design-tokens` (not `@octoday/…`), and it is empty until DS-11 (`export {}`). So the rule can't check that a value *came from* the package; it checks that a governed style property holds no literal. In the app, a token reaches a style through the Unistyles theme (`theme.colors.text`, `theme.space(2)`), which is a member expression or a call, and passes.

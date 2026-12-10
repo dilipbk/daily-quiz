@@ -5,6 +5,7 @@ import {
   attributeExpression,
   attributeName,
   calleeName,
+  fixedParts,
   is,
   outcomes,
   propertyName,
@@ -15,11 +16,12 @@ import {
 } from './ast.ts';
 
 /**
- * Roadmap §7, L10N-01 and CS-12: text that reaches the user comes from i18n. That covers JSX
- * text, accessibility labels and hints (A11Y-01), navigation titles and alerts (ENG-09, ADR 0102).
+ * Roadmap §7, L10N-01 and CS-12: text that reaches the user comes from i18n. The rule sees
+ * literals in JSX text and children, in the text props below, in navigation options, and in
+ * the calls below (ENG-09, ADR 0102). Text that arrives through a variable it cannot see.
  */
 
-/** JSX attributes whose value is shown or read aloud. */
+/** JSX attributes whose value is shown or read aloud, on any component. */
 const textAttributes = new Set([
   'accessibilityLabel',
   'accessibilityHint',
@@ -29,7 +31,14 @@ const textAttributes = new Set([
   'aria-roledescription',
   'placeholder',
   'title',
+  'subtitle',
   'label',
+  'description',
+  'message',
+  'heading',
+  'caption',
+  'text',
+  'children',
   'alt',
 ]);
 
@@ -44,31 +53,65 @@ const navigationText = new Set([
 
 const navigationAttributes = new Set(['options', 'screenOptions']);
 
+/** Calls whose leading arguments are shown or read aloud, and how many of them are text. */
+const textCalls = new Map([
+  ['alert', 1],
+  ['window.alert', 1],
+  ['Alert.alert', 2],
+  ['Alert.prompt', 2],
+  ['AccessibilityInfo.announceForAccessibility', 1],
+  ['AccessibilityInfo.announceForAccessibilityWithOptions', 1],
+  ['ToastAndroid.show', 1],
+  ['ToastAndroid.showWithGravity', 1],
+  ['ToastAndroid.showWithGravityAndOffset', 1],
+]);
+
 /** The text a literal shows: a string, or a template's fixed parts. */
 function fixedText(node: Node): string | undefined {
   if (is(node, 'Literal')) return typeof node.value === 'string' ? node.value : undefined;
-  if (is(node, 'TemplateLiteral')) {
-    return node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('');
+  if (is(node, 'TemplateLiteral')) return fixedParts(node);
+  return undefined;
+}
+
+/** A call's target as written: `alert`, `Alert.alert`, `ToastAndroid.show`. */
+function calleePath(call: NodeOf<'CallExpression'>): string | undefined {
+  if (is(call.callee, 'Identifier')) return call.callee.name;
+  if (
+    is(call.callee, 'MemberExpression') &&
+    !call.callee.computed &&
+    is(call.callee.object, 'Identifier') &&
+    is(call.callee.property, 'Identifier')
+  ) {
+    return `${call.callee.object.name}.${call.callee.property.name}`;
   }
   return undefined;
 }
 
-/** The object an options value describes: written out, or returned by an arrow function. */
-function optionObjects(node: Node): NodeOf<'ObjectExpression'>[] {
+/** The objects a value describes: written out, returned by an arrow function, or listed in an array. */
+function objectsIn(node: Node): NodeOf<'ObjectExpression'>[] {
   return outcomes(node).flatMap((outcome) => {
     if (is(outcome, 'ObjectExpression')) return [outcome];
-    if (is(outcome, 'ArrowFunctionExpression')) return optionObjects(outcome.body);
+    if (is(outcome, 'ArrowFunctionExpression')) return objectsIn(outcome.body);
+    if (is(outcome, 'ArrayExpression')) {
+      return outcome.elements.flatMap((element) => (element === null ? [] : objectsIn(element)));
+    }
     return [];
   });
 }
 
-function namedProperties(object: NodeOf<'ObjectExpression'>, names: Set<string>) {
+function namedProperties(object: NodeOf<'ObjectExpression'>, names: ReadonlySet<string>) {
   return object.properties.flatMap((property) => {
     if (!is(property, 'Property')) return [];
     const name = propertyName(property);
     return name !== undefined && names.has(name) ? [{ name, value: property.value }] : [];
   });
 }
+
+const textKey = new Set(['text']);
+const labelKey = new Set(['label']);
+const placeholder = new Set(['placeholder']);
+const searchBar = new Set(['headerSearchBarOptions']);
+const shareText = new Set(['message', 'title']);
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -98,12 +141,17 @@ const rule: Rule.RuleModule = {
       }
     }
 
-    /** A literal passed as text: reported whatever it holds, since even '' is read as a label. */
+    /**
+     * A literal passed as text. A string is reported whatever it holds, since even '' is read
+     * as a label, except an empty `alt`, which marks an image as decorative. A template is
+     * reported, as a child is, when its fixed parts hold anything but whitespace.
+     */
     function checkText(expression: Node, prop: string) {
       for (const outcome of outcomes(expression)) {
         const text = fixedText(outcome);
         if (text === undefined) continue;
-        if (is(outcome, 'TemplateLiteral') && text === '') continue;
+        if (is(outcome, 'TemplateLiteral') && !/\S/.test(text)) continue;
+        if (prop === 'alt' && text === '') continue;
         context.report({
           loc: outcome.loc,
           messageId: 'propText',
@@ -112,10 +160,19 @@ const rule: Rule.RuleModule = {
       }
     }
 
-    function checkOptions(value: Node, owner: string) {
-      for (const object of optionObjects(value)) {
-        for (const { name, value: text } of namedProperties(object, navigationText)) {
+    function checkProperties(value: Node, names: ReadonlySet<string>, owner: string) {
+      for (const object of objectsIn(value)) {
+        for (const { name, value: text } of namedProperties(object, names)) {
           checkText(text, `${owner}.${name}`);
+        }
+      }
+    }
+
+    function checkOptions(value: Node, owner: string) {
+      checkProperties(value, navigationText, owner);
+      for (const object of objectsIn(value)) {
+        for (const { value: search } of namedProperties(object, searchBar)) {
+          checkProperties(search, placeholder, `${owner}.headerSearchBarOptions`);
         }
       }
     }
@@ -142,44 +199,33 @@ const rule: Rule.RuleModule = {
         const name = attributeName(node);
         const value = attributeExpression(node);
         if (name === undefined || value === undefined) return;
-        if (textAttributes.has(name)) {
-          checkText(value, name);
-        } else if (name === 'accessibilityValue') {
-          for (const object of optionObjects(value)) {
-            for (const { value: text } of namedProperties(object, new Set(['text']))) {
-              checkText(text, 'accessibilityValue.text');
-            }
-          }
-        } else if (navigationAttributes.has(name)) {
-          checkOptions(value, name);
-        }
+        if (textAttributes.has(name)) checkText(value, name);
+        else if (name === 'accessibilityValue') checkProperties(value, textKey, name);
+        else if (name === 'accessibilityActions') checkProperties(value, labelKey, name);
+        else if (navigationAttributes.has(name)) checkOptions(value, name);
       },
       CallExpression(eslintNode) {
         const node = asNode(eslintNode);
         if (!is(node, 'CallExpression')) return;
-        const name = calleeName(node);
-        if (name === 'setOptions') {
+        if (calleeName(node) === 'setOptions') {
           const [options] = node.arguments;
           if (options !== undefined) checkOptions(options, 'setOptions');
           return;
         }
-        const isAlert =
-          (name === 'alert' || name === 'prompt') &&
-          is(node.callee, 'MemberExpression') &&
-          is(node.callee.object, 'Identifier') &&
-          node.callee.object.name === 'Alert';
-        if (!isAlert) return;
-        const label = `Alert.${name}`;
-        const [title, message, buttons] = node.arguments;
-        if (title !== undefined) checkText(title, label);
-        if (message !== undefined) checkText(message, label);
-        if (is(buttons, 'ArrayExpression')) {
-          for (const button of buttons.elements) {
-            if (!is(button, 'ObjectExpression')) continue;
-            for (const { value: text } of namedProperties(button, new Set(['text']))) {
-              checkText(text, `${label}.text`);
-            }
-          }
+        const path = calleePath(node);
+        if (path === undefined) return;
+        if (path === 'Share.share') {
+          const [content] = node.arguments;
+          if (content !== undefined) checkProperties(content, shareText, path);
+          return;
+        }
+        const count = textCalls.get(path);
+        if (count === undefined) return;
+        for (const argument of node.arguments.slice(0, count)) checkText(argument, path);
+        // Alert's third argument is its buttons, each with its own text.
+        const buttons = node.arguments[2];
+        if (path.startsWith('Alert.') && buttons !== undefined) {
+          checkProperties(buttons, textKey, path);
         }
       },
     };

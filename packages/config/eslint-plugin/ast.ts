@@ -25,6 +25,7 @@ interface Shapes {
   UnaryExpression: { operator: string; argument: Node };
   ConditionalExpression: { consequent: Node; alternate: Node };
   LogicalExpression: { left: Node; right: Node };
+  BinaryExpression: { operator: string; left: Node; right: Node };
   TSAsExpression: { expression: Node };
   TSSatisfiesExpression: { expression: Node };
   TSNonNullExpression: { expression: Node };
@@ -55,12 +56,17 @@ export function asNode(node: Rule.Node): Node {
   return node as unknown as Node;
 }
 
-/** The nodes an expression can evaluate to: both branches of a condition, both sides of `??`, through type assertions. */
+/**
+ * The nodes that make up an expression's value: both branches of a condition, both sides of
+ * `??`, `||`, `&&` and `+`, through type assertions. `'Score: ' + n` yields the literal and `n`.
+ */
 export function outcomes(node: Node): Node[] {
   if (is(node, 'ConditionalExpression')) {
     return [...outcomes(node.consequent), ...outcomes(node.alternate)];
   }
-  if (is(node, 'LogicalExpression')) return [...outcomes(node.left), ...outcomes(node.right)];
+  if (is(node, 'LogicalExpression') || (is(node, 'BinaryExpression') && node.operator === '+')) {
+    return [...outcomes(node.left), ...outcomes(node.right)];
+  }
   if (
     is(node, 'TSAsExpression') ||
     is(node, 'TSSatisfiesExpression') ||
@@ -86,10 +92,13 @@ export function staticValue(node: Node): string | number | undefined {
   ) {
     return node.operator === '-' ? -node.argument.value : node.argument.value;
   }
-  if (is(node, 'TemplateLiteral') && node.expressions.length === 0) {
-    return node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('');
-  }
+  if (is(node, 'TemplateLiteral') && node.expressions.length === 0) return fixedParts(node);
   return undefined;
+}
+
+/** A template's fixed parts, without what its expressions put between them. */
+export function fixedParts(template: NodeOf<'TemplateLiteral'>): string {
+  return template.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('');
 }
 
 /** A property's name when it is written out (`padding`, `'padding'`), not computed. */

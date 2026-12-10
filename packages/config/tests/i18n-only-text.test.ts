@@ -28,6 +28,16 @@ ruleTester.run('i18n-only-text', i18nOnlyText, {
     `<Stack.Screen options={{ title: t('home.title'), headerShown: false }} />`,
     `navigation.setOptions({ headerTitle: t('x') })`,
     `Alert.alert(t('a.title'), t('a.body'), [{ text: t('ok'), style: 'cancel' }])`,
+    // An empty alt marks an image as decorative.
+    `<Image alt="" />`,
+    // A template with only spaces between expressions is treated alike in children and attributes.
+    'const n = <X accessibilityLabel={`${first} ${second}`}>{`${first} ${second}`}</X>',
+    `<Text>{count + 1}</Text>`,
+    `<View accessibilityActions={[{ name: 'activate', label: t('a.open') }]} />`,
+    `Share.share({ message: t('share.message'), url })`,
+    `AccessibilityInfo.announceForAccessibility(t('answer.correct'))`,
+    `ToastAndroid.show(t('saved'), ToastAndroid.SHORT)`,
+    `<Card variant="outlined" size="md" />`,
     // Strings outside the user's view: logs, keys, codes.
     `console.info('[smoke] done')`,
     `const code = 'quiz_not_found'`,
@@ -54,6 +64,60 @@ ruleTester.run('i18n-only-text', i18nOnlyText, {
       errors: [{ messageId: 'jsxText' }],
     },
     { code: `<Text>{error ?? 'Something went wrong'}</Text>`, errors: [{ messageId: 'jsxText' }] },
+    // A literal on either side of `+` (review of #137, item 1).
+    {
+      code: `<Text>{'Score: ' + n}</Text>`,
+      errors: [{ message: jsxTextMessage("'Score: '") }],
+    },
+    { code: `<Text>{n + ' left'}</Text>`, errors: [{ messageId: 'jsxText' }] },
+    { code: `<Text>{t('a') + '!'}</Text>`, errors: [{ messageId: 'jsxText' }] },
+    {
+      code: `<X accessibilityLabel={'Score: ' + n} />`,
+      errors: [{ message: propTextMessage("'Score: '", 'accessibilityLabel') }],
+    },
+    // Text through calls (review of #137, item 2).
+    {
+      code: `AccessibilityInfo.announceForAccessibility('Correct. Paris.')`,
+      errors: [
+        {
+          message: propTextMessage(
+            "'Correct. Paris.'",
+            'AccessibilityInfo.announceForAccessibility',
+          ),
+        },
+      ],
+    },
+    {
+      code: `AccessibilityInfo.announceForAccessibilityWithOptions('Correct', { queue: true })`,
+      errors: [{ messageId: 'propText' }],
+    },
+    {
+      code: `Share.share({ message: 'Try today’s quiz', title: 'Share' })`,
+      errors: [
+        { message: propTextMessage("'Try today’s quiz'", 'Share.share.message') },
+        { message: propTextMessage("'Share'", 'Share.share.title') },
+      ],
+    },
+    {
+      code: `<View accessibilityActions={[{ name: 'activate', label: 'Open' }]} />`,
+      errors: [{ message: propTextMessage("'Open'", 'accessibilityActions.label') }],
+    },
+    {
+      code: `<Stack.Screen options={{ headerSearchBarOptions: { placeholder: 'Search' } }} />`,
+      errors: [
+        { message: propTextMessage("'Search'", 'options.headerSearchBarOptions.placeholder') },
+      ],
+    },
+    { code: `alert('Saved')`, errors: [{ message: propTextMessage("'Saved'", 'alert') }] },
+    { code: `window.alert('Saved')`, errors: [{ messageId: 'propText' }] },
+    {
+      code: `ToastAndroid.show('Saved', ToastAndroid.SHORT)`,
+      errors: [{ message: propTextMessage("'Saved'", 'ToastAndroid.show') }],
+    },
+    {
+      code: `ToastAndroid.showWithGravity('Saved', ToastAndroid.SHORT, ToastAndroid.BOTTOM)`,
+      errors: [{ messageId: 'propText' }],
+    },
     // Every text-bearing attribute.
     ...[
       'accessibilityLabel',
@@ -66,6 +130,13 @@ ruleTester.run('i18n-only-text', i18nOnlyText, {
       'title',
       'label',
       'alt',
+      'subtitle',
+      'description',
+      'message',
+      'heading',
+      'caption',
+      'text',
+      'children',
     ].map((prop) => ({
       code: `<X ${prop}="Words" />`,
       errors: [{ message: propTextMessage("'Words'", prop) }],

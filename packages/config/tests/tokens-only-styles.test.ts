@@ -18,6 +18,12 @@ ruleTester.run('tokens-only-styles', tokensOnlyStyles, {
     // A string that only starts with a hash is not a colour.
     `const tag = '#hashtag'`,
     `const s = { [key]: 12 }`,
+    // A paint server is not a colour.
+    `<Rect fill="url(#gradient)" />`,
+    // Sums and templates of theme values hold no literal.
+    `const s = { padding: theme.space(2) + theme.space(1) }`,
+    'const s = { boxShadow: `${theme.shadows.card} ${theme.shadows.ring}` }',
+    'const key = `${prefix}-${id}`',
     // Ungoverned JSX attributes.
     `<SymbolView size={40} name="checkmark" />`,
   ],
@@ -85,6 +91,39 @@ ruleTester.run('tokens-only-styles', tokensOnlyStyles, {
         },
       ],
     },
+    // A literal on either side of an arithmetic operator (review of #137, item 1).
+    {
+      code: `const s = { backgroundColor: theme.colors.text + '80' }`,
+      errors: [
+        {
+          message:
+            "Raw colour '80' in `backgroundColor`. Take colours from @repo/design-tokens through the Unistyles theme (theme.colors.*). Roadmap §7, CS-12.",
+        },
+      ],
+    },
+    { code: `const s = { padding: theme.space(2) + 4 }`, errors: [{ messageId: 'spacing' }] },
+    { code: `const s = { marginTop: rt.insets.top - 8 }`, errors: [{ messageId: 'spacing' }] },
+    { code: `const s = { gap: 4 + theme.space(1) }`, errors: [{ messageId: 'spacing' }] },
+    // A template whose fixed parts hold a value.
+    { code: 'const s = { fontFamily: `${family}-Bold` }', errors: [{ messageId: 'typography' }] },
+    {
+      code: 'const s = { boxShadow: `0 1px 2px ${theme.colors.shadow}` }',
+      errors: [{ messageId: 'shadow' }],
+    },
+    { code: 'const c = `rgba(0, 0, 0, ${opacity})`', errors: [{ messageId: 'colourLiteral' }] },
+    { code: 'const c = `#${hex}`', errors: [{ messageId: 'colourLiteral' }] },
+    { code: 'const c = ` hsl(${hue} 50% 50%)`', errors: [{ messageId: 'colourLiteral' }] },
+    // Shadow blur is a shadow value, not a corner radius.
+    {
+      code: `const s = { shadowRadius: 4 }`,
+      errors: [
+        {
+          message:
+            'Raw shadow 4 in `shadowRadius`. Take shadows from @repo/design-tokens through the Unistyles theme. Roadmap §7, CS-12.',
+        },
+      ],
+    },
+    { code: `const s = { textShadowRadius: 2 }`, errors: [{ messageId: 'shadow' }] },
     // Every governed kind and position.
     { code: `const s = { marginTop: -4 }`, errors: [{ messageId: 'spacing' }] },
     { code: `const s = { paddingHorizontal: '5%' }`, errors: [{ messageId: 'spacing' }] },

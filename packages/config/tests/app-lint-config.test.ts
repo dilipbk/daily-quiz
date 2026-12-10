@@ -25,6 +25,12 @@ describe('the app lint rules: roadmap §7, CS-12', () => {
     'apps/mobile/src/app/+html.tsx',
     'apps/mobile/src/features/home/home-screen.tsx',
     'apps/mobile/src/theme/use-theme.ts',
+    'apps/mobile/src/theme/legacy.js',
+    // The smoke shell's files without literals, and its root layout, which carries one disable comment.
+    'apps/mobile/src/smoke/run-checks.ts',
+    'apps/mobile/src/smoke/lazy-skia-swatch.tsx',
+    'apps/mobile/src/smoke/new-check.tsx',
+    'apps/mobile/src/app/_layout.tsx',
   ])('are both errors in %s', async (path) => {
     expect(await severities(path)).toEqual({ tokens: 2, text: 2 });
   });
@@ -38,10 +44,14 @@ describe('the app lint rules: roadmap §7, CS-12', () => {
     'apps/mobile/src/smoke/results-list.test.tsx',
     'apps/mobile/src/features/home/home-screen.test.tsx',
     'apps/admin/src/app.test.tsx',
-    // The FND-05 smoke shell, until FE-01 replaces it.
+    'apps/mobile/src/smoke/helpers.test.js',
+    // The FND-05 smoke shell's files that hold literals, until FE-01 replaces it.
+    'apps/mobile/src/smoke/checks.ts',
+    'apps/mobile/src/smoke/render-strip.tsx',
+    'apps/mobile/src/smoke/results-list.tsx',
+    'apps/mobile/src/smoke/skia-swatch.tsx',
     'apps/mobile/src/smoke/smoke-screen.tsx',
     'apps/mobile/src/unistyles.ts',
-    'apps/mobile/src/app/_layout.tsx',
   ])('are off in %s', async (path) => {
     expect(await severities(path)).toEqual({ tokens: 0, text: 0 });
   });
