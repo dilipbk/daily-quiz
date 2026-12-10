@@ -169,6 +169,32 @@ describe('RunningServer.stop with connections that have no response in progress 
     expect(performance.now() - started).toBeLessThan(500);
   });
 
+  it('two pipelined requests are both answered before the stop closes their connection', async () => {
+    // A caller may send its next request before the first is answered; the connection has a
+    // response in progress until the last of them is done.
+    const app = new Hono();
+    app.get('/wait/:ms', async (c) => {
+      await new Promise((resolve) => setTimeout(resolve, Number(c.req.param('ms'))));
+      return c.text(c.req.param('ms'));
+    });
+    const server = await start(app);
+    const caller = await open(server.port, { halfOpen: false });
+    caller.socket.write(
+      'GET /wait/200 HTTP/1.1\r\nHost: localhost\r\n\r\n' +
+        'GET /wait/800 HTTP/1.1\r\nHost: localhost\r\n\r\n',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const started = performance.now();
+
+    expect(await server.stop(4_000)).toBe('clean');
+    const stoppedIn = performance.now() - started;
+    await within(caller.closed, 1_000);
+
+    expect(caller.received().match(/HTTP\/1\.1 \d+/g)).toEqual(['HTTP/1.1 200', 'HTTP/1.1 200']);
+    expect(stoppedIn).toBeGreaterThanOrEqual(600);
+    expect(stoppedIn).toBeLessThan(2_000);
+  });
+
   it('a request still uploading its body at the deadline is waited for, then forced', async () => {
     const app = new Hono();
     app.post('/echo', async (c) => c.text(await c.req.text()));
