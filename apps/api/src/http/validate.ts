@@ -1,7 +1,9 @@
 // A request is read with its endpoint's own schemas (ADR 0023, 0085). What a client sends is a
 // strict object, so a field the contract doesn't know is refused. A refusal says where and why,
-// never what was sent: zod's messages name the expected shape, except the one for an unknown
-// key, which quotes it and is replaced here.
+// never a value that was sent: zod's messages name the expected shape, except the one for an
+// unknown key, which quotes it and is replaced here. Where is `issues[].path`, which echoes a key
+// the caller chose for an unknown field or a repeated query parameter: each path is cut to 32
+// segments of 200 characters, and a refusal lists at most 100 issues.
 import { headerNames, idempotencyKeySchema } from '@repo/contracts';
 import type { BodyOf, Endpoint, ParamsOf, Problem, QueryOf } from '@repo/contracts';
 import type * as z from 'zod';
