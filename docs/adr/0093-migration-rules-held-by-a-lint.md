@@ -17,7 +17,7 @@ Checked on 2026-12-10: node-pg-migrate 9.0.0 orders files by their numeric prefi
 
 A migration follows six rules. A test in `pnpm verify` checks each on the `-- Up Migration` section of every file in `apps/api/migrations`, and each rule has a breaking fixture that the test must refuse.
 
-1. **Expand, then contract.** A release only adds. Dropping or renaming a column or a table, changing a column's type, and adding `NOT NULL` to an existing column are *contract steps*: they wait until no running code reads the old shape. A contract step carries `-- squawk-ignore <rule>` on the line above it and, on the next line, `-- contract: last reader gone in <release or pull request>`.
+1. **Expand, then contract.** A release only adds. Dropping or renaming a column or a table, changing a column's type, and adding `NOT NULL` to an existing column are *contract steps*: they wait until no running code reads the old shape. A contract step carries `-- squawk-ignore <rule>` on the line directly above it, which is the only place squawk honours one, and above that line `-- contract: last reader gone in <release or pull request>`.
 2. **An index on an existing table is built concurrently,** alone in a `.ts` migration that calls `pgm.noTransaction()` and starts with `DROP INDEX CONCURRENTLY IF EXISTS` (ADR 0080). A plain `CREATE INDEX` is allowed only on a table created in the same file.
 3. **A constraint on an existing table is added `NOT VALID`** and validated in a later statement. A new column is nullable or has a constant default.
 4. **A migration sets `lock_timeout` first** (5 s). It then fails fast instead of waiting behind a long transaction with every request waiting behind it.
