@@ -2,7 +2,7 @@ import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { Hono } from 'hono';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { LINGER_MAX_BYTES, LINGER_MAX_MS, startServer } from '../src/server.ts';
 import type { Fetch, RunningServer } from '../src/server.ts';
@@ -13,13 +13,7 @@ import { testApp } from './support.ts';
 // connection LINGER_MAX_MS after the answer, so the caller can still read its answer while it
 // sends (RFC 9112 §9.6). Over real sockets, measured on the server's side of each connection.
 
-const KiB = 1024;
-const MiB = 1024 * KiB;
-/**
- * How far past its allowance the drain can read, in pieces of 64 KiB: the read that crosses it,
- * the socket's buffer once paused (a high-water mark of 64 KiB), and the read that fills it.
- */
-const PAUSE_SLACK = 3 * 64 * KiB;
+const MiB = 1024 * 1024;
 
 interface Answer {
   /** The server's side of the connection. */
@@ -63,6 +57,7 @@ afterAll(() => {
 const running: RunningServer[] = [];
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(running.splice(0).map((server) => server.stop(0)));
   waiting.length = 0;
 });
@@ -183,7 +178,7 @@ describe('a request body left unread by its answer', () => {
 
       void flood(caller.socket, 16 * MiB);
       const answer = await answered;
-      await answer.closed;
+      const closedAt = await within(answer.closed, LINGER_MAX_MS + 2_500);
       await caller.closed;
 
       expect(answersIn(caller)).toEqual({
@@ -191,10 +186,11 @@ describe('a request body left unread by its answer', () => {
         connection: ['Connection: close'],
       });
       expect(caller.received()).toContain(`"code":"${code}"`);
-      // It read and dropped its allowance, so the caller could go on sending, and no more.
-      const readAfterAnswer = answer.socket.bytesRead - answer.readAtAnswer;
-      expect(readAfterAnswer).toBeGreaterThanOrEqual(LINGER_MAX_BYTES);
-      expect(readAfterAnswer).toBeLessThanOrEqual(LINGER_MAX_BYTES + PAUSE_SLACK);
+      // The caller went on sending, so the connection stayed open until LINGER_MAX_MS, and no
+      // more than LINGER_MAX_BYTES of the body was read in that time.
+      expect(closedAt - answer.answeredAt).toBeGreaterThanOrEqual(LINGER_MAX_MS - 50);
+      expect(closedAt - answer.answeredAt).toBeLessThan(LINGER_MAX_MS + 2_500);
+      expect(answer.socket.bytesRead - answer.readAtAnswer).toBeLessThanOrEqual(LINGER_MAX_BYTES);
     },
   );
 
@@ -222,6 +218,58 @@ describe('a request body left unread by its answer', () => {
       expect(closedAt - answer.answeredAt).toBeLessThan(LINGER_MAX_MS + 2_500);
     },
   );
+
+  it('POST /sessions whose caller closes during the linger: the connection closes then, with no error, and its timer is cleared', async () => {
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimer = vi.spyOn(globalThis, 'clearTimeout');
+    const server = await start();
+    const caller = await open(server.port, { halfOpen: true });
+    // The caller closes its side as soon as the server has closed its own, after the answer.
+    caller.socket.once('end', () => {
+      caller.socket.end();
+    });
+    const answered = nextAnswer();
+    caller.socket.write(
+      'POST /sessions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n' +
+        `Content-Length: ${String(MiB)}\r\n\r\n${' '.repeat(1000)}`,
+    );
+
+    const answer = await answered;
+    const errors: unknown[] = [];
+    answer.socket.on('error', (error) => errors.push(error));
+    const closedAt = await within(answer.closed, LINGER_MAX_MS + 2_500);
+    await caller.closed;
+
+    expect(answersIn(caller)).toEqual({
+      statuses: ['HTTP/1.1 401'],
+      connection: ['Connection: close'],
+    });
+    expect(closedAt - answer.answeredAt).toBeLessThan(LINGER_MAX_MS);
+    expect(errors).toEqual([]);
+    const lingerTimers = setTimer.mock.calls.flatMap(([, delay], index): unknown[] =>
+      delay === LINGER_MAX_MS ? [setTimer.mock.results[index]?.value] : [],
+    );
+    expect(lingerTimers).toHaveLength(1);
+    expect(clearTimer).toHaveBeenCalledWith(lingerTimers[0]);
+  });
+
+  it('a POST whose body the pipeline read keeps its connection for the next request', async () => {
+    const server = await start(createsThings.fetch);
+    const caller = await open(server.port, { halfOpen: false });
+    const body = JSON.stringify({ name: 'Kettle' });
+
+    caller.socket.write(
+      `${chunkedHead('POST /things')}${body.length.toString(16)}\r\n${body}\r\n0\r\n\r\n` +
+        'POST /things HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n' +
+        `Content-Length: ${String(body.length)}\r\nConnection: close\r\n\r\n${body}`,
+    );
+    await caller.closed;
+
+    expect(answersIn(caller)).toEqual({
+      statuses: ['HTTP/1.1 201', 'HTTP/1.1 201'],
+      connection: ['Connection: keep-alive', 'Connection: close'],
+    });
+  });
 
   it('a POST whose body was read keeps its connection for the next request', async () => {
     const app = new Hono();

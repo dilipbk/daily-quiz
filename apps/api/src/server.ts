@@ -16,6 +16,9 @@ export const SHUTDOWN_DEADLINE_MS = 4_000;
 export const LINGER_MAX_BYTES = 1_048_576;
 export const LINGER_MAX_MS = 500;
 
+/** The most one read from a socket takes in: libuv reads into buffers of 64 KiB. */
+const READ_BYTES = 65_536;
+
 export type StopOutcome = 'clean' | 'forced';
 
 export interface RunningServer {
@@ -80,16 +83,24 @@ function lingerOnClose(request: IncomingMessage): void {
     socket.once('close', () => {
       clearTimeout(timer);
     });
+    // Nothing more on this connection is a request to answer: its bytes bypass the HTTP parser.
+    // Nor is its end the end of a request, which the parser would call a body cut short, and
+    // destroy the socket with a parse error. (Net's own listener acts only on a socket that
+    // isn't half-open, and an HTTP server's are.)
+    socket.removeAllListeners('data');
+    socket.removeAllListeners('end');
     socket.once('end', close);
     socket.end();
-    // Nothing more on this connection is a request to answer: its bytes bypass the HTTP parser.
-    socket.removeAllListeners('data');
+    // A pause stops the reading only once the socket's buffer is full, so it comes early enough
+    // for what is read after it: the rest of the read that crosses the line, a buffer's worth and
+    // the read that overfills it. The drain then stays within LINGER_MAX_BYTES.
+    const pauseAt = LINGER_MAX_BYTES - (2 * READ_BYTES + socket.readableHighWaterMark);
     let read = 0;
     socket.on('data', (chunk: Buffer) => {
       read += chunk.length;
       // Its allowance read, the rest waits in TCP's buffers. Closing at once instead would reset
       // the connection, and a reset can overtake the answer on a fast link.
-      if (read >= LINGER_MAX_BYTES) socket.pause();
+      if (read >= pauseAt) socket.pause();
     });
     socket.resume();
   };
