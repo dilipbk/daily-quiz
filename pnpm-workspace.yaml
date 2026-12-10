@@ -9,7 +9,12 @@ catalog:
 # Install scripts are off unless listed here (pnpm 11). Neither of these is needed yet:
 # @sentry/cli only downloads the binary that uploads source maps, which waits for the
 # Sentry account (FND-05's EAS half, ADR 0006); @parcel/watcher ships prebuilt binaries
-# and its script only compiles a fallback.
+# and its script only compiles a fallback. Testcontainers (BE-02) brings three more through
+# dockerode: ssh2 and cpu-features only compile optional native speed-ups for SSH, which a local
+# Docker socket doesn't use, and protobufjs's script only checks its own CLI's version.
 allowBuilds:
   '@parcel/watcher': false
   '@sentry/cli': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

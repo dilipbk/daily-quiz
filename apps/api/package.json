@@ -17,13 +17,18 @@
     "@repo/game-rules": "workspace:*",
     "@repo/quiz-engine": "workspace:*",
     "@sentry/node": "11.24.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.20",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
+    "pg-boss": "12.41.0",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
-    "@types/pg": "^8.23.1"
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/pg": "^8.23.1",
+    "squawk-cli": "2.75.0",
+    "testcontainers": "^12.2.2"
   }
 }
