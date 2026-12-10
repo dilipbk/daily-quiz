@@ -6,8 +6,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The migration rules of ADR 0093 (D4, BE-02). squawk checks rules 1 to 4 on each file's
-// `-- Up Migration` section; this file checks the contract note, rule 5's names, rule 6's order
-// and edits, and the shape of a `.ts` migration, which squawk cannot read.
+// `-- Up Migration` section; this file checks every squawk-ignore and its note, lock_timeout
+// first, rule 5's names, rule 6's order and edits, the vendor exemption, and the shape of a `.ts`
+// migration, which squawk cannot read.
 
 export interface MigrationFinding {
   readonly file: string;
@@ -33,23 +34,42 @@ const CONTRACT_RULES: readonly string[] = [
 export const SQUAWK_RULES: readonly string[] = [
   ...CONTRACT_RULES,
   'require-concurrent-index-creation', // rule 2
+  'disallowed-unique-constraint', // rule 2: add UNIQUE USING INDEX on an index built concurrently
   'adding-foreign-key-constraint', // rule 3
   'constraint-missing-not-valid',
   'adding-required-field',
+  'adding-field-with-default', // rule 3: a new column's default is a constant
   'require-lock-timeout', // rule 4
 ];
+
+/**
+ * The slugs (file name without its prefix and extension) of the libraries' own migrations that
+ * may skip squawk and the naming rule (ADR 0092, ADR 0093). Listing one is a reviewed change.
+ */
+export const VENDOR_MIGRATIONS: readonly string[] = [];
+
+export interface LintOptions {
+  /** A file's text on `origin/main`; git by default. */
+  readonly readMainFile?: (file: string) => string;
+  /** VENDOR_MIGRATIONS by default. */
+  readonly vendorMigrations?: readonly string[];
+}
 
 /** What squawk reports for a statement it cannot parse. Never dropped: D4 wants a written ignore. */
 const SYNTAX_ERROR = 'syntax-error';
 
 /** node-pg-migrate's UTC prefix, `YYYYMMDDHHMMSSmmm_<slug>` (ADR 0080). */
 const FILE_NAME = /^\d{17}_[a-z0-9][a-z0-9-]*\.(sql|ts)$/;
-/** The library's own SQL (ADR 0092): squawk and the naming rule skip it; rule 6 does not. */
-const VENDOR_MARKER = /^-- vendor: pg-boss \d+\.\d+\.\d+$/m;
+/** A vendor marker in any comment form, wherever it sits; only one in the right place counts. */
+const VENDOR_MARKER = /^\s*(--|\/\/)\s*(--\s*)?vendor:/m;
+const VENDOR_LINE = /^--\s*vendor:\s*\S+\s+\S+\s*$/;
+const IGNORE_FILE_LINE = /^--\s*squawk-ignore-file\s*$/;
 const UP = /^-- Up Migration\s*$/m;
 const DOWN = /^-- Down Migration\s*$/m;
-const IGNORE = /^\s*-- squawk-ignore\s+(.+)$/;
+/** Any squawk-ignore in a comment, any case, any spacing, `-file` included. */
+const IGNORE = /squawk-ignore(-file)?([^\n]*)/gi;
 const CONTRACT_NOTE = /^\s*-- contract: last reader gone in \S.*$/;
+const REASON_NOTE = /^\s*-- reason: \S.*$/;
 const LOCK_TIMEOUT_FIRST = /^SET\s+(LOCAL\s+)?lock_timeout\s*(=|TO)\s*'5s'$/i;
 
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -91,33 +111,39 @@ function squawk(binary: string, file: string, sql: string): SquawkViolation[] {
   return JSON.parse(result.stdout) as SquawkViolation[];
 }
 
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
 /**
- * The text with comments and the insides of string literals, dollar-quoted bodies and quoted
- * identifiers blanked to spaces. Lengths and line breaks are kept, so an offset is a position.
+ * The text with comments and the insides of string literals (E-strings' backslash escapes
+ * included), dollar-quoted bodies and quoted identifiers blanked to spaces, and where each
+ * comment was. Lengths and line breaks are kept, so an offset is a position in both.
  */
-function mask(sql: string): string {
+function scan(sql: string): { masked: string; comments: Span[] } {
   const out = sql.split('');
+  const comments: Span[] = [];
   const blank = (from: number, to: number): void => {
     for (let i = from; i < to; i += 1) if (out[i] !== '\n') out[i] = ' ';
   };
   let i = 0;
   while (i < sql.length) {
     const rest = sql.slice(i);
-    if (rest.startsWith('--')) {
-      const end = sql.indexOf('\n', i);
-      const stop = end === -1 ? sql.length : end;
-      blank(i, stop);
-      i = stop;
-    } else if (rest.startsWith('/*')) {
-      const end = sql.indexOf('*/', i + 2);
-      const stop = end === -1 ? sql.length : end + 2;
+    if (rest.startsWith('--') || rest.startsWith('/*')) {
+      const line = rest.startsWith('--');
+      const end = line ? sql.indexOf('\n', i) : sql.indexOf('*/', i + 2);
+      const stop = end === -1 ? sql.length : line ? end : end + 2;
+      comments.push({ start: i, end: stop });
       blank(i, stop);
       i = stop;
     } else if (rest.startsWith("'") || rest.startsWith('"')) {
       const quote = rest.charAt(0);
+      const escapes =
+        quote === "'" && /[Ee]/.test(sql[i - 1] ?? '') && !/\w/.test(sql[i - 2] ?? '');
       let j = i + 1;
       while (j < sql.length && !(sql[j] === quote && sql[j + 1] !== quote)) {
-        j += sql[j] === quote ? 2 : 1;
+        j += (escapes && sql[j] === '\\') || sql[j] === quote ? 2 : 1;
       }
       blank(i + 1, j);
       i = j + 1;
@@ -133,7 +159,7 @@ function mask(sql: string): string {
       }
     }
   }
-  return out.join('');
+  return { masked: out.join(''), comments };
 }
 
 function lineAt(text: string, offset: number): number {
@@ -159,57 +185,158 @@ function statements(masked: string): Statement[] {
   return found;
 }
 
-/** Keywords that make a constraint, and the name that must stand right before each. */
+/**
+ * Every squawk-ignore in the file's comments, in any form, whether squawk honours it or not, so
+ * the lint and squawk never disagree in the unsafe direction (C1). `-file` is for listed vendor
+ * files only; any other ignore names its rules and carries a note on the line above it: a
+ * contract note for a rule-1 rule, a reason for any other.
+ */
+function lintIgnores(file: string, text: string, vendor: boolean): MigrationFinding[] {
+  const { comments } = scan(text);
+  const lines = text.split('\n');
+  const findings: MigrationFinding[] = [];
+  for (const comment of comments) {
+    const body = text.slice(comment.start, comment.end);
+    for (const match of body.matchAll(IGNORE)) {
+      const line = lineAt(text, comment.start + match.index);
+      if (match[1] !== undefined) {
+        if (!vendor) findings.push({ file, rule: 'ignore-file', line });
+        continue;
+      }
+      const rules = (match[2] ?? '')
+        .replace(/\*\/.*$/, '')
+        .split(/[\s,]+/)
+        .filter((rule) => rule !== '');
+      const above = lines[line - 2] ?? '';
+      if (rules.length === 0) {
+        findings.push({ file, rule: 'ignore-without-rules', line });
+      } else if (rules.some((rule) => CONTRACT_RULES.includes(rule))) {
+        if (!CONTRACT_NOTE.test(above)) findings.push({ file, rule: 'contract-note', line });
+      } else if (!REASON_NOTE.test(above)) {
+        findings.push({ file, rule: 'ignore-reason', line });
+      }
+    }
+  }
+  return findings;
+}
+
+/** The comment lines before a file's first statement. */
+function leadingComments(text: string): string[] {
+  const leading: string[] = [];
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    if (!trimmed.startsWith('--')) break;
+    leading.push(trimmed);
+  }
+  return leading;
+}
+
+/** The slug of `20261211000000000_pg-boss.sql` is `pg-boss`. */
+function slugOf(file: string): string {
+  return file.replace(/^\d{17}_/, '').replace(/\.(sql|ts)$/, '');
+}
+
+/**
+ * A vendor file is a `.sql` file whose leading comments hold both its vendor line and
+ * `-- squawk-ignore-file`, and whose slug is listed (I5).
+ */
+function isVendorFile(file: string, text: string, listed: readonly string[]): boolean {
+  if (!file.endsWith('.sql') || !listed.includes(slugOf(file))) return false;
+  const leading = leadingComments(text);
+  return (
+    leading.some((line) => VENDOR_LINE.test(line)) &&
+    leading.some((line) => IGNORE_FILE_LINE.test(line))
+  );
+}
+
+/** Keywords that make a constraint, and the name suffix each takes (ADR 0092 decision 5). */
 const CONSTRAINT_KEYWORD = /\b(PRIMARY\s+KEY|UNIQUE|CHECK|REFERENCES|FOREIGN\s+KEY|EXCLUDE)\b/gi;
-const NAMED = /\bCONSTRAINT\s+("\s*"|"[^"]*"|\w+)\s*$/i;
+const NAMED = /\bCONSTRAINT\s+("[^"]*"|\w+)\s*$/i;
 const AFTER_FOREIGN_KEY = /\bFOREIGN\s+KEY\s*\([^)]*\)\s*$/i;
+const TABLE_OF =
+  /^(?:CREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?|ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?)("[^"]*"|[\w.]+)/i;
+const INDEX_OF =
+  /^CREATE\s+(UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?("[^"]*"|\w+)\s+ON\s+(?:ONLY\s+)?("[^"]*"|[\w.]+)/i;
 const UNNAMED_INDEX =
   /^CREATE\s+(UNIQUE\s+)?INDEX\s+(CONCURRENTLY\s+)?(IF\s+NOT\s+EXISTS\s+)?ON\b/i;
+const LIKE_INCLUDING = /\bLIKE\s+\S+\s+INCLUDING\b/i;
 
-/** Rule 5: offsets, within `masked`, of every constraint or index that is not given a name. */
-function unnamed(masked: string): number[] {
+function suffixOf(keyword: string): string {
+  const word = keyword.toUpperCase().replace(/\s+/g, ' ');
+  if (word === 'PRIMARY KEY') return '_pkey';
+  if (word === 'UNIQUE') return '_key';
+  if (word === 'CHECK') return '_check';
+  if (word === 'EXCLUDE') return '_excl';
+  return '_fkey';
+}
+
+/** A name without quotes; a table's without its schema. */
+function bare(name: string): string {
+  return name.replace(/"/g, '').split('.').at(-1) ?? '';
+}
+
+/** `<table>_…<suffix>`, as ADR 0092 decision 5 names constraints and indexes. */
+function followsConvention(name: string, table: string, suffixes: readonly string[]): boolean {
+  const plain = bare(name);
+  return plain.startsWith(`${bare(table)}_`) && suffixes.some((suffix) => plain.endsWith(suffix));
+}
+
+/**
+ * Rule 5: offsets of every constraint or index that is unnamed or named against the convention,
+ * and of every `LIKE … INCLUDING`, which copies indexes and constraints under generated names.
+ */
+function badNames(raw: string, masked: string): number[] {
   const offsets: number[] = [];
   for (const statement of statements(masked)) {
-    if (UNNAMED_INDEX.test(statement.text)) offsets.push(statement.start);
-    if (!/^(CREATE|ALTER)\s+TABLE\b/i.test(statement.text)) continue;
+    const original = raw.slice(statement.start, statement.start + statement.text.length);
+    if (UNNAMED_INDEX.test(statement.text)) {
+      offsets.push(statement.start);
+      continue;
+    }
+    const index = INDEX_OF.exec(original);
+    if (index !== null) {
+      const suffixes = index[1] === undefined ? ['_idx'] : ['_key', '_idx'];
+      if (!followsConvention(index[2] ?? '', index[3] ?? '', suffixes))
+        offsets.push(statement.start);
+      continue;
+    }
+    const table = TABLE_OF.exec(original)?.[1];
+    if (table === undefined) continue;
+    const like = LIKE_INCLUDING.exec(statement.text);
+    if (like !== null) offsets.push(statement.start + like.index);
     for (const match of statement.text.matchAll(CONSTRAINT_KEYWORD)) {
       const before = statement.text.slice(0, match.index);
       // A table constraint's REFERENCES belongs to its FOREIGN KEY, which carries the name.
       if (/^REFERENCES$/i.test(match[0]) && AFTER_FOREIGN_KEY.test(before)) continue;
-      if (!NAMED.test(before)) offsets.push(statement.start + match.index);
+      const name = NAMED.test(before) ? NAMED.exec(original.slice(0, match.index))?.[1] : undefined;
+      if (name === undefined || !followsConvention(name, table, [suffixOf(match[0])])) {
+        offsets.push(statement.start + match.index);
+      }
     }
   }
   return offsets;
 }
 
-function lintSql(file: string, text: string, binary: string): MigrationFinding[] {
+function lintSql(file: string, text: string, binary: string, vendor: boolean): MigrationFinding[] {
+  const findings = lintIgnores(file, text, vendor);
   const up = UP.exec(text);
-  if (up === null) return [{ file, rule: 'up-section', line: 1 }];
+  if (up === null) return [...findings, { file, rule: 'up-section', line: 1 }];
   const upStart = up.index + up[0].length + 1;
   const downAt = DOWN.exec(text.slice(upStart))?.index;
   const upText = text.slice(upStart, downAt === undefined ? undefined : upStart + downAt);
   /** Lines before the Up section's first, to turn a line in it into a line in the file. */
   const offset = lineAt(text, upStart) - 1;
-  const findings: MigrationFinding[] = [];
 
-  for (const violation of squawk(binary, file, upText)) {
-    if (violation.rule_name === SYNTAX_ERROR || SQUAWK_RULES.includes(violation.rule_name)) {
-      findings.push({ file, rule: violation.rule_name, line: offset + violation.line + 1 });
+  if (!vendor) {
+    for (const violation of squawk(binary, file, upText)) {
+      if (violation.rule_name === SYNTAX_ERROR || SQUAWK_RULES.includes(violation.rule_name)) {
+        findings.push({ file, rule: violation.rule_name, line: offset + violation.line + 1 });
+      }
     }
   }
 
-  // Rule 1: a contract step names the release in which its last reader went away, on the line
-  // above its ignore (squawk honours an ignore only on the line right above the statement).
-  const lines = upText.split('\n');
-  lines.forEach((line, index) => {
-    const rules = IGNORE.exec(line)?.[1]?.split(/[\s,]+/) ?? [];
-    const contract = rules.some((rule) => CONTRACT_RULES.includes(rule));
-    if (contract && !CONTRACT_NOTE.test(lines[index - 1] ?? '')) {
-      findings.push({ file, rule: 'contract-note', line: offset + index + 1 });
-    }
-  });
-
-  const masked = mask(upText);
+  const { masked } = scan(upText);
   // Rule 4: squawk wants a lock_timeout before a slow lock; ADR 0093 wants 5 s, and first.
   const first = statements(masked)[0];
   const firstText =
@@ -222,47 +349,82 @@ function lintSql(file: string, text: string, binary: string): MigrationFinding[]
     });
   }
 
-  for (const at of unnamed(masked)) {
-    findings.push({ file, rule: 'explicit-name', line: offset + lineAt(masked, at) });
+  if (!vendor) {
+    for (const at of badNames(upText, masked)) {
+      findings.push({ file, rule: 'explicit-name', line: offset + lineAt(masked, at) });
+    }
   }
   return findings;
 }
 
+const LITERAL = String.raw`('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + '`[^`$]*`)';
+/** The whole of a concurrent-index migration's `up`, comments removed. */
+const TS_UP_SHAPE = new RegExp(
+  String.raw`^\s*pgm\.noTransaction\(\);?\s*pgm\.sql\(\s*` +
+    LITERAL +
+    String.raw`\s*,?\s*\);?\s*pgm\.sql\(\s*` +
+    LITERAL +
+    String.raw`\s*,?\s*\);?\s*$`,
+);
 const DROP_FIRST = /^DROP INDEX CONCURRENTLY IF EXISTS (\w+)$/i;
-const CREATE_SECOND = /^CREATE (UNIQUE )?INDEX CONCURRENTLY (\w+) ON .+$/is;
+const CREATE_SECOND = /^CREATE (UNIQUE )?INDEX CONCURRENTLY (\w+) ON (?:ONLY )?([\w.]+) .+$/is;
+
+/** The body of `export function up(…) { … }`, braces matched outside string literals. */
+function upBody(text: string): string | undefined {
+  const up = /export\s+(async\s+)?function\s+up\s*\(/.exec(text);
+  if (up === null) return undefined;
+  const open = text.indexOf('{', up.index + up[0].length);
+  if (open === -1) return undefined;
+  let depth = 0;
+  for (let i = open; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1;
+      i = j;
+    } else if (c === '{') {
+      depth += 1;
+    } else if (c === '}') {
+      depth -= 1;
+      if (depth === 0) return text.slice(open + 1, i);
+    }
+  }
+  return undefined;
+}
+
+function unquote(literal: string): string {
+  return literal.slice(1, -1).trim().replace(/;$/, '').replace(/\s+/g, ' ');
+}
 
 /**
- * Rule 2 for a `.ts` migration: `up` calls `pgm.noTransaction()`, then drops and builds one
- * concurrent index of one explicit, static name, and does nothing else.
+ * Rule 2 for a `.ts` migration: `up` is exactly `pgm.noTransaction()`, then a drop and a build of
+ * one concurrent index of one explicit, static, conventional name. Nothing else runs (M13).
  */
 function lintTs(file: string, text: string): MigrationFinding[] {
-  const up = /export\s+(async\s+)?function\s+up\b/.exec(text);
-  const down = /export\s+(async\s+)?function\s+down\b/.exec(text);
-  const body = up === null ? '' : text.slice(up.index, down?.index);
-  const calls = [...body.matchAll(/\bpgm\.(\w+)\(/g)].map((match) => match[1]);
-  const sql = [...body.matchAll(/\bpgm\.sql\(\s*('[^']*'|"[^"]*"|`[^`$]*`)\s*,?\s*\)/g)].map(
-    (match) => (match[1] ?? '').slice(1, -1).trim().replace(/;$/, '').replace(/\s+/g, ' '),
-  );
-  const dropped = DROP_FIRST.exec(sql[0] ?? '')?.[1];
-  const built = CREATE_SECOND.exec(sql[1] ?? '')?.[2];
+  const body = (upBody(text) ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const shape = TS_UP_SHAPE.exec(body);
+  const dropped = DROP_FIRST.exec(unquote(shape?.[1] ?? ''))?.[1];
+  const built = CREATE_SECOND.exec(unquote(shape?.[2] ?? ''));
+  const suffixes = built?.[1] === undefined ? ['_idx'] : ['_key', '_idx'];
   const shaped =
-    calls.join(',') === 'noTransaction,sql,sql' &&
-    sql.length === 2 &&
     dropped !== undefined &&
-    dropped === built;
+    dropped === built?.[2] &&
+    followsConvention(dropped, built[3] ?? '', suffixes);
   return shaped ? [] : [{ file, rule: 'ts-migration-shape', line: 1 }];
 }
 
 /**
  * Every finding in `dir`'s migrations, sorted by file and line; empty when all pass. `mainFiles`
- * are the file names on `origin/main` and `readMainFile` gives one's text there, so fixtures can
- * test rule 6 without git.
+ * are the file names on `origin/main`; the options let fixtures test rule 6 without git and
+ * the vendor exemption without editing VENDOR_MIGRATIONS.
  */
 export async function lintMigrations(
   dir: string,
   mainFiles: readonly string[],
-  readMainFile: (file: string) => string = mainMigration,
+  options: LintOptions = {},
 ): Promise<readonly MigrationFinding[]> {
+  const readMainFile = options.readMainFile ?? mainMigration;
+  const vendorMigrations = options.vendorMigrations ?? VENDOR_MIGRATIONS;
   const files = (await readdir(dir)).filter(isMigration).sort();
   const binary = squawkBinary();
   const latestOnMain = [...mainFiles].sort().at(-1);
@@ -272,15 +434,26 @@ export async function lintMigrations(
     const text = await readFile(join(dir, file), 'utf8');
     if (!FILE_NAME.test(file)) findings.push({ file, rule: 'file-name', line: 1 });
 
-    // Rule 6.
+    // Rule 6, for every file, a vendor's included.
     if (mainFiles.includes(file)) {
       if (readMainFile(file) !== text) findings.push({ file, rule: 'edited-after-merge', line: 1 });
     } else if (latestOnMain !== undefined && file < latestOnMain) {
       findings.push({ file, rule: 'sorts-after-main', line: 1 });
     }
 
-    if (VENDOR_MARKER.test(text)) continue;
-    findings.push(...(file.endsWith('.ts') ? lintTs(file, text) : lintSql(file, text, binary)));
+    const vendor = isVendorFile(file, text, vendorMigrations);
+    const marker = VENDOR_MARKER.exec(text);
+    if (marker !== null && !vendor) {
+      // List the file in VENDOR_MIGRATIONS, or remove the marker.
+      findings.push({
+        file,
+        rule: 'vendor-marker',
+        line: lineAt(text, marker.index + marker[0].length - 1),
+      });
+    }
+    findings.push(
+      ...(file.endsWith('.ts') ? lintTs(file, text) : lintSql(file, text, binary, vendor)),
+    );
   }
   for (const file of mainFiles) {
     if (!files.includes(file)) findings.push({ file, rule: 'edited-after-merge', line: 1 });

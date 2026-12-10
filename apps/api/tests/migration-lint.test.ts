@@ -15,19 +15,28 @@ import {
 const fixtures = fileURLToPath(new URL('fixtures/migrations-lint/', import.meta.url));
 const migrations = fileURLToPath(new URL('../migrations', import.meta.url));
 
-/** Lints one fixture folder as a branch whose `main` has none of its files. */
+/** Lints one fixture folder as a branch whose `main` has none of its files and no vendor file. */
 async function lint(
   fixture: string,
   mainFiles: readonly string[] = [],
+  vendorMigrations: readonly string[] = [],
 ): Promise<MigrationFinding[]> {
   const dir = join(fixtures, fixture);
   return [
-    ...(await lintMigrations(dir, mainFiles, (file) => readFileSync(join(dir, file), 'utf8'))),
+    ...(await lintMigrations(dir, mainFiles, {
+      readMainFile: (file) => readFileSync(join(dir, file), 'utf8'),
+      vendorMigrations,
+    })),
   ];
 }
 
-async function rulesOf(fixture: string): Promise<string[]> {
-  return [...new Set((await lint(fixture)).map((finding) => finding.rule))].sort();
+async function rulesOf(
+  fixture: string,
+  vendorMigrations: readonly string[] = [],
+): Promise<string[]> {
+  return [
+    ...new Set((await lint(fixture, [], vendorMigrations)).map((finding) => finding.rule)),
+  ].sort();
 }
 
 describe('the migration lint (ADR 0093)', () => {
@@ -43,7 +52,7 @@ describe('the migration lint (ADR 0093)', () => {
     expect(await lintMigrations(migrations, main ?? [])).toEqual([]);
   });
 
-  it('squawk runs exactly the rules D4 names', () => {
+  it('squawk runs exactly the thirteen rules D4 and the review name', () => {
     expect([...SQUAWK_RULES].sort()).toEqual(
       [
         'ban-drop-column',
@@ -57,6 +66,8 @@ describe('the migration lint (ADR 0093)', () => {
         'constraint-missing-not-valid',
         'adding-required-field',
         'require-lock-timeout',
+        'adding-field-with-default',
+        'disallowed-unique-constraint',
       ].sort(),
     );
   });
@@ -74,6 +85,8 @@ describe('the migration lint (ADR 0093)', () => {
       'index-on-existing-table',
       'foreign-key-without-not-valid',
       'no-lock-timeout',
+      'volatile-default',
+      'unique-constraint',
     ]) {
       for (const rule of await rulesOf(fixture)) seen.add(rule);
     }
@@ -113,8 +126,57 @@ describe('the migration lint (ADR 0093)', () => {
       expect(await rulesOf('add-not-null')).toEqual(['adding-not-nullable-field']);
     });
 
+    it('a contract note with nothing after it is no note', async () => {
+      expect(await rulesOf('contract-empty-note')).toEqual(['contract-note']);
+    });
+
     it('a contract step with its note passes', async () => {
       expect(await lint('contract-with-note')).toEqual([]);
+    });
+  });
+
+  describe('every form of squawk-ignore is seen (C1)', () => {
+    it('squawk-ignore-file anywhere in an ordinary file', async () => {
+      expect(await lint('ignore-file-anywhere')).toEqual([
+        { file: '20261211000000000_drop-column.sql', rule: 'ignore-file', line: 5 },
+      ]);
+    });
+
+    it('squawk-ignore-file naming a rule', async () => {
+      expect(await rulesOf('ignore-file-with-rule')).toEqual(['ignore-file']);
+    });
+
+    it('--squawk-ignore with no space', async () => {
+      expect(await rulesOf('ignore-no-space')).toEqual(['contract-note']);
+    });
+
+    it('a squawk-ignore in a block comment', async () => {
+      expect(await rulesOf('ignore-block-comment')).toEqual(['contract-note']);
+    });
+
+    it('a squawk-ignore after the statement on its line', async () => {
+      expect(await rulesOf('ignore-trailing')).toEqual(['contract-note']);
+    });
+
+    it('a squawk-ignore in capitals, which squawk does not honour, still needs its note', async () => {
+      expect(await rulesOf('ignore-upper-case')).toEqual(['ban-drop-column', 'contract-note']);
+    });
+
+    it('a squawk-ignore that names no rule', async () => {
+      expect(await rulesOf('ignore-without-rules')).toEqual([
+        'ban-drop-column',
+        'ignore-without-rules',
+      ]);
+    });
+
+    it('an ignore of a rule outside rule 1 without a reason', async () => {
+      expect(await lint('ignore-without-reason')).toEqual([
+        { file: '20261211000000000_index.sql', rule: 'ignore-reason', line: 4 },
+      ]);
+    });
+
+    it('an ignore of a rule outside rule 1 with its reason passes', async () => {
+      expect(await lint('ignore-with-reason')).toEqual([]);
     });
   });
 
@@ -146,6 +208,18 @@ describe('the migration lint (ADR 0093)', () => {
     it('a .ts migration that does more than one concurrent index', async () => {
       expect(await rulesOf('two-concurrent-indexes')).toEqual(['ts-migration-shape']);
     });
+
+    it('a .ts migration that runs anything besides its concurrent index', async () => {
+      expect(await rulesOf('ts-extra-statement')).toEqual(['ts-migration-shape']);
+    });
+
+    it('a unique constraint added to an existing table without an index built first', async () => {
+      expect(await rulesOf('unique-constraint')).toEqual(['disallowed-unique-constraint']);
+    });
+
+    it('a unique constraint added USING INDEX passes', async () => {
+      expect(await lint('unique-using-index')).toEqual([]);
+    });
   });
 
   describe('rule 3: constraints NOT VALID, new columns nullable or with a constant default', () => {
@@ -158,6 +232,10 @@ describe('the migration lint (ADR 0093)', () => {
 
     it('a new column that is NOT NULL with no default', async () => {
       expect(await rulesOf('add-required-column')).toEqual(['adding-required-field']);
+    });
+
+    it('a new column with a volatile default', async () => {
+      expect(await rulesOf('volatile-default')).toEqual(['adding-field-with-default']);
     });
 
     it('a new column with a constant default passes', async () => {
@@ -185,6 +263,25 @@ describe('the migration lint (ADR 0093)', () => {
     });
   });
 
+  describe('rule 5: names follow the convention', () => {
+    it('a name that does not start with its table or end in its kind', async () => {
+      const file = '20261211000000000_names.sql';
+      expect(await lint('name-convention')).toEqual([
+        { file, rule: 'explicit-name', line: 5 },
+        { file, rule: 'explicit-name', line: 7 },
+        { file, rule: 'explicit-name', line: 9 },
+      ]);
+    });
+
+    it('a table copied with LIKE … INCLUDING, which names its indexes itself', async () => {
+      expect(await rulesOf('like-including')).toEqual(['explicit-name']);
+    });
+
+    it("an E-string's escaped quote does not end the string", async () => {
+      expect(await lint('e-string')).toEqual([]);
+    });
+  });
+
   describe('rule 6: a merged file is never edited, and a new file sorts after main', () => {
     it('a file that sorts before one on main', async () => {
       expect(await lint('sorts-before-main', ['20261212000000000_on-main.sql'])).toEqual([
@@ -196,7 +293,7 @@ describe('the migration lint (ADR 0093)', () => {
       const dir = join(fixtures, 'edited-on-main');
       const file = '20261211000000000_on-main.sql';
       const asMerged = readFileSync(join(dir, file), 'utf8').replace('answers', 'replies');
-      expect(await lintMigrations(dir, [file], () => asMerged)).toEqual([
+      expect(await lintMigrations(dir, [file], { readMainFile: () => asMerged })).toEqual([
         { file, rule: 'edited-after-merge', line: 1 },
       ]);
       // The same file as main has it passes.
@@ -216,12 +313,37 @@ describe('the migration lint (ADR 0093)', () => {
   });
 
   describe("the library's own SQL", () => {
-    it('a pg-boss file skips squawk and the naming rule', async () => {
-      expect(await lint('vendor')).toEqual([]);
+    it('a listed pg-boss file skips squawk and the naming rule', async () => {
+      expect(await lint('vendor', [], ['pg-boss'])).toEqual([]);
+    });
+
+    it('a vendor marker on a file that is not listed', async () => {
+      expect(await rulesOf('vendor')).toEqual(['explicit-name', 'ignore-file', 'vendor-marker']);
+    });
+
+    it('a vendor marker on an ordinary drop-column file', async () => {
+      // squawk reads only the Up section, so the header's squawk-ignore-file hides nothing from it.
+      expect(await rulesOf('vendor-marker-on-drop')).toEqual([
+        'ban-drop-column',
+        'ignore-file',
+        'vendor-marker',
+      ]);
+    });
+
+    it('a vendor marker on a .ts migration', async () => {
+      expect(await rulesOf('vendor-marker-in-ts', ['players-created-at-idx'])).toEqual([
+        'vendor-marker',
+      ]);
+    });
+
+    it('a listed vendor file still sets lock_timeout first', async () => {
+      expect(await rulesOf('vendor-without-lock-timeout', ['pg-boss'])).toEqual([
+        'lock-timeout-first',
+      ]);
     });
 
     it('a pg-boss file is still held to the order on main', async () => {
-      expect(await lint('vendor', ['20261212000000000_on-main.sql'])).toEqual([
+      expect(await lint('vendor', ['20261212000000000_on-main.sql'], ['pg-boss'])).toEqual([
         { file: '20261211000000000_pg-boss.sql', rule: 'sorts-after-main', line: 1 },
         // Main's file is not in the fixture, so it reads as removed.
         { file: '20261212000000000_on-main.sql', rule: 'edited-after-merge', line: 1 },
