@@ -10,7 +10,8 @@ import { handleError } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
 import { handleUnmatched, mountEndpoints } from './http/route.ts';
 import type { Handlers } from './http/route.ts';
-import { requestLog, silentLogger } from './observability/log.ts';
+import { requestLog } from './http/request-log.ts';
+import { silentLogger } from './observability/log.ts';
 import type { Logger } from './observability/log.ts';
 import { noReporter } from './observability/reporter.ts';
 import type { ErrorReporter } from './observability/reporter.ts';
@@ -23,14 +24,32 @@ export interface ApiEnv {
   Variables: { requestId: string; endpoint?: string };
 }
 
-/** What the app is built from. Each field arrives with the task that first reads it. */
+/**
+ * What the app is built from. Each field arrives with the task that first reads it, with its
+ * default in `defaultDeps`.
+ */
 export interface AppDeps {
-  readonly now: () => number; // epoch ms; default Date.now
-  readonly logger: Logger; // default silentLogger
-  readonly reporter: ErrorReporter; // default noReporter
-  readonly resolvePrincipal: ResolvePrincipal; // default nobody, until BE-03 reads a session
-  readonly rateLimitStore: RateLimitStore; // default in memory, until BE-02's (ADR 0086)
-  readonly clientIpHeader: string | undefined; // default none: the socket's address (ADR 0086)
+  readonly now: () => number; // epoch ms
+  readonly logger: Logger;
+  readonly reporter: ErrorReporter;
+  readonly resolvePrincipal: ResolvePrincipal;
+  readonly rateLimitStore: RateLimitStore;
+  readonly clientIpHeader: string | undefined;
+}
+
+/**
+ * Every dependency's default: what `createApp` uses for one it isn't given, and what the tests
+ * build on, so a new dependency is added here once.
+ */
+export function defaultDeps(): AppDeps {
+  return {
+    now: Date.now,
+    logger: silentLogger,
+    reporter: noReporter,
+    resolvePrincipal: nobody, // until BE-03 reads a session
+    rateLimitStore: createMemoryStore(), // until BE-02's (ADR 0086)
+    clientIpHeader: undefined, // none: the socket's address (ADR 0086)
+  };
 }
 
 export interface AppOptions extends Partial<AppDeps> {
@@ -70,14 +89,7 @@ export function createApp({
     return c.json({ status: 'ok', commit });
   });
 
-  const deps: AppDeps = {
-    now: options.now ?? Date.now,
-    logger: options.logger ?? silentLogger,
-    reporter: options.reporter ?? noReporter,
-    resolvePrincipal: options.resolvePrincipal ?? nobody,
-    rateLimitStore: options.rateLimitStore ?? createMemoryStore(),
-    clientIpHeader: options.clientIpHeader,
-  };
+  const deps: AppDeps = { ...defaultDeps(), ...options };
   withPipeline(app, deps, endpoints, handlersOf({ config }));
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
   // request id, a log line, the rate limit and the problem handler (ADR 0085).

@@ -1,6 +1,7 @@
 // The rate limit on every route (ADR 0086): a player is counted by player id, anyone else by
 // client address. A store that fails lets the request through: the edge still limits by address
 // (ADR 0060), and a limiter fault must not take the API down.
+import type { AppDeps } from '../app.ts';
 import type { Principal } from '../http/access.ts';
 import { addressKeyOf } from '../http/client-address.ts';
 import { ApiError } from '../http/problem.ts';
@@ -15,6 +16,16 @@ export interface LimiterDeps {
   readonly now: () => number;
   readonly logger: Logger;
   readonly reporter: ErrorReporter;
+}
+
+/** The limiter's share of the app's dependencies. */
+export function limiterOf(deps: AppDeps): LimiterDeps {
+  return {
+    store: deps.rateLimitStore,
+    now: deps.now,
+    logger: deps.logger,
+    reporter: deps.reporter,
+  };
 }
 
 /**

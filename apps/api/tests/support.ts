@@ -3,14 +3,10 @@ import type { Problem } from '@repo/contracts';
 import type { Hono } from 'hono';
 import { expect } from 'vitest';
 import * as z from 'zod';
-import { buildApp } from '../src/app.ts';
+import { buildApp, defaultDeps } from '../src/app.ts';
 import type { ApiEnv, AppDeps } from '../src/app.ts';
-import { nobody } from '../src/http/access.ts';
 import type { Handlers } from '../src/http/route.ts';
-import { silentLogger } from '../src/observability/log.ts';
-import { noReporter } from '../src/observability/reporter.ts';
 import type { ErrorContext, ErrorReporter } from '../src/observability/reporter.ts';
-import { createMemoryStore } from '../src/rate-limit/store.ts';
 
 // A small registry for the pipeline's tests, made the way `contracts` makes the real one, so the
 // pipeline can be exercised before the real endpoints have handlers.
@@ -124,19 +120,11 @@ export type TestRegistry = typeof testRegistry;
 export const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
 
 /**
- * Every dependency of the app: a fixed clock, nothing logged or reported, nobody calling, and a
- * rate limit store of its own, keyed on the socket's address.
+ * The app's own defaults (nothing logged or reported, nobody calling, and a rate limit store of
+ * its own, keyed on the socket's address) on a fixed clock, with `deps` over them.
  */
 export function testDeps(deps: Partial<AppDeps> = {}): AppDeps {
-  return {
-    now: () => NOW,
-    logger: silentLogger,
-    reporter: noReporter,
-    resolvePrincipal: nobody,
-    rateLimitStore: createMemoryStore(),
-    clientIpHeader: undefined,
-    ...deps,
-  };
+  return { ...defaultDeps(), now: () => NOW, ...deps };
 }
 
 /** What a reporter was given. */

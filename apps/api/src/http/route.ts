@@ -5,7 +5,7 @@ import { headerNames } from '@repo/contracts';
 import type { BodyOf, Caching, Endpoint, ParamsOf, QueryOf, ResponseOf } from '@repo/contracts';
 import type { Context, Hono, NotFoundHandler } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
-import { callerOf, checkRateLimit } from '../rate-limit/limiter.ts';
+import { callerOf, checkRateLimit, limiterOf } from '../rate-limit/limiter.ts';
 import type { LimiterDeps } from '../rate-limit/limiter.ts';
 import { isKnownAccess, refusalFor, withoutBody } from './access.ts';
 import type { Principal } from './access.ts';
@@ -59,15 +59,6 @@ export function mountEndpoints<R extends Record<string, Endpoint>>(
   for (const name of Object.keys(registry) as (keyof R)[]) {
     mountEndpoint(app, registry[name], handlers[name], deps, limiter);
   }
-}
-
-export function limiterOf(deps: AppDeps): LimiterDeps {
-  return {
-    store: deps.rateLimitStore,
-    now: deps.now,
-    logger: deps.logger,
-    reporter: deps.reporter,
-  };
 }
 
 function mountEndpoint<E extends Endpoint>(
@@ -147,7 +138,7 @@ export function handleUnmatched(deps: AppDeps): NotFoundHandler<ApiEnv> {
 }
 
 /** The `Cache-Control` of each caching rule (ADR 0085). */
-const cacheControl: Readonly<Record<Caching, string>> = {
+export const cacheControl: Readonly<Record<Caching, string>> = {
   none: 'private, no-store',
   etag: 'no-cache',
   immutable: 'public, max-age=31536000, immutable',

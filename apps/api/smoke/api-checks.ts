@@ -4,6 +4,7 @@
 // against any base URL: staging's once FND-07b makes one.
 import { isDeepStrictEqual } from 'node:util';
 import { configSchema, problemSchema } from '@repo/contracts';
+import { jsonOf } from './helpers.ts';
 
 export interface ProbeLine {
   readonly name: string;
@@ -49,14 +50,6 @@ async function line(name: string, check: () => Promise<Outcome>): Promise<ProbeL
       ok: false,
       detail: cause === undefined ? message : `${message}: ${cause.message}`,
     };
-  }
-}
-
-function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
   }
 }
 

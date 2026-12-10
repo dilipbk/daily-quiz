@@ -11,10 +11,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configSchema, endpointList, problemSchema } from '@repo/contracts';
-import type { Endpoint } from '@repo/contracts';
-import { fixtures } from '@repo/contracts/fixtures';
 import { probeConfig, probeLineText } from './api-checks.ts';
 import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from './checks.ts';
+import { jsonOf, openApiPath, pathOf } from './helpers.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -168,20 +167,6 @@ function sql(database: string, query: string): string {
   );
 }
 
-/** The endpoint's path, with each `:name` filled from its params fixture in `contracts`. */
-function pathOf(endpoint: Endpoint): string {
-  const fixture = fixtures.find(
-    (candidate) => candidate.endpoint === endpoint.id && candidate.part === 'params',
-  );
-  const params = (fixture?.value ?? {}) as Readonly<Record<string, string>>;
-  return endpoint.path.replace(/:(\w+)/g, (_match, name: string) => {
-    const value = params[name];
-    if (value === undefined)
-      throw new SmokeFailure(`no params fixture gives ${endpoint.id} ${name}`);
-    return encodeURIComponent(value);
-  });
-}
-
 /** A request to the API, its body read as text. */
 async function request(
   url: string,
@@ -189,14 +174,6 @@ async function request(
 ): Promise<{ readonly response: Response; readonly text: string }> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
   return { response, text: await response.text() };
-}
-
-function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 /** Whether the API's JSON log lines hold one whose `msg` is `msg`. */
@@ -552,7 +529,7 @@ async function smoke(): Promise<void> {
       )
       .sort();
     const registry = endpointList
-      .map((endpoint) => `${endpoint.method} ${endpoint.path.replace(/:(\w+)/g, '{$1}')}`)
+      .map((endpoint) => `${endpoint.method} ${openApiPath(endpoint.path)}`)
       .sort();
     detail(
       `GET /openapi.json ${String(response.status)}: openapi ${String(document?.openapi)}, ${String(operations.length)} operations, ETag ${response.headers.get('etag') ?? '-'}`,

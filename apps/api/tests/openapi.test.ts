@@ -3,6 +3,7 @@ import { endpointList, sharedSchemas } from '@repo/contracts';
 import { generateOpenApi } from '@repo/contracts/openapi';
 import type { OpenApiDocument } from '@repo/contracts/openapi';
 import { describe, expect, it } from 'vitest';
+import { openApiPath } from '../smoke/helpers.ts';
 import { createApp } from '../src/app.ts';
 import type { AppOptions } from '../src/app.ts';
 import type { ResolvePrincipal } from '../src/http/access.ts';
@@ -34,11 +35,6 @@ async function documentOf(response: Response): Promise<OpenApiDocument> {
   expect(response.status).toBe(200);
   expect(response.headers.get('content-type')).toMatch(/^application\/json/);
   return (await response.json()) as OpenApiDocument;
-}
-
-/** A registry path as OpenAPI writes it: `/quizzes/:quizId` is `/quizzes/{quizId}`. */
-function openApiPath(path: string): string {
-  return path.replace(/:(\w+)/g, '{$1}');
 }
 
 /** Sends `count` requests one after another and returns their statuses. */

@@ -1,7 +1,7 @@
 // Every error leaves as an RFC 9457 problem with a stable code and the request id (spec §19.2,
 // ADR 0064), from one handler. An unexpected error is reported, and the request's log line names
 // it; its message never reaches the caller or the log, because it can quote a row (roadmap §7).
-import { errorCatalog, problemContentType, problemOf } from '@repo/contracts';
+import { errorCatalog, headerNames, problemContentType, problemOf } from '@repo/contracts';
 import type { ErrorCode, Problem } from '@repo/contracts';
 import type { Context, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -40,7 +40,7 @@ export function problemResponse(
     'Cache-Control': 'no-store',
   };
   if (extras.retryAfterSeconds !== undefined) {
-    headers['Retry-After'] = String(extras.retryAfterSeconds);
+    headers[headerNames.retryAfter] = String(extras.retryAfterSeconds);
   }
   // RFC 9110 §15.5.2 requires the challenge; BE-03 confirms the scheme (ADR 0024).
   if (status === 401) headers['WWW-Authenticate'] = 'Bearer';

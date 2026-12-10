@@ -1,26 +1,13 @@
 import { endpointList, endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
-import { fixtures } from '@repo/contracts/fixtures';
 import { describe, expect, it } from 'vitest';
+import { pathOf } from '../smoke/helpers.ts';
 import { createApp } from '../src/app.ts';
 import { createConfigService } from '../src/config/service.ts';
 import { defaultConfigValues } from '../src/config/values.ts';
 import { createLogger } from '../src/observability/log.ts';
 import { handlersOf } from '../src/routes.ts';
 import { NOW, problemIn } from './support.ts';
-
-/** The endpoint's path, with each `:name` filled from its params fixture in `contracts`. */
-function pathOf(endpoint: Endpoint): string {
-  const fixture = fixtures.find(
-    (candidate) => candidate.endpoint === endpoint.id && candidate.part === 'params',
-  );
-  const params = (fixture?.value ?? {}) as Readonly<Record<string, string>>;
-  return endpoint.path.replace(/:(\w+)/g, (_match, name: string) => {
-    const value = params[name];
-    if (value === undefined) throw new Error(`No params fixture gives ${endpoint.id} its ${name}.`);
-    return encodeURIComponent(value);
-  });
-}
 
 function send(
   app: ReturnType<typeof createApp>,
