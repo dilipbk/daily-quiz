@@ -21,7 +21,8 @@ const typed = (question: Question): TypedQuestion => {
 
 /**
  * What `gradeAnswer` takes: any `{ type, payload, key }`, so no type here stops an as-written
- * question reaching it (review item 4; P1 closes it).
+ * question reaching it (review item 4). Since ENG-05 the contract refuses one on the wire; the
+ * engine itself still grades a raw triple with its own default (ADR 0021 R6, ADR 0096).
  */
 type Gradable = Parameters<typeof gradeAnswer>[1];
 
@@ -60,7 +61,8 @@ describe('buildEngineQuestion: maxTypos (EG-33)', () => {
     const file = fileOf(typedDraft({ accepted: ['Australia'] }));
     expect(grade(buildEngineQuestion(file), 'Austria')).toEqual(incorrect());
     // The same key as the file holds it, with no maxTypos: the engine's default forgives two.
-    // gradeAnswer takes any { type, payload, key }, so only P1 can stop this path (review item 4).
+    // gradeAnswer takes any { type, payload, key }: the contract refuses this key on the wire since
+    // ENG-05 (ADR 0096), and the engine is left as it is (review item 4).
     expect(grade(file.question, 'Austria')).toEqual(correct());
   });
 
