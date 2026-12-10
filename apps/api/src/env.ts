@@ -48,11 +48,11 @@ const APPENDABLE_HEADERS: readonly string[] = ['x-forwarded-for', 'forwarded'];
 
 /**
  * The header the proxy in front writes the client's address to (`CLIENT_IP_HEADER`), or
- * `undefined` when it is unset and the limiter keys on the socket's address (ADR 0086).
+ * `undefined` when it is unset or empty and the limiter keys on the socket's address (ADR 0086).
  */
 export function readClientIpHeader(env: NodeJS.ProcessEnv): string | undefined {
   const value = env.CLIENT_IP_HEADER;
-  if (value === undefined) return undefined;
+  if (value === undefined || value === '') return undefined;
   if (!/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(value)) {
     throw new ConfigError(
       'CLIENT_IP_HEADER must be one header name: a letter, then up to 63 letters, digits or hyphens.',

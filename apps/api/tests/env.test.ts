@@ -99,6 +99,11 @@ describe('CLIENT_IP_HEADER', () => {
     expect(readClientIpHeader({})).toBeUndefined();
   });
 
+  // As `.env.example` carries it, and as compose's `${CLIENT_IP_HEADER:-}` passes an unset one.
+  it('is undefined when empty, as if unset', () => {
+    expect(readClientIpHeader({ CLIENT_IP_HEADER: '' })).toBeUndefined();
+  });
+
   it('accepts a header name', () => {
     for (const name of [
       'Fly-Client-IP',
@@ -114,7 +119,7 @@ describe('CLIENT_IP_HEADER', () => {
   it.each([
     'x forwarded',
     'a:b',
-    '',
+    ' ',
     ' Fly-Client-IP',
     '1-Client-IP',
     '-Client-IP',
