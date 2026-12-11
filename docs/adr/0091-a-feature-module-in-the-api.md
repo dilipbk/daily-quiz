@@ -36,13 +36,19 @@ The shape is already decided, piece by piece: one container image and one deploy
 
 5. **Rules are computed in the packages, never in a module.** A service passes plain values to `quiz-engine` or `game-rules` and stores what comes back. A query never encodes a rule: no XP arithmetic or streak logic in SQL.
 
-6. **What is not a feature module keeps its folder:** `src/http` (the pipeline), `src/db` (the pools, the Drizzle client, the transaction and player-lock helpers, database-error fields, the data map's checker), `src/rate-limit` and `src/observability`. They are imported by modules and import none.
+6. **What is not a feature module keeps its folder:** `src/http` (the pipeline), `src/db` (the pools, the Drizzle client, the transaction and player-lock helpers, database-error fields, the data map's checker), `src/rate-limit`, `src/observability` and `src/jobs` (pg-boss's set-up; a module's own jobs stay in its `jobs.ts`). They are imported by modules and import none, with one exception: `src/db/data-map.ts` imports every module's `tables.ts` to build the merged data map, and a `tables.ts` takes the data map's types from it (ADR 0092).
 
 7. **`src/routes.ts` stays the one list.** It builds each module with its dependencies and merges their handlers into the registry-keyed map that `mountEndpoints` takes (ADR 0085).
 
 8. **Tests follow the module:** `tests/<module>.test.ts` for what needs no database and `tests/<module>.db.test.ts` for what runs on Postgres (ADR 0065). A rule is tested in its package, once.
 
-9. **Lint holds the boundaries** (`eslint.config.js`, `no-restricted-imports` on `apps/api/src`): `drizzle-orm` and `pg` are importable only from `queries.ts`, `tables.ts`, `src/db` and `src/rate-limit`, and from `src/migrate.ts`, which holds its own connection (ADR 0080); other code takes the `Pool` type from `src/db/pool.ts`; a module's files other than `index.ts` and `tables.ts` are not importable from outside it; `handlers.ts` and `jobs.ts` import neither queries nor tables. A test lints one breaking fixture per rule and expects each to fail (CS-30).
+9. **Lint holds the boundaries** (`eslint.config.js`, `no-restricted-imports` on `apps/api/src`):
+   - `drizzle-orm` and `pg` (and `pg/*`) are importable only from `queries.ts`, `tables.ts`, `src/db` and `src/rate-limit`. `src/migrate.ts` and `src/migrate-output.ts` are exempt by name: the migrate command holds its own connection and prints its own failures (ADRs 0080, 0097). Other code takes the `Pool` type from `src/db/pool.ts`.
+   - From outside a module, only its `index.ts` is importable. Its `tables.ts` is importable by another module's `queries.ts` or `tables.ts` (decision 3) and by `src/db/data-map.ts`, and by nothing else.
+   - `handlers.ts` and `jobs.ts` import neither queries nor tables.
+   - `apps/api/seed` and `apps/api/tests` are outside these rules: a seed is the one writer outside a module, and a test reads what it must.
+   - A test lints one breaking fixture per rule and expects each to fail (CS-30).
+   - **Left to review, not lint:** a service importing its own `tables.ts`; "nothing imports upward"; Hono in a service or `ApiError` in queries; and an import path that climbs out and back in (`../db/../players/queries.ts`), which the patterns match as text.
 
 BE-02 applies the layout to the two modules it touches: `config` (its handler moves out of `routes.ts` into `config/handlers.ts`, behind `config/index.ts`) and `players` (`tables.ts`, `queries.ts`, `index.ts`; it has no route yet).
 
