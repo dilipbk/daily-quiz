@@ -32,7 +32,8 @@ export const noReporter: ErrorReporter = {
 
 /**
  * How long the reporter may send what it holds when the API stops: after the server's stop
- * (`SHUTDOWN_DEADLINE_MS`) and inside Fly's 5 s `kill_timeout` (ADR 0087).
+ * (`SHUTDOWN_DEADLINE_MS`), while the pools close beside it (`src/exit.ts`), so the whole stop
+ * takes at most 4.5 s, inside Fly's 5 s `kill_timeout` (ADR 0087).
  */
 export const REPORTER_CLOSE_MS = 500;
 

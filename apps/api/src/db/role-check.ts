@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { ConfigError } from '../env.ts';
 import type { Logger } from '../observability/log.ts';
+import { LATE, within } from '../within.ts';
 import { dbErrorFields } from './errors.ts';
 
 // The API refuses to start as a role that can change the schema (D2, BE-02). Migrations run as
@@ -89,61 +90,60 @@ function isUnreachable(error: unknown): boolean {
   return POOL_CONNECT_TIMEOUTS.has(error.message);
 }
 
-/**
- * A client within `timeoutMs`, or `undefined` when the database is out of reach. A pool with
- * every connection in use also answers `undefined`, by this timer or by pg-pool's queue timeout:
- * harmless at start, when the pool is empty.
- */
-async function connectWithin(pool: Pool, timeoutMs: number): Promise<PoolClient | undefined> {
-  const connecting = pool.connect();
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => {
-      resolve(undefined);
-    }, timeoutMs);
-  });
-  try {
-    const client = await Promise.race([connecting, late]);
-    if (client === undefined) {
-      // The connection may still come; it goes back to the pool unused.
-      void connecting.then(
-        (arrived) => {
-          arrived.release();
-        },
-        () => undefined,
-      );
-    }
-    return client;
-  } catch (error) {
-    if (isUnreachable(error)) return undefined;
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+/** What one role check answers when it does not throw. */
+export type RoleCheckAnswer = 'ok' | 'unreachable';
 
 /**
- * `'ok'` when the pool's role cannot change the schema, `'unreachable'` when no connection was
- * made within `timeoutMs`: an unreachable database does not stop the API, whose `/health` does
- * not depend on it (ADR 0079). Throws `ConfigError` when the role can change the schema, and any
- * other failure as it is.
+ * `'ok'` when the pool's role cannot change the schema, `'unreachable'` when the check got no
+ * answer within `timeoutMs`, from connecting to the query's reply: an unreachable database does
+ * not stop the API, whose `/health` does not depend on it (ADR 0079). The whole check runs under
+ * this one timer, so a connection that goes silent after it is made answers `'unreachable'` too,
+ * and is released with an error, so pg-pool closes it rather than handing it out again with its
+ * query still waiting. A pool with every connection in use also answers `'unreachable'`: harmless
+ * at start, when the pool is empty. Throws `ConfigError` when the role can change the schema, and
+ * any other failure as it is.
  */
 export async function checkApplicationRole(
   pool: Pool,
   timeoutMs: number,
-): Promise<'ok' | 'unreachable'> {
-  const client = await connectWithin(pool, timeoutMs);
-  if (client === undefined) return 'unreachable';
-  try {
+): Promise<RoleCheckAnswer> {
+  let client: PoolClient | undefined;
+  let released = false;
+  // An object, so the check's closure reads what the timer's branch below has set.
+  const answered = { late: false };
+  const release = (error?: Error): void => {
+    if (client === undefined || released) return;
+    released = true;
+    client.release(error);
+  };
+  const checking = (async (): Promise<RoleCheckAnswer> => {
+    client = await pool.connect();
+    // A connection that arrives after the timer goes back to the pool unused.
+    if (answered.late) {
+      release();
+      return 'unreachable';
+    }
     const result = await client.query<{ can_change_schema: boolean }>(CAN_CHANGE_SCHEMA);
+    release();
     if (result.rows[0]?.can_change_schema !== false) {
       throw new ConfigError(
         'DATABASE_URL connects as a role that can change the schema. The API must connect as a role that holds only what migrations grant it (D2).',
       );
     }
     return 'ok';
-  } finally {
-    client.release();
+  })();
+  try {
+    const answer = await within(checking, timeoutMs);
+    if (answer !== LATE) return answer;
+    answered.late = true;
+    release(new Error('The role check got no answer in time.'));
+    // What the late check settles to is not wanted, its rejection included.
+    checking.catch(() => undefined);
+    return 'unreachable';
+  } catch (error) {
+    release(error instanceof Error ? error : new Error('The role check failed.'));
+    if (isUnreachable(error)) return 'unreachable';
+    throw error;
   }
 }
 
@@ -152,7 +152,7 @@ export const ROLE_RECHECK_MS = 30_000;
 
 export interface RoleCheckSchedule {
   /** One check: `checkApplicationRole` on the main pool. */
-  readonly check: () => Promise<'ok' | 'unreachable'>;
+  readonly check: () => Promise<RoleCheckAnswer>;
   readonly logger: Logger;
   /** Runs `run` once after `ms`. The API passes an unref'd timer, so it never keeps Node up. */
   readonly after: (ms: number, run: () => void) => void;
@@ -190,9 +190,13 @@ export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<voi
         },
         (error: unknown) => {
           if (error instanceof ConfigError) {
-            // The refusal's text names the setting, never a value.
-            logger.error(error.message);
-            stop(1);
+            // The stop comes first in effect: a logger that throws must not leave the API serving
+            // under a refused role. The refusal's text names the setting, never a value.
+            try {
+              logger.error(error.message);
+            } finally {
+              stop(1);
+            }
             return;
           }
           later();

@@ -13,14 +13,16 @@ import {
   readRateLimitHashKey,
   readSentry,
 } from './env.ts';
+import { POOLS_END_MS, closeBeforeExit } from './exit.ts';
 import { announceClientAddress } from './http/client-address.ts';
 import { runMigrate } from './migrate.ts';
 import { describeCrash, handleProcessCrashes } from './observability/crash.ts';
 import { createLogger } from './observability/log.ts';
-import { REPORTER_CLOSE_MS, loadReporter } from './observability/reporter.ts';
+import { loadReporter } from './observability/reporter.ts';
 import { createPostgresStore } from './rate-limit/postgres-store.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
 import type { StopControl } from './server.ts';
+import { within } from './within.ts';
 
 // Before any command runs: a crash prints its error's name and frames, never its message (BE-08).
 const crashes = handleProcessCrashes();
@@ -31,28 +33,10 @@ const log = (line: string): void => {
 
 /** How long the role check at start waits for a connection before calling the database unreachable. */
 const ROLE_CHECK_TIMEOUT_MS = 3_000;
-/** How long the stop waits for the pools to close before the reporter's turn. */
-const POOLS_END_MS = 500;
 
 /** What a failed start prints: a ConfigError's own text, which names a setting and never its value. */
 function startFailure(error: unknown): string {
   return error instanceof ConfigError ? error.message : describeCrash(error, 'start-up failed');
-}
-
-/** Waits for `work` to settle, or `ms`, whichever comes first; never rejects. */
-async function within(work: Promise<unknown>, ms: number): Promise<void> {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, ms);
-  });
-  await Promise.race([
-    work.then(
-      () => undefined,
-      () => undefined,
-    ),
-    late,
-  ]);
-  clearTimeout(timer);
 }
 
 async function api(): Promise<void> {
@@ -82,7 +66,10 @@ async function api(): Promise<void> {
         setTimeout(run, ms).unref();
       },
       // A refusal found after start ends the process through the same graceful stop a signal
-      // uses, with code 1. The first re-check comes 30 s after start, when the stop is set.
+      // uses, with code 1. `control` is never undefined here: a refusal at start is thrown, not
+      // passed to `stop`, and the first re-check runs ROLE_RECHECK_MS (30 s) after start, by when
+      // the server listens and `control` is set; a start that fails before then never schedules
+      // one. The exit is only a fallback that keeps the refusal fatal if that ever changes.
       stop: (code) => {
         if (control === undefined) process.exit(code);
         else control.stop('a refused database role', code);
@@ -96,7 +83,10 @@ async function api(): Promise<void> {
     server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
   } catch (error) {
     // A refused role or a port it can't take: an idle connection would keep the process up.
-    await within(pools.end(), POOLS_END_MS);
+    await within(
+      pools.end().catch(() => undefined),
+      POOLS_END_MS,
+    );
     throw error;
   }
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
@@ -104,13 +94,11 @@ async function api(): Promise<void> {
   control = stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,
-    // The pools close after the server has stopped, then the reporter sends what it holds, then
-    // the process exits even if a connection or a request to Sentry is still open: its socket
-    // would keep Node running (ADR 0087).
+    // After the server has stopped, the pools close while the reporter sends what it holds
+    // (`closeBeforeExit`), then the process exits even if a connection or a request to Sentry is
+    // still open: its socket would keep Node running (ADR 0087).
     exit: (code) => {
-      void within(pools.end(), POOLS_END_MS)
-        .then(() => reporter.close(REPORTER_CLOSE_MS))
-        .finally(() => process.exit(code));
+      void closeBeforeExit(pools, reporter).finally(() => process.exit(code));
     },
     log: (line) => {
       logger.info(line);

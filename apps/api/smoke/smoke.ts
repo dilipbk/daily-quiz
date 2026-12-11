@@ -313,7 +313,11 @@ async function smoke(): Promise<void> {
   composeEnv = {
     ...process.env,
     API_IMAGE: image,
+    // Ephemeral host ports, so two worktrees' smokes never collide; each step reads its port
+    // back with `compose port`.
     API_HOST_PORT: '0',
+    API_B_HOST_PORT: '0',
+    POSTGRES_HOST_PORT: '0',
     GIT_COMMIT: commit,
     SENTRY_DSN: '',
     SENTRY_ENVIRONMENT: '',

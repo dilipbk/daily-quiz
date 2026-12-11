@@ -216,6 +216,23 @@ describe('the module boundaries (ADR 0091, decision 9)', { timeout: 60_000 }, ()
     });
   });
 
+  describe('index.ts imports no queries.ts', () => {
+    it('index.ts may not import or re-export its own queries.ts', async () => {
+      const reexport = "export { find } from './queries.ts';\n";
+      const imported = "import { find } from './queries.ts';\nexport const used = find;\n";
+      const dynamic = "export const used = await import('./queries.ts');\n";
+      expect(await broken('src/sample/index.ts', reexport)).toEqual(REFUSED);
+      expect(await broken('src/sample/index.ts', imported)).toEqual(REFUSED);
+      expect(await broken('src/sample/index.ts', dynamic)).toEqual(REFUSED_SYNTAX);
+    });
+
+    it('index.ts exports from its own service.ts and tables.ts types', async () => {
+      const source =
+        "export { act } from './service.ts';\nexport type { Thing } from './tables.ts';\n";
+      expect(await broken('src/sample/index.ts', source)).toEqual([]);
+    });
+  });
+
   it('seed and tests are outside the boundaries', async () => {
     const source =
       "import { Client } from 'pg';\nimport { players } from '../src/players/tables.ts';\n" +

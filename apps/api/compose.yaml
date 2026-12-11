@@ -69,6 +69,9 @@ services:
       - ./db/bootstrap.sql:/srv/db/bootstrap.sql:ro
     tmpfs:
       - /var/lib/postgresql
+    # On loopback only, for the seed (apps/api/db/README.md, "Locally").
+    ports:
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432'
     healthcheck:
       # Over TCP: the server the image runs on a socket alone during first-time setup isn't ready.
       test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'app']

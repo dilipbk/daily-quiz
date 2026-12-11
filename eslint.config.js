@@ -21,34 +21,25 @@ const apiShared = ['db', 'http', 'rate-limit', 'observability', 'jobs'];
 const apiSrc = 'apps/api/src';
 
 /** pg: only queries.ts, tables.ts, src/db, src/rate-limit and migrate send SQL. */
+const pgMessage = 'Only queries.ts, tables.ts, src/db and src/rate-limit import pg.';
 const pgLibrary = {
   paths: [
     {
       name: 'pg',
-      message:
-        'Only queries.ts, tables.ts, src/db and src/rate-limit import pg; take the Pool type from src/db/pool.ts.',
+      message: `${pgMessage} Take the Pool type from src/db/pool.ts.`,
     },
   ],
-  patterns: [
-    {
-      group: ['pg/*'],
-      message: 'Only queries.ts, tables.ts, src/db and src/rate-limit import pg.',
-    },
-  ],
+  patterns: [{ group: ['pg/*'], message: pgMessage }],
   specifier: '^pg(?:/|$)',
-  message: 'Only queries.ts, tables.ts, src/db and src/rate-limit import pg.',
+  message: pgMessage,
 };
 
 /** drizzle-orm: only queries.ts, tables.ts, src/db and src/rate-limit build SQL. */
+const drizzleMessage = 'Only queries.ts, tables.ts, src/db and src/rate-limit import drizzle-orm.';
 const drizzleLibrary = {
-  patterns: [
-    {
-      group: ['drizzle-orm', 'drizzle-orm/*'],
-      message: 'Only queries.ts, tables.ts, src/db and src/rate-limit import drizzle-orm or pg.',
-    },
-  ],
+  patterns: [{ group: ['drizzle-orm', 'drizzle-orm/*'], message: drizzleMessage }],
   specifier: '^drizzle-orm(?:/|$)',
-  message: 'Only queries.ts, tables.ts, src/db and src/rate-limit import drizzle-orm.',
+  message: drizzleMessage,
 };
 
 /** Files that may import drizzle-orm and pg besides queries.ts and tables.ts, each with its reason. */
@@ -77,6 +68,12 @@ const otherTables = {
 const anyQueriesOrTables = {
   regex: String.raw`(?:^|/)(?:queries|tables)\.ts$`,
   message: 'handlers.ts and jobs.ts call their service, never a query or a table (ADR 0091).',
+};
+
+/** A module's own queries.ts, from its index.ts: the public surface offers the service. */
+const ownQueries = {
+  regex: String.raw`^\./queries\.ts$`,
+  message: "index.ts imports no queries.ts: it offers the module's service (ADR 0091).",
 };
 
 /**
@@ -276,6 +273,10 @@ export default defineConfig(
   {
     files: [`${apiSrc}/**/tables.ts`],
     rules: restrictImports([moduleInternals], dataMapValues),
+  },
+  {
+    files: [`${apiSrc}/*/index.ts`],
+    rules: restrictImports([pgLibrary, drizzleLibrary, moduleInternals, otherTables, ownQueries]),
   },
   {
     files: [`${apiSrc}/*/handlers.ts`, `${apiSrc}/*/jobs.ts`],

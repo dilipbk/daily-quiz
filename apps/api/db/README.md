@@ -8,6 +8,15 @@ The database tests need none of this. They build their own database, with throwa
 
 `docker compose -f apps/api/compose.yaml up --build` does all of this for you. On an empty database it creates a non-superuser owner role, `app_owner`, and the `app` database it owns, runs `bootstrap.sql`, and gives `app_api` a password. `migrate` then connects as `app_owner`, and both API instances, `api` and `api-b`, as `app_api` with one `RATE_LIMIT_HASH_KEY`. Its passwords are local throwaways, written only in `compose.yaml`, and its key is a throwaway too: never reuse any of them anywhere else. The smoke script (`pnpm --filter @repo/api smoke`) runs on this setup.
 
+Compose publishes Postgres on loopback only, at `127.0.0.1:5432` (set `POSTGRES_HOST_PORT` for another port). To seed it, with the stack up, read `app_api`'s connection string from compose rather than pasting it, point it at the published port and run the seed from the repository root:
+
+```bash
+export DATABASE_URL="$(docker compose -f apps/api/compose.yaml config --format json \
+  | node -e 'const url = new URL(JSON.parse(require("fs").readFileSync(0, "utf8")).services.api.environment.DATABASE_URL); url.host = process.argv[1]; console.log(url.href)' \
+    "$(docker compose -f apps/api/compose.yaml port postgres 5432)")"
+pnpm --filter @repo/api seed
+```
+
 ## What an environment ends up with
 
 | Thing                 | What it is                                                                  | Who uses it                                 |

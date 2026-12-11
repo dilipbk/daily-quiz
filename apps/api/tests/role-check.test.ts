@@ -166,6 +166,18 @@ describe('checkRoleAtStart: the role check at start and after an outage', () => 
     });
   });
 
+  it('a refused role found later stops the API even when the error log throws', async () => {
+    const run = schedule(['unreachable', refused]);
+    await checkRoleAtStart(run.deps);
+    run.deps.logger.error = () => {
+      throw new Error('the log sink failed');
+    };
+
+    await run.fire();
+
+    expect(run.stops).toEqual([1]);
+  });
+
   it('a server that is not ready on a later try is logged by its SQLSTATE and tried again', async () => {
     const run = schedule(['unreachable', notReady, 'ok']);
 
