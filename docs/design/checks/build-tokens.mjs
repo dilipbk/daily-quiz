@@ -85,6 +85,7 @@ const NEUTRALS = {
     'text.inverse': n(0),
     border: n(300),
     'border.strong': n(500),
+    track: n(300),
     brand: n(950),
     'brand.contrast': n(0),
   },
@@ -98,6 +99,7 @@ const NEUTRALS = {
     'text.inverse': n(950),
     border: n(800),
     'border.strong': n(500),
+    track: n(800),
     brand: n(100),
     'brand.contrast': n(950),
   },
@@ -111,6 +113,7 @@ const NEUTRALS = {
     'text.inverse': n(0),
     border: n(1100),
     'border.strong': n(1100),
+    track: n(500),
     brand: n(1100),
     'brand.contrast': n(0),
   },
@@ -124,6 +127,7 @@ const NEUTRALS = {
     'text.inverse': n(1100),
     border: n(0),
     'border.strong': n(0),
+    track: n(600),
     brand: n(0),
     'brand.contrast': n(1100),
   },
@@ -200,7 +204,7 @@ const component = {
   'question.card.bg': 'category.<domain>.fill',
   'question.card.text': 'category.<domain>.onFill',
   'question.ground': 'category.<domain>.tint',
-  'timer.track': 'surface.sunken',
+  'timer.track': 'track',
   'timer.running': 'brand',
   'timer.warning': 'warning',
   'timer.paused': 'text.secondary',
@@ -236,7 +240,7 @@ const component = {
   'xpbar.track': 'surface.sunken',
   'xpbar.fill': 'xp.fill',
   'xpbar.edge': 'text.primary',
-  'goalring.track': 'surface.sunken',
+  'goalring.track': 'track',
   'goalring.progress': 'brand',
   'level.bg': 'brand',
   'level.text': 'brand.contrast',
@@ -259,6 +263,7 @@ for (const g of grounds) {
   pair('text.primary', g);
   pair('text.secondary', g);
   pair('border.strong', g, 'ui');
+  if (g === 'bg') pair('brand', 'track', 'ui');
   pair('brand', g, 'ui');
   pair('streak', g, 'ui');
   for (const s of ['success', 'error', 'warning', 'info', 'xp', 'premium']) pair(s, g);
