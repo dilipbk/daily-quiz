@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
 | **Requirements** | Roadmap §7 (Security and privacy); CS-26, CS-27; ADRs 0054, 0064, 0066, 0087, 0092 |

@@ -42,7 +42,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0085–0088 | BE-01 (all four are in use) |
 | 0089 | The design role split and the design critique (pull request 118; in use) |
 | 0090 | The API image budget, decided by the owner before BE-03 (branch `docs/image-budget`; in use) |
-| 0091–0094, 0098–0099 | BE-02 |
+| 0091–0094, 0098–0099 | BE-02 (all six are in use) |
 | 0095 | BE-07 (in use) |
 | 0096 | ENG-05 (in use) |
 | 0097 | BE-20 (in use) |
@@ -137,6 +137,17 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | 0095 | The API server sets its own limits, sends the adapter's refusals through the app, and stops without waiting on connections with no response (BE-07) |
 | 0096 | `contracts` requires a typed answer's `maxTypos`, so the wire refuses a typed key the build didn't finish (ENG-05) |
 | 0097 | The migrate command names a failure by its SQLSTATE and migration, never by the driver's message (BE-20) |
+
+## Schema v1 and migrations (BE-02)
+
+| ADR | Decision |
+|---|---|
+| 0091 | A feature module in the API: handlers, a service, queries and tables, behind one index |
+| 0092 | Schema v1 is the shared foundation, under two roles and a data map; `rate_limit_windows.key_hash` is pseudonymised personal data by the owner's accepted exception (d6) |
+| 0093 | Migrations are expand, then contract, and a lint holds the rules |
+| 0094 | The limiter counts in Postgres: an unlogged table, keyed hashes and a pool of its own |
+| 0098 | Database tests share a container, not a database, and every handler has a query budget |
+| 0099 | A database error is logged by its SQLSTATE and identifiers, never its text |
 
 ## Merge gate and lint rules (ENG-08, ENG-09)
 

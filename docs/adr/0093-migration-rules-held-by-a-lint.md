@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
 | **Requirements** | Roadmap §7 (Data, queries and concurrency; Availability and recovery); ADRs 0052, 0080, 0092 |
@@ -49,7 +49,7 @@ A migration follows six rules. A test in `pnpm verify` checks each on the `-- Up
   - a change of meaning without a drop: `DROP IDENTITY`, a default dropped on a view or a foreign table, `SET DEFAULT`, `SET SCHEMA`, `CREATE OR REPLACE` with new behaviour, a new rule, trigger or policy, row-level security switched on;
   - data changes: `UPDATE`, `DELETE`, `MERGE`, `COPY`;
   - blocking statements beyond rules 2 and 4: `LOCK TABLE`, `VACUUM FULL`, `CLUSTER`, `REINDEX` or `REFRESH MATERIALIZED VIEW` without `CONCURRENTLY`, `SET LOGGED` or `UNLOGGED`, a stored generated column;
-  - rights and roles beyond the four refused shapes: a role granted to a role, `TRUNCATE`, `TRIGGER` or `REFERENCES` granted on a table, `ON ALL TABLES IN SCHEMA`, `CREATE`, `ALTER` or `DROP ROLE`. The role check at start, the roles tests and the data map catch several of these later (ADR 0092), but not at lint time;
+  - rights and roles beyond the four refused shapes: a role granted to a role, `TRUNCATE`, `TRIGGER` or `REFERENCES` granted on a table, `ON ALL TABLES IN SCHEMA`, `CREATE`, `ALTER` or `DROP ROLE`, and a privilege written as a quoted identifier (`GRANT "create" ON SCHEMA`), which the refused shapes read past (the PM's review, 2026-12-11). The role check at start, the roles tests and the data map catch several of these later (ADR 0092), but not at lint time;
   - anything in a Down section, and anything in a listed vendor file.
 - A branch that sat for a day renames its migration files before it merges. The lint says so when it must; nobody has to remember.
 - squawk does not see inside a `.ts` migration, so our own check limits one to a single concurrent index.

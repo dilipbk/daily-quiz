@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
 | **Requirements** | Spec §19.5, PRIV-08; roadmap §7 (Data, queries and concurrency; Security and privacy); ADRs 0024, 0053, 0054, 0055, 0057, 0080, 0091 |

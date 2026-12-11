@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
 | **Requirements** | Spec §21.1; roadmap §3.1 (Tests, API), §7 (Data, queries and concurrency); ADRs 0002, 0054, 0065, 0080, 0092 |

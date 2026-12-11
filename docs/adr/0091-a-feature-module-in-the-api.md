@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
 | **Requirements** | Roadmap §2 rule 6, §4.2, §7 (Architecture and reuse; Data, queries and concurrency; Security and privacy); ADRs 0052, 0054, 0055, 0056, 0072, 0085; CS-3, CS-18, CS-22, CS-23, CS-24 |

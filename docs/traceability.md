@@ -140,7 +140,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PRIV-05 | Data safety form now; privacy manifest and App Store labels with iOS | QA-03, IOS-05 | todo |
 | PRIV-06 | Sign in with Apple beside Google, for iOS distribution (guideline 4.8) | IOS-03 | todo |
 | PRIV-07 | UGC requirements before any user text is visible | BE-17, BE-14, BE-15, QA-03 | todo |
-| PRIV-08 | Minimal data collection | BE-02, QA-08 | todo |
+| PRIV-08 | Minimal data collection | BE-02, BE-23, QA-08 | todo |
 | PRIV-09 | Terms, privacy policy and guidelines in the app | WB-02, FE-20 | todo |
 
 ## MVP scope without a requirement ID
@@ -154,6 +154,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |
 | §12 | Design system and components | DS-03, DS-11, DS-12, FE-02, FE-12 | todo |
 | §15 | Performance budgets (Android now; iPhone and iPad with IOS-06) | QA-01, QA-06, IOS-06 | todo |
+| §19.5 | Data model: each MVP entity is built by the ticket that writes it (BE-02 plan, D1) | BE-02, BE-03, BE-04, BE-05, BE-06, BE-10, BE-11, BE-12, BE-14, BE-15, BE-17, BE-18 | todo |
 | §19.6 | Fake server and scenario switcher | FE-05 | todo |
 | §20 | Analytics events and funnels | FE-21 | todo |
 | §21.1 | Test layers and end-to-end flows (beta on TestFlight with IOS-07) | QA-01, QA-07, IOS-07 | todo |
