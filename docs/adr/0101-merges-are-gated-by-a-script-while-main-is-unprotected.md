@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-11 |
 | **Ticket** | `ENG-08` |
 | **Requirements** | Roadmap §7 (Quality: `pnpm verify` green before a report; a pull request covers one ticket); the Phase 0 retro, findings 2 to 5 |

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.3 |
+| **Version** | 1.4 |
 | **Date** | 2026-12-11 |
-| **Status** | Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Status** | Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -1568,3 +1568,4 @@ Version 1.1 (2026-11-23, ticket FND-06) brings the spec in line with roadmap v1.
 | ADRs 0036, 0045, 0048, 0050 to 0062, 0065, 0068 to 0071 | Lists, monitoring, lint, CI, the API stack, media variants, generated usernames, the admin console, tests | D3, ONB-07, §7.14, §11.1, §15.3, §18.2, §18.6, §19.1, §20, §21 |
 | Roadmap §3.2, §4.2, §4.3 and the DS-04 and FE-15 rows | The mascot stays static until Rive suits Unistyles; the repository layout; server re-grading; the four `DailyCard` states; Continue for any resumable session | §9.1, §10.1, §10.6, §12.8, §12.9, §18.2 to §18.4 |
 | Roadmap rows ENG-02, FE-02, FE-04, FE-05, FE-15, FND-07, DS-03 and BE-06 | QT-01's split between the engine and the app; the question's `key`; the outbox before the first send; get-or-create per source; contrast in all three themes; what P0 builds; Practice in the MVP; staging before production; best streak as a high-water mark | §6.3, QT-01, §10.1, §10.2, §11.1, §12.2, A11Y-06, OFF-01, §19.3, §19.5, §21.2, §22, §23, Appendix A |
+| Owner's ruling, 2026-12-11 (DS-03 critique, finding 7; version 1.4) | Category hues stay distinct from `success` and `error` as fills; category inks need only meet text contrast and never mark a category or a result alone | §12.2 |

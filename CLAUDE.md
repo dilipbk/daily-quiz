@@ -97,6 +97,7 @@ Report: in the format above.
 
 - One ticket, one branch, one pull request: `<type>/<ticket-id>-<slug>`, with conventional commits.
 - Tickets that touch the same files run one at a time.
+- Merge only with `scripts/merge-pr.sh <pr> <reviewed-head-sha>` (ADR 0101), on the owner's yes for that pull request. `main` has no branch protection while the repository is private on GitHub Free, so the script is the gate.
 - Docs fold-in: before the owner merges a ticket, the PM adds one commit to that ticket's branch that accepts its ADRs, updates its roadmap row and moves its traceability rows. No separate docs pull request follows a merge.
 - A row in `docs/traceability.md` moves to `built` in the PM's fold-in commit on the branch of the last ticket listed on it; until then it stays `todo`. Only the PM sets `verified`.
 - Ticket state lives on the GitHub Project board, one issue per roadmap ticket. The roadmap stays the plan and `docs/traceability.md` the requirement record; the board only tracks state. Every brief names its issue number, every ticket pull request says `Closes #N`, and the PM moves the cards.

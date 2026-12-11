@@ -24,7 +24,7 @@ An accepted ADR isn't edited to say something new. Write a new ADR that supersed
 
 ## Reserved numbers
 
-The PM reserves numbers per ticket. A number can be in use on a branch that hasn't merged yet, so this table says what is free, and the folder listing doesn't.
+The PM reserves numbers per ticket. A number can be in use on a branch that hasn't merged yet, so this table says what is taken, and the folder listing doesn't. A number in no row is free: `node scripts/check-adr-numbers.mjs` prints the next one (ADR 0101), and the PM takes from it.
 
 | Numbers | Ticket |
 |---|---|
@@ -47,11 +47,10 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0096 | ENG-05 (in use) |
 | 0097 | BE-20 (in use) |
 | 0100 | ENG-07 |
-| 0101 | ENG-08 |
-| 0102 | ENG-09 |
+| 0101 | ENG-08 (in use) |
+| 0102 | ENG-09 (in use) |
 | 0103 | BE-22 |
 | 0104 | ENG-10 (in use) |
-| 0105 onward | not assigned; 0105 is the next free number |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -138,6 +137,13 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | 0095 | The API server sets its own limits, sends the adapter's refusals through the app, and stops without waiting on connections with no response (BE-07) |
 | 0096 | `contracts` requires a typed answer's `maxTypos`, so the wire refuses a typed key the build didn't finish (ENG-05) |
 | 0097 | The migrate command names a failure by its SQLSTATE and migration, never by the driver's message (BE-20) |
+
+## Merge gate and lint rules (ENG-08, ENG-09)
+
+| ADR | Decision |
+|---|---|
+| 0101 | Merges are gated by `scripts/merge-pr.sh` while `main` is unprotected |
+| 0102 | Local lint rules keep styles to tokens and text to i18n |
 
 ## Running cost (ENG-10)
 
