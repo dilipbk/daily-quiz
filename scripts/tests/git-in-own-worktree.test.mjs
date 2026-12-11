@@ -2,8 +2,9 @@
 // checkout its session started in. Every run goes through the exact commands in
 // .claude/settings.json, in the shape Claude Code produces: CLAUDE_PROJECT_DIR is the ROOT
 // checkout for every session, worktree sessions included, and only the stdin's `cwd` follows
-// the worktree (code.claude.com/docs/en/worktrees). A session's home is recorded by the
-// SessionStart hook from that first `cwd`.
+// the worktree (code.claude.com/docs/en/worktrees). A session's home is recorded from the
+// `cwd` of its FIRST Bash call, never re-recorded. SessionStart isn't used: nobody has shown
+// which `cwd` it carries in a desktop worktree session.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -56,14 +57,22 @@ function hook(event, payload, env = { CLAUDE_PROJECT_DIR: root }) {
   return spawnSync('sh', ['-c', commandFor(event)], { input, encoding: 'utf8', env: childEnv });
 }
 
-function start(session_id, cwd, source = 'startup') {
-  const result = hook('SessionStart', { session_id, cwd, source });
+// A session's first Bash call, which records its home.
+function start(session_id, cwd) {
+  const result = pre(session_id, cwd, 'pwd');
   assert.equal(result.status, 0, result.stderr);
   return result;
 }
 
-const pre = (session_id, cwd, command, extra = {}) =>
-  hook('PreToolUse', { session_id, cwd, tool_name: 'Bash', tool_input: { command }, ...extra });
+function pre(session_id, cwd, command, extra = {}) {
+  return hook('PreToolUse', {
+    session_id,
+    cwd,
+    tool_name: 'Bash',
+    tool_input: { command },
+    ...extra,
+  });
+}
 
 function allows(session, cwd, command, extra) {
   const result = pre(session, cwd, command, extra);
@@ -98,7 +107,6 @@ describe('a ticket session started in its worktree', () => {
   test('may write elsewhere when the command names an absolute folder for that call', () => {
     allows('ticket', root, `cd ${wt} && git commit -m x`);
     allows('ticket', root, `cd '${wt}' && git commit -m x`);
-    allows('ticket', root, `cd "${wt}"; git commit -m x`);
     allows('ticket', root, `git -C ${wt} commit -m x`);
     allows('ticket', root, `git -C "${wt}" -c user.name=x commit -m x`);
     allows('ticket', root, `cd .claude/worktrees/ticket && git commit -m x`); // resolves to home
@@ -126,6 +134,16 @@ describe('a ticket session started in its worktree', () => {
     'a cd /abs that comes after the write': 'git commit -m x\ncd /tmp',
     'a cd /abs inside a finished subshell': `(cd ${wt} && git status); git push`,
     'a cd to $VAR': 'cd "$SOMEWHERE" && git commit -m x',
+    'a cd joined by ;': `cd "${wt}"; git commit -m x`,
+    'a cd on its own line': `cd ${wt}\ngit commit -m x`,
+    'a cd joined by ||': `cd ${wt} || git commit -m x`,
+    'a cd piped': `cd ${wt} | git commit -m x`,
+    'a cd sent to the background': `cd ${wt} & git commit -m x`,
+    'a write after the && chain of a cd': `cd ${wt} && git status; git push`,
+    "bash -lc '…'": "bash -lc 'git commit -m x'",
+    "bash -ec '…'": "bash -ec 'git commit -m x'",
+    "sh -xc '…'": "sh -xc 'git commit -m x'",
+    "bash -e -c '…'": "bash -e -c 'git commit -m x'",
     'if … then': 'if true; then git commit -m x; fi',
     'xargs git add': 'ls | xargs git add',
     'GIT_DIR relative': 'GIT_DIR=.git git commit -m x',
@@ -188,6 +206,12 @@ describe('the PM, started in the root checkout', () => {
     allows('pm', wt, 'cd ~/repo && git pull');
     allows('pm', wt, `pushd ${root} && git pull`);
   });
+
+  test('may cd with ; or a new line when either outcome is a place it may write', () => {
+    allows('pm', root, `cd ${wt}; git commit -m fold-in`);
+    allows('pm', root, `cd ${wt}\ngit commit -m fold-in`);
+    allows('pm', root, `cd /nope || git pull`);
+  });
 });
 
 describe('what the hooks leave alone', () => {
@@ -197,37 +221,63 @@ describe('what the hooks leave alone', () => {
       agent_type: 'general-purpose',
     }));
 
-  test('a session with no recorded start (started before the hook existed)', () =>
-    allows('unknown-session', root, 'git commit -m x'));
-
-  test('a session that started outside any repository', () => {
-    start('notes-session', outside);
-    allows('notes-session', root, 'git commit -m x');
-  });
-
   test('a session id that is not a plain id is never used as a path', () => {
-    const result = hook('SessionStart', { session_id: '../../evil', cwd: wt, source: 'startup' });
-    assert.equal(result.status, 0);
+    allows('../../evil', wt, 'pwd');
     assert.equal(existsSync(join(root, '.git', 'evil')), false);
     allows('../../evil', root, 'git commit -m x');
   });
+});
 
-  test('a resume or compaction from a drifted shell keeps the recorded home', () => {
-    start('drifter', wt);
-    start('drifter', root, 'compact');
-    start('drifter', root, 'resume');
-    blocks('drifter', root, 'git commit -m x');
+describe('the recorded home', () => {
+  test("is the first Bash call's folder, even when that call is a write", () => {
+    allows('first-write', wt, 'git commit -m x');
+    blocks('first-write', root, 'git commit -m x');
   });
 
-  test('a clear or fork starts a new home', () => {
-    start('cleared', wt);
-    start('cleared', root, 'clear');
-    allows('cleared', root, 'git commit -m x');
+  test('is never re-recorded, however many calls come from a drifted shell', () => {
+    start('drifter', wt);
+    for (let i = 0; i < 3; i++) blocks('drifter', root, 'git commit -m x');
+    allows('drifter', wt, 'git commit -m x');
+  });
+
+  test('ignores SessionStart, whatever cwd it carries', () => {
+    const run = spawnSync(
+      process.execPath,
+      [join(root, '.claude', 'hooks', 'git-in-own-worktree.mjs')],
+      {
+        input: JSON.stringify({
+          hook_event_name: 'SessionStart',
+          session_id: 'early',
+          cwd: root,
+          source: 'startup',
+        }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      },
+    );
+    assert.equal(run.status, 0);
+    start('early', wt);
+    blocks('early', root, 'git commit -m x');
+    assert.equal(settings.hooks.SessionStart, undefined);
+  });
+
+  test("isn't taken from a subagent's call", () => {
+    allows('sub-first', other, 'git commit -m x', {
+      agent_id: 'agent-1',
+      agent_type: 'general-purpose',
+    });
+    start('sub-first', wt);
+    blocks('sub-first', other, 'git commit -m x');
+  });
+
+  test('is "none" for a session whose first call is outside any repository, which is let through', () => {
+    start('notes-session', outside);
+    allows('notes-session', root, 'git commit -m x');
   });
 });
 
 describe('the settings commands fail open', () => {
-  for (const event of ['SessionStart', 'PreToolUse']) {
+  for (const event of ['PreToolUse']) {
     test(`${event} with CLAUDE_PROJECT_DIR unset: exit 0, no error`, () => {
       const result = hook(
         event,

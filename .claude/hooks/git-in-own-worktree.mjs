@@ -1,13 +1,14 @@
 // G3 (ENG-08, ADR 0101): stop a git write from a shell that drifted out of the checkout its
-// session started in. One script, two Claude Code hook events (.claude/settings.json):
+// session started in. A Claude Code PreToolUse hook on Bash (.claude/settings.json):
 //
-// - SessionStart records the session's home: the git top level of the `cwd` it starts in.
+// - A session's home is the git top level of the `cwd` of its FIRST Bash call, recorded once.
 //   CLAUDE_PROJECT_DIR can't serve: in a desktop worktree session it names the ROOT checkout,
 //   and only the hook input's `cwd` follows the worktree (code.claude.com/docs/en/worktrees).
-// - PreToolUse (Bash) reads the command, works out the folder each git write runs in, and
-//   exits 2 (block) when that folder's checkout isn't home. A write whose folder the command
-//   names with an absolute path (`cd /abs`, `cd ~/x`, `git -C /abs`) is trusted for that write,
-//   so the PM can still add fold-in commits to a ticket's worktree. Reads always pass.
+//   SessionStart isn't used: which `cwd` it carries in a worktree session is unproven.
+// - On every Bash call it reads the command, works out each folder a git write may run in, and
+//   exits 2 (block) when one of them isn't home. A write whose folder the command names with
+//   an absolute path is trusted for that write: `git -C /abs`, or `cd /abs` (or `~/x`) joined
+//   to it by `&&`. So the PM can still add fold-in commits to a ticket's worktree. Reads pass.
 //
 // It stands aside (exit 0) whenever it can't judge: a subagent (Claude Code isolates worktree
 // subagents itself), a session with no recorded home, or input it can't read.
@@ -226,17 +227,28 @@ function gitWrite(sub, args) {
 }
 
 /**
- * Lists the git writes in a command, each with the folder it runs in:
- * `{ text, dir, explicit }`, where `dir` is null when the command doesn't let us tell.
+ * Lists the git writes in a command, each with every folder it may run in:
+ * `{ text, places: [{ dir, explicit }] }`, where `dir` is null when the command doesn't let
+ * us tell. A `cd` decides the folder for certain only for what it joins with `&&`. Joined by
+ * `;` or a new line, the next command may run in the old folder or the new one; joined by
+ * `||`, `|` or `&`, in the old one. So the walk carries every folder a command may run in
+ * (`cands`), and the folders a failed `&&` link falls back to (`fallback`).
  */
 export function findWrites(command, cwd, home = homedir()) {
   const writes = [];
+  const key = (p) => `${p.dir}\u0000${p.explicit}`;
+  const union = (...lists) => [...new Map(lists.flat().map((p) => [key(p), p])).values()];
+  const join = (state, op) =>
+    [';', '\n', '||', 'end'].includes(op)
+      ? { cands: union(state.cands, state.fallback), fallback: [] }
+      : state;
+
   const walk = (text, start) => {
     const stack = [];
-    let state = { ...start };
+    let state = start;
     let words = [];
-    const flush = () => {
-      if (words.length > 0) state = run(words, state);
+    const flush = (op) => {
+      state = words.length > 0 ? run(words, state, op) : join(state, op);
       words = [];
     };
     for (const item of tokenize(text)) {
@@ -244,21 +256,29 @@ export function findWrites(command, cwd, home = homedir()) {
         words.push(item);
         continue;
       }
-      flush();
+      flush(item.value);
       if (item.value === '(') stack.push(state);
       if (item.value === ')') state = stack.pop() ?? state;
     }
-    flush();
+    flush('end');
   };
 
-  const run = (items, state) => {
-    for (const item of items) for (const sub of item.subs) walk(sub, state);
+  const moveTo = (state, op, news) => {
+    if (op === '&&') return { cands: news, fallback: union(state.fallback, state.cands) };
+    if (op === '||') return { cands: union(state.cands, state.fallback), fallback: news };
+    if (op === '|' || op === '&') return state; // a cd in a pipeline or the background moves nothing here
+    return { cands: union(state.cands, news, state.fallback), fallback: [] };
+  };
+
+  const run = (items, state, op) => {
+    const inner = { cands: state.cands, fallback: [] };
+    for (const item of items) for (const sub of item.subs) walk(sub, inner);
     let words = items.map((w) => w.value);
     const env = {};
     // Strip what only wraps a command: keywords, env, assignments, xargs and the like.
     for (;;) {
       const first = words[0];
-      if (first === undefined) return state;
+      if (first === undefined) return join(state, op);
       const assignment = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s.exec(first);
       if (assignment) {
         env[assignment[1]] = assignment[2];
@@ -278,47 +298,59 @@ export function findWrites(command, cwd, home = homedir()) {
 
     if (name === 'cd' || name === 'pushd') {
       const target = args.find((a) => !/^-[LPe@]+$/.test(a));
-      return target === undefined ? { dir: home, explicit: true } : place(target, state, home);
+      const news =
+        target === undefined
+          ? [{ dir: home, explicit: true }]
+          : union(state.cands.map((c) => place(target, c, home)));
+      return moveTo(state, op, news);
     }
-    if (name === 'popd') return { dir: null };
+    if (name === 'popd') return moveTo(state, op, [{ dir: null }]);
     if (SHELLS.has(name)) {
-      const at = args.indexOf('-c');
-      if (at !== -1 && args[at + 1] !== undefined) walk(args[at + 1], state);
-      return state;
+      // `-c`, alone or in a cluster such as `-lc` or `-ec`, takes the command string next.
+      const at = args.findIndex((a) => /^-[A-Za-z]*c[A-Za-z]*$/.test(a));
+      if (at !== -1 && args[at + 1] !== undefined) walk(args[at + 1], inner);
+      return join(state, op);
     }
     if (name === 'eval') {
-      walk(args.join(' '), state);
-      return state;
+      walk(args.join(' '), inner);
+      return join(state, op);
     }
     if (name === 'gh') {
       if (args[0] === 'pr' && args[1] === 'merge' && !args.includes('--help') && !args.includes('-h')) {
-        writes.push({ text: words.join(' '), dir: state.dir, explicit: state.explicit });
+        writes.push({ text: words.join(' '), places: state.cands });
       }
-      return state;
+      return join(state, op);
     }
-    if (name !== 'git') return state;
+    if (name !== 'git') return join(state, op);
 
-    let target = { dir: state.dir, explicit: state.explicit };
-    for (const variable of ['GIT_WORK_TREE', 'GIT_DIR']) {
-      if (env[variable] !== undefined) target = place(env[variable], target, home);
-    }
+    const places = state.cands.map((cand) => {
+      let target = cand;
+      for (const variable of ['GIT_WORK_TREE', 'GIT_DIR']) {
+        if (env[variable] !== undefined) target = place(env[variable], target, home);
+      }
+      for (let i = 0; i < args.length && args[i].startsWith('-'); i++) {
+        const [flag, inline] = args[i].split(/=(.*)/s);
+        const value = inline ?? (GIT_OPTIONS_WITH_VALUE.has(flag) ? args[++i] : undefined);
+        if (['-C', '--git-dir', '--work-tree'].includes(flag) && value !== undefined) {
+          target = place(value, target, home);
+        }
+      }
+      return target;
+    });
     let i = 0;
     while (i < args.length && args[i].startsWith('-')) {
-      const [flag, inline] = args[i].split(/=(.*)/s);
-      const value = inline ?? (GIT_OPTIONS_WITH_VALUE.has(flag) ? args[++i] : undefined);
-      if (['-C', '--git-dir', '--work-tree'].includes(flag) && value !== undefined) {
-        target = place(value, target, home);
-      }
+      const flag = args[i].split('=')[0];
+      if (!args[i].includes('=') && GIT_OPTIONS_WITH_VALUE.has(flag)) i++;
       i++;
     }
     const sub = args[i];
     if (sub !== undefined && gitWrite(sub, args.slice(i + 1))) {
-      writes.push({ text: words.join(' '), ...target });
+      writes.push({ text: words.join(' '), places: union(places) });
     }
-    return state;
+    return join(state, op);
   };
 
-  walk(command, { dir: cwd, explicit: false });
+  walk(command, { cands: [{ dir: cwd, explicit: false }], fallback: [] });
   return writes;
 }
 
@@ -348,6 +380,24 @@ const store = (anchor) => {
   }
 };
 
+/**
+ * The session's home: recorded from the `cwd` of its first Bash call and never again. The
+ * first record wins, even against a parallel call. An empty record means the session began
+ * outside any repository, and is let through.
+ */
+function homeOf(folder, id, cwd) {
+  const record = join(folder, id);
+  if (!existsSync(record)) {
+    mkdirSync(folder, { recursive: true });
+    try {
+      writeFileSync(record, `${topLevel(cwd) ?? ''}\n`, { flag: 'wx' });
+    } catch {
+      // Another call recorded it first.
+    }
+  }
+  return readFileSync(record, 'utf8').trim();
+}
+
 function main() {
   let input;
   try {
@@ -356,36 +406,29 @@ function main() {
     return 0;
   }
   const { hook_event_name: event, session_id: id, cwd, agent_id: agent } = input;
+  // SessionStart is ignored: nobody has shown which `cwd` it carries in a desktop worktree session.
+  if (event !== 'PreToolUse' || agent) return 0;
   const projectDir = process.env.CLAUDE_PROJECT_DIR;
   if (!projectDir || typeof id !== 'string' || !SESSION_ID.test(id) || typeof cwd !== 'string') return 0;
   const folder = store(projectDir);
   if (!folder) return 0;
-  const record = join(folder, id);
-
-  if (event === 'SessionStart') {
-    if (['resume', 'compact'].includes(input.source) && existsSync(record)) return 0;
-    const home = topLevel(cwd);
-    if (!home) return 0;
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(record, `${home}\n`);
-    return 0;
-  }
-
-  if (event !== 'PreToolUse' || agent || !existsSync(record)) return 0;
-  const home = readFileSync(record, 'utf8').trim();
+  const home = homeOf(folder, id, cwd);
   const command = input.tool_input?.command;
-  if (typeof command !== 'string') return 0;
+  if (!home || typeof command !== 'string') return 0;
 
   for (const write of findWrites(command, cwd)) {
-    if (write.explicit) continue;
-    const here = write.dir === null ? null : topLevel(write.dir);
-    if (here === home) continue;
-    process.stderr.write(
-      `Blocked: '${write.text}' would run in ${here ? `'${here}'` : write.dir ? `'${write.dir}'` : 'a folder this hook can\'t work out'}, ` +
-        `not in this session's checkout '${home}'. Name the folder: start the command with cd "${home}" && ` +
-        `(or use git -C <absolute path> for that call).\n`,
-    );
-    return 2;
+    for (const where of write.places) {
+      if (where.explicit) continue;
+      const here = where.dir === null ? null : topLevel(where.dir);
+      if (here === home) continue;
+      const shown = here ?? where.dir;
+      process.stderr.write(
+        `Blocked: '${write.text}' may run in ${shown ? `'${shown}'` : "a folder this hook can't work out"}, ` +
+          `not in this session's checkout '${home}'. Name the folder: start the command with ` +
+          `cd "${home}" && (or use git -C <absolute path> for that call).\n`,
+      );
+      return 2;
+    }
   }
   return 0;
 }
