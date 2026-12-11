@@ -38,10 +38,6 @@ describe('the data map on the migrated database', () => {
     expect(checkDataMap(await readCatalog(db.ownerUrl), dataMap)).toEqual([]);
   });
 
-  it('PRIV-08: no table holds a contact list or a precise location', async () => {
-    expect(checkDataMap(await readCatalog(db.ownerUrl), dataMap)).toEqual([]);
-  });
-
   it('the catalog sees the players table, its grants and its primary key', async () => {
     const catalog = await readCatalog(db.ownerUrl);
     expect(catalog.tables['public.players']).toEqual({
