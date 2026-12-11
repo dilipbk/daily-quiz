@@ -6,7 +6,14 @@
 // SessionStart hook from that first `cwd`.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -43,8 +50,9 @@ before(() => {
 
 function hook(event, payload, env = { CLAUDE_PROJECT_DIR: root }) {
   const input = JSON.stringify({ hook_event_name: event, transcript_path: '/t.jsonl', ...payload });
-  const childEnv = { ...process.env, HOME: base, ...env };
-  for (const [k, v] of Object.entries(env)) if (v === undefined) delete childEnv[k];
+  const childEnv = Object.fromEntries(
+    Object.entries({ ...process.env, HOME: base, ...env }).filter(([, v]) => v !== undefined),
+  );
   return spawnSync('sh', ['-c', commandFor(event)], { input, encoding: 'utf8', env: childEnv });
 }
 
@@ -127,7 +135,8 @@ describe('a ticket session started in its worktree', () => {
     'gh pr merge': 'gh pr merge 5 --merge',
   };
   for (const [name, command] of Object.entries(bypasses)) {
-    test(`is blocked from the root checkout through ${name}`, () => blocks('ticket', root, command));
+    test(`is blocked from the root checkout through ${name}`, () =>
+      blocks('ticket', root, command));
   }
 
   const reads = {
@@ -140,7 +149,8 @@ describe('a ticket session started in its worktree', () => {
     'git branch': 'git branch --show-current',
     'an echo that mentions git commit': 'echo remember to git commit',
     "a grep for 'git push'": "grep -n 'git push' x",
-    'a heredoc whose body says git commit': "cat <<'EOF' > notes.md\ngit commit -m x\ngit push\nEOF",
+    'a heredoc whose body says git commit':
+      "cat <<'EOF' > notes.md\ngit commit -m x\ngit push\nEOF",
     'a quoted message that says git push': 'printf "%s" "then git push"',
     'a comment': 'ls # git commit later',
     'merge-pr.sh': 'scripts/merge-pr.sh 135 aaaa',
@@ -182,7 +192,10 @@ describe('the PM, started in the root checkout', () => {
 
 describe('what the hooks leave alone', () => {
   test('a subagent: Claude Code isolates worktree subagents itself', () =>
-    allows('pm', other, 'git add -A && git commit -m x', { agent_id: 'agent-1', agent_type: 'general-purpose' }));
+    allows('pm', other, 'git add -A && git commit -m x', {
+      agent_id: 'agent-1',
+      agent_type: 'general-purpose',
+    }));
 
   test('a session with no recorded start (started before the hook existed)', () =>
     allows('unknown-session', root, 'git commit -m x'));
@@ -218,7 +231,12 @@ describe('the settings commands fail open', () => {
     test(`${event} with CLAUDE_PROJECT_DIR unset: exit 0, no error`, () => {
       const result = hook(
         event,
-        { session_id: 'ticket', cwd: root, source: 'startup', tool_input: { command: 'git commit' } },
+        {
+          session_id: 'ticket',
+          cwd: root,
+          source: 'startup',
+          tool_input: { command: 'git commit' },
+        },
         { CLAUDE_PROJECT_DIR: undefined },
       );
       assert.equal(result.status, 0);
@@ -228,7 +246,12 @@ describe('the settings commands fail open', () => {
     test(`${event} with no hook file at CLAUDE_PROJECT_DIR: exit 0, no error`, () => {
       const result = hook(
         event,
-        { session_id: 'ticket', cwd: root, source: 'startup', tool_input: { command: 'git commit' } },
+        {
+          session_id: 'ticket',
+          cwd: root,
+          source: 'startup',
+          tool_input: { command: 'git commit' },
+        },
         { CLAUDE_PROJECT_DIR: outside },
       );
       assert.equal(result.status, 0);
