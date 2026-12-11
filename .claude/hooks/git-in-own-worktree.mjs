@@ -409,7 +409,7 @@ function main() {
   // SessionStart is ignored: nobody has shown which `cwd` it carries in a desktop worktree session.
   if (event !== 'PreToolUse' || agent) return 0;
   const projectDir = process.env.CLAUDE_PROJECT_DIR;
-  if (!projectDir || typeof id !== 'string' || !SESSION_ID.test(id) || typeof cwd !== 'string') return 0;
+  if (!projectDir || typeof id !== 'string' || !SESSION_ID.test(id) || typeof cwd !== 'string' || !isAbsolute(cwd)) return 0;
   const folder = store(projectDir);
   if (!folder) return 0;
   const home = homeOf(folder, id, cwd);

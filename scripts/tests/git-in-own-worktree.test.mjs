@@ -221,6 +221,13 @@ describe('what the hooks leave alone', () => {
       agent_type: 'general-purpose',
     }));
 
+  test('a call without an absolute cwd, which records nothing', () => {
+    allows('no-cwd', '', 'git commit -m x');
+    allows('no-cwd', 'relative/dir', 'git commit -m x');
+    start('no-cwd', wt);
+    blocks('no-cwd', root, 'git commit -m x');
+  });
+
   test('a session id that is not a plain id is never used as a path', () => {
     allows('../../evil', wt, 'pwd');
     assert.equal(existsSync(join(root, '.git', 'evil')), false);
