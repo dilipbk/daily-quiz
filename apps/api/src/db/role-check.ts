@@ -6,20 +6,24 @@ import { dbErrorFields } from './errors.ts';
 
 // The API refuses to start as a role that can change the schema (D2, BE-02). Migrations run as
 // the owner; the API's role holds only what they grant it, so a bug or an injected statement
-// cannot alter, drop or truncate a table.
+// cannot alter, drop or truncate a table, nor put a trigger or a foreign key on one.
 
 /** A schema outside Postgres's own: `pg_*` names are reserved for the system. */
 const USER_SCHEMA = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'`;
 
 /**
- * True when the session's role, or any role it is a member of, could change the schema. Every
+ * True when the session's login (`session_user`) or its current role (`current_user`), or any
+ * role either is a member of, could change the schema. Both, because a login whose `role` setting
+ * makes `current_user` a harmless role can `RESET ROLE` back to itself. Every
  * test is made on each such role `r` itself, because a member that does not inherit (`NOINHERIT`,
  * or a grant `WITH INHERIT FALSE`) can still `SET ROLE r`, and the `has_*_privilege` functions
  * count only inherited rights. A role can change the schema when it is a superuser or can create
  * roles or databases or bypass row security; when it may create in the database or in a schema
  * outside the system's; or when it owns such a schema, or a relation, a function or a type in
  * one: an owner can drop a schema or a relation, replace a function that a default or trigger
- * calls, and `DROP TYPE … CASCADE`, which takes the columns of that type with it. Of the types,
+ * calls, and `DROP TYPE … CASCADE`, which takes the columns of that type with it; or when it
+ * holds `TRUNCATE`, `TRIGGER` or `REFERENCES` on a relation in such a schema, which empty a table,
+ * run its own code on every write, or pin a table with a foreign key. Of the types,
  * only those a role makes on its own count (an enum, a domain, a range, a multirange, a
  * free-standing composite): a table's row type and every array type follow an owner already
  * judged above.
@@ -27,7 +31,8 @@ const USER_SCHEMA = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_s
 const CAN_CHANGE_SCHEMA = `
   SELECT EXISTS (
     SELECT FROM pg_catalog.pg_roles r
-     WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
+     WHERE (pg_catalog.pg_has_role(session_user, r.oid, 'MEMBER')
+            OR pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER'))
        AND (
          r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls
          OR pg_catalog.has_database_privilege(r.oid, current_database(), 'CREATE')
@@ -40,6 +45,14 @@ const CAN_CHANGE_SCHEMA = `
            SELECT FROM pg_catalog.pg_class c
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
             WHERE ${USER_SCHEMA} AND c.relowner = r.oid
+         )
+         OR EXISTS (
+           SELECT FROM pg_catalog.pg_class c
+             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE ${USER_SCHEMA} AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+              AND (pg_catalog.has_table_privilege(r.oid, c.oid, 'TRUNCATE')
+                OR pg_catalog.has_table_privilege(r.oid, c.oid, 'TRIGGER')
+                OR pg_catalog.has_table_privilege(r.oid, c.oid, 'REFERENCES'))
          )
          OR EXISTS (
            SELECT FROM pg_catalog.pg_proc p
@@ -82,6 +95,20 @@ const POOL_CONNECT_TIMEOUTS: ReadonlySet<string> = new Set([
   'Connection terminated due to connection timeout',
   'timeout exceeded when trying to connect',
 ]);
+
+/**
+ * A server that answers but is not ready (ADR 0079): shutting down (`57P01`, `57P02`), starting up
+ * (`57P03`), or out of connections or resources (class `53`). At start the API rides these out
+ * like an outage; a refused password (`28P01`), a role it may not use (`28000`) or a missing
+ * database (`3D000`) are misconfigurations, and stop it.
+ */
+function isNotReady(error: unknown): boolean {
+  const sqlstate = dbErrorFields(error)?.sqlstate;
+  return (
+    sqlstate !== undefined &&
+    (['57P01', '57P02', '57P03'].includes(sqlstate) || sqlstate.startsWith('53'))
+  );
+}
 
 function isUnreachable(error: unknown): boolean {
   if (!(error instanceof Error) || dbErrorFields(error) !== undefined) return false;
@@ -164,7 +191,8 @@ export interface RoleCheckSchedule {
 
 /**
  * The role check at start (D2). A refusal at start is thrown, so the API never listens. An
- * unreachable database does not stop it (ADR 0079): the check is tried again every
+ * unreachable database does not stop it (ADR 0079), nor one that answers that it is not ready
+ * (`isNotReady`): the check is tried again every
  * `ROLE_RECHECK_MS`, one try at a time, until it answers or the stop begins. On a later try only a
  * refused role ends the process, through the graceful stop with code 1. Any other failure, such
  * as a server still starting up (`57P03`), is logged by its SQLSTATE and tried again: a database
@@ -172,11 +200,21 @@ export interface RoleCheckSchedule {
  */
 export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<void> {
   const { check, logger, after, stop, stopping } = schedule;
-  if ((await check()) === 'ok') {
+  let answer: RoleCheckAnswer | 'not ready';
+  try {
+    answer = await check();
+  } catch (error) {
+    if (!isNotReady(error)) throw error;
+    answer = 'not ready';
+    logger.info('database role: not checked, database not ready', {
+      sqlstate: dbErrorFields(error)?.sqlstate,
+    });
+  }
+  if (answer === 'ok') {
     logger.info('database role: checked');
     return;
   }
-  logger.info('database role: not checked, database unreachable');
+  if (answer === 'unreachable') logger.info('database role: not checked, database unreachable');
   const later = (): void => {
     if (!stopping()) after(ROLE_RECHECK_MS, retry);
   };

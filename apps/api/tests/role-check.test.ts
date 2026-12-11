@@ -151,6 +151,39 @@ describe('checkRoleAtStart: the role check at start and after an outage', () => 
     expect(run.messages()).toEqual([]);
   });
 
+  // A server that answers "not ready" at start is ridden out like one that does not answer (nit 9).
+  it.each(['57P01', '57P02', '57P03', '53300', '53200'])(
+    'a server that answers %s at start: the API starts, says so and checks again in 30 s',
+    async (code) => {
+      const run = schedule([serverError(code), 'ok']);
+
+      await checkRoleAtStart(run.deps);
+
+      expect(run.logger.logged).toEqual([
+        {
+          level: 'info',
+          msg: 'database role: not checked, database not ready',
+          fields: { sqlstate: code },
+        },
+      ]);
+      expect(run.timers.map(({ ms }) => ms)).toEqual([ROLE_RECHECK_MS]);
+      await run.fire();
+      expect(run.messages().at(-1)).toBe('database role: checked');
+      expect(JSON.stringify(run.logger.logged)).not.toContain('from the server');
+    },
+  );
+
+  it.each(['28P01', '28000', '3D000', '42501'])(
+    'a server that answers %s at start stops the API: a misconfiguration',
+    async (code) => {
+      const error = serverError(code);
+      const run = schedule([error]);
+
+      await expect(checkRoleAtStart(run.deps)).rejects.toBe(error);
+      expect(run.timers).toEqual([]);
+    },
+  );
+
   it('a refused role found on a later check stops the API with code 1, and checking stops', async () => {
     const run = schedule(['unreachable', refused]);
 

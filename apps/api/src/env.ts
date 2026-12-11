@@ -51,12 +51,36 @@ export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
 }
 
 /**
+ * The URL parameters by which pg 8.23 (through pg-connection-string 2.14) would replace what the
+ * pools set: it merges a URL's parameters over the pool's config, by these snake_case names only.
+ * `options` carries any `-c` setting, the time zone and the role among them.
+ */
+const SESSION_PARAMETERS: readonly string[] = [
+  'options',
+  'statement_timeout',
+  'query_timeout',
+  'lock_timeout',
+  'idle_in_transaction_session_timeout',
+  'application_name',
+];
+
+/**
  * The application's connection string (`DATABASE_URL`): the role that holds only what migrations
  * grant it (D2, BE-02). It never falls back to `MIGRATION_DATABASE_URL`, so the API cannot run as
- * a role that can change the schema by accident. TLS is chosen by the URL's `sslmode`.
+ * a role that can change the schema by accident. TLS is chosen by the URL's `sslmode`. It may not
+ * carry a parameter that overrides the pools' session settings (`SESSION_PARAMETERS`).
  */
 export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
-  return readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
+  const value = readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
+  // readPostgresUrl has parsed it already. Names are decoded, and compared in any case.
+  const names = [...new URL(value).searchParams.keys()].map((name) => name.toLowerCase());
+  const parameter = SESSION_PARAMETERS.find((name) => names.includes(name));
+  if (parameter !== undefined) {
+    throw new ConfigError(
+      `DATABASE_URL must not set ${parameter}: the API's pools set the session's time zone, timeouts and name themselves.`,
+    );
+  }
+  return value;
 }
 
 /** The shortest hash key the limiter accepts: HMAC-SHA256's own block of security. */

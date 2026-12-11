@@ -137,6 +137,12 @@ describe("the application's role", () => {
     ]);
   });
 
+  it('there are no default privileges (ADR 0092 decision 3)', async () => {
+    expect(await asOwner(`SELECT count(*)::int AS entries FROM pg_default_acl`)).toEqual([
+      { entries: 0 },
+    ]);
+  });
+
   it('the public schema is open to app_runtime and to no one by default', async () => {
     // Postgres lets every role use `public`; the base migration takes that back, so a role made
     // later sees nothing until a migration grants it.
@@ -237,6 +243,65 @@ describe('checkApplicationRole', () => {
       },
     );
   });
+
+  it('checkApplicationRole refuses a login that can RESET ROLE to the owner, whatever its current role', async () => {
+    // Finding 4: the login is a member of the owner and of app_api, and its role setting makes
+    // current_user app_api. One RESET ROLE gives the owner back.
+    const table = `probe_made_${randomBytes(4).toString('hex')}`;
+    try {
+      await withProbeRole(
+        (role) => [
+          `GRANT app_owner TO ${role}`,
+          `GRANT app_api TO ${role}`,
+          `ALTER ROLE ${role} SET role = 'app_api'`,
+        ],
+        async (pool) => {
+          const who = await pool.query<{ current: string; login_is_current: boolean }>(
+            `SELECT current_user AS current, session_user = current_user AS login_is_current`,
+          );
+          expect(who.rows).toEqual([{ current: 'app_api', login_is_current: false }]);
+
+          expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+
+          // The control: the same pool can in fact change the schema.
+          const client = await pool.connect();
+          try {
+            await client.query(`RESET ROLE; SET ROLE app_owner; CREATE TABLE ${table} (id int)`);
+          } finally {
+            client.release(true);
+          }
+          expect(
+            await asOwner(`SELECT count(*)::int AS made FROM pg_class WHERE relname = '${table}'`),
+          ).toEqual([{ made: 1 }]);
+        },
+      );
+    } finally {
+      await asAdmin(`DROP TABLE IF EXISTS ${table}`);
+    }
+  });
+
+  it('checkApplicationRole passes a login that is only a member of app_runtime', async () => {
+    // The control for the three below: membership alone is what app_api has.
+    await withProbeRole(
+      (role) => [`GRANT app_runtime TO ${role}`],
+      async (pool) => {
+        expect(await checkApplicationRole(pool, 2_000)).toBe('ok');
+      },
+    );
+  });
+
+  // Nit 7: rights on a table that empty it, run code on its writes or pin it with a foreign key.
+  it.each(['TRUNCATE', 'TRIGGER', 'REFERENCES'])(
+    'checkApplicationRole refuses a member of app_runtime that holds %s on a table',
+    async (privilege) => {
+      await withProbeRole(
+        (role) => [`GRANT app_runtime TO ${role}`, `GRANT ${privilege} ON players TO ${role}`],
+        async (pool) => {
+          expect(await roleCheckRefusal(pool)).toBeInstanceOf(ConfigError);
+        },
+      );
+    },
+  );
 
   it('checkApplicationRole refuses a role that owns a schema, even without CREATE on it', async () => {
     // An owner can drop its schema, and grant itself CREATE back, whatever its ACL says.
