@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 1.1, approved by the owner on 2026-11-14. |
 | **Date** | 2026-11-14 |
-| **Amended** | 2026-11-21: rulings from the Phase 0 reviews, in the rows for FND-05, FND-05b, FND-06, ENG-04, CT-02, BE-06 and FE-04, gate G0 and O-2. 2026-12-01: FND-07 is split into FND-07a (merged as pull request 12) and FND-07b, and BE-01 depends on each half separately; FND-06 and CT-02 are resized; CT-03's done-when and two lines of §7 are made exact. 2026-12-01, from spec 1.2 (the owner's ruling of 2026-11-30 on PLAY-07): FE-17's done-when gains the card state "in progress" and resuming a challenge until its `expiresAt`, and its row cites PLAY-07; FE-15's done-when says that a challenge left midway stays in "Your turn". 2026-12-02, from CT-02's review (pull request 16, ADR 0082): ENG-05 is added after ENG-04 so that a `type_answer` key must carry `maxTypos` in `contracts`, and BE-04 depends on it; BE-04's done-when gains that an import refuses a file whose level is below `ready`. 2026-12-10, from BE-01 (pull request 20, ADRs 0085 to 0088): BE-01 is merged, proven on the container image, and its staging run is in FND-07b's done-when; that pull request also changed FND-07b's row, BE-02's row and §7's line on endpoints outside the registry; BE-07 (API server limits) and BE-08 (crash output carries no error message) are added after BE-04 from its review, and the rows for BE-02, BE-03 and BE-04 name the one that must merge first. 2026-12-10, from the owner's agreement of that day to split the design role: the owner `DES` becomes `PD` (product designer) or `UI` (UI designer) in every DS row and in §6's list of owners, and the Phase 1 note names both roles, `docs/design-standards.md` and the design critique. Scope, order and stack are unchanged. |
+| **Amended** | 2026-11-21: rulings from the Phase 0 reviews, in the rows for FND-05, FND-05b, FND-06, ENG-04, CT-02, BE-06 and FE-04, gate G0 and O-2. 2026-12-01: FND-07 is split into FND-07a (merged as pull request 12) and FND-07b, and BE-01 depends on each half separately; FND-06 and CT-02 are resized; CT-03's done-when and two lines of §7 are made exact. 2026-12-01, from spec 1.2 (the owner's ruling of 2026-11-30 on PLAY-07): FE-17's done-when gains the card state "in progress" and resuming a challenge until its `expiresAt`, and its row cites PLAY-07; FE-15's done-when says that a challenge left midway stays in "Your turn". 2026-12-02, from CT-02's review (pull request 16, ADR 0082): ENG-05 is added after ENG-04 so that a `type_answer` key must carry `maxTypos` in `contracts`, and BE-04 depends on it; BE-04's done-when gains that an import refuses a file whose level is below `ready`. 2026-12-10, from BE-01 (pull request 20, ADRs 0085 to 0088): BE-01 is merged, proven on the container image, and its staging run is in FND-07b's done-when; that pull request also changed FND-07b's row, BE-02's row and §7's line on endpoints outside the registry; BE-07 (API server limits) and BE-08 (crash output carries no error message) are added after BE-04 from its review, and the rows for BE-02, BE-03 and BE-04 name the one that must merge first. 2026-12-10, from the owner's agreement of that day to split the design role: the owner `DES` becomes `PD` (product designer) or `UI` (UI designer) in every DS row and in §6's list of owners, and the Phase 1 note names both roles, `docs/design-standards.md` and the design critique. Scope, order and stack were unchanged until 2026-12-11, when ENG-10 (pull request 136, ADR 0104) took the owner's rulings of that day: the app is built, beta-tested and soft-launched on Android first; iOS keeps building for the simulator and becomes a proposed Phase 6 (IOS-01 to IOS-08) that waits for the Apple Developer account (new O-9); Sentry stays on its free Developer plan; Google Play uses a personal account, so QA-10 starts at least 21 days before REL-01; FND-04, FND-05b, BE-16, FE-11, FE-13, WB-01, QA-01, QA-03, QA-04, QA-06, QA-07, QA-10, REL-01, O-2, the cost note, the ENG-10 row, §3.1's stack table, gates G0, G2 and G3 and §9's deadlines row change with it. |
 | **Maintained by** | PM / PO |
 | **Inputs** | `docs/spec.md` v1.0 (2026-09-27); stack research against primary sources on 2026-11-14 |
 | **Covers** | Everything from an empty repository to soft launch (the spec's MVP), then the path to V1: design, mobile app, API, admin console, web pages and content. |
@@ -71,24 +71,24 @@ Versions were verified on npm and vendor docs on 2026-11-14. They are a starting
 | Mocks | An in-process fake server injected at the client's transport, shared with tests | Replaces MSW, which has no working React Native path today. |
 | Component workbench | A development-only gallery route in the app: every component in every state × theme × text size | Replaces Storybook for now; its on-device UI is broken on current React Native. Revisit at V1. |
 | i18n | `expo-localization`, i18next 27 with ICU | |
-| Auth (device) | Better Auth Expo client, `expo-apple-authentication`, Google sign-in | First integration is tested in BE-03; Better Auth's Expo guide targets an older SDK. |
+| Auth (device) | Better Auth Expo client, Google sign-in; `expo-apple-authentication` arrives with iOS (IOS-03) | First integration is tested in BE-03; Better Auth's Expo guide targets an older SDK. |
 | Notifications | `expo-notifications`, Expo push service | |
 | Analytics and flags | PostHog | |
-| Crashes and performance | Sentry for crashes; EAS Observe for startup and navigation timing | Observe doesn't replace Sentry yet. |
+| Crashes and performance | Sentry (free Developer plan) for crashes; EAS Observe for startup and navigation timing | Observe doesn't replace Sentry yet. GlitchTip is the recorded fallback (ADR 0104). |
 | Updates | `expo-updates`, EAS Update, fingerprint runtime versions | |
-| Tests | Jest 30 with `jest-expo` 58, React Native Testing Library 14.1, Maestro on EAS Workflows | |
+| Tests | Jest 30 with `jest-expo` 58, React Native Testing Library 14.1, Maestro in GitHub Actions on an Android emulator (EAS Workflows has no Maestro on the free plan) | |
 
 **API and data (`apps/api`)**
 
 | Concern | Choice | Note |
 |---|---|---|
 | Framework and runtime | Hono 4.13 on Node 26 LTS; one container image running an API process and a worker process | Web-standard handlers keep it portable. Hono 5 is a release candidate: stay on 4. |
-| Hosting | Fly.io, at least two machines, in the region nearest the soft-launch market and the database | A container and Postgres, so the host is replaceable. |
-| Database | Postgres on Neon (point-in-time recovery, a branch per pull request) | PlanetScale Postgres is the scale-up fallback. |
+| Hosting | Fly.io, at least two machines (512 MB each, in the owner's personal organization), in the region nearest the soft-launch market and the database | A container and Postgres, so the host is replaceable. |
+| Database | Postgres on Neon: Launch for production (point-in-time recovery), a free project for staging and the branch per pull request | PlanetScale Postgres is the scale-up fallback. |
 | Data access | Drizzle 0.45, SQL-style builder only | Joins, locks and transactions stay explicit. Move to 1.0 before the first production migration if it is stable by then. |
 | Jobs and schedules | pg-boss 12, in the same database | Jobs are enqueued inside the business transaction. |
 | Cache and rate limits | Postgres plus the CDN. No Redis at MVP. | A league cohort of 30 is an indexed query. Redis is reconsidered for live events (V2). |
-| Auth | Better Auth 1.7, pinned exactly: anonymous (guest) plugin, account linking, Apple, Google, magic link | All game data is keyed to our own `player_id`. |
+| Auth | Better Auth 1.7, pinned exactly: anonymous (guest) plugin, account linking, Google, magic link; Apple arrives with iOS (IOS-03) | All game data is keyed to our own `player_id`. |
 | Email | A transactional email service for magic links, chosen in BE-16 from current docs and recorded as an ADR | Not chosen yet. |
 | Media | Cloudflare R2; AVIF and WebP variants generated at publish | The 150 KB limit is a publish gate. |
 | Edge | Cloudflare in front: CDN, WAF, per-IP rate limits | |
@@ -97,13 +97,13 @@ Versions were verified on npm and vendor docs on 2026-11-14. They are a starting
 | Publish-time rendering | MathJax to SVG, Shiki for code tokens, `sharp` for images | |
 | Errors | RFC 9457 problem details with stable codes, from one error handler | |
 | Tests | Vitest 5 against real Postgres (Testcontainers) | |
-| Observability | Sentry, structured logs with a request id, uptime and cron monitors | |
+| Observability | Sentry (free Developer plan), structured logs with a request id, an uptime monitor on UptimeRobot's free plan and cron monitors on Healthchecks.io's free plan | ADR 0104. |
 
 **Web, admin and tooling**
 
 | Concern | Choice | Note |
 |---|---|---|
-| Web share, landing and legal pages | Expo Router web with server output on EAS Hosting; Open Graph tags from `generateMetadata()`; share images rendered by the API | Keeps the session UI reusable for in-browser play in V1. |
+| Web share, landing and legal pages | Expo Router web with server output on EAS Hosting (the free `expo.app` address until a trigger in ADR 0104 buys EAS Starter); Open Graph tags from `generateMetadata()`; share images rendered by the API | Keeps the session UI reusable for in-browser play in V1. |
 | Admin console (`apps/admin`) | React Admin SPA on `/admin/*` routes of the same API | Reuses the shared validators and graders. The player preview is the app's web build in a frame. |
 | Monorepo | pnpm 11 workspaces, Node ≥ 22.13 | The EAS build image ships pnpm 11. FND-01 fixes one Node version for the workspace. |
 | Lint and format | ESLint 9, Prettier | `eslint-config-expo` doesn't support ESLint 10 yet. |
@@ -208,12 +208,13 @@ Week numbers assume the owner answers review requests within one working day. Ow
 | 1. Design | 1–3 | Brand, design system and every MVP screen in every state, on the design canvas | G1 |
 | 2. The daily, end to end | 4–6 | One real loop on real devices, held to the budgets | G2 |
 | 3. MVP breadth | 7–12 | Milestones M1–M5: every MVP requirement built | per milestone |
-| 4. Hardening and beta | 13–15 | Checklists, load, security, store compliance, beta | G3 |
-| 5. Soft launch | 16–21 | 4–6 weeks of measurement in 1–2 markets | G4 |
+| 4. Hardening and beta | 13–15 | Checklists, load, security, store compliance, beta on Google Play | G3 |
+| 5. Soft launch | 16–21 | 4–6 weeks of measurement in 1–2 markets, on Android | G4 |
+| 6. iOS (proposed) | after the Apple account (O-9); no date | iOS device builds, sign-in with Apple, push, universal links, TestFlight and the App Store | none yet |
 
 **G0. Foundations hold.**
-- CI is a required check and is green.
-- The native dependency smoke build passes on iOS, Android and web, locally and on EAS (FND-05, FND-05b).
+- CI is green on every merge. GitHub Free can't enforce a required check on a private repository, so `scripts/merge-pr.sh` gates merges once ENG-08 lands (ADR 0101) and the PM's hand checks do until then (ADR 0104).
+- The native dependency smoke build passes on iOS, Android and web, locally (FND-05), and on EAS for Android and web; on EAS, iOS is a simulator build until the Apple account exists (FND-05b, IOS-02).
 - Staging deploys on merge, and the API foundations (BE-01 to BE-04) pass their checks there.
 - `quiz-engine` and `game-rules` pass their property tests.
 - 300 drafted questions are in the review tool (CMS-01), with the owner.
@@ -225,21 +226,21 @@ Week numbers assume the owner answers review requests within one working day. Ow
 - The daily-loop prototype has been tried by at least 5 people and the findings are folded in.
 - The owner has approved the brand direction and the screens.
 
-**G2. The daily is real.** Measured on a low-end Android reference device and a current iPhone:
+**G2. The daily is real.** Measured on a low-end Android reference device (the current iPhone half waits for IOS-06):
 - Fresh install to first question, then a completed Global Daily, without an account.
 - A daily completed offline syncs later and raises the streak exactly once, including under a storm of duplicate retries.
 - Cold start, tap feedback, next-question transition and frame rate meet spec §15.2.
-- VoiceOver and TalkBack can complete the loop.
+- TalkBack can complete the loop (VoiceOver waits for IOS-06).
 - 500 reviewed questions exist and 14 days of dailies are scheduled.
 - The owner has played it for three consecutive days and accepts how it feels.
 
 **G3. Ready to launch.**
-- Every row of `docs/traceability.md` is done and verified.
+- Every row of `docs/traceability.md` is done and verified, except the IOS-xx parts of rows, which gate Phase 6.
 - Every budget in spec §15.2 is met; the accessibility checklist (A11Y-14) passes.
 - The end-to-end suite is green on `main`; the load test and the restore drill have passed.
-- The store compliance pack is complete.
+- The store compliance pack is complete for Google Play (the iOS half is IOS-05).
 - ≥ 3,000 reviewed questions and ≥ 60 days of dailies are in place.
-- Beta shows crash-free sessions ≥ 99.5%.
+- Beta on Google Play shows crash-free sessions ≥ 99.5%.
 
 **G4. Gate to V1** is the spec's: D1 ≥ 35%, D7 ≥ 15%, crash-free ≥ 99.5%, Global Daily completion ≥ 85%.
 
@@ -262,9 +263,9 @@ BE-01 to BE-04 and CMS-01 run in this phase because they have no player-facing s
 | FND-01 | Monorepo scaffold: pnpm workspaces, TypeScript strict, ESLint 9, Prettier, commit lint, ADR template, one `verify` script | FS | S | approval | §18.3, §18.6 | `pnpm verify` passes; the layout matches §4.2 |
 | FND-02 | CI as a required check from the first pull request; branch protection on `main` | FS | S | FND-01 | §21.2 | A failing test blocks a merge |
 | FND-03 | ADRs for every row of §3.1 and §3.3 | PM | S | approval | §18.6 | Each ADR states the decision, the alternatives and the consequence |
-| FND-04 | Accounts, environments and secrets: EAS, Fly.io, Neon, Cloudflare, Sentry, PostHog; `development`, `preview`, `production` | FS, OWN | M | O-2 | §21.2, SEC-01 | Secrets live only in platform stores; the README gets a new member running |
+| FND-04 | Accounts, environments and secrets: EAS, Fly.io (personal organization), Neon (Launch for production, a free project for staging), Cloudflare, Sentry (free Developer plan), PostHog, Google Play (personal account; the owner pays the $25 once, when they open it), a domain (about $0.90 a month, for Cloudflare in front of the API and for email sending), UptimeRobot and Healthchecks.io (free plans); no Apple account (ADR 0104); `development`, `preview`, `production` | FS, OWN | M | O-2 | §21.2, SEC-01 | Secrets live only in platform stores; the README gets a new member running |
 | FND-05 | Native dependency smoke build, local half: an empty SDK 58 shell with every planned native library builds and launches on an iOS simulator, an Android emulator and web export, with no account; Android passes the 16 KB page-size check | FE | M | FND-01 | §18.2 | Three green local builds; versions recorded; any incompatibility has an ADR |
-| FND-05b | Smoke build, EAS half (the ADRs call it "the EAS half of FND-05"): the same shell builds on EAS with the real identifiers and keys; EAS Observe and the Sign in with Apple entitlement come back (ADR 0009, 0010); the shared fixtures of `quiz-engine` run on Hermes | FE | M | FND-05, FND-04, ENG-02 | §18.2, QT-02 | Green EAS builds for iOS and Android; every shared fixture passes on Hermes on both |
+| FND-05b | Smoke build, EAS half (the ADRs call it "the EAS half of FND-05"): the same shell builds on EAS with the real identifiers and keys; EAS Observe comes back (ADR 0009); an iOS simulator build on EAS stands in for iOS, and ADR 0010's plugin keeps the Sign in with Apple entitlement out until IOS-02 (the iOS device half, ADR 0104); the shared fixtures of `quiz-engine` run on Hermes | FE | M | FND-05, FND-04, ENG-02 | §18.2, QT-02 | Green EAS builds for Android and an iOS simulator; every shared fixture passes on Hermes on both |
 | FND-06 | Spec v1.1: fold §3.3 into the spec and renumber its ADR references; add `link` to §11.3 and say which `alt` and `transcript` is rendered, the block's or the asset's (ADR 0008); drop the STK-03 time-zone credit limit (ADR 0003); fold in the game rules of ADR 0004 | PM | M | FND-03 | — | No spec section contradicts this roadmap or an accepted ADR |
 | FND-07a | Staging pipeline, local half (FND-07 was split on 2026-11-23; ADRs written before the split say "FND-07" for both halves): the API container with `/health`, a migration command and the `api-smoke` CI job, with no account and no secret (ADR 0079, 0080) | BE | M | FND-02, ENG-03 | §21.2 | One command builds the image; it runs the pinned Node as a non-root user, answers `/health` with 200 and exits cleanly on SIGTERM; the migration command exits 0 on an empty Postgres and changes nothing on a second run, and a broken migration or an unreachable database stops the smoke before the API starts; `api-smoke` runs on every pull request and on `main`; no secret exists |
 | FND-07b | Staging pipeline, hosting half: a merge deploys the FND-07a image to staging, with the migration at release and a database branch per pull request (ADR 0081 is reserved for it) | BE | M | FND-04, FND-07a | §21.2 | A merge reaches staging on its own; production is promoted by hand; the API accepts traffic only through Cloudflare (ADR 0060); `CLIENT_IP_HEADER` is set to the header the proxy writes; BE-01's probe (`pnpm --filter @repo/api probe`) passes on staging |
@@ -273,6 +274,7 @@ BE-01 to BE-04 and CMS-01 run in this phase because they have no player-facing s
 | ENG-03 | `game-rules`: streak day boundary, time-zone credit, DST, freezes, milestones, XP, levels and daily goal as pure functions | BE | M | FND-01 | STK-01, STK-03, STK-04, STK-06, XP-01, XP-02, XP-03, XP-04 | Property tests cover DST changes and time-zone hops; arrival order can't change a streak |
 | ENG-04 | `contracts` v0: schemas, endpoint registry, error codes and fixtures for config, identity, content, dailies, sessions and progress. The engine's question, answer and tunables schemas are embedded, not restated (ADR 0020). The session snapshot and the completion carry what `quiz-engine` grades and scores with: per question the difficulty multiplier, the Standard limit and the locale; per session the scoring config and tunables it started with, or a version of them (ADR 0021). Published blocks have their own schema, with math as SVG and code as tokens (ADR 0008). `game-rules` inputs have validation schemas | FS | M | ENG-02, ENG-03 | §19.2, §19.3 | The registry generates OpenAPI 3.1 and every fixture parses with its schema |
 | ENG-05 | A `type_answer` key carries `maxTypos` in the contract: `packages/contracts`' published and session question schemas refuse a typed-answer key without it, so no path can reach a device or the grader with the engine's tolerant default (CT-02's review, pull request 16; ADR 0082) | FS | M | ENG-04, CT-02 | QT-03 | A key with no `maxTypos` fails the contract's schemas; every fixture and the content pipeline's built questions pass. Merged as pull request 124 (ADR 0096) |
+| ENG-10 | Running cost on a small budget, the error tracker and no Apple account: a research note and ADR 0104, no product code (issue #133; the owner's rulings of 2026-12-11) | FS | M | FND-03 | §3, §15, §21 | Merged as pull request 136 (ADR 0104, accepted with the owner's rulings): Sentry stays on its free plan, Android first, soft-launch cost about $23 to $29 a month |
 | CT-01 | Taxonomy for the 11 launch domains, editorial guidelines, fact-check checklist | PM, OWN | M | approval | §11.4, §11.6 | The owner has approved all three |
 | CT-02 | Content pipeline v0: file formats for questions, quizzes, collections and daily sets; `content:validate`; separate drafting and fact-check passes; the file format defaults a typed answer's `maxTypos` to 0, and an author opts in per question (owner ruling, 2026-11-21; CT-01's guidelines, EG-33); lints that flag a typed answer for the reviewer (ADR 0021): an accepted answer within typo distance of another real answer, a grouped number or an initial with no alias, an accepted number outside its tolerance, a rejected entry that equals an accepted one once articles are dropped | FS | L | ENG-02, CT-01 | SAFE-07, A11Y-10, DLY-08, L10N-06 | The validator rejects a question with no source, no alt text or a duplicate answer; a typed answer with no `maxTypos` set forgives no typo; each lint flags its example from ADR 0021 |
 | CT-03 | First 300 questions drafted and fact-checked, queued for human review | PM, OWN | L | CT-02 | §11.6 | 300 pass the validator, which means `pnpm content:validate --ready` exits 0, and wait as files until CMS-01 imports them |
@@ -317,7 +319,7 @@ The product designer owns the flows and the prototype sessions; the UI designer 
 | FE-05 | Data layer: validating client with timeout, backoff and 429 handling; guest creation at first launch; query cache persisted to MMKV; fake server with the scenario switcher; offline indicator | FS | L | ENG-04, FE-01 | ONB-02, OFF-06, OFF-07, SEC-02, SEC-06, §19.6 | The client suite passes against the fake server and against the real API, with the same schemas |
 | FE-07 | Outbox and prefetch: completions written before the first send and retried under one idempotency key; sync on launch, reconnect and foreground; jittered prefetch of today and tomorrow; optimistic streak; capped offline XP | FS | L | FE-05 | OFF-01, OFF-03, OFF-04, DLY-07, STK-02, XP-04 | A daily played in airplane mode syncs exactly once on reconnect, in an emulator test that kills the app mid-send |
 | FE-06 | Today and the Global Daily loop: the four card states, results with score, grid, streak and percentile, pending-sync indicator | FE | M | FE-03, FE-04, FE-07, BE-06 | DLY-02, DLY-03, DLY-04, DLY-06, RES-05, §9.1 | The loop completes on simulator and emulator against staging; the build and checklist for the G2 device pass are with the owner |
-| QA-01 | Harness: Maestro smoke test of the daily loop on EAS Workflows; a script that records startup, frame and memory figures; the device-pass checklist | FS, OWN | M | FE-06 | §15, §21.1 | Budgets are recorded per build; the owner's device pass fills in the reference-device figures |
+| QA-01 | Harness: Maestro smoke test of the daily loop in GitHub Actions on an Android emulator (EAS Workflows is bought only on a trigger in ADR 0104); a script that records startup, frame and memory figures; the device-pass checklist | FS, OWN | M | FE-06 | §15, §21.1 | Budgets are recorded per build; the owner's device pass fills in the reference-device figures |
 | CT-04 | 500 reviewed questions; 14 days of Global Daily sets scheduled | PM, OWN | L | CMS-01 | §11.6, DLY-01 | G2's content check passes |
 
 ### Phase 3. MVP breadth
@@ -329,10 +331,10 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | ID | Ticket | Owner | Size | Depends on | Spec | Done when |
 |---|---|---|---|---|---|---|
 | BE-10 | Onboarding server side: the age gate, interests stored on the player, and a first-quiz session of 5 easy questions from those interests | BE | M | BE-06 | ONB-01, ONB-06, PRIV-01 | A birth year under 13 is refused and nothing about that player is stored |
-| BE-16 | Sign-in and linking: Apple, Google and magic link, with the email service; linking merges into the same player; restore on a new device | BE | L | BE-03 | ONB-04, ONB-05, ONB-08, PRIV-06 | A linked guest keeps streak and XP; signing in on a second device shows the same progress |
+| BE-16 | Sign-in and linking: Google and magic link, with the email service (Apple's provider moves to IOS-03); linking merges into the same player; restore on a new device | BE | L | BE-03 | ONB-04, ONB-05, ONB-08 | A linked guest keeps streak and XP; signing in on a second device shows the same progress |
 | BE-17 | Usernames and deletion: availability check, filter and moderation; the account deletion job | BE | M | BE-16 | ONB-07, ONB-09, PRIV-02, PRIV-07, SAFE-03 | A blocked word is refused before anyone can see it; a test proves deletion removes every row of personal data |
 | FE-10 | Onboarding: welcome, age, interests, first quiz, celebration, notification primer, optional account | FE | M | FE-06, BE-10 | ONB-01, ONB-02, ONB-06, PRIV-01 | First question within 30 s of first launch on the emulator; the low-end figure comes from the device pass |
-| FE-11 | Accounts: the save-progress prompt (first shown on the second streak day), sign-in, username and basic avatar builder, restore, delete account | FE | M | BE-16, BE-17, FE-10 | ONB-03, ONB-04, ONB-05, ONB-07, ONB-08, ONB-09, PRF-05, PRIV-02, PRIV-06 | A guest with a 2-day streak signs in with each provider and keeps it; delete account ends on the welcome screen with local data cleared |
+| FE-11 | Accounts: the save-progress prompt (first shown on the second streak day), sign-in, username and basic avatar builder, restore, delete account | FE | M | BE-16, BE-17, FE-10 | ONB-03, ONB-04, ONB-05, ONB-07, ONB-08, ONB-09, PRF-05, PRIV-02 | A guest with a 2-day streak signs in with Google and with a magic link and keeps it (the Apple button is IOS-03); delete account ends on the welcome screen with local data cleared |
 
 **M2. Progress and retention**
 
@@ -342,7 +344,7 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | BE-18 | Daily 5: player and question ratings; selection of 5 from the player's interests at the ~70% target; sessions that accept tomorrow for prefetch | BE | L | BE-10, BE-11 | D5-01, D5-02, OFF-01, §11.5 | Simulated players of different skill each get sets predicted near 70%; no question repeats within 30 days |
 | BE-12 | Notification preferences and the push sender job (batches, receipts, retries) | BE | M | BE-03 | NTF-02, NTF-04 | A revoked token stops receiving within a day |
 | FE-12 | Progress UI: XP bar, level, goal ring, streak states, badges, celebrations, the full results sequence, the Daily 5 card with prefetch; the save-progress prompt on a first badge | FE | L | BE-11, BE-18 | XP-02, XP-03, STK-06, BDG-01, RES-01, D5-01, D5-02, OFF-01, ONB-03 | Reduce Motion replaces every celebration with a fade; Daily 5 plays in airplane mode |
-| FE-13 | Notifications: primer after the first completed quiz, channels, local streak reminder, quiet hours, actions that deep-link into a session | FE | M | BE-12 | NTF-01, NTF-02, NTF-03, NTF-04, NTF-05 | The reminder is cancelled once the player has played |
+| FE-13 | Notifications on Android through FCM (iOS push through APNs is IOS-02): primer after the first completed quiz, channels, local streak reminder, quiet hours, actions that deep-link into a session | FE | M | BE-12 | NTF-01, NTF-02, NTF-03, NTF-04, NTF-05 | The reminder is cancelled once the player has played |
 
 **M3. Explore and play**
 
@@ -362,7 +364,7 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | BE-15 | Challenges: create, fetch by code, accept, identical question snapshot, comparison, 72-hour expiry enforced on read, "your turn" push, challenge badges; blocks | BE | L | BE-06, BE-12 | CHL-01, CHL-03, CHL-05, BDG-01, SOC-03, SAFE-02, PRIV-07 | A blocked player can't challenge, view or appear; an expired challenge can't be accepted |
 | FE-17 | Challenges: send, the "Your turn" inbox on Today and Compete, comparison, rematch and challenge back; block and the blocked list; the save-progress prompt on a first challenge | FE | L | BE-15 | CHL-01, CHL-03, CHL-05, PLAY-07, SOC-03, SAFE-02, ONB-03 | Two emulators complete a challenge and a rematch; each card state (your turn, in progress, waiting, won, lost, expired) can be reached; a challenge left midway resumes until its `expiresAt` |
 | FE-18 | Share card: image and text versions, spoiler-free | FE | M | FE-06 | DLY-05 | Neither version contains an answer; both go through the system share sheet |
-| WB-01 | Universal links, share pages with Open Graph images, deep-link validation | FS | L | BE-15 | CHL-02, WEB-01, SEC-07, NTF-05 | A link opens the app when installed and the web page otherwise; a link never acts without a tap |
+| WB-01 | Android App Links (iOS universal links are IOS-04), share pages with Open Graph images on the free `expo.app` address, deep-link validation | FS | L | BE-15 | CHL-02, WEB-01, SEC-07, NTF-05 | A link opens the app when installed and the web page otherwise; a link never acts without a tap |
 | WB-02 | Landing page, legal pages and the published support contact | FS | S | DS-08 | WEB-03, PRIV-09, SAFE-04 | Every legal link in the app resolves; the support contact matches the store listing |
 
 **M5. Profile, settings, compliance and operations**
@@ -373,8 +375,8 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 | FE-20 | Settings: every MVP group of spec §7.11 | FE | L | BE-17, BE-12 | §7.11, A11Y-08, A11Y-12, L10N-03, PRIV-04, PRIV-09, SAFE-04 | Each setting survives a restart and takes effect without one; the timer setting never changes a score (D13) |
 | FE-21 | Analytics events with consent, EAS Observe, the forced-update screen | FE | M | FE-01 | §20, §21.2, PRIV-04 | No event carries personal data; with consent off nothing is sent; the update screen never interrupts a quiz |
 | CMS-02 | Admin v1: quiz and collection assembly, daily-set scheduler with a 14-day preview, moderation queue, remote config and flags, player preview through the app's web build | FS | L | CMS-01, BE-14, FE-04 | ADM-02, ADM-03, ADM-04, SAFE-05 | A scheduled set appears in the app on its date; a report can be resolved from the queue |
-| QA-02 | Release pipeline: EAS Update channels, fingerprint runtime versions, a rollback that has been rehearsed, phased release | FS | M | FE-21 | §21.2 | A bad update is rolled back in a drill |
-| QA-03 | Store compliance pack: privacy manifest, App Store privacy labels, Play Data safety form, age rating, review notes | PM, FS | M | FE-20 | PRIV-05, PRIV-07, SAFE-04 | Someone who has never seen the app can complete both store forms from the pack |
+| QA-02 | Release pipeline: EAS Update channels, fingerprint runtime versions, a rollback that has been rehearsed, staged rollout | FS | M | FE-21 | §21.2 | A bad update is rolled back in a drill |
+| QA-03 | Store compliance pack for Google Play: Data safety form, age rating, review notes (the privacy manifest and App Store labels are IOS-05) | PM, FS | M | FE-20 | PRIV-05, PRIV-07, SAFE-04 | Someone who has never seen the app can complete the Google Play forms from the pack (the App Store forms are IOS-05) |
 | CT-05 | 1,500 reviewed questions; at least 100 quizzes across the 11 domains and the three launch collections (quiz counts are PM targets) | PM, OWN | L | CT-04 | §11.6, EXP-01 | Reached by the end of M3; quiz covers use the category colour and illustration |
 | CT-06 | 3,000 reviewed questions across 11 domains; at least 250 quizzes; 60 days of dailies scheduled | PM, OWN | L | CT-05, CMS-02 | §11.6, L10N-11 | G3's content check passes |
 
@@ -382,20 +384,35 @@ Each milestone ends with a build to internal testers and a PM check against `doc
 
 | ID | Ticket | Owner | Size | Spec | Done when |
 |---|---|---|---|---|---|
-| QA-04 | Accessibility release checklist: VoiceOver, TalkBack, largest text, Reduce Motion, keyboard | FE, PM, OWN | M | A11Y-14, §13 | Every flow passes on both platforms in the owner's device pass |
+| QA-04 | Accessibility release checklist: TalkBack, largest text, Reduce Motion, keyboard (VoiceOver is IOS-06) | FE, PM, OWN | M | A11Y-14, §13 | Every flow passes on Android in the owner's device pass |
 | QA-05 | Pseudo-localization pass | FE | S | L10N-02 | No clipped or hard-coded text |
-| QA-06 | Performance pass on the reference devices | FE, OWN | M | §15.2 | Every budget met, with numbers recorded from the device pass |
-| QA-07 | End-to-end suite: onboarding to first quiz, Global Daily, challenge link, resume, offline to sync, account deletion | FS | M | §21.1 | Green on `main` |
+| QA-06 | Performance pass on the Android reference devices (the iPhone and iPad budgets are IOS-06) | FE, OWN | M | §15.2 | Every Android budget met, with numbers recorded from the device pass |
+| QA-07 | End-to-end suite, run in GitHub Actions on an Android emulator: onboarding to first quiz, Global Daily, challenge link, resume, offline to sync, account deletion | FS | M | §21.1 | Green on `main` |
 | QA-08 | Security and privacy review: authorisation on every route, rate limits, deep links, secrets, data minimisation | BE, PM | M | SEC-01, SEC-03, SEC-07, PRIV-08 | No open high or medium finding |
 | QA-09 | Load and recovery: 100 completions/s and 500 reads/s for 30 minutes; duplicate storm; restore drill | BE | M | §15.4 (the figures are PM targets) | p95 under 300 ms, zero duplicate ledger rows, a restore that works |
-| QA-10 | Beta on TestFlight and Play closed testing; fix list | FS, OWN | M | §21.1 | Crash-free sessions ≥ 99.5% |
+| QA-10 | Beta on Google Play: internal testing, then the closed test (at least 12 testers for 14 days), then production access (up to 7 days of review), then the fix list; starts at least 21 days before REL-01 (TestFlight is IOS-07) | FS, OWN | M | §21.1 | Crash-free sessions ≥ 99.5% |
 
 ### Phase 5. Soft launch
 
 | ID | Ticket | Owner | Done when |
 |---|---|---|---|
-| REL-01 | Phased release in the chosen markets (O-5), English only (L10N-11) | FS, OWN | Live at 100% with no rollback |
+| REL-01 | Staged rollout on Google Play in the chosen markets (O-5), English only (L10N-11); the App Store release is IOS-08 | FS, OWN | Live at 100% with no rollback |
 | REL-02 | Weekly reading of the spec §3 metrics; decision at G4 | PM, OWN | V1 starts, or the loop is reworked |
+
+### Phase 6. iOS (proposed)
+
+Proposed by ENG-10 (ADR 0104) and not yet approved by the owner as scheduled work. It starts when the owner buys the Apple Developer account (O-9). Until then iOS builds for the simulator only. One codebase means none of it is a rewrite; the risk is iOS-only defects found late.
+
+| ID | Ticket | Owner | Size | Depends on | Spec | Done when |
+|---|---|---|---|---|---|---|
+| IOS-01 | Apple Developer account and signing: the App Store Connect record, certificates and profiles through EAS, and the Services ID and key for Sign in with Apple | FS, OWN | S | O-9 | §21.2 | EAS can sign an iOS build for a device; no key is in the repository |
+| IOS-02 | iOS device builds and push (FND-05b's iOS device half, FE-13's iOS half): an EAS device build with the real identifiers, ADR 0010's plugin removed so the Sign in with Apple entitlement is back, EAS Observe on iOS, an APNs key, and the iOS notification categories | FE | M | IOS-01, FND-05b, FE-13 | §18.2, NTF-02 | A green EAS iOS device build; every shared fixture passes on Hermes on it; a push arrives on a device and each category toggles |
+| IOS-03 | Sign in with Apple: Better Auth's Apple provider in BE-16's flow and the button beside Google in FE-11 | BE, FE | L | IOS-01, BE-16, FE-11 | ONB-04, PRIV-06 | A linked guest keeps streak and XP; signing in on a second device shows the same progress; the Apple option appears wherever Google does |
+| IOS-04 | Universal links: associated domains and the apple-app-site-association file on the share-page host | FS | M | IOS-01, WB-01 | CHL-02 | A link opens the app when installed and the web page otherwise; a link never acts without a tap |
+| IOS-05 | iOS store compliance: the privacy manifest, App Store privacy labels, Apple's age-rating answers (due 2027-01-12 if the phase starts before then) and review notes | PM, FS | M | IOS-01, QA-03 | PRIV-05 | Someone who has never seen the app can complete App Store Connect's forms from the pack |
+| IOS-06 | iOS device passes: VoiceOver, largest text, Reduce Motion, and the iPhone and iPad performance budgets (oldest and current iPhone, one iPad) | FE, OWN | M | IOS-02, QA-04, QA-06 | A11Y-14, §15 | Every flow passes on iOS in the owner's device pass; every iOS budget met, with numbers recorded |
+| IOS-07 | Beta on TestFlight; fix list | FS, OWN | M | IOS-02 to IOS-06 | §21.1 | Crash-free sessions ≥ 99.5% on iOS |
+| IOS-08 | App Store release: submission, review and the App Store's phased release | FS, OWN | M | IOS-07 | §21.2 | Live at 100% with no rollback |
 
 ---
 
@@ -463,15 +480,16 @@ These are the definition of done. A ticket that breaks one isn't finished. The r
 | # | Needed | By |
 |---|---|---|
 | O-1 | Approve this roadmap: scope, order and stack | Before any ticket starts |
-| O-2 | Open or share accounts: Apple Developer, Google Play Console, GitHub, Expo, Fly.io, Neon, Cloudflare and a domain, Sentry, PostHog, OpenAI and an email-sending service. Authorize the GitHub and Expo connectors for the team. The Apple Developer account comes first: without its signing certificate, Sign in with Apple can't be built even for a simulator (ADR 0010). | FND-04, week 1 |
+| O-2 | Open or share accounts: Google Play Console (a personal account; the owner pays the $25 once, when they open it), GitHub, Expo, Fly.io (a personal organization), Neon, Cloudflare and a domain (about $0.90 a month; Cloudflare in front of the API and email sending need it), Sentry (the free Developer plan), PostHog, OpenAI, an email-sending service, Healthchecks.io and UptimeRobot, on free plans wherever ADR 0104 allows. Authorize the GitHub and Expo connectors for the team. The Apple Developer account no longer comes first: Sign in with Apple waits for the iOS phase, and ADR 0010's plugin keeps its entitlement out of the simulator build. | FND-04 |
 | O-3 | Pick the brand direction and name; arrange a trademark check; approve any paid font, sound or illustration licence | DS-01, week 1; the check before any store upload |
 | O-4 | Name the human reviewer or reviewers for content and the hours per week; decide the content source and licensing (spec Q8) | CT-01, week 1 |
 | O-5 | Choose the soft-launch markets (spec Q2). This also fixes the hosting region. | FND-04 |
 | O-6 | Provide the reference devices (spec §15.1) or approve a device-testing service. The team can only drive simulators and emulators. | FE-06, about week 6 |
 | O-7 | Legal: privacy policy, terms, community guidelines; counsel's view on age-assurance rules for a 13+ app (A11) | M5 |
 | O-8 | Review turnaround: design reviews, content review and device passes within a working day keep the calendar in §5 | Throughout |
+| O-9 | Buy the Apple Developer account ($99 a year) when it is affordable, to start the iOS phase (Phase 6). No date is set (ADR 0104, ruling of 2026-12-11) | Before IOS-01 |
 
-Fixed running cost at soft launch, from list prices on 2026-11-14, is roughly $70 a month (Fly.io about $20, Neon about $19, Sentry $29), plus the domain, the EAS plan and store fees, which aren't priced here.
+Fixed running cost at soft launch, Android only, from list prices read on 2026-12-11 (ADR 0104), is about $23 to $29 a month, domain included: Neon Launch for production about $20 and Fly.io's two 512 MB machines $2 to $7. The domain is about $0.90 a month. Everything else runs on a free tier, plus Google Play's $25 once. The Apple Developer account adds $99 a year (about $8.25 a month) when the iOS phase starts. O-5's region can move Fly.io's price by up to about 27%. Each paid step up and its trigger are in ADR 0104. The repository stays private on GitHub Free, which can't enforce required checks, so ADR 0071's ruleset and ADR 0090's decision 6 are enforced by `scripts/merge-pr.sh` once ENG-08 lands (ADR 0101) and by the PM's hand checks until then.
 
 ---
 
@@ -484,7 +502,7 @@ Fixed running cost at soft launch, from list prices on 2026-11-14, is roughly $7
 | **The daily loop works but doesn't feel premium.** | G2 puts the loop on a low-end device in week 6, and the owner signs off on feel before breadth starts. |
 | **Guest progress is lost** on session expiry or account linking. | §4.3; BE-03 and BE-10 each carry a test for it. |
 | **Duplicate or late completions corrupt streaks.** | Idempotency, ledgers and date-set streaks (§4.3); the duplicate-storm test gates G2 and G3. |
-| **Store and platform deadlines.** Google Play requires 16 KB page support for updates from 2027-02-01; Apple's new age-rating answers are due 2027-01-12; a new personal Play account may need a closed test before production access (verify when the account is opened). | FND-05 checks 16 KB; QA-03 covers the forms; beta starts in week 13, not at the end. |
+| **Store and platform deadlines.** Google Play requires 16 KB page support for updates from 2027-02-01; Apple's new age-rating answers are due 2027-01-12 (they wait for the iOS phase, IOS-05); a personal Play account needs a closed test of at least 12 testers for 14 days before production access (verified 2026-12-11). | FND-05 checks 16 KB; QA-03 covers the forms; beta starts in week 13, not at the end, and QA-10 starts at least 21 days before REL-01. |
 | **Age-assurance law changes** for apps with usernames. | O-7; `expo-age-range` is available if counsel says it is needed. |
 | **Vendor change or outage.** | A container and plain Postgres: the host and the database provider are replaceable. |
 | **Dependencies move.** Hono 5, Drizzle 1.0 and XState 6 are all close. | Pin versions; one upgrade window per phase; adapters around auth, persistence and moderation. |
