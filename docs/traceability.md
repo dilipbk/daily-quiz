@@ -4,6 +4,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 
 - A requirement the spec splits across phases is listed with its MVP part only.
 - Requirements for V1 and later aren't listed. Adding one to the MVP is a roadmap change the owner approves.
+- Rows that name an IOS-xx ticket gate that part on Phase 6, not on G3 or the Android soft launch; the other tickets on the row gate G3.
 - **Status** is `todo`, `built` or `verified`. Only the PM sets `verified`.
 
 ## Daily loop and retention (spec §6)

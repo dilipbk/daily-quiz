@@ -248,7 +248,7 @@ These are tie-breakers, in priority order.
 | ID | Requirement | Phase |
 |---|---|---|
 | CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. | MVP |
-| CHL-02 | Challenge links are **universal links**. They open the app if it is installed; otherwise a web share page with an install call-to-action. **Deferred deep linking** returns the user to the challenge after install. | MVP (links), V1 (deferred) |
+| CHL-02 | Challenge links are **universal links** (Android App Links now; iOS universal links with iOS). They open the app if it is installed; otherwise a web share page with an install call-to-action. **Deferred deep linking** returns the user to the challenge after install. | MVP (links), V1 (deferred) |
 | CHL-03 | Pending challenges appear in a "Your turn" inbox on Today and in Compete. Challenges expire after 72 h *(tunable)*. | MVP |
 | CHL-04 | **Ghost race:** during a challenge, the opponent's recorded per-question timings show as a live progress marker. An optional "race a ghost" mode uses recorded runs from real players. | V1 |
 | CHL-05 | "Rematch" and "Challenge back" each take one tap. | MVP |
@@ -939,7 +939,7 @@ Final values are tuned in P0.
 | A11Y-11 | Hardware keyboard support on tablets and the web (§9.2). | MVP |
 | A11Y-12 | Optional dyslexia-friendly font, high-contrast theme and larger answer buttons. | MVP |
 | A11Y-13 | Sound never carries essential information alone. | MVP |
-| A11Y-14 | A release checklist covering VoiceOver, TalkBack, largest text, Reduce Motion, keyboard, and forced RTL (once localized). | MVP |
+| A11Y-14 | A release checklist covering TalkBack (VoiceOver with iOS), largest text, Reduce Motion, keyboard, and forced RTL (once localized). | MVP |
 
 ---
 
@@ -966,8 +966,9 @@ Final values are tuned in P0.
 ### 15.1 Reference devices
 - **Android low end:** 3–4 GB RAM, budget chipset (Galaxy A14 class). **This is the performance truth.**
 - **Android mid range.**
-- **Oldest iPhone** supported by the SDK's minimum iOS version, and a current iPhone. These and the iPad arrive with iOS.
+- **Oldest iPhone** supported by the SDK's minimum iOS version, and a current iPhone.
 - **One iPad.**
+- The iPhones and the iPad arrive with iOS.
 
 ### 15.2 Budgets
 
@@ -1046,7 +1047,7 @@ Breaching a budget blocks the release.
 | PRIV-03 | Data export on request (GDPR). | V1 |
 | PRIV-04 | Analytics consent where required (EU and UK). No cross-app tracking, so no App Tracking Transparency prompt. | MVP |
 | PRIV-05 | An accurate Google Play Data safety form; the iOS privacy manifest and App Store privacy labels arrive with iOS. | MVP |
-| PRIV-06 | Offering Google sign-in means also offering a privacy-focused option; **Sign in with Apple** meets this (guideline 4.8). It applies to iOS distribution; Android has no such rule, so it arrives with iOS. | MVP |
+| PRIV-06 | Offering Google sign-in means also offering a privacy-focused option; **Sign in with Apple** meets this (guideline 4.8). It applies to iOS distribution only, so it is MVP on iOS and arrives with the iOS phase. | MVP (iOS) |
 | PRIV-07 | **UGC requirements (guideline 1.2):** content filtering, reporting, blocking and published contact info are in place before any user text is visible to others, and usernames count as user text. | MVP |
 | PRIV-08 | Minimal data collection: no contact upload and no precise location. Region comes from locale or coarse IP. | MVP |
 | PRIV-09 | Terms, privacy policy and community guidelines are reachable in the app. | MVP |

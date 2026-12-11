@@ -50,12 +50,12 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 
 ## Owner rulings, 2026-12-11
 
-The owner delegated the six questions of the research note to the PM's recommendation, and every pick is the cheapest that still meets the spec.
+The owner delegated five of the research note's six questions to the PM's recommendation, and every pick is the cheapest that still meets the spec. The sixth, the region, stays with the owner.
 
 1. **Error tracker:** Sentry's free Developer plan. GlitchTip is the recorded fallback.
 2. **Android first.** iOS continues on the simulator. The owner buys the Apple Developer account when they can afford it, before the iOS phase starts; no date is set.
 3. **Required checks:** no paid GitHub plan, and the repository stays private. `scripts/merge-pr.sh` gates merges once ENG-08 (#130, ADR 0101) lands, and the PM's hand checks do until then.
-4. **Google Play:** a personal account. Plan for the closed test (12 testers, 14 days), so QA-10 starts at least 21 days before REL-01. The owner pays the $25 when FND-04 runs.
+4. **Google Play:** a personal account. Plan for the closed test (12 testers, 14 days), so QA-10 starts at least 21 days before REL-01. The owner pays the $25 when they open the Play account (FND-04).
 5. **Share pages** stay on the free `expo.app` address. EAS Starter is bought only when a trigger below fires.
 6. **Region (O-5):** not decided. It stays with the owner as O-5, and the cost figures assume the price of the current default.
 
@@ -109,7 +109,7 @@ The owner delegated the six questions of the research note to the PM's recommend
 - iOS-only defects will surface late. UI tickets still run on the iOS simulator to keep that small, but simulators can't measure spec §15.2's iPhone cold start.
 
 **Supersedes in part:**
-- ADR 0048: the Sentry plan, and the monitors.
+- ADR 0048: nothing in its decision; it names no plan, so Sentry's free Developer plan and the GlitchTip fallback are recorded here.
 - ADR 0066: the monitors and the $29.
 - ADR 0052 and ADR 0053: their price lines.
 
