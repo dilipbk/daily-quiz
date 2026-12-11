@@ -6,7 +6,9 @@ import { createPools } from '../src/db/pool.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import type { Logger } from '../src/observability/log.ts';
 import {
+  SWEEP_BATCH_ROWS,
   SWEEP_EVERY_MS,
+  SWEEP_MAX_BATCHES,
   SWEEP_GRACE_MS,
   createPostgresStore,
 } from '../src/rate-limit/postgres-store.ts';
@@ -52,6 +54,19 @@ async function asOwner(sql: string, params: unknown[] = []): Promise<void> {
   } finally {
     await owner.end();
   }
+}
+
+/** `count` windows of one minute starting at `startMs`, written as the owner. */
+async function insertWindows(key: string, startMs: number, count: number): Promise<void> {
+  // The first row carries the store's hash of `key`; the rest have hashes of their own.
+  await asOwner(
+    `INSERT INTO rate_limit_windows (key_hash, window_start, window_end, hits)
+     SELECT CASE WHEN i = 1 THEN $1::bytea
+                 ELSE decode(lpad(to_hex(i), 62, '0') || 'ff', 'hex') END,
+            $2, $3, 1
+       FROM generate_series(1, $4::int) AS i`,
+    [expectedHash(HASH_KEY, MINUTE, key), new Date(startMs), new Date(startMs + MINUTE), count],
+  );
 }
 
 async function rowCount(): Promise<number> {
@@ -226,10 +241,9 @@ describe('the Postgres store shared by many processes', () => {
     await asOwner('TRUNCATE rate_limit_windows');
     const now = LATER + 150_000;
     // Ended 90 s before `now`: gone. Ended 30 s before it: kept for the grace. The live one: kept.
-    // A store per hit: a store's first hit sweeps nothing, so no sweep of its own races this one.
-    await storeOn().hit('ended-long-ago', MINUTE, LATER, OVERFLOW);
-    await storeOn().hit('ended-just-now', MINUTE, LATER + MINUTE, OVERFLOW);
-    await storeOn().hit('live', MINUTE, now, OVERFLOW);
+    await insertWindows('ended-long-ago', LATER, 1);
+    await insertWindows('ended-just-now', LATER + MINUTE, 1);
+    await insertWindows('live', LATER + 2 * MINUTE, 1);
 
     expect(await storeOn().sweep(now)).toBe(1);
 
@@ -242,6 +256,48 @@ describe('the Postgres store shared by many processes', () => {
     ]);
   });
 
+  it('a sweep of more rows than one batch deletes them all, one statement per batch', async () => {
+    expect(SWEEP_BATCH_ROWS).toBe(5_000);
+    await asOwner('TRUNCATE rate_limit_windows');
+    await insertWindows('ended', LATER, SWEEP_BATCH_ROWS + 1);
+    await insertWindows('live', LATER + 2 * MINUTE, 1);
+
+    const { result, queries } = await countQueries(db, () => storeOn().sweep(LATER + 150_000));
+
+    expect(result).toBe(SWEEP_BATCH_ROWS + 1);
+    expect(await rowCount()).toBe(1);
+    // Each batch is its own statement, so hits interleave with a long sweep.
+    expect(queries.statements).toHaveLength(2);
+    for (const text of queries.statements) {
+      expect(text).toMatch(/^delete from "rate_limit_windows" where ctid = ANY \(ARRAY\(/);
+      expect(text).not.toMatch(/returning/i);
+    }
+  });
+
+  it('a sweep stops at its cap of batches, and the next one goes on', async () => {
+    expect(SWEEP_MAX_BATCHES).toBe(20);
+    const cap = SWEEP_BATCH_ROWS * SWEEP_MAX_BATCHES;
+    await asOwner('TRUNCATE rate_limit_windows');
+    await insertWindows('ended', LATER, cap + 1);
+    const store = storeOn();
+
+    expect(await store.sweep(LATER + 150_000)).toBe(cap);
+    expect(await rowCount()).toBe(1);
+    expect(await store.sweep(LATER + 150_000)).toBe(1);
+    expect(await rowCount()).toBe(0);
+  });
+
+  it('the first hit after a process starts is due for a sweep', async () => {
+    await asOwner('TRUNCATE rate_limit_windows');
+    await insertWindows('ended', LATER, 3);
+    const store = storeOn();
+
+    await store.hit('live', MINUTE, LATER + 150_000, OVERFLOW);
+    await store.idle();
+
+    expect(await rowCount()).toBe(1);
+  });
+
   it('a sweep starts at most once a minute and never delays a hit', async () => {
     await asOwner('TRUNCATE rate_limit_windows');
     const store = storeOn();
@@ -249,11 +305,12 @@ describe('the Postgres store shared by many processes', () => {
     let lock: Awaited<ReturnType<typeof lockWindowsStartingAt>> | undefined;
 
     const { queries } = await countQueries(db, async () => {
-      // The first hit of a process starts the minute; it sweeps nothing.
+      // The first hit of a process sweeps, here with nothing to delete.
       await store.hit('old', MINUTE, LATER, OVERFLOW);
+      await store.idle();
       lock = await lockWindowsStartingAt(LATER);
 
-      // Due: the sweep starts after this hit has its count, and waits on the lock.
+      // Due again: the sweep starts after this hit has its count, and waits on the lock.
       expect((await store.hit('live', MINUTE, late, OVERFLOW)).count).toBe(1);
       await untilASweepIsBlocked();
       // The slowed sweep holds up no hit, and none starts another while it runs.
@@ -262,18 +319,17 @@ describe('the Postgres store shared by many processes', () => {
 
       await lock.release();
       lock = undefined;
-      await vi.waitFor(async () => {
-        expect(await rowCount()).toBe(2);
-      });
+      await store.idle();
+      expect(await rowCount()).toBe(2);
       // Less than a minute after the last sweep started: none starts.
       await store.hit('live', MINUTE, late + 30_000, OVERFLOW);
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await store.idle();
     }).finally(() => lock?.release());
 
     const sweeps = queries.statements.filter((text) =>
       text.startsWith('delete from "rate_limit_windows"'),
     );
-    expect(sweeps).toHaveLength(1);
+    expect(sweeps).toHaveLength(2);
   });
 
   it('a failing sweep is logged once without a message and the next hit still counts', async () => {
@@ -285,6 +341,7 @@ describe('the Postgres store shared by many processes', () => {
     const late = LATER + 150_000;
     try {
       await store.hit('old', MINUTE, LATER, OVERFLOW);
+      await store.idle();
       const lock = await lockWindowsStartingAt(LATER);
       try {
         expect((await store.hit('live', MINUTE, late, OVERFLOW)).count).toBe(1);
@@ -308,6 +365,39 @@ describe('the Postgres store shared by many processes', () => {
         fields: { error: 'Error', sqlstate: '57014' },
       },
     ]);
+  });
+
+  it('a logger that throws while a sweep fails leaves no unhandled rejection', async () => {
+    await asOwner('TRUNCATE rate_limit_windows');
+    const pools = createPools(db.appUrl, silentLogger);
+    const throwing: Logger = {
+      info: () => undefined,
+      warn: () => {
+        throw new Error('the log sink failed');
+      },
+      error: () => undefined,
+    };
+    const store = storeOn(pools.limiter, { logger: throwing });
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', listener);
+    try {
+      await store.hit('old', MINUTE, LATER, OVERFLOW);
+      await store.idle();
+      const lock = await lockWindowsStartingAt(LATER);
+      try {
+        await store.hit('live', MINUTE, LATER + 150_000, OVERFLOW);
+        await store.idle();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      } finally {
+        await lock.release();
+      }
+    } finally {
+      process.off('unhandledRejection', listener);
+      await pools.end();
+    }
+
+    expect(unhandled).toEqual([]);
   });
 
   it('counters emptied mid-window start again at 1', async () => {

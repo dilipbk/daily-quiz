@@ -14,6 +14,14 @@ import { rateLimitWindows } from './tables.ts';
 export const SWEEP_EVERY_MS = 60_000;
 /** How long a window is kept after it ends, so a hit from a clock a little behind still finds it. */
 export const SWEEP_GRACE_MS = 60_000;
+/**
+ * The most rows one statement of a sweep deletes. Each batch is a statement of its own under the
+ * limiter pool's 200 ms timeout, so a sweep that has fallen behind still makes progress, and hits
+ * run between its batches.
+ */
+export const SWEEP_BATCH_ROWS = 5_000;
+/** The most batches one sweep runs; the next sweep goes on where it stopped. */
+export const SWEEP_MAX_BATCHES = 20;
 
 export interface PostgresStoreOptions {
   /** The limiter's own pool (`Pools.limiter`): 2 connections, 200 ms to get one or to answer. */
@@ -24,8 +32,13 @@ export interface PostgresStoreOptions {
 }
 
 export interface PostgresStore extends RateLimitStore {
-  /** Deletes the windows that ended more than `SWEEP_GRACE_MS` before `nowMs`; the rows deleted. */
+  /**
+   * Deletes the windows that ended more than `SWEEP_GRACE_MS` before `nowMs`, in batches of
+   * `SWEEP_BATCH_ROWS`, at most `SWEEP_MAX_BATCHES` of them; the rows deleted.
+   */
   sweep(nowMs: number): Promise<number>;
+  /** Resolves once no sweep that a hit started is running. */
+  idle(): Promise<void>;
 }
 
 /**
@@ -39,45 +52,66 @@ export function createPostgresStore({
   logger,
 }: PostgresStoreOptions): PostgresStore {
   const db = createDb(pool);
-  /** When the last sweep started, or when the first hit came: a new process waits a minute. */
+  /** When the last sweep started; none yet, so a process's first hit sweeps. */
   let lastSweepAtMs: number | undefined;
-  let sweeping = false;
+  /** The sweep a hit started, while it runs. */
+  let running: Promise<void> | undefined;
+
+  /** One batch: the ctids of ended windows, at most a batch of them, then those rows. */
+  const deleteBatch = async (bound: Date): Promise<number> => {
+    const ended = db
+      .select({ ctid: sql`ctid` })
+      .from(rateLimitWindows)
+      .where(lt(rateLimitWindows.windowEnd, bound))
+      .limit(SWEEP_BATCH_ROWS);
+    const result = await db.delete(rateLimitWindows).where(sql`ctid = ANY (ARRAY(${ended}))`);
+    return result.rowCount ?? 0;
+  };
 
   const sweep = async (nowMs: number): Promise<number> => {
-    const deleted = await db
-      .delete(rateLimitWindows)
-      .where(lt(rateLimitWindows.windowEnd, new Date(nowMs - SWEEP_GRACE_MS)))
-      .returning({ hits: rateLimitWindows.hits });
-    return deleted.length;
+    const bound = new Date(nowMs - SWEEP_GRACE_MS);
+    let deleted = 0;
+    for (let batch = 0; batch < SWEEP_MAX_BATCHES; batch += 1) {
+      const rows = await deleteBatch(bound);
+      deleted += rows;
+      if (rows < SWEEP_BATCH_ROWS) break;
+    }
+    return deleted;
   };
 
   /** Starts a sweep when one is due, and never waits for it: no hit is held up by one. */
   const sweepIfDue = (nowMs: number): void => {
-    if (lastSweepAtMs === undefined) {
-      lastSweepAtMs = nowMs;
-      return;
-    }
     // A clock that stepped back doesn't hold the sweep back until the clock catches up.
-    const due = nowMs < lastSweepAtMs || nowMs - lastSweepAtMs >= SWEEP_EVERY_MS;
-    if (!due || sweeping) return;
+    const due =
+      lastSweepAtMs === undefined ||
+      nowMs < lastSweepAtMs ||
+      nowMs - lastSweepAtMs >= SWEEP_EVERY_MS;
+    if (!due || running !== undefined) return;
     lastSweepAtMs = nowMs;
-    sweeping = true;
-    sweep(nowMs)
-      .catch((error: unknown) => {
-        // Once per failed sweep, so at most once a minute. The message could quote a value
-        // (CS-26): the error's name and the server's SQLSTATE only.
-        logger.warn('rate limit sweep failed', {
-          error: error instanceof Error ? error.name : typeof error,
-          sqlstate: dbErrorFields(error)?.sqlstate,
-        });
-      })
+    running = sweep(nowMs)
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          // Once per failed sweep, so at most once a minute. The message could quote a value
+          // (CS-26): the error's name and the server's SQLSTATE only.
+          logger.warn('rate limit sweep failed', {
+            error: error instanceof Error ? error.name : typeof error,
+            sqlstate: dbErrorFields(error)?.sqlstate,
+          });
+        },
+      )
+      // A logger that throws must not leave a rejection that nothing handles.
+      .catch(() => undefined)
       .finally(() => {
-        sweeping = false;
+        running = undefined;
       });
   };
 
   return {
     sweep,
+    idle: async () => {
+      await running;
+    },
     async hit(key, windowMs, nowMs) {
       // A clock that isn't a number would make every hit a window of its own, and never limit.
       if (!Number.isSafeInteger(windowMs) || windowMs <= 0 || !Number.isFinite(nowMs)) {

@@ -11,6 +11,7 @@ import { silentLogger } from '../src/observability/log.ts';
 import { insertPlayer } from '../src/players/index.ts';
 import { players } from '../src/players/tables.ts';
 import { createPostgresStore } from '../src/rate-limit/postgres-store.ts';
+import type { PostgresStore } from '../src/rate-limit/postgres-store.ts';
 import type { RateLimitStore } from '../src/rate-limit/store.ts';
 import { handlersOf } from '../src/routes.ts';
 import { NOW } from './support.ts';
@@ -158,9 +159,20 @@ const HEALTH_BUDGET = 0;
 const fromCaller = { incoming: { socket: { remoteAddress: '203.0.113.40' } } };
 
 /** The real app on the counted pool, with the Postgres store the API wires. */
-function appOn(pool: Pool, store?: RateLimitStore) {
-  const rateLimitStore =
-    store ?? createPostgresStore({ pool, hashKey: Buffer.alloc(32, 0x33), logger: silentLogger });
+/**
+ * The Postgres store the API wires, after its first hit: a process's first hit starts a sweep
+ * (ADR 0094), which is not a request's cost, so it is run and settled before anything is counted.
+ * The clock stays at NOW, so no other sweep is due.
+ */
+async function sweptStore(pool: Pool, hashKey: Buffer): Promise<PostgresStore> {
+  const store = createPostgresStore({ pool, hashKey, logger: silentLogger });
+  await store.hit('warm-up', 60_000, NOW, 'overflow:address:default');
+  await store.idle();
+  return store;
+}
+
+/** The real app on the counted pool, with the given store. */
+function appOn(rateLimitStore: RateLimitStore) {
   const app = createApp({ commit: 'abc1234', now: () => NOW, rateLimitStore });
   return (path: string, headers: Record<string, string> = {}) =>
     Promise.resolve(app.request(path, { headers }, fromCaller));
@@ -184,7 +196,7 @@ describe('the budget of every request', () => {
   });
 
   it("getConfig is exactly one statement: the limiter's upsert", async () => {
-    const get = appOn(db.pool);
+    const get = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x33)));
     const { result, queries } = await countQueries(db, () => get('/config'));
 
     expect(result.status).toBe(200);
@@ -195,7 +207,7 @@ describe('the budget of every request', () => {
   });
 
   it('a 304 from getConfig, /openapi.json, an unmatched path and /health keep their budgets', async () => {
-    const get = appOn(db.pool);
+    const get = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x33)));
     const first = await get('/config');
     const etag = first.headers.get('etag') ?? '';
     expect(etag).not.toBe('');
@@ -210,11 +222,7 @@ describe('the budget of every request', () => {
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {
-    const store = createPostgresStore({
-      pool: db.pool,
-      hashKey: Buffer.alloc(32, 0x34),
-      logger: silentLogger,
-    });
+    const store = await sweptStore(db.pool, Buffer.alloc(32, 0x34));
     // A store that sends one statement more, as an N+1 in a handler would.
     const chatty: RateLimitStore = {
       hit: async (...args) => {
@@ -222,7 +230,7 @@ describe('the budget of every request', () => {
         return store.hit(...args);
       },
     };
-    const get = appOn(db.pool, chatty);
+    const get = appOn(chatty);
     const budget = HANDLER_BUDGETS.getConfig ?? 0;
 
     await expect(expectBudget(budget, () => get('/config'))).rejects.toThrow(
