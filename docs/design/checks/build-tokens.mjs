@@ -113,7 +113,7 @@ const NEUTRALS = {
     'text.inverse': n(0),
     border: n(1100),
     'border.strong': n(1100),
-    track: n(500),
+    track: n(200),
     brand: n(1100),
     'brand.contrast': n(0),
   },
@@ -127,7 +127,7 @@ const NEUTRALS = {
     'text.inverse': n(1100),
     border: n(0),
     'border.strong': n(0),
-    track: n(600),
+    track: n(900),
     brand: n(0),
     'brand.contrast': n(1100),
   },
@@ -171,6 +171,10 @@ for (const theme of THEMES) {
     t[`category.${id}.fill`] = ref(c.hue, fillStep);
     t[`category.${id}.onFill`] = c.tier === 'deep' ? s.onDark : s.onLight;
     t[`category.${id}.ink`] = ref(c.hue, s.ink);
+    // Code syntax (spec §11.3, ADR 0063): four roles on the ink step of four ramps. Weight and
+    // slant carry the role too, so colour is never the only signal.
+    const CODE = { cobalt: 'code.keyword', teal: 'code.string', terracotta: 'code.number' };
+    if (CODE[c.hue]) t[CODE[c.hue]] = ref(c.hue, s.ink);
     t[`category.${id}.tint`] = ref(c.hue, s.tint);
   }
   semantic[theme] = t;
@@ -184,7 +188,6 @@ const component = {
   'answer.idle.text': 'text.primary',
   'answer.idle.mark': 'border.strong',
   'answer.idle.border': hcOnly('border'),
-  'answer.pressed.bg': 'surface.sunken',
   'answer.selected.bg': 'surface.raised',
   'answer.selected.border': 'brand',
   'answer.selected.mark': 'brand',
@@ -228,7 +231,7 @@ const component = {
   'button.primary.text': 'brand.contrast',
   'button.secondary.bg': 'surface.sunken',
   'button.secondary.text': 'text.primary',
-  'button.secondary.border': hcOnly('border'),
+  'button.secondary.border': 'border.strong',
   'button.tertiary.text': 'text.primary',
   'button.destructive.bg': 'error.fill',
   'button.destructive.text': 'error.onFill',
@@ -237,11 +240,16 @@ const component = {
   'streak.lit': 'streak',
   'streak.inactive': 'text.secondary',
   'streak.frozen': 'info',
-  'xpbar.track': 'surface.sunken',
+  'xpbar.track': 'track',
   'xpbar.fill': 'xp.fill',
   'xpbar.edge': 'text.primary',
   'goalring.track': 'track',
   'goalring.progress': 'brand',
+  'progress.track': 'track',
+  'progress.fill': 'brand',
+  'code.bg': 'surface.sunken',
+  'code.text': 'text.primary',
+  'code.comment': 'text.secondary',
   'level.bg': 'brand',
   'level.text': 'brand.contrast',
   'badge.locked.bg': 'surface.sunken',
@@ -263,7 +271,6 @@ for (const g of grounds) {
   pair('text.primary', g);
   pair('text.secondary', g);
   pair('border.strong', g, 'ui');
-  if (g === 'bg') pair('brand', 'track', 'ui');
   pair('brand', g, 'ui');
   pair('streak', g, 'ui');
   for (const s of ['success', 'error', 'warning', 'info', 'xp', 'premium']) pair(s, g);
@@ -285,6 +292,11 @@ for (const id of Object.keys(CATEGORY)) {
   for (const g of ['bg', 'surface', 'surface.raised']) pair(`category.${id}.ink`, g);
   pair('border.strong', `category.${id}.tint`, 'ui');
 }
+// Every fill a track can hold, against the track. The XP fill is a bright paper, so its ink edge
+// is the mark that is held to the line.
+for (const f of ['timer.running', 'timer.warning', 'timer.paused', 'goalring.progress', 'progress.fill', 'xpbar.edge']) pair(f, 'track', 'ui');
+for (const r of ['code.text', 'code.comment', 'code.keyword', 'code.string', 'code.number']) pair(r, 'code.bg');
+for (const g of ['bg', 'surface', 'surface.raised']) pair('button.secondary.border', g, 'ui');
 pair('answer.disabled.text', 'answer.disabled.bg');
 pair('answer.locked.text', 'answer.locked.bg');
 pair('button.disabled.text', 'button.disabled.bg');
@@ -310,11 +322,12 @@ const tokens = {
         licence: 'SIL OFL 1.1',
       },
       text: { name: 'Inter', use: 'Explanations, body, small text, the countdown', licence: 'SIL OFL 1.1' },
+      mono: { name: 'The platform monospace: Menlo on iPhone, the system monospace on Android', use: 'Code blocks and inline code; no third bundled family', licence: 'system' },
       fallback: ['Inter', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Arabic', 'the platform CJK face'],
       dyslexia: {
         name: 'Lexend',
         use: 'Replaces both families when the setting is on (A11Y-12); the timer, scores and the countdown keep their tabular figures in Inter',
-        licence: 'SIL OFL 1.1, to be confirmed in DS-12',
+        licence: 'SIL OFL 1.1 (read from the publisher\'s page; checked against the font file when it is added, DS-12)',
       },
     },
     // size / line at the default text setting. `ax5` is the size at iOS accessibility size 5
@@ -329,14 +342,16 @@ const tokens = {
       callout: { family: 'text', weight: 400, size: 16, line: 21, iosRamp: 'callout', ax5: 51, use: 'Secondary content' },
       footnote: { family: 'text', weight: 400, size: 13, line: 18, iosRamp: 'footnote', ax5: 44, use: 'Metadata' },
       caption: { family: 'text', weight: 500, size: 12, line: 16, iosRamp: 'caption1', ax5: 43, use: 'Labels' },
+      code: { family: 'mono', weight: 400, size: 15, line: 22, iosRamp: 'subheadline', ax5: 49, use: 'Code blocks and inline code (spec §11.3)' },
       countdown: { family: 'text', weight: 700, size: 88, line: 96, iosRamp: 'none', ax5: 88, use: 'The 3-2-1 before a timed session; fixed size, tabular figures' },
     },
     lineHeightRatio: 'line / size, kept at every text size',
     numerals: 'tabular figures (tnum) for the timer, scores, XP and countdowns',
     chromeCap: 1.6,
+    weights: 'Each token names its own weight. A label or a number may be set heavier, on the steps 500, 600, 700 and 800; nothing is set lighter than its token.',
   },
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48, gutterPhone: 16, gutterTablet: 24, contentMax: 640 },
-  radius: { sm: 8, md: 12, lg: 16, xl: 24, pill: 999, cutPaper: '28 22 30 20' },
+  radius: { sm: 8, md: 12, lg: 16, xl: 24, pill: 999, cutPaper: '28 22 30 20', cutPaperM: '21 17 23 15', cutPaperS: '17 13 18 12', cutPaperUse: 'cutPaper on the hero card; cutPaperM (x0.75) on cards and tiles; cutPaperS (x0.6) on bands and swatches' },
   elevation: {
     float: {
       light: '0 1px 2px rgba(23,22,28,0.08), 0 6px 16px rgba(23,22,28,0.06)',
@@ -356,6 +371,13 @@ const tokens = {
     buttonM: 48,
     buttonL: 56,
     targetGap: 8,
+    targetBranded: 48,
+    avatarSm: 32,
+    avatarMd: 40,
+    avatarLg: 64,
+    avatarXl: 96,
+    progressBar: 4,
+    xpBar: 12,
   },
   motion: {
     instant: { ms: 100, or: 'snappy', use: 'Press feedback' },
@@ -363,13 +385,14 @@ const tokens = {
     base: { ms: 250, use: 'Elements entering or leaving, content changes' },
     slow: { ms: 400, use: 'XP bar fill, progress' },
     celebrate: { ms: 1000, range: '800 to 1200', use: 'Confetti, level up, milestones' },
+    spin: { ms: 1000, easing: 'linear', use: 'One turn of a loading spinner, repeated while loading. Reduce Motion: no turn; the mark stands still and its opacity goes from 1 to 0.6 and back once per 1000 ms' },
     snappy: { damping: 20, stiffness: 300, use: 'Buttons, selection' },
     gentle: { damping: 18, stiffness: 150, use: 'Cards, sheets content' },
     bouncy: { damping: 10, stiffness: 180, use: 'Rewards, badges' },
     reduceMotion: 'Movement becomes a fade of at most 150 ms; no parallax, no particles',
   },
   haptic: {
-    selection: { trigger: 'Option tap, chip toggle', call: 'selectionAsync()' },
+    selection: { trigger: 'Option tap, chip toggle', proposed: 'Also every other tappable that is not the primary button, so that rule 1.8 holds (open point for the PM)', call: 'selectionAsync()' },
     tap: { trigger: 'Primary button', call: 'impactAsync(Light)' },
     correct: { trigger: 'Correct answer', call: 'notificationAsync(Success)' },
     wrong: { trigger: 'Incorrect answer', call: 'notificationAsync(Error)' },

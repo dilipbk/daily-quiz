@@ -2,7 +2,6 @@
 ok   17.98  text  text.primary #17161C on bg #FFFFFF
 ok    6.95  text  text.secondary #5A5866 on bg #FFFFFF
 ok    4.16  ui    border.strong #7C7B88 on bg #FFFFFF
-ok   12.39  ui    brand #17161C on track #D9D6CF
 ok   17.98  ui    brand #17161C on bg #FFFFFF
 ok    5.01  ui    streak #C24700 on bg #FFFFFF
 ok    7.26  text  success #006528 on bg #FFFFFF
@@ -154,6 +153,20 @@ ok    7.24  text  category.entertainment.ink #AD0052 on bg #FFFFFF
 ok    6.42  text  category.entertainment.ink #AD0052 on surface #F3F1EC
 ok    7.24  text  category.entertainment.ink #AD0052 on surface.raised #FFFFFF
 ok    3.58  ui    border.strong #7C7B88 on category.entertainment.tint #FFE8EF
+ok   12.39  ui    timer.running #17161C on track #D9D6CF
+ok    5.00  ui    timer.warning #7E4B00 on track #D9D6CF
+ok    4.79  ui    timer.paused #5A5866 on track #D9D6CF
+ok   12.39  ui    goalring.progress #17161C on track #D9D6CF
+ok   12.39  ui    progress.fill #17161C on track #D9D6CF
+ok   12.39  ui    xpbar.edge #17161C on track #D9D6CF
+ok   14.43  text  code.text #17161C on code.bg #E9E6DF
+ok    5.57  text  code.comment #5A5866 on code.bg #E9E6DF
+ok    5.78  text  code.keyword #0050C1 on code.bg #E9E6DF
+ok    5.81  text  code.string #00625C on code.bg #E9E6DF
+ok    5.78  text  code.number #7B4B3C on code.bg #E9E6DF
+ok    4.16  ui    button.secondary.border #7C7B88 on bg #FFFFFF
+ok    3.69  ui    button.secondary.border #7C7B88 on surface #F3F1EC
+ok    4.16  ui    button.secondary.border #7C7B88 on surface.raised #FFFFFF
 ok    5.57  text  answer.disabled.text #5A5866 on answer.disabled.bg #E9E6DF
 ok   17.98  text  answer.locked.text #FFFFFF on answer.locked.bg #17161C
 ok    5.57  text  button.disabled.text #5A5866 on button.disabled.bg #E9E6DF
@@ -162,7 +175,6 @@ ok    5.57  text  button.disabled.text #5A5866 on button.disabled.bg #E9E6DF
 ok   16.65  text  text.primary #F3F1EC on bg #121116
 ok    7.88  text  text.secondary #A9A6B5 on bg #121116
 ok    4.52  ui    border.strong #7C7B88 on bg #121116
-ok   10.06  ui    brand #F3F1EC on track #3A3944
 ok   16.65  ui    brand #F3F1EC on bg #121116
 ok    8.99  ui    streak #FF9A61 on bg #121116
 ok    9.00  text  success #1ECE62 on bg #121116
@@ -314,6 +326,20 @@ ok   12.37  text  category.entertainment.ink #FFC1D3 on bg #121116
 ok   10.87  text  category.entertainment.ink #FFC1D3 on surface #1F1E26
 ok    9.44  text  category.entertainment.ink #FFC1D3 on surface.raised #2A2933
 ok    4.03  ui    border.strong #7C7B88 on category.entertainment.tint #430019
+ok   10.06  ui    timer.running #F3F1EC on track #3A3944
+ok    5.42  ui    timer.warning #EAA700 on track #3A3944
+ok    4.77  ui    timer.paused #A9A6B5 on track #3A3944
+ok   10.06  ui    goalring.progress #F3F1EC on track #3A3944
+ok   10.06  ui    progress.fill #F3F1EC on track #3A3944
+ok   10.06  ui    xpbar.edge #F3F1EC on track #3A3944
+ok   17.49  text  code.text #F3F1EC on code.bg #0B0A0E
+ok    8.28  text  code.comment #A9A6B5 on code.bg #0B0A0E
+ok   12.95  text  code.keyword #B3D4FF on code.bg #0B0A0E
+ok   13.00  text  code.string #77E4D4 on code.bg #0B0A0E
+ok   12.96  text  code.number #F4C8B7 on code.bg #0B0A0E
+ok    4.52  ui    button.secondary.border #7C7B88 on bg #121116
+ok    3.97  ui    button.secondary.border #7C7B88 on surface #1F1E26
+ok    3.45  ui    button.secondary.border #7C7B88 on surface.raised #2A2933
 ok    8.28  text  answer.disabled.text #A9A6B5 on answer.disabled.bg #0B0A0E
 ok   15.93  text  answer.locked.text #17161C on answer.locked.bg #F3F1EC
 ok    8.28  text  button.disabled.text #A9A6B5 on button.disabled.bg #0B0A0E
@@ -322,7 +348,6 @@ ok    8.28  text  button.disabled.text #A9A6B5 on button.disabled.bg #0B0A0E
 ok   21.00  text  text.primary #000000 on bg #FFFFFF
 ok   11.36  text  text.secondary #3A3944 on bg #FFFFFF
 ok   21.00  ui    border.strong #000000 on bg #FFFFFF
-ok    5.05  ui    brand #000000 on track #7C7B88
 ok   21.00  ui    brand #000000 on bg #FFFFFF
 ok    7.23  ui    streak #9C3400 on bg #FFFFFF
 ok   10.10  text  success #004D1D on bg #FFFFFF
@@ -474,6 +499,20 @@ ok   10.01  text  category.entertainment.ink #87003D on bg #FFFFFF
 ok   10.01  text  category.entertainment.ink #87003D on surface #FFFFFF
 ok   10.01  text  category.entertainment.ink #87003D on surface.raised #FFFFFF
 ok   19.54  ui    border.strong #000000 on category.entertainment.tint #FFF4F7
+ok   16.85  ui    timer.running #000000 on track #E9E6DF
+ok    8.07  ui    timer.warning #643700 on track #E9E6DF
+ok    9.11  ui    timer.paused #3A3944 on track #E9E6DF
+ok   16.85  ui    goalring.progress #000000 on track #E9E6DF
+ok   16.85  ui    progress.fill #000000 on track #E9E6DF
+ok   16.85  ui    xpbar.edge #000000 on track #E9E6DF
+ok   18.60  text  code.text #000000 on code.bg #F3F1EC
+ok   10.06  text  code.comment #3A3944 on code.bg #F3F1EC
+ok    8.92  text  code.keyword #003B99 on code.bg #F3F1EC
+ok    8.87  text  code.string #004B47 on code.bg #F3F1EC
+ok    8.86  text  code.number #643628 on code.bg #F3F1EC
+ok   21.00  ui    button.secondary.border #000000 on bg #FFFFFF
+ok   21.00  ui    button.secondary.border #000000 on surface #FFFFFF
+ok   21.00  ui    button.secondary.border #000000 on surface.raised #FFFFFF
 ok   10.06  text  answer.disabled.text #3A3944 on answer.disabled.bg #F3F1EC
 ok   21.00  text  answer.locked.text #FFFFFF on answer.locked.bg #000000
 ok   10.06  text  button.disabled.text #3A3944 on button.disabled.bg #F3F1EC
@@ -482,7 +521,6 @@ ok   10.06  text  button.disabled.text #3A3944 on button.disabled.bg #F3F1EC
 ok   21.00  text  text.primary #FFFFFF on bg #000000
 ok   16.85  text  text.secondary #E9E6DF on bg #000000
 ok   21.00  ui    border.strong #FFFFFF on bg #000000
-ok    5.39  ui    brand #FFFFFF on track #6A6976
 ok   21.00  ui    brand #FFFFFF on bg #000000
 ok   13.86  ui    streak #FFC6A3 on bg #000000
 ok   13.81  text  success #73E994 on bg #000000
@@ -634,6 +672,20 @@ ok   16.07  text  category.entertainment.ink #FFD7E2 on bg #000000
 ok   16.07  text  category.entertainment.ink #FFD7E2 on surface #000000
 ok   16.07  text  category.entertainment.ink #FFD7E2 on surface.raised #000000
 ok   16.76  ui    border.strong #FFFFFF on category.entertainment.tint #430019
+ok   16.51  ui    timer.running #FFFFFF on track #1F1E26
+ok   10.88  ui    timer.warning #FFCA57 on track #1F1E26
+ok   13.25  ui    timer.paused #E9E6DF on track #1F1E26
+ok   16.51  ui    goalring.progress #FFFFFF on track #1F1E26
+ok   16.51  ui    progress.fill #FFFFFF on track #1F1E26
+ok   16.51  ui    xpbar.edge #FFFFFF on track #1F1E26
+ok   18.79  text  code.text #FFFFFF on code.bg #121116
+ok   15.08  text  code.comment #E9E6DF on code.bg #121116
+ok   14.34  text  code.keyword #CDE3FF on code.bg #121116
+ok   14.39  text  code.string #B1EDE2 on code.bg #121116
+ok   14.42  text  code.number #F7DCD1 on code.bg #121116
+ok   21.00  ui    button.secondary.border #FFFFFF on bg #000000
+ok   21.00  ui    button.secondary.border #FFFFFF on surface #000000
+ok   21.00  ui    button.secondary.border #FFFFFF on surface.raised #000000
 ok   15.08  text  answer.disabled.text #E9E6DF on answer.disabled.bg #121116
 ok   21.00  text  answer.locked.text #000000 on answer.locked.bg #FFFFFF
 ok   15.08  text  button.disabled.text #E9E6DF on button.disabled.bg #121116
@@ -661,4 +713,4 @@ ok    dark  words         #DDC8FF  bg 12.33  surface 10.83  category.words.tint 
 ok    dark  nature        #D0D887  bg 12.40  surface 10.89  category.nature.tint 11.10
 ok    dark  sports        #F7CE3B  bg 12.39  surface 10.89  category.sports.tint 11.07
 ok    dark  entertainment #FFC1D3  bg 12.37  surface 10.87  category.entertainment.tint 11.03
-632 pairs checked, 0 failure(s)
+684 pairs checked, 0 failure(s)

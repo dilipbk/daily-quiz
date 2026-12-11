@@ -35,6 +35,18 @@ ok   rose #FF6A9E / Wrong         27.8  38.3  24.7  20.1  17.9
    near terracotta / magenta         25.6  30.9  24.8   9.0
    near tangerine / rose             38.6  37.4  21.9   9.0
    near cobalt / magenta             27.1   9.6  15.2  49.8
+-- light: category ink against the Correct and Wrong text colours (reported)
+   cobalt #0050C1       Correct  49.8  51.0  48.5  14.3   Wrong  44.7  51.2  59.2  59.0
+   indigo #7422D3       Correct  51.7  54.8  49.7  29.1   Wrong  41.5  54.7  60.4  36.6
+   cyan #005F76         Correct  32.6  33.8  33.3   5.4   Wrong  53.8  34.4  42.2  52.1
+   tangerine #8E4100    Correct  45.6   5.8   9.5  51.6   Wrong  15.8   5.5   2.0  12.1
+   terracotta #7B4B3C   Correct  41.7  10.0   3.5  45.8   Wrong  15.8  10.3  12.0  17.7
+   teal #00625C         Correct  17.5  19.2  22.1   3.0   Wrong  52.8  20.7  30.5  53.5
+   magenta #A6007B      Correct  75.0  43.4  29.4  58.8   Wrong  29.3  41.9  37.2  17.5
+   violet #7D2AB9       Correct  50.2  51.9  45.9  37.4   Wrong  39.2  51.5  55.9  31.1
+   moss #515D00         Correct  15.5   4.3   7.1  19.6   Wrong  47.4   9.3   4.8  32.1
+   sunflower #725100    Correct  30.3   4.7   8.3  42.7   Wrong  29.8   7.5   3.6  17.9
+   rose #AD0052         Correct  70.5  30.8   8.4  57.1   Wrong  19.4  28.9  15.7   8.8
 -- light: other accents (reported)
    Warning  #EAA700 nearest sunflower    11.2   9.0   7.2  10.2
    XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
@@ -76,6 +88,18 @@ ok   rose #FFC1D3 / Wrong         22.4  26.4  21.8  21.9  19.0
    near sunflower / rose             43.1  33.6  26.2   7.5
    near teal / magenta               45.8  23.7   9.2  62.7
    near moss / sunflower             15.4  10.0   9.8  17.4
+-- dark: category ink against the Correct and Wrong text colours (reported)
+   cobalt #B3D4FF       Correct  43.8  42.8  41.1  15.3   Wrong  36.9  29.2  35.3  49.3
+   indigo #D6CBFF       Correct  44.9  43.7  40.3  26.5   Wrong  28.7  29.6  34.5  28.6
+   cyan #5FE2FE         Correct  38.0  41.3  41.9  10.5   Wrong  60.4  28.3  36.2  61.6
+   tangerine #FFC795    Correct  41.7   8.5  10.4  50.3   Wrong  21.2  13.4   8.1  12.1
+   terracotta #F4C8B7   Correct  44.1  16.9  13.8  49.5   Wrong  15.0  10.1   7.6  13.6
+   teal #77E4D4         Correct  21.4  23.0  27.2   8.6   Wrong  53.1  14.9  21.7  60.9
+   magenta #FFBFE7      Correct  67.0  38.5  30.8  52.3   Wrong  19.5  24.9  25.1  13.6
+   violet #DDC8FF       Correct  45.7  44.0  40.2  34.9   Wrong  27.6  29.9  34.4  24.4
+   moss #D0D887         Correct  20.6   6.3   9.4  28.4   Wrong  42.4  17.4   8.3  26.3
+   sunflower #F7CE3B    Correct  33.8   7.8  14.4  47.9   Wrong  39.7  23.9  16.6  13.8
+   rose #FFC1D3         Correct  60.8  29.5  21.2  51.9   Wrong  14.7  17.5  15.3  12.8
 -- dark: other accents (reported)
    Warning  #FFCA57 nearest sunflower     5.2   3.4   2.3   1.7
    XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
@@ -119,6 +143,18 @@ ok   rose #FF6A9E / Wrong         34.9  40.8  31.3  26.5  28.1
    near cobalt / magenta             23.4   8.4  14.6  42.4
    near tangerine / rose             38.6  37.4  21.9   9.0
    near cobalt / teal                27.6  21.7  18.7   9.0
+-- hcLight: category ink against the Correct and Wrong text colours (reported)
+   cobalt #003B99       Correct  46.0  46.4  44.0  12.9   Wrong  41.3  45.9  54.2  52.1
+   indigo #5D00B0       Correct  49.0  51.1  46.3  28.2   Wrong  39.3  50.4  56.5  34.2
+   cyan #00485C         Correct  29.6  30.5  29.7   4.8   Wrong  47.4  30.2  38.1  47.1
+   tangerine #702F00    Correct  41.8   4.5   8.8  46.8   Wrong  12.9   4.5   1.3  10.4
+   terracotta #643628   Correct  39.6   7.5   2.2  43.8   Wrong  12.8   7.0   9.1  14.7
+   teal #004B47         Correct  16.0  17.7  19.6   2.6   Wrong  47.3  18.2  27.6  48.3
+   magenta #81005E      Correct  66.1  38.2  25.1  52.0   Wrong  26.6  36.7  32.9  15.6
+   violet #6701A0       Correct  48.1  49.4  43.7  35.2   Wrong  37.6  48.6  53.6  29.3
+   moss #3D4700         Correct  13.9   4.0   6.6  17.6   Wrong  42.2   7.8   3.8  29.8
+   sunflower #5A3D00    Correct  28.3   3.9   7.9  40.8   Wrong  25.5   6.4   2.4  16.0
+   rose #87003D         Correct  61.9  26.1   6.6  50.9   Wrong  17.0  24.2  13.8   7.5
 -- hcLight: other accents (reported)
    Warning  #EAA700 nearest sunflower    11.2   9.0   7.2  10.2
    XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6
@@ -160,6 +196,18 @@ ok   rose #FFC1D3 / Wrong         22.4  26.4  21.8  21.9  19.0
    near sunflower / rose             43.1  33.6  26.2   7.5
    near teal / magenta               41.0  21.0   7.6  56.6
    near moss / sunflower             15.4  10.0   9.8  17.4
+-- hcDark: category ink against the Correct and Wrong text colours (reported)
+   cobalt #CDE3FF       Correct  36.0  34.2  32.1  15.1   Wrong  28.1  18.1  23.6  38.3
+   indigo #E3DDFF       Correct  37.7  35.0  31.4  24.4   Wrong  19.8  18.7  22.9  22.4
+   cyan #A7ECFC         Correct  30.2  32.3  32.1   7.4   Wrong  44.9  16.6  23.5  54.3
+   tangerine #FFDBBA    Correct  33.4   8.5   6.1  42.4   Wrong  15.7   9.5   6.5   6.9
+   terracotta #F7DCD1   Correct  35.2  15.5  11.0  41.7   Wrong  11.0   4.7   3.5   8.1
+   teal #B1EDE2         Correct  18.6  19.3  20.8   8.1   Wrong  40.8   7.0  12.7  43.9
+   magenta #FFD5EF      Correct  53.3  31.0  23.9  44.2   Wrong  11.9  14.9  15.6   7.3
+   violet #E8DBFF       Correct  38.5  35.3  31.3  31.9   Wrong  18.7  18.9  22.8  18.1
+   moss #E0E5B6         Correct  18.4   6.5   5.5  26.4   Wrong  31.1  11.8   6.2  19.8
+   sunflower #F7E096    Correct  25.9   1.1   7.1  40.2   Wrong  27.9  17.2  13.0   8.8
+   rose #FFD7E2         Correct  48.0  24.2  16.9  43.6   Wrong   8.1   9.3   8.9   7.1
 -- hcDark: other accents (reported)
    Warning  #FFCA57 nearest sunflower     5.2   3.4   2.3   1.7
    XP       #FFCA4B nearest sunflower     4.1   1.9   1.2   1.6

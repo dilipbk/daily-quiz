@@ -52,6 +52,17 @@ for (const theme of tokens.$meta.themes) {
   lines.push(`   pairs under 10 in a simulation (they rely on the icon and the label, §12.2): ${close.length}`);
   for (const r of close) lines.push(`   near ${r.name.padEnd(27)} ${r.d.map(fmt).join(' ')}`);
 
+  // Reported, not asserted: the category inks (text and line icons on a tint or a ground) against the
+  // Correct and Wrong text colours. Inks are the dark or light end of each ramp, where hues converge,
+  // so they never carry a category alone: the icon and the label do (§12.2, A11Y-05).
+  lines.push(`-- ${theme}: category ink against the Correct and Wrong text colours (reported)`);
+  const texts = { Correct: hex(theme, 'success'), Wrong: hex(theme, 'error') };
+  for (const id of Object.keys(fills)) {
+    const ink = hex(theme, `category.${id}.ink`);
+    const cells = Object.entries(texts).map(([state, sHex]) => `${state} ${VIEWS.map((v) => distance(ink, sHex, v)).map(fmt).join(' ')}`);
+    lines.push(`   ${`${tokens.category[id].hue} ${ink}`.padEnd(20)} ${cells.join('   ')}`);
+  }
+
   // Reported: the other accents against the states and the hues they sit near.
   lines.push(`-- ${theme}: other accents (reported)`);
   const others = { Warning: hex(theme, 'warning.fill'), XP: hex(theme, 'xp.fill'), Streak: hex(theme, 'streak'), Info: hex(theme, 'info.fill') };
