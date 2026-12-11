@@ -1,131 +1,238 @@
-// G3 (ENG-08, ADR 0101): the PreToolUse hook that stops a git write from a shell that drifted
-// out of the session's checkout. Each test builds a throwaway repository with a worktree under
-// .claude/worktrees/, as in this repository, and feeds the hook the JSON Claude Code sends.
+// G3 (ENG-08, ADR 0101): the hooks that stop a git write from a shell that drifted out of the
+// checkout its session started in. Every run goes through the exact commands in
+// .claude/settings.json, in the shape Claude Code produces: CLAUDE_PROJECT_DIR is the ROOT
+// checkout for every session, worktree sessions included, and only the stdin's `cwd` follows
+// the worktree (code.claude.com/docs/en/worktrees). A session's home is recorded by the
+// SessionStart hook from that first `cwd`.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const hook = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '.claude',
-  'hooks',
-  'git-in-own-worktree.sh',
-);
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const hookFile = join(repo, '.claude', 'hooks', 'git-in-own-worktree.mjs');
+const settings = JSON.parse(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'));
+const commandFor = (event) => settings.hooks[event][0].hooks[0].command;
 
-let root, worktree, outside;
+let base, root, wt, other, outside;
 
 before(() => {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'drift-')));
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'drift-')));
   root = join(base, 'repo');
-  worktree = join(root, '.claude', 'worktrees', 'wt');
+  wt = join(root, '.claude', 'worktrees', 'ticket');
+  other = join(root, '.claude', 'worktrees', 'agent-1');
   outside = join(base, 'notes');
   mkdirSync(join(root, 'src'), { recursive: true });
   mkdirSync(outside);
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'pipe' });
   git('init', '-q', '-b', 'main');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init');
-  git('worktree', 'add', '-q', '-b', 'wt', worktree);
-  mkdirSync(join(worktree, 'docs'));
+  git('worktree', 'add', '-q', '-b', 'ticket', wt);
+  git('worktree', 'add', '-q', '-b', 'agent-1', other);
+  mkdirSync(join(wt, 'docs'));
+  // The root checkout carries the hook, as it will once this merges.
+  mkdirSync(join(root, '.claude', 'hooks'), { recursive: true });
+  copyFileSync(hookFile, join(root, '.claude', 'hooks', 'git-in-own-worktree.mjs'));
+  start('pm', root);
+  start('ticket', wt);
 });
 
-function hookRun({ home, cwd, command, env = {} }) {
-  const input = JSON.stringify({
-    session_id: 'test',
-    hook_event_name: 'PreToolUse',
-    tool_name: 'Bash',
-    tool_input: { command },
-    cwd,
-  });
-  return spawnSync('bash', [hook], {
-    input,
-    encoding: 'utf8',
-    env: { ...process.env, CLAUDE_PROJECT_DIR: home, ...env },
-  });
+function hook(event, payload, env = { CLAUDE_PROJECT_DIR: root }) {
+  const input = JSON.stringify({ hook_event_name: event, transcript_path: '/t.jsonl', ...payload });
+  const childEnv = { ...process.env, HOME: base, ...env };
+  for (const [k, v] of Object.entries(env)) if (v === undefined) delete childEnv[k];
+  return spawnSync('sh', ['-c', commandFor(event)], { input, encoding: 'utf8', env: childEnv });
 }
 
-const allows = (args) => {
-  const result = hookRun(args);
+function start(session_id, cwd, source = 'startup') {
+  const result = hook('SessionStart', { session_id, cwd, source });
   assert.equal(result.status, 0, result.stderr);
-};
-const blocks = (args) => {
-  const result = hookRun(args);
-  assert.equal(result.status, 2, `expected a block for: ${args.command}`);
-  assert.match(result.stderr, /Blocked/);
   return result;
-};
+}
 
-describe('a session in a worktree', () => {
-  const home = () => worktree;
+const pre = (session_id, cwd, command, extra = {}) =>
+  hook('PreToolUse', { session_id, cwd, tool_name: 'Bash', tool_input: { command }, ...extra });
 
-  test('may write from its own worktree', () =>
-    allows({ home: home(), cwd: worktree, command: 'git commit -m x' }));
-  test('may write from a folder inside its worktree', () =>
-    allows({ home: home(), cwd: join(worktree, 'docs'), command: 'git push origin HEAD' }));
-  test('may write elsewhere when the command names its folder with cd', () =>
-    allows({ home: home(), cwd: root, command: `cd ${worktree} && git commit -m x` }));
-  test('may write elsewhere when the command names its folder with cd ~', () =>
-    allows({ home: home(), cwd: root, command: 'cd ~/projects/x && git push' }));
-  test('may write elsewhere with git -C', () =>
-    allows({ home: home(), cwd: root, command: `git -C ${worktree} commit -m x` }));
-  test('may read from anywhere', () => {
-    for (const command of ['git status', 'git log --oneline -3', 'git diff', 'git fetch -q origin'])
-      allows({ home: home(), cwd: root, command });
+function allows(session, cwd, command, extra) {
+  const result = pre(session, cwd, command, extra);
+  assert.equal(result.status, 0, `expected to allow: ${command}\n${result.stderr}`);
+  assert.equal(result.stderr, '');
+}
+function blocks(session, cwd, command, extra) {
+  const result = pre(session, cwd, command, extra);
+  assert.equal(result.status, 2, `expected to block: ${command}\n${result.stderr}`);
+  assert.match(result.stderr, /^Blocked:/);
+  return result;
+}
+
+describe('a ticket session started in its worktree', () => {
+  test('may write from its worktree and a folder in it', () => {
+    allows('ticket', wt, 'git add -A && git commit -m x');
+    allows('ticket', join(wt, 'docs'), 'git push -u origin HEAD');
   });
-  test('may run anything that is not git from anywhere', () =>
-    allows({ home: home(), cwd: outside, command: 'pnpm verify && ls' }));
 
-  test('is blocked from writing in the root checkout, and told how to fix it', () => {
-    const result = blocks({ home: home(), cwd: root, command: 'git commit -m x' });
-    assert.ok(result.stderr.includes(`cd "${worktree}" &&`), result.stderr);
-    assert.ok(result.stderr.includes(`'${root}'`), result.stderr);
+  test('is blocked from writing in the root checkout, and told to go home, not to the root', () => {
+    const result = blocks('ticket', root, 'git add -A && git commit -m x');
+    assert.ok(result.stderr.includes(`cd "${wt}" &&`), result.stderr);
+    assert.ok(!result.stderr.includes(`cd "${root}"`), result.stderr);
   });
-  test('is blocked from a folder inside the root checkout', () =>
-    blocks({ home: home(), cwd: join(root, 'src'), command: 'git checkout -b other' }));
-  test('is blocked from a folder outside any repository', () =>
-    blocks({ home: home(), cwd: outside, command: 'git commit -m x' }));
-  test('is blocked when the write comes later in the command', () =>
-    blocks({ home: home(), cwd: root, command: 'ls && git push' }));
-  test('is blocked from merging a pull request from the wrong checkout', () =>
-    blocks({ home: home(), cwd: root, command: 'gh pr merge 5 --merge' }));
-  test('is blocked for every git write the hook names', () => {
-    for (const verb of [
-      'commit',
-      'push',
-      'pull',
-      'merge',
-      'rebase',
-      'reset',
-      'revert',
-      'checkout',
-      'switch',
-      'restore',
-      'cherry-pick',
-      'am',
-      'stash',
-      'tag',
-      'clean',
-    ])
-      blocks({ home: home(), cwd: root, command: `git ${verb}` });
+
+  test('is blocked from a folder in the root checkout, another worktree, and outside any repo', () => {
+    blocks('ticket', join(root, 'src'), 'git checkout -b other');
+    blocks('ticket', other, 'git commit -m x');
+    blocks('ticket', outside, 'git commit -m x');
+  });
+
+  test('may write elsewhere when the command names an absolute folder for that call', () => {
+    allows('ticket', root, `cd ${wt} && git commit -m x`);
+    allows('ticket', root, `cd '${wt}' && git commit -m x`);
+    allows('ticket', root, `cd "${wt}"; git commit -m x`);
+    allows('ticket', root, `git -C ${wt} commit -m x`);
+    allows('ticket', root, `git -C "${wt}" -c user.name=x commit -m x`);
+    allows('ticket', root, `cd .claude/worktrees/ticket && git commit -m x`); // resolves to home
+  });
+
+  const bypasses = {
+    'env git commit': 'env git commit -m x',
+    'a subshell': '(git commit -m x)',
+    'after true;': 'true; git commit -m x',
+    'in $( )': 'x=$(git commit -m x)',
+    'a leading space': ' git commit -m x',
+    'in backticks': 'echo `git commit -m x`',
+    "bash -c '…'": "bash -c 'git commit -m x'",
+    'bash -c "…"': 'bash -c "git commit -m x"',
+    'git -c k=v commit': 'git -c user.name=x commit -m x',
+    'git --no-pager commit': 'git --no-pager commit -m x',
+    'git -C . (relative)': 'git -C . commit -m x',
+    '/usr/bin/git': '/usr/bin/git commit -m x',
+    '\\git': '\\git commit -m x',
+    'git add': 'git add -A',
+    'git rm, mv, apply': 'git rm x; git mv a b; git apply p.diff',
+    'git worktree remove': 'git worktree remove x',
+    'cd - after cd /tmp': 'cd /tmp; cd -; git commit -m x',
+    'a -C on another git call': `git -C ${wt} status; git commit -m x`,
+    'a cd /abs that comes after the write': 'git commit -m x\ncd /tmp',
+    'a cd /abs inside a finished subshell': `(cd ${wt} && git status); git push`,
+    'a cd to $VAR': 'cd "$SOMEWHERE" && git commit -m x',
+    'if … then': 'if true; then git commit -m x; fi',
+    'xargs git add': 'ls | xargs git add',
+    'GIT_DIR relative': 'GIT_DIR=.git git commit -m x',
+    'git branch -D': 'git branch -D old',
+    'git stash push': 'git stash push -m x',
+    'git tag v1': 'git tag v1',
+    'gh pr merge': 'gh pr merge 5 --merge',
+  };
+  for (const [name, command] of Object.entries(bypasses)) {
+    test(`is blocked from the root checkout through ${name}`, () => blocks('ticket', root, command));
+  }
+
+  const reads = {
+    'git stash list': 'git stash list',
+    'git tag -l': 'git tag -l',
+    'bare git tag': 'git tag',
+    'gh pr merge --help': 'gh pr merge --help',
+    'git merge-base': 'git merge-base --is-ancestor a b',
+    'status, log, fetch': 'git status && git log -1 && git fetch',
+    'git branch': 'git branch --show-current',
+    'an echo that mentions git commit': 'echo remember to git commit',
+    "a grep for 'git push'": "grep -n 'git push' x",
+    'a heredoc whose body says git commit': "cat <<'EOF' > notes.md\ngit commit -m x\ngit push\nEOF",
+    'a quoted message that says git push': 'printf "%s" "then git push"',
+    'a comment': 'ls # git commit later',
+    'merge-pr.sh': 'scripts/merge-pr.sh 135 aaaa',
+    'pnpm verify': 'pnpm verify',
+  };
+  for (const [name, command] of Object.entries(reads)) {
+    test(`may run ${name} from the root checkout`, () => allows('ticket', root, command));
+  }
+});
+
+describe('the PM, started in the root checkout', () => {
+  test('may write in the root checkout, and merge from there', () => {
+    allows('pm', root, 'git fetch origin && git pull --ff-only');
+    allows('pm', root, 'git commit -m x');
+    allows('pm', root, 'scripts/merge-pr.sh 135 01e422a9ec12e6b4125204b9a505ea666122c5c1');
+    allows('pm', root, 'gh pr merge 135 --merge --match-head-commit abc');
+  });
+
+  test('may add a fold-in commit to a ticket worktree with cd /abs or git -C /abs', () => {
+    allows('pm', root, `cd ${wt} && git add -A && git commit -m fold-in && git push`);
+    allows('pm', root, `git -C ${wt} commit -m fold-in`);
+  });
+
+  test('is blocked when its shell drifted into a worktree', () => {
+    blocks('pm', wt, 'git pull --ff-only');
+    blocks('pm', wt, 'gh pr merge 135 --merge');
+    const result = blocks('pm', wt, 'git add -A && git commit -m x');
+    assert.ok(result.stderr.includes(`cd "${root}" &&`), result.stderr);
+  });
+
+  test('may name its way back from a worktree', () => {
+    allows('pm', wt, `cd ${root} && git pull`);
+    allows('pm', wt, `cd '${root}' && git pull`);
+    allows('pm', wt, 'cd "$HOME/repo" && git pull');
+    allows('pm', wt, 'cd ~/repo && git pull');
+    allows('pm', wt, `pushd ${root} && git pull`);
   });
 });
 
-describe('the PM in the root checkout', () => {
-  test('may write in its own checkout', () =>
-    allows({ home: root, cwd: root, command: 'git commit -m x' }));
-  test('may add a fold-in commit to a ticket worktree with cd', () =>
-    allows({ home: root, cwd: root, command: `cd ${worktree} && git commit -m fold-in` }));
-  test('may add a fold-in commit with git -C', () =>
-    allows({ home: root, cwd: root, command: `git -C ${worktree} push` }));
-  test('is blocked when its shell drifted into a worktree', () =>
-    blocks({ home: root, cwd: worktree, command: 'git commit -m x' }));
+describe('what the hooks leave alone', () => {
+  test('a subagent: Claude Code isolates worktree subagents itself', () =>
+    allows('pm', other, 'git add -A && git commit -m x', { agent_id: 'agent-1', agent_type: 'general-purpose' }));
+
+  test('a session with no recorded start (started before the hook existed)', () =>
+    allows('unknown-session', root, 'git commit -m x'));
+
+  test('a session that started outside any repository', () => {
+    start('notes-session', outside);
+    allows('notes-session', root, 'git commit -m x');
+  });
+
+  test('a session id that is not a plain id is never used as a path', () => {
+    const result = hook('SessionStart', { session_id: '../../evil', cwd: wt, source: 'startup' });
+    assert.equal(result.status, 0);
+    assert.equal(existsSync(join(root, '.git', 'evil')), false);
+    allows('../../evil', root, 'git commit -m x');
+  });
+
+  test('a resume or compaction from a drifted shell keeps the recorded home', () => {
+    start('drifter', wt);
+    start('drifter', root, 'compact');
+    start('drifter', root, 'resume');
+    blocks('drifter', root, 'git commit -m x');
+  });
+
+  test('a clear or fork starts a new home', () => {
+    start('cleared', wt);
+    start('cleared', root, 'clear');
+    allows('cleared', root, 'git commit -m x');
+  });
 });
 
-test('stands aside when it cannot tell the session home', () =>
-  allows({ home: '', cwd: root, command: 'git commit -m x' }));
+describe('the settings commands fail open', () => {
+  for (const event of ['SessionStart', 'PreToolUse']) {
+    test(`${event} with CLAUDE_PROJECT_DIR unset: exit 0, no error`, () => {
+      const result = hook(
+        event,
+        { session_id: 'ticket', cwd: root, source: 'startup', tool_input: { command: 'git commit' } },
+        { CLAUDE_PROJECT_DIR: undefined },
+      );
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, '');
+    });
+
+    test(`${event} with no hook file at CLAUDE_PROJECT_DIR: exit 0, no error`, () => {
+      const result = hook(
+        event,
+        { session_id: 'ticket', cwd: root, source: 'startup', tool_input: { command: 'git commit' } },
+        { CLAUDE_PROJECT_DIR: outside },
+      );
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, '');
+    });
+  }
+});
