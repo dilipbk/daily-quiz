@@ -1,4 +1,5 @@
 import { dataMapEntries as players } from '../players/tables.ts';
+import { dataMapEntries as rateLimit } from '../rate-limit/tables.ts';
 
 // The data map (D3, BE-02): every table the database holds, what part of the product it belongs
 // to, what the application may do to it and what each column holds. Each module writes its
@@ -171,7 +172,7 @@ const PERSONAL_AREAS: ReadonlySet<Area> = new Set(['identity', 'device']);
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
 
 /** Every module's entries. A module that adds a `tables.ts` with tables adds its entries here. */
-export const dataMap: DataMap = mergeDataMaps(players);
+export const dataMap: DataMap = mergeDataMaps(players, rateLimit);
 
 /** The settings the gate runs with. BE-03 sets `authUserTable`. */
 export const dataMapSettings: DataMapSettings = {};

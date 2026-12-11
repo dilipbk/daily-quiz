@@ -1,0 +1,338 @@
+import { createHmac, randomUUID } from 'node:crypto';
+import { Client } from 'pg';
+import { describe, expect, it, vi } from 'vitest';
+import { createPools } from '../src/db/pool.ts';
+import { silentLogger } from '../src/observability/log.ts';
+import type { Logger } from '../src/observability/log.ts';
+import {
+  SWEEP_EVERY_MS,
+  SWEEP_GRACE_MS,
+  createPostgresStore,
+} from '../src/rate-limit/postgres-store.ts';
+import type { PostgresStore } from '../src/rate-limit/postgres-store.ts';
+import { countQueries, inParallel, useTestDatabase } from './db/harness.ts';
+import { NOW, recordingLogger } from './support.ts';
+
+// The limiter's counters in Postgres (ADR 0094, D7 of BE-02): the memory store's contract on a
+// real database, then what only a shared store has to prove: parallel hits from two pools, keys
+// that never reach the table as they are, and a sweep that rides on traffic.
+const db = useTestDatabase();
+
+const MINUTE = 60_000;
+const OVERFLOW = 'overflow:address:default';
+const HASH_KEY = Buffer.alloc(32, 0x11);
+/** A later day, so windows here are past everything the earlier tests wrote. */
+const LATER = NOW + 10 * 24 * 60 * MINUTE;
+
+function storeOn(
+  pool = db.pool,
+  options: { hashKey?: Buffer; logger?: Logger } = {},
+): PostgresStore {
+  return createPostgresStore({ pool, hashKey: HASH_KEY, logger: silentLogger, ...options });
+}
+
+/** The row's key as the store must write it, built here without the store (CS-29). */
+function expectedHash(hashKey: Buffer, windowMs: number, key: string): Buffer {
+  return createHmac('sha256', hashKey)
+    .update(`${String(windowMs)}:${key}`)
+    .digest();
+}
+
+async function connect(url: string): Promise<Client> {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  return client;
+}
+
+async function asOwner(sql: string, params: unknown[] = []): Promise<void> {
+  const owner = await connect(db.ownerUrl);
+  try {
+    await owner.query(sql, params);
+  } finally {
+    await owner.end();
+  }
+}
+
+async function rowCount(): Promise<number> {
+  const result = await db.pool.query<{ n: number }>(
+    'SELECT count(*)::int AS n FROM rate_limit_windows',
+  );
+  return result.rows[0]?.n ?? -1;
+}
+
+/** Holds a row lock on the windows that start at `windowStartMs`, until `release`. */
+async function lockWindowsStartingAt(windowStartMs: number) {
+  const holder = await connect(db.ownerUrl);
+  await holder.query('BEGIN');
+  await holder.query('SELECT 1 FROM rate_limit_windows WHERE window_start = $1 FOR UPDATE', [
+    new Date(windowStartMs),
+  ]);
+  return {
+    release: async () => {
+      await holder.query('ROLLBACK');
+      await holder.end();
+    },
+  };
+}
+
+/** Waits until a statement deleting from the table is waiting on a lock. */
+async function untilASweepIsBlocked(): Promise<void> {
+  const admin = await connect(db.adminUrl);
+  try {
+    await vi.waitFor(
+      async () => {
+        const result = await admin.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query ILIKE 'delete from "rate_limit_windows"%'`,
+        );
+        expect(result.rows[0]?.n).toBe(1);
+      },
+      { timeout: 5_000, interval: 20 },
+    );
+  } finally {
+    await admin.end();
+  }
+}
+
+describe("the Postgres store keeps the memory store's contract", () => {
+  it('the first hit counts 1 and resetAtMs is the end of its window', async () => {
+    const store = storeOn();
+
+    expect(await store.hit('first', MINUTE, NOW + 20_000, OVERFLOW)).toEqual({
+      count: 1,
+      resetAtMs: NOW + MINUTE,
+    });
+    expect(await store.hit('first', MINUTE, NOW + MINUTE - 1, OVERFLOW)).toEqual({
+      count: 2,
+      resetAtMs: NOW + MINUTE,
+    });
+  });
+
+  it('a hit in the next window counts 1', async () => {
+    const store = storeOn();
+    await store.hit('next', MINUTE, NOW, OVERFLOW);
+    await store.hit('next', MINUTE, NOW + 1, OVERFLOW);
+
+    expect(await store.hit('next', MINUTE, NOW + MINUTE, OVERFLOW)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 2 * MINUTE,
+    });
+  });
+
+  it('two keys never share a count', async () => {
+    const store = storeOn();
+    await store.hit('key-a', MINUTE, NOW, OVERFLOW);
+    await store.hit('key-a', MINUTE, NOW, OVERFLOW);
+
+    expect((await store.hit('key-b', MINUTE, NOW, OVERFLOW)).count).toBe(1);
+    expect((await store.hit('key-a', MINUTE, NOW, OVERFLOW)).count).toBe(3);
+  });
+
+  it('two window lengths on one key never share a count', async () => {
+    const store = storeOn();
+    // NOW is on a minute boundary, so both windows start at NOW.
+    await store.hit('lengths', MINUTE, NOW, OVERFLOW);
+
+    expect(await store.hit('lengths', 1_000, NOW, OVERFLOW)).toEqual({
+      count: 1,
+      resetAtMs: NOW + 1_000,
+    });
+    expect((await store.hit('lengths', MINUTE, NOW, OVERFLOW)).count).toBe(2);
+  });
+
+  it('a clock that is not a number rejects with RangeError and writes nothing', async () => {
+    const store = storeOn();
+    const before = await rowCount();
+
+    await expect(store.hit('k', MINUTE, Number.NaN, OVERFLOW)).rejects.toBeInstanceOf(RangeError);
+    await expect(store.hit('k', MINUTE, Number.POSITIVE_INFINITY, OVERFLOW)).rejects.toBeInstanceOf(
+      RangeError,
+    );
+    await expect(store.hit('k', 0, NOW, OVERFLOW)).rejects.toBeInstanceOf(RangeError);
+    await expect(store.hit('k', 1.5, NOW, OVERFLOW)).rejects.toBeInstanceOf(RangeError);
+    expect(await rowCount()).toBe(before);
+  });
+
+  it('overflow is never set: the store has no cap', async () => {
+    const store = storeOn();
+    const results = await inParallel(20, (i) =>
+      store.hit(`uncapped-${String(i)}`, MINUTE, NOW, OVERFLOW),
+    );
+
+    expect(results.filter((result) => 'overflow' in result)).toEqual([]);
+  });
+});
+
+describe('the Postgres store shared by many processes', () => {
+  it('parallel duplicates: 50 hits at once on one key, through two pools, count 1 to 50 with none repeated', async () => {
+    const one = storeOn(db.pool);
+    const two = storeOn(db.createPool());
+
+    const counts = await inParallel(50, (i) =>
+      (i % 2 === 0 ? one : two).hit('parallel', MINUTE, NOW, OVERFLOW),
+    );
+
+    expect(counts.map(({ count }) => count).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 50 }, (_, i) => i + 1),
+    );
+  });
+
+  it('no key reaches the table: neither the address nor the player id is in any row', async () => {
+    const store = storeOn();
+    const address = '203.0.113.7';
+    const playerId = randomUUID();
+    await store.hit(`default:address:${address}`, MINUTE, NOW, OVERFLOW);
+    await store.hit(`default:principal:player:${playerId}`, MINUTE, NOW, OVERFLOW);
+
+    const dump = (
+      await db.pool.query<{ row: string }>('SELECT t::text AS row FROM rate_limit_windows t')
+    ).rows
+      .map(({ row }) => row)
+      .join('\n');
+
+    expect(dump).not.toBe('');
+    for (const secret of [address, playerId]) {
+      expect(dump).not.toContain(secret);
+      // Nor as the hex a bytea prints as.
+      expect(dump).not.toContain(Buffer.from(secret).toString('hex'));
+    }
+  });
+
+  it('the same key hashes the same on two stores with one hash key, and differently under another key', async () => {
+    const key = 'default:address:198.51.100.23';
+    const otherKey = Buffer.alloc(32, 0x22);
+
+    await storeOn(db.pool).hit(key, MINUTE, NOW, OVERFLOW);
+    expect((await storeOn(db.createPool()).hit(key, MINUTE, NOW, OVERFLOW)).count).toBe(2);
+    expect(
+      (await storeOn(db.pool, { hashKey: otherKey }).hit(key, MINUTE, NOW, OVERFLOW)).count,
+    ).toBe(1);
+
+    const rows = await db.pool.query<{ key_hash: Buffer; hits: number }>(
+      'SELECT key_hash, hits FROM rate_limit_windows WHERE key_hash = ANY($1) ORDER BY hits',
+      [[expectedHash(HASH_KEY, MINUTE, key), expectedHash(otherKey, MINUTE, key)]],
+    );
+    expect(rows.rows).toEqual([
+      { key_hash: expectedHash(otherKey, MINUTE, key), hits: 1 },
+      { key_hash: expectedHash(HASH_KEY, MINUTE, key), hits: 2 },
+    ]);
+  });
+
+  it('the sweep deletes windows that ended over a minute ago and keeps the live one', async () => {
+    expect(SWEEP_EVERY_MS).toBe(60_000);
+    expect(SWEEP_GRACE_MS).toBe(60_000);
+    await asOwner('TRUNCATE rate_limit_windows');
+    const store = storeOn();
+    const now = LATER + 150_000;
+    // Ended 90 s before `now`: gone. Ended 30 s before it: kept for the grace. The live one: kept.
+    await store.hit('ended-long-ago', MINUTE, LATER, OVERFLOW);
+    await store.hit('ended-just-now', MINUTE, LATER + MINUTE, OVERFLOW);
+    await store.hit('live', MINUTE, now, OVERFLOW);
+
+    expect(await store.sweep(now)).toBe(1);
+
+    const left = await db.pool.query<{ key_hash: Buffer }>(
+      'SELECT key_hash FROM rate_limit_windows ORDER BY window_start',
+    );
+    expect(left.rows.map(({ key_hash }) => key_hash)).toEqual([
+      expectedHash(HASH_KEY, MINUTE, 'ended-just-now'),
+      expectedHash(HASH_KEY, MINUTE, 'live'),
+    ]);
+  });
+
+  it('a sweep starts at most once a minute and never delays a hit', async () => {
+    await asOwner('TRUNCATE rate_limit_windows');
+    const store = storeOn();
+    const late = LATER + 150_000;
+    let lock: Awaited<ReturnType<typeof lockWindowsStartingAt>> | undefined;
+
+    const { queries } = await countQueries(db, async () => {
+      // The first hit of a process starts the minute; it sweeps nothing.
+      await store.hit('old', MINUTE, LATER, OVERFLOW);
+      lock = await lockWindowsStartingAt(LATER);
+
+      // Due: the sweep starts after this hit has its count, and waits on the lock.
+      expect((await store.hit('live', MINUTE, late, OVERFLOW)).count).toBe(1);
+      await untilASweepIsBlocked();
+      // The slowed sweep holds up no hit, and none starts another while it runs.
+      expect((await store.hit('live', MINUTE, late + 1_000, OVERFLOW)).count).toBe(2);
+      expect((await store.hit('live', MINUTE, late + SWEEP_EVERY_MS, OVERFLOW)).count).toBe(1);
+
+      await lock.release();
+      lock = undefined;
+      await vi.waitFor(async () => {
+        expect(await rowCount()).toBe(2);
+      });
+      // Less than a minute after the last sweep started: none starts.
+      await store.hit('live', MINUTE, late + 30_000, OVERFLOW);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }).finally(() => lock?.release());
+
+    const sweeps = queries.statements.filter((text) =>
+      text.startsWith('delete from "rate_limit_windows"'),
+    );
+    expect(sweeps).toHaveLength(1);
+  });
+
+  it('a failing sweep is logged once without a message and the next hit still counts', async () => {
+    await asOwner('TRUNCATE rate_limit_windows');
+    // The API's own limiter pool: its 200 ms statement timeout ends the blocked sweep.
+    const pools = createPools(db.appUrl, silentLogger);
+    const logger = recordingLogger();
+    const store = storeOn(pools.limiter, { logger });
+    const late = LATER + 150_000;
+    try {
+      await store.hit('old', MINUTE, LATER, OVERFLOW);
+      const lock = await lockWindowsStartingAt(LATER);
+      try {
+        expect((await store.hit('live', MINUTE, late, OVERFLOW)).count).toBe(1);
+        await vi.waitFor(() => {
+          expect(logger.logged).toHaveLength(1);
+        });
+        expect((await store.hit('live', MINUTE, late + 1_000, OVERFLOW)).count).toBe(2);
+        expect((await store.hit('live', MINUTE, late + 2_000, OVERFLOW)).count).toBe(3);
+      } finally {
+        await lock.release();
+      }
+    } finally {
+      await pools.end();
+    }
+
+    // The statement timeout's SQLSTATE; the error's message could quote a value (CS-26).
+    expect(logger.logged).toEqual([
+      {
+        level: 'warn',
+        msg: 'rate limit sweep failed',
+        fields: { error: 'Error', sqlstate: '57014' },
+      },
+    ]);
+  });
+
+  it('counters emptied mid-window start again at 1', async () => {
+    const store = storeOn();
+    await store.hit('emptied', MINUTE, NOW, OVERFLOW);
+    expect((await store.hit('emptied', MINUTE, NOW, OVERFLOW)).count).toBe(2);
+
+    // As a crash or a compute restart empties an unlogged table.
+    await asOwner('TRUNCATE rate_limit_windows');
+
+    expect((await store.hit('emptied', MINUTE, NOW + 1_000, OVERFLOW)).count).toBe(1);
+  });
+
+  it("a hit that waits past the pool's timeout rejects", async () => {
+    const pools = createPools(db.appUrl, silentLogger);
+    const store = storeOn(pools.limiter);
+    // Both of the limiter's connections, taken.
+    const held = [await pools.limiter.connect(), await pools.limiter.connect()];
+    try {
+      const started = performance.now();
+
+      await expect(store.hit('held', MINUTE, NOW, OVERFLOW)).rejects.toThrow();
+      expect(performance.now() - started).toBeLessThan(1_000);
+    } finally {
+      for (const client of held) client.release();
+      await pools.end();
+    }
+  });
+});

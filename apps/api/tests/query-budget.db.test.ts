@@ -2,9 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { seedPlayers } from '../seed/players.ts';
+import { createApp } from '../src/app.ts';
+import { createConfigService } from '../src/config/service.ts';
+import { defaultConfigValues } from '../src/config/values.ts';
 import { createDb, inTransaction } from '../src/db/client.ts';
+import type { Pool } from '../src/db/pool.ts';
+import { silentLogger } from '../src/observability/log.ts';
 import { insertPlayer } from '../src/players/index.ts';
 import { players } from '../src/players/tables.ts';
+import { createPostgresStore } from '../src/rate-limit/postgres-store.ts';
+import type { RateLimitStore } from '../src/rate-limit/store.ts';
+import { handlersOf } from '../src/routes.ts';
+import { NOW } from './support.ts';
 import {
   countQueries,
   expectIndexUsed,
@@ -128,5 +137,96 @@ describe('query counts and budgets', () => {
     expect(() => {
       expectIndexUsed(plan, 'players_pkey');
     }).toThrow(/players_pkey.*Seq Scan/);
+  });
+});
+
+/**
+ * The round trips of one request through the whole pipeline, the limiter's one statement
+ * included (D6), by handler name. A handler with no row here fails the first test below.
+ */
+const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
+  getConfig: 1,
+};
+
+/** The budgets of what is served outside the registry's handlers. */
+const NOT_MODIFIED_BUDGET = 1;
+const OPENAPI_BUDGET = 1;
+const UNMATCHED_BUDGET = 1;
+const HEALTH_BUDGET = 0;
+
+/** What @hono/node-server gives a request beside it: the socket it came in on. */
+const fromCaller = { incoming: { socket: { remoteAddress: '203.0.113.40' } } };
+
+/** The real app on the counted pool, with the Postgres store the API wires. */
+function appOn(pool: Pool, store?: RateLimitStore) {
+  const rateLimitStore =
+    store ?? createPostgresStore({ pool, hashKey: Buffer.alloc(32, 0x33), logger: silentLogger });
+  const app = createApp({ commit: 'abc1234', now: () => NOW, rateLimitStore });
+  return (path: string, headers: Record<string, string> = {}) =>
+    Promise.resolve(app.request(path, { headers }, fromCaller));
+}
+
+/**
+ * Holds a request to exactly `budget` statements: over it fails, and so does under it, which
+ * would mean the budget is stale. The failure lists the statements in order.
+ */
+async function expectBudget(budget: number, send: () => Promise<Response>): Promise<Response> {
+  const { result, queries } = await countQueries(db, send);
+  expect(queries.statements, `a budget of ${String(budget)}`).toHaveLength(budget);
+  return result;
+}
+
+describe('the budget of every request', () => {
+  it('every handler has a query budget', () => {
+    const handlers = handlersOf({ config: createConfigService(defaultConfigValues) });
+
+    expect(Object.keys(handlers).filter((name) => !(name in HANDLER_BUDGETS))).toEqual([]);
+  });
+
+  it("getConfig is exactly one statement: the limiter's upsert", async () => {
+    const get = appOn(db.pool);
+    const { result, queries } = await countQueries(db, () => get('/config'));
+
+    expect(result.status).toBe(200);
+    expect(queries.count).toBe(HANDLER_BUDGETS.getConfig);
+    expect(queries.statements[0]).toMatch(
+      /^insert into "rate_limit_windows" .* on conflict \("key_hash","window_start"\) do update .* returning "hits"$/,
+    );
+  });
+
+  it('a 304 from getConfig, /openapi.json, an unmatched path and /health keep their budgets', async () => {
+    const get = appOn(db.pool);
+    const first = await get('/config');
+    const etag = first.headers.get('etag') ?? '';
+    expect(etag).not.toBe('');
+
+    expect(
+      (await expectBudget(NOT_MODIFIED_BUDGET, () => get('/config', { 'If-None-Match': etag })))
+        .status,
+    ).toBe(304);
+    expect((await expectBudget(OPENAPI_BUDGET, () => get('/openapi.json'))).status).toBe(200);
+    expect((await expectBudget(UNMATCHED_BUDGET, () => get('/no-such-path'))).status).toBe(404);
+    expect((await expectBudget(HEALTH_BUDGET, () => get('/health'))).status).toBe(200);
+  });
+
+  it('negative control: a second statement in getConfig breaks its budget', async () => {
+    const store = createPostgresStore({
+      pool: db.pool,
+      hashKey: Buffer.alloc(32, 0x34),
+      logger: silentLogger,
+    });
+    // A store that sends one statement more, as an N+1 in a handler would.
+    const chatty: RateLimitStore = {
+      hit: async (...args) => {
+        await db.pool.query('SELECT 1');
+        return store.hit(...args);
+      },
+    };
+    const get = appOn(db.pool, chatty);
+    const budget = HANDLER_BUDGETS.getConfig ?? 0;
+
+    await expect(expectBudget(budget, () => get('/config'))).rejects.toThrow(
+      `a budget of ${String(budget)}: expected [ 'SELECT 1', …(1) ] to have a length of 1 but got 2`,
+    );
   });
 });

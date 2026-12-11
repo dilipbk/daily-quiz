@@ -6,6 +6,7 @@ import {
   readDatabaseUrl,
   readMigrationUrl,
   readPort,
+  readRateLimitHashKey,
   readSentry,
 } from '../src/env.ts';
 
@@ -128,6 +129,40 @@ describe('DATABASE_URL', () => {
 
     expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('do-not-print');
+  });
+});
+
+describe('RATE_LIMIT_HASH_KEY', () => {
+  // 32 random bytes, written as base64url, as the deploy guide makes one.
+  const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i * 7 + 1));
+  const written = key.toString('base64url');
+
+  it('is required: the limiter stores no key without it', () => {
+    expect(refusalOf(() => readRateLimitHashKey({}))).toContain('RATE_LIMIT_HASH_KEY');
+    expect(refusalOf(() => readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: '' }))).toContain(
+      'RATE_LIMIT_HASH_KEY',
+    );
+  });
+
+  it('returns the decoded bytes of a base64url key of 32 bytes or more', () => {
+    expect(readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: written })).toEqual(key);
+    const longer = Buffer.alloc(48, 0xfb);
+    expect(readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: longer.toString('base64url') })).toEqual(
+      longer,
+    );
+  });
+
+  it.each([
+    ['too short', Buffer.alloc(31, 0xab).toString('base64url')],
+    ['base64 rather than base64url', Buffer.alloc(32, 0xfb).toString('base64')],
+    ['padded', `${Buffer.alloc(32, 1).toString('base64url')}=`],
+    ['not base64url at all', `${'do-not-print'.repeat(4)}!`],
+    ['with a space', ` ${Buffer.alloc(32, 1).toString('base64url')}`],
+  ])('refuses a key %s without printing it', (_, value) => {
+    const message = refusalOf(() => readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: value }));
+
+    expect(message).toContain('RATE_LIMIT_HASH_KEY');
+    expect(message).not.toContain(value.trim());
   });
 });
 

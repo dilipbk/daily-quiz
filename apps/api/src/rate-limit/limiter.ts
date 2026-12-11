@@ -3,6 +3,7 @@
 // (ADR 0060), and a limiter fault must not take the API down.
 import type { AppDeps } from '../app.ts';
 import type { Principal } from '../http/access.ts';
+import { serverSqlstate } from '../db/errors.ts';
 import { addressKeyOf } from '../http/client-address.ts';
 import { ApiError, NonErrorThrown } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
@@ -65,12 +66,14 @@ export async function checkRateLimit(
     );
   } catch (error) {
     // Only a store that fails lets a request through (ADR 0086). Neither the log nor the report
-    // names the key, and the log leaves out the error's message, which can quote one.
+    // names the key, and the log leaves out the error's message, which can quote one; a database
+    // error's SQLSTATE is safe to log.
     const failures = due(failureReports, deps.store, nowMs);
     if (failures !== undefined) {
       deps.logger.error('rate limit store failed', {
         endpoint: endpointId,
         error: error instanceof Error ? error.name : typeof error,
+        sqlstate: serverSqlstate(error),
         failures,
       });
       try {

@@ -49,7 +49,7 @@ export function defaultDeps(): AppDeps {
     logger: silentLogger,
     reporter: noReporter,
     resolvePrincipal: nobody, // until BE-03 reads a session
-    rateLimitStore: createMemoryStore(), // until BE-02's (ADR 0086)
+    rateLimitStore: createMemoryStore(), // the tests' default; main.ts wires Postgres's (ADR 0094)
     clientIpHeader: undefined, // none: the socket's address (ADR 0086)
   };
 }

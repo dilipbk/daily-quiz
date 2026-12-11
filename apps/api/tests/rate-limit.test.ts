@@ -302,6 +302,28 @@ describe('the rate limit', () => {
     }
   });
 
+  it('a database error from the store is logged with its SQLSTATE and never its message', async () => {
+    // As pg raises a statement timeout: the server's code, and a message that can quote a value.
+    const timeout = Object.assign(new Error('canceling statement do-not-log-203.0.113.68'), {
+      code: '57014',
+      severity: 'ERROR',
+    });
+    const store: RateLimitStore = { hit: () => Promise.reject(timeout) };
+    const { lines, logger, parsed } = recordingLog();
+    const { get } = limited({ rateLimitStore: store, logger, reporter: recordingReporter() });
+
+    expect((await get('203.0.113.68')).status).toBe(200);
+
+    expect(parsed()).toContainEqual(
+      expect.objectContaining({
+        msg: 'rate limit store failed',
+        error: 'Error',
+        sqlstate: '57014',
+      }),
+    );
+    expect(lines.join('\n')).not.toContain('do-not-log');
+  });
+
   it('a store that throws a value that is not an Error reports a NonErrorThrown, and the value goes nowhere', async () => {
     const marker = 'do-not-send-store-203.0.113.67';
     const thrown: unknown = marker;

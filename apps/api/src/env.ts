@@ -59,6 +59,34 @@ export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
   return readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
 }
 
+/** The shortest hash key the limiter accepts: HMAC-SHA256's own block of security. */
+const MIN_HASH_KEY_BYTES = 32;
+
+/**
+ * The limiter's hash key (`RATE_LIMIT_HASH_KEY`, ADR 0094): 32 random bytes or more, written as
+ * unpadded base64url, the same on every machine. Every key the limiter stores is an HMAC under it,
+ * so the database never holds an address or a player id as it is.
+ */
+export function readRateLimitHashKey(env: NodeJS.ProcessEnv): Buffer {
+  const value = env.RATE_LIMIT_HASH_KEY;
+  if (value === undefined || value === '') {
+    throw new ConfigError(
+      'RATE_LIMIT_HASH_KEY is not set. The API stores no rate limit key without it.',
+    );
+  }
+  // Buffer's decoder skips what it can't read, so the text must be exactly what it would write.
+  const key = Buffer.from(value, 'base64url');
+  if (!/^[A-Za-z0-9_-]+$/.test(value) || key.toString('base64url') !== value) {
+    throw new ConfigError('RATE_LIMIT_HASH_KEY must be unpadded base64url.');
+  }
+  if (key.length < MIN_HASH_KEY_BYTES) {
+    throw new ConfigError(
+      `RATE_LIMIT_HASH_KEY must decode to at least ${String(MIN_HASH_KEY_BYTES)} bytes.`,
+    );
+  }
+  return key;
+}
+
 /** Forwarding headers a client can append to: never where the client's address is read from. */
 const APPENDABLE_HEADERS: readonly string[] = ['x-forwarded-for', 'forwarded'];
 

@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { ConfigError } from '../env.ts';
+import type { Logger } from '../observability/log.ts';
 import { serverSqlstate } from './errors.ts';
 
 // The API refuses to start as a role that can change the schema (D2, BE-02). Migrations run as
@@ -144,4 +145,38 @@ export async function checkApplicationRole(
   } finally {
     client.release();
   }
+}
+
+/** How long the API waits to check the role again after finding the database unreachable. */
+export const ROLE_RECHECK_MS = 30_000;
+
+export interface RoleCheckSchedule {
+  /** One check: `checkApplicationRole` on the main pool. */
+  readonly check: () => Promise<'ok' | 'unreachable'>;
+  readonly logger: Logger;
+  /** Runs `run` once after `ms`. The API passes an unref'd timer, so it never keeps Node up. */
+  readonly after: (ms: number, run: () => void) => void;
+  /** A refused role, or any other failure, found by a check after start. */
+  readonly fail: (error: unknown) => void;
+}
+
+/**
+ * The role check at start (D2). A refusal at start is thrown, so the API never listens. An
+ * unreachable database does not stop it (ADR 0079): the check is tried again every
+ * `ROLE_RECHECK_MS` until it answers, one try at a time, and a refusal then goes to `fail`.
+ */
+export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<void> {
+  const { check, logger, after, fail } = schedule;
+  if ((await check()) === 'ok') {
+    logger.info('database role: checked');
+    return;
+  }
+  logger.info('database role: not checked, database unreachable');
+  const retry = (): void => {
+    check().then((answer) => {
+      if (answer === 'ok') logger.info('database role: checked');
+      else after(ROLE_RECHECK_MS, retry);
+    }, fail);
+  };
+  after(ROLE_RECHECK_MS, retry);
 }

@@ -22,6 +22,28 @@ interface Api {
 
 const children: ChildProcess[] = [];
 
+/**
+ * What the API needs to start: a database nothing listens on, so no test here needs Docker, and
+ * a hash key made for the test. The key is a value that must never be printed.
+ */
+const REQUIRED_ENV: Readonly<Record<string, string>> = {
+  DATABASE_URL: 'postgresql://app_api@127.0.0.1:1/app',
+  RATE_LIMIT_HASH_KEY: Buffer.alloc(32, 0x5a).toString('base64url'),
+};
+
+/** The child's environment: the required settings, then `env`, where `undefined` unsets one. */
+function childEnv(port: number, env: Record<string, string | undefined>): Record<string, string> {
+  const merged: Record<string, string | undefined> = {
+    PATH: process.env.PATH ?? '',
+    PORT: String(port),
+    ...REQUIRED_ENV,
+    ...env,
+  };
+  return Object.fromEntries(
+    Object.entries(merged).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+}
+
 afterEach(() => {
   for (const child of children.splice(0)) child.kill('SIGKILL');
 });
@@ -40,7 +62,7 @@ async function freePort(): Promise<number> {
 async function startApi(env: Record<string, string> = {}): Promise<Api> {
   const port = await freePort();
   const child = spawn(process.execPath, [MAIN, 'api'], {
-    env: { PATH: process.env.PATH ?? '', PORT: String(port), ...env },
+    env: childEnv(port, env),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   children.push(child);
@@ -65,6 +87,24 @@ async function startApi(env: Record<string, string> = {}): Promise<Api> {
   await listening;
   const lines = (): string[] => stdout.split('\n').filter((line) => line !== '');
   return { child, port, lines, exited };
+}
+
+/** Runs the API with `env` until it exits by itself, as a refused start does. */
+async function refusedStart(
+  env: Record<string, string | undefined>,
+): Promise<{ code: number | null; output: string }> {
+  const child = spawn(process.execPath, [MAIN, 'api'], {
+    env: childEnv(await freePort(), env),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  children.push(child);
+  let output = '';
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+  const code = await new Promise<number | null>((resolve) => {
+    child.once('exit', resolve);
+  });
+  return { code, output };
 }
 
 function parsed(lines: readonly string[]): Record<string, unknown>[] {
@@ -92,6 +132,27 @@ describe('node src/main.ts api', () => {
       }),
     ]);
   });
+
+  it('the API starts when its database is unreachable, and says the role was not checked', async () => {
+    const api = await startApi();
+
+    const messages = parsed(api.lines()).map(({ msg }) => msg);
+    expect(messages).toContain('database role: not checked, database unreachable');
+    expect(messages).not.toContain('database role: checked');
+    expect(messages.some((msg) => String(msg).startsWith('api listening on'))).toBe(true);
+  });
+
+  it.each(['DATABASE_URL', 'RATE_LIMIT_HASH_KEY'])(
+    'api refuses to start without %s, naming it and printing no value',
+    async (variable) => {
+      const { code, output } = await refusedStart({ [variable]: undefined });
+
+      expect(code).toBe(1);
+      expect(output).toContain(variable);
+      expect(output).not.toContain('api listening on');
+      for (const value of Object.values(REQUIRED_ENV)) expect(output).not.toContain(value);
+    },
+  );
 
   it('SIGTERM with a half-sent request head open exits 0 without waiting for the stop deadline', async () => {
     const api = await startApi();
