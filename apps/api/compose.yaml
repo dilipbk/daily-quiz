@@ -1,8 +1,11 @@
-# Postgres, the migration step and the API, for a local run and for the smoke script
-# (apps/api/smoke/smoke.ts). From the repository root:
+# Postgres, the migration step and two instances of the API, for a local run and for the smoke
+# script (apps/api/smoke/smoke.ts). From the repository root:
 #   docker compose -f apps/api/compose.yaml up --build
-# The credentials here are local throwaways for a database that lives in memory and is never
-# published outside Docker. No real secret lives in the repository (SEC-01).
+# The roles are the ones a real environment has (apps/api/db/README.md, ADR 0092): migrate
+# connects as the database's owner, which is not a superuser, and the API as app_api, which
+# cannot change the schema. Every password below is a local throwaway, written only in this file,
+# for a database that lives in memory and is never published outside Docker; the hash key is a
+# throwaway too. They are not secrets, and no real secret lives in the repository (SEC-01).
 name: daily-quiz-api
 
 x-api-image: &api-image
@@ -13,13 +16,57 @@ x-api-image: &api-image
     args:
       GIT_COMMIT: ${GIT_COMMIT:-}
 
+# The API's settings, the same in both instances: one role and one hash key, so the two count
+# every caller in one table and share one limit (ADR 0094).
+x-api-service: &api-service
+  environment:
+    PORT: '3000'
+    DATABASE_URL: postgresql://app_api:app-api-local-only@postgres:5432/app?sslmode=disable
+    # A throwaway key. A real one: openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+    RATE_LIMIT_HASH_KEY: B9N_pDt7Xred7gCd3YBA2O1QvBdUWLvB_Eek3xwIDeQ
+    # Empty unless set where compose runs; .env.example describes them. The smoke script sets
+    # them for each run of the API.
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+    CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+    interval: 1s
+    timeout: 3s
+    retries: 30
+  # The order the platform keeps too (FND-07b): migrations finish before the API starts.
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+# Run once by Postgres's image, on an empty data directory, as the superuser it makes: the owner
+# role and its database, then bootstrap.sql's two roles, then app_api's password.
+configs:
+  provision:
+    content: |
+      CREATE ROLE app_owner LOGIN PASSWORD 'app-owner-local-only';
+      CREATE DATABASE app OWNER app_owner;
+      \i /srv/db/bootstrap.sql
+      ALTER ROLE app_api PASSWORD 'app-api-local-only';
+
 services:
   postgres:
     # Neon's default major for new projects (ADR 0080). postgres:18.7-trixie, digest checked 2026-11-23.
     image: postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
     environment:
+      # The image's superuser: the provisioning above and the smoke's psql use it, nothing else.
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: app
+    configs:
+      - source: provision
+        target: /docker-entrypoint-initdb.d/provision.sql
+        # Readable by the image's postgres user, which runs it.
+        mode: 0444
+    volumes:
+      - ./db/bootstrap.sql:/srv/db/bootstrap.sql:ro
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
@@ -33,32 +80,19 @@ services:
     <<: *api-image
     command: ['migrate']
     environment:
-      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app?sslmode=disable
+      # The owner's connection (ADR 0080), never app_api's.
+      MIGRATION_DATABASE_URL: postgresql://app_owner:app-owner-local-only@postgres:5432/app?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy
 
   api:
-    <<: *api-image
-    environment:
-      PORT: '3000'
-      # Empty unless set where compose runs; .env.example describes them. The smoke script sets
-      # them for each run of the API.
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
-      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+    <<: [*api-image, *api-service]
     ports:
       - '127.0.0.1:${API_HOST_PORT:-3000}:3000'
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 1s
-      timeout: 3s
-      retries: 30
-    # The order the platform keeps too (FND-07b): migrations finish before the API starts.
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
+
+  # A second instance, as a platform runs more than one machine.
+  api-b:
+    <<: [*api-image, *api-service]
+    ports:
+      - '127.0.0.1:${API_B_HOST_PORT:-3001}:3000'

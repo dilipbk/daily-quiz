@@ -3,8 +3,11 @@
 // It builds the image, checks its Node and time-zone data, starts Postgres, runs the migration
 // step in its failure and success cases (a stop signal and a dropped session among them),
 // starts the API, probes /health, the routes that need a player, /openapi.json and BE-01's
-// done-when, starts it again with Sentry on, stops it with SIGTERM and tears everything down,
-// the image included. It stops at the first failure. Docker is needed; nothing else is.
+// done-when, starts it again with Sentry on and stops it with SIGTERM. Then BE-02's checks: the
+// API refuses to start without its settings or as the database's owner, the image holds no dev
+// tool, two instances share one rate limit, and the API still answers with the database stopped.
+// It tears everything down, the image included, and stops at the first failure. Docker is
+// needed; nothing else is.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,7 +15,7 @@ import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { configSchema, endpointList, problemSchema } from '@repo/contracts';
+import { configSchema, endpointList, headerNames, problemSchema } from '@repo/contracts';
 import { probeConfig, probeLineText } from './api-checks.ts';
 import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from './checks.ts';
 import { jsonOf, openApiPath, pathOf } from './helpers.ts';
@@ -30,12 +33,21 @@ const apiUid = '10001';
 // pulls in another workspace project (the mobile app) shows up here first.
 const IMAGE_BUDGET_MB = 400;
 const mountedMigrations = '/app/apps/api/migrations';
-const urlOf = (database: string): string =>
-  `postgresql://postgres:postgres@postgres:5432/${database}?sslmode=disable`;
 // Never a real password: the unreachable case checks that the step never prints it.
 const unreachableUrl = 'postgresql://smoke:do-not-print@127.0.0.1:1/none?sslmode=disable';
 // A DSN whose host is the container's own closed port: the SDK loads and nothing is ever received.
 const closedPortDsn = 'http://smoke@127.0.0.1:9/1';
+// A trusted header, as the proxy in front would write it (ADR 0086), and addresses from
+// TEST-NET-3 (RFC 5737): their buckets are fresh whatever the probe spent from the socket's.
+const clientIpHeader = 'Fly-Client-IP';
+const sharedClient = '203.0.113.7';
+const sentryClient = '203.0.113.8';
+/** The address limit (ADR 0086): this many requests a minute, then 429. */
+const ADDRESS_LIMIT = 300;
+/** How long a command that should refuse to start may run before the smoke calls it started. */
+const REFUSAL_DEADLINE_MS = 20_000;
+/** Dev-only packages that must never reach the production install (ADR 0090). */
+const devOnlyPackages = ['testcontainers', '@testcontainers', 'squawk-cli', 'eslint', 'vitest'];
 const forgedCredentials = {
   Authorization: 'Bearer forged',
   Cookie: 'session=forged',
@@ -58,6 +70,18 @@ class SmokeFailure extends Error {
 }
 
 let composeEnv: NodeJS.ProcessEnv = process.env;
+/**
+ * The connection strings and hash key compose.yaml gives migrate and the API, read from it so
+ * its throwaway passwords are written there alone. Set in the preflight.
+ */
+let settings = { ownerUrl: '', appUrl: '', hashKey: '' };
+
+/** The owner's connection string, to `database`: every migrate run is the owner's (ADR 0080). */
+function urlOf(database: string): string {
+  const url = new URL(settings.ownerUrl);
+  url.pathname = `/${database}`;
+  return url.href;
+}
 
 // Every command is a program and an argument array, never a shell string.
 function run(command: string, args: readonly string[]): Result {
@@ -186,6 +210,10 @@ const detail = (line: string): void => {
   console.log(`    ${line}`);
 };
 const seconds = (since: number): string => `${((performance.now() - since) / 1000).toFixed(1)} s`;
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 const summary: string[] = [];
 
 /**
@@ -231,6 +259,41 @@ async function closesWithin(closed: Promise<void>, ms: number): Promise<boolean>
   }
 }
 
+/**
+ * Runs `args` (a `docker run` or `compose run` that names its container `container`) and expects
+ * it to exit on its own: an API that starts instead of refusing is stopped at the deadline and
+ * fails the step.
+ */
+async function refusesToStart(args: string[], container: string): Promise<Result> {
+  const running = runAsync('docker', args);
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<'late'>((resolve) => {
+    timer = setTimeout(() => {
+      resolve('late');
+    }, REFUSAL_DEADLINE_MS);
+  });
+  const first = await Promise.race([running, late]);
+  clearTimeout(timer);
+  if (first !== 'late') return first;
+  run('docker', ['rm', '--force', container]);
+  const result = await running;
+  throw new SmokeFailure(
+    `the API was still running after ${String(REFUSAL_DEADLINE_MS / 1000)} s instead of refusing to start`,
+    result,
+  );
+}
+
+/** Checks a refusal: exit 1, the line naming `variable`, and none of `secrets` printed. */
+function checkRefusal(result: Result, variable: string, secrets: readonly string[]): void {
+  const output = result.stdout + result.stderr;
+  detail(`exit ${String(result.code)}: ${lastLine(result)}`);
+  check(result.code === 1, `the API exited ${String(result.code)}, not 1`, result);
+  check(output.includes(variable), `the refusal does not name ${variable}`, result);
+  for (const secret of secrets) {
+    check(!output.includes(secret), 'the refusal printed a secret', result);
+  }
+}
+
 async function step(name: string, body: () => void | Promise<void>): Promise<void> {
   console.log(`▶ ${name}`);
   const started = performance.now();
@@ -271,6 +334,23 @@ async function smoke(): Promise<void> {
     ) as RuntimeReport;
     detail(`workspace ${JSON.stringify(workspace)}`);
     detail(`package.json pins Node ${pinned}; commit ${commit}`);
+    const services = (
+      JSON.parse(ok(run('docker', compose('config', '--format', 'json')), 'compose config')) as {
+        services: Readonly<Record<string, { environment?: Readonly<Record<string, string>> }>>;
+      }
+    ).services;
+    settings = {
+      ownerUrl: services.migrate?.environment?.MIGRATION_DATABASE_URL ?? '',
+      appUrl: services.api?.environment?.DATABASE_URL ?? '',
+      hashKey: services.api?.environment?.RATE_LIMIT_HASH_KEY ?? '',
+    };
+    check(
+      Object.values(settings).every((value) => value !== ''),
+      'compose.yaml gives migrate or the API no connection string or hash key',
+    );
+    const [owner, app] = [new URL(settings.ownerUrl), new URL(settings.appUrl)];
+    detail(`migrate connects as ${owner.username}, the API as ${app.username}`);
+    check(owner.username !== app.username, 'migrate and the API connect as one role');
   });
 
   await step('build the image (one command, from the repository root)', () => {
@@ -333,10 +413,18 @@ async function smoke(): Promise<void> {
 
   await step('start Postgres', () => {
     ok(run('docker', compose('up', '--detach', '--wait', 'postgres')), 'compose up postgres');
+    // Each fixture's database belongs to the owner compose provisions, as `app` does.
+    const owner = new URL(settings.ownerUrl).username;
     for (const database of ['broken', 'leaky', 'sample', 'stopped', 'dropped']) {
-      sql('app', `CREATE DATABASE ${database}`);
+      sql('app', `CREATE DATABASE ${database} OWNER ${owner}`);
     }
     detail(sql('app', 'SHOW server_version'));
+    const roles = sql(
+      'app',
+      "SELECT string_agg(rolname || CASE WHEN rolsuper THEN ' (superuser)' ELSE '' END, ', ' ORDER BY rolname) FROM pg_roles WHERE rolname IN ('app_owner', 'app_api', 'app_runtime') OR oid = (SELECT datdba FROM pg_database WHERE datname = 'app')",
+    );
+    detail(`roles: ${roles}`);
+    check(!roles.includes('superuser'), `a provisioned role is a superuser: ${roles}`);
   });
 
   await step('migrate exits non-zero on an unreachable database and never prints its URL', () => {
@@ -647,7 +735,14 @@ async function smoke(): Promise<void> {
       const first = ok(run('docker', compose('logs', '--no-log-prefix', 'api')), 'compose logs');
       check(logged(first, 'sentry: off'), 'the first run did not log sentry: off');
       detail('the first run logged sentry: off');
-      composeEnv = { ...composeEnv, SENTRY_DSN: closedPortDsn, SENTRY_ENVIRONMENT: 'development' };
+      // The limit lives in the database (ADR 0094), so the restart keeps the socket's address
+      // spent by the probe: this run trusts the header a proxy writes, and asks as a new client.
+      composeEnv = {
+        ...composeEnv,
+        SENTRY_DSN: closedPortDsn,
+        SENTRY_ENVIRONMENT: 'development',
+        CLIENT_IP_HEADER: clientIpHeader,
+      };
       const started = performance.now();
       ok(
         run(
@@ -667,7 +762,9 @@ async function smoke(): Promise<void> {
       );
       summary.push(`healthy with Sentry on ${seconds(started)} after up`);
       api = `http://${ok(run('docker', compose('port', 'api', '3000')), 'compose port')}`;
-      const { response, text } = await request(`${api}/config`);
+      const { response, text } = await request(`${api}/config`, {
+        headers: { [clientIpHeader]: sentryClient },
+      });
       const config = configSchema.safeParse(jsonOf(text));
       detail(
         `GET /config ${String(response.status)}${config.success ? `, version ${config.data.version}` : ''}`,
@@ -707,6 +804,161 @@ async function smoke(): Promise<void> {
     check(
       logs.includes('stopping on SIGTERM') && logs.includes('stopped (clean)'),
       'the API did not report a clean stop',
+    );
+  });
+
+  // BE-02: the settings the API cannot run without. Neither run reaches a database.
+  await step('api refuses to start without DATABASE_URL', async () => {
+    const container = `${project}-no-database-url`;
+    const args = ['run', '--rm', '--name', container];
+    const env = ['-e', `RATE_LIMIT_HASH_KEY=${settings.hashKey}`];
+    checkRefusal(await refusesToStart([...args, ...env, image], container), 'DATABASE_URL', [
+      settings.hashKey,
+    ]);
+  });
+
+  await step('api refuses to start without RATE_LIMIT_HASH_KEY', async () => {
+    const container = `${project}-no-hash-key`;
+    const args = ['run', '--rm', '--name', container];
+    const env = ['-e', `DATABASE_URL=${settings.appUrl}`];
+    checkRefusal(await refusesToStart([...args, ...env, image], container), 'RATE_LIMIT_HASH_KEY', [
+      new URL(settings.appUrl).password,
+    ]);
+  });
+
+  // D2: the owner can change the schema, so the API's role check refuses it at start.
+  await step("api refuses to start with the owner's URL as DATABASE_URL", async () => {
+    const container = `${project}-api-as-owner`;
+    const args = compose(
+      'run',
+      '--rm',
+      '--no-deps',
+      '--name',
+      container,
+      '-e',
+      `DATABASE_URL=${settings.ownerUrl}`,
+      'api',
+    );
+    checkRefusal(await refusesToStart(args, container), 'DATABASE_URL', [
+      new URL(settings.ownerUrl).password,
+    ]);
+  });
+
+  // ADR 0090: the image's install is `--prod`; a dev tool inside would mean it is not. The walk
+  // must also find pg, or it read nothing and found nothing.
+  await step('the production install holds no testcontainers and no linter', () => {
+    const walk = `
+      const { readdirSync } = require('node:fs');
+      const forbidden = new Set(${JSON.stringify(devOnlyPackages)});
+      const found = [];
+      let sawPg = false;
+      const visit = (dir) => {
+        let entries;
+        try { entries = readdirSync(dir || '/', { withFileTypes: true }); } catch { return; }
+        for (const entry of entries) {
+          const path = dir + '/' + entry.name;
+          if (dir.endsWith('/node_modules')) {
+            if (forbidden.has(entry.name)) found.push(path);
+            if (entry.name === 'pg') sawPg = true;
+          }
+          if (dir.endsWith('/node_modules/.pnpm')) {
+            const name = entry.name.replace(/@[^@+]*(?:_.*)?$/, '').replace('+', '/');
+            if (forbidden.has(name) || forbidden.has(name.split('/')[0])) found.push(path);
+          }
+          if (entry.isDirectory() && !['/proc', '/sys', '/dev'].includes(path)) visit(path);
+        }
+      };
+      visit('');
+      console.log(JSON.stringify({ found, sawPg }));
+    `;
+    const result = run('docker', ['run', '--rm', '--entrypoint', 'node', image, '-e', walk]);
+    const report = jsonOf(ok(result, 'the walk inside the image')) as
+      { found?: string[]; sawPg?: boolean } | undefined;
+    const found = report?.found ?? [];
+    detail(`dev-only packages found: ${found.length === 0 ? 'none' : found.join(', ')}`);
+    check(found.length === 0, `the image holds ${found.join(', ')}`, result);
+    check(report?.sawPg === true, 'the walk never found pg: it read nothing', result);
+  });
+
+  // ADR 0094, D5: both instances on one table and one hash key count one caller once. The
+  // requests carry the trusted header, so both see one address whatever their sockets see.
+  await step('done-when: two instances share one rate limit', async () => {
+    composeEnv = {
+      ...composeEnv,
+      SENTRY_DSN: '',
+      SENTRY_ENVIRONMENT: '',
+      CLIENT_IP_HEADER: clientIpHeader,
+    };
+    ok(
+      run(
+        'docker',
+        compose(
+          'up',
+          '--detach',
+          '--wait',
+          '--wait-timeout',
+          '30',
+          '--no-deps',
+          '--force-recreate',
+          'api',
+          'api-b',
+        ),
+      ),
+      'compose up api api-b',
+    );
+    const bases = [
+      `http://${ok(run('docker', compose('port', 'api', '3000')), 'compose port api')}`,
+      `http://${ok(run('docker', compose('port', 'api-b', '3000')), 'compose port api-b')}`,
+    ];
+    api = bases[0] ?? '';
+    // Windows are aligned to the clock: start where the whole run fits in one.
+    const left = 60_000 - (Date.now() % 60_000);
+    if (left < 20_000) {
+      detail(`waiting ${(left / 1000).toFixed(1)} s for the next window`);
+      await sleep(left + 1_000);
+    }
+    const started = performance.now();
+    const statuses: number[] = [];
+    let last: Awaited<ReturnType<typeof request>> | undefined;
+    for (let i = 0; i <= ADDRESS_LIMIT; i += 1) {
+      last = await request(`${bases[i % 2] ?? ''}/config`, {
+        headers: { [clientIpHeader]: sharedClient },
+      });
+      statuses.push(last.response.status);
+    }
+    const answered = statuses.slice(0, ADDRESS_LIMIT);
+    const retryAfter = last?.response.headers.get(headerNames.retryAfter) ?? null;
+    const counts = [...new Set(answered)].map(
+      (status) =>
+        `${String(answered.filter((each) => each === status).length)} × ${String(status)}`,
+    );
+    detail(
+      `${String(ADDRESS_LIMIT + 1)} requests in turn to api and api-b in ${seconds(started)}: first ${String(ADDRESS_LIMIT)} ${counts.join(', ')}; last ${String(statuses.at(-1))}, Retry-After ${retryAfter ?? 'missing'}`,
+    );
+    check(
+      answered.every((status) => status === 200),
+      `the first ${String(ADDRESS_LIMIT)} were ${counts.join(', ')}, not all 200`,
+    );
+    check(statuses.at(-1) === 429, `request ${String(ADDRESS_LIMIT + 1)} was not refused`);
+    check(retryAfter !== null && /^[1-9]\d*$/.test(retryAfter), 'the 429 had no Retry-After');
+  });
+
+  // ADR 0079 and ADR 0086: /health never needs the database, and the limiter fails open within
+  // its pool's 200 ms timeout, counting in memory (ADR 0094).
+  await step('the API still answers /health with the database stopped', async () => {
+    ok(run('docker', compose('stop', '--timeout', '10', 'postgres')), 'compose stop postgres');
+    const health = await request(`${api}/health`);
+    const started = performance.now();
+    const config = await request(`${api}/config`);
+    const elapsed = performance.now() - started;
+    detail(
+      `GET /health ${String(health.response.status)}; GET /config ${String(config.response.status)} in ${String(Math.round(elapsed))} ms`,
+    );
+    check(health.response.status === 200, `/health answered ${String(health.response.status)}`);
+    check(config.response.status === 200, `/config answered ${String(config.response.status)}`);
+    check(
+      elapsed < 1_500,
+      `/config took ${String(Math.round(elapsed))} ms with the database stopped`,
     );
   });
 }

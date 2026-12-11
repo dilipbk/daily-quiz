@@ -4,6 +4,10 @@ How to prepare a Postgres database for the API: once per environment, by hand, b
 
 The database tests need none of this. They build their own database, with throwaway passwords, on every run (ADR 0098).
 
+## Locally
+
+`docker compose -f apps/api/compose.yaml up --build` does all of this for you. On an empty database it creates a non-superuser owner role, `app_owner`, and the `app` database it owns, runs `bootstrap.sql`, and gives `app_api` a password. `migrate` then connects as `app_owner`, and both API instances, `api` and `api-b`, as `app_api` with one `RATE_LIMIT_HASH_KEY`. Its passwords are local throwaways, written only in `compose.yaml`, and its key is a throwaway too: never reuse any of them anywhere else. The smoke script (`pnpm --filter @repo/api smoke`) runs on this setup.
+
 ## What an environment ends up with
 
 | Thing                 | What it is                                                                  | Who uses it                                 |
