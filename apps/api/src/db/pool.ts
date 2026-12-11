@@ -1,6 +1,6 @@
 import { Pool, type PoolConfig } from 'pg';
 import type { Logger } from '../observability/log.ts';
-import { serverSqlstate } from './errors.ts';
+import { dbErrorFields } from './errors.ts';
 
 // The API's two connection pools, both as the application's role (D2, BE-02). Code outside
 // src/db takes the `Pool` type from here and never imports `pg` itself (ADR 0091).
@@ -53,7 +53,10 @@ function createPool(
   // and the server's SQLSTATE, never the error's message (CS-26).
   pool.on('connect', (client) => {
     client.on('error', (error) => {
-      logger.warn('database connection lost', { pool: name, sqlstate: serverSqlstate(error) });
+      logger.warn('database connection lost', {
+        pool: name,
+        sqlstate: dbErrorFields(error)?.sqlstate,
+      });
     });
   });
   // pg-pool passes an idle client's error on to the pool, which throws one nobody listens for.

@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { ConfigError } from '../env.ts';
 import type { Logger } from '../observability/log.ts';
-import { serverSqlstate } from './errors.ts';
+import { dbErrorFields } from './errors.ts';
 
 // The API refuses to start as a role that can change the schema (D2, BE-02). Migrations run as
 // the owner; the API's role holds only what they grant it, so a bug or an injected statement
@@ -83,7 +83,7 @@ const POOL_CONNECT_TIMEOUTS: ReadonlySet<string> = new Set([
 ]);
 
 function isUnreachable(error: unknown): boolean {
-  if (!(error instanceof Error) || serverSqlstate(error) !== undefined) return false;
+  if (!(error instanceof Error) || dbErrorFields(error) !== undefined) return false;
   const code = (error as { code?: unknown }).code;
   if (typeof code === 'string') return UNREACHABLE_CODES.has(code);
   return POOL_CONNECT_TIMEOUTS.has(error.message);

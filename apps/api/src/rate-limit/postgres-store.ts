@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { lt, sql } from 'drizzle-orm';
 import { createDb } from '../db/client.ts';
-import { serverSqlstate } from '../db/errors.ts';
+import { dbErrorFields } from '../db/errors.ts';
 import type { Pool } from '../db/pool.ts';
 import type { Logger } from '../observability/log.ts';
 import type { RateLimitStore } from './store.ts';
@@ -68,7 +68,7 @@ export function createPostgresStore({
         // (CS-26): the error's name and the server's SQLSTATE only.
         logger.warn('rate limit sweep failed', {
           error: error instanceof Error ? error.name : typeof error,
-          sqlstate: serverSqlstate(error),
+          sqlstate: dbErrorFields(error)?.sqlstate,
         });
       })
       .finally(() => {

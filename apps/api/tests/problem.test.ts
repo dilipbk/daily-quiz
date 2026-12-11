@@ -13,6 +13,7 @@ import {
   recordingReporter,
   testDeps,
   testRegistry,
+  uniqueViolation,
 } from './support.ts';
 
 function testApp(deps: Partial<AppDeps> = {}) {
@@ -113,6 +114,47 @@ describe('problem details', () => {
       },
     ]);
     expect(JSON.stringify(logger.logged)).not.toContain('do-not-leak');
+  });
+
+  it('a database error is logged with its SQLSTATE and identifiers, and nothing of its text (ADR 0099)', async () => {
+    const logger = recordingLogger();
+    const reporter = recordingReporter();
+    const app = testApp({ logger, reporter });
+    const marker = 'do-not-leak-5b2c';
+    app.get('/boom', () => {
+      throw uniqueViolation(marker);
+    });
+
+    const response = await app.request('/boom');
+    const text = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(problemSchema.parse(JSON.parse(text)).code).toBe('internal_error');
+    expect(logger.logged).toEqual([
+      {
+        level: 'error',
+        msg: 'request',
+        fields: {
+          requestId: response.headers.get('x-request-id'),
+          endpoint: 'none',
+          method: 'GET',
+          status: 500,
+          durationMs: 0,
+          error: 'Error',
+          sqlstate: '23505',
+          severity: 'ERROR',
+          schema: 'public',
+          table: 'players',
+          column: 'email',
+          dataType: 'text',
+          constraint: 'players_email_key',
+          routine: '_bt_check_unique',
+        },
+      },
+    ]);
+    expect(reporter.reported).toHaveLength(1);
+    expect(text).not.toContain(marker);
+    expect(JSON.stringify(logger.logged)).not.toContain(marker);
   });
 
   it('a reporter that throws still answers 500 with the problem and the request id', async () => {

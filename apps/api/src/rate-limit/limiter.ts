@@ -3,7 +3,7 @@
 // (ADR 0060), and a limiter fault must not take the API down.
 import type { AppDeps } from '../app.ts';
 import type { Principal } from '../http/access.ts';
-import { serverSqlstate } from '../db/errors.ts';
+import { dbErrorFields } from '../db/errors.ts';
 import { addressKeyOf } from '../http/client-address.ts';
 import { ApiError, NonErrorThrown } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
@@ -73,7 +73,7 @@ export async function checkRateLimit(
       deps.logger.error('rate limit store failed', {
         endpoint: endpointId,
         error: error instanceof Error ? error.name : typeof error,
-        sqlstate: serverSqlstate(error),
+        sqlstate: dbErrorFields(error)?.sqlstate,
         failures,
       });
       try {

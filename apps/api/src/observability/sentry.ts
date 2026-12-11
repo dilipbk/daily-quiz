@@ -3,6 +3,7 @@
 // rewrites Hono as it loads; everything here turns that off, and the version is pinned exactly.
 import * as Sentry from '@sentry/node';
 import type { ErrorEvent, EventHint, Exception, NodeOptions, StackFrame } from '@sentry/node';
+import { dbErrorFields } from '../db/errors.ts';
 import type { SentrySettings } from '../env.ts';
 import type { CrashOrigin, ErrorContext, ErrorReporter } from './reporter.ts';
 import { frameLinesOf } from './stack.ts';
@@ -41,8 +42,18 @@ function framesOf(thrown: unknown): StackFrame[] {
   return Sentry.defaultStackParser(lines).filter((frame) => typeof frame.lineno === 'number');
 }
 
-/** The tags `report` sets (`tagsOf`). */
-const OUR_TAGS: ReadonlySet<string> = new Set(['request_id', 'endpoint', 'method']);
+/**
+ * The tags `report` sets (`tagsOf`): where the error happened and, for a database error, its
+ * SQLSTATE, constraint and table (ADR 0099), and nothing else of it.
+ */
+const OUR_TAGS: ReadonlySet<string> = new Set([
+  'request_id',
+  'endpoint',
+  'method',
+  'sqlstate',
+  'constraint',
+  'table',
+]);
 
 /** `fields` without those that are undefined, so that a field left out is absent. */
 function present<T extends object>(fields: T): T {
@@ -65,7 +76,7 @@ function scrubException(exception: Exception, frames: StackFrame[]): Exception {
 /**
  * `beforeSend`: the event is rebuilt from an allow-list. It keeps what says which build failed,
  * where and when (the ids, the time, the release, the environment, the SDK, the runtime's name and
- * version, and our three tags) and each exception's name and frames, with its message withheld.
+ * version, and our tags) and each exception's name and frames, with its message withheld.
  * Everything else is dropped: the request, the user, the host name, `extra` (where the SDK
  * serializes a thrown value that is not an Error), breadcrumbs, other tags and contexts, the
  * fingerprint, a message, the modules. `reportCrash` captures without `report`, so this is the
@@ -145,7 +156,7 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
   return {
     enabled: true,
     report: (error, context) => {
-      Sentry.captureException(error, { tags: tagsOf(context) });
+      Sentry.captureException(error, { tags: tagsOf(context, error) });
     },
     // The hint the SDK's own integrations passed, so the event is the one they sent.
     reportCrash: (thrown, origin) => {
@@ -159,13 +170,20 @@ export function createSentryReporter(options: SentryReporterOptions): ErrorRepor
   };
 }
 
-/** The context as tags, leaving out what is not known. */
-function tagsOf(context: ErrorContext): Record<string, string> {
-  const tags: Record<string, string> = {};
-  if (context.requestId !== undefined) tags.request_id = context.requestId;
-  if (context.endpoint !== undefined) tags.endpoint = context.endpoint;
-  if (context.method !== undefined) tags.method = context.method;
-  return tags;
+/** The context, and a database error's fields that ADR 0099 allows, as tags; unknowns left out. */
+function tagsOf(context: ErrorContext, error: unknown): Record<string, string> {
+  const database = dbErrorFields(error);
+  const tags = {
+    request_id: context.requestId,
+    endpoint: context.endpoint,
+    method: context.method,
+    sqlstate: database?.sqlstate,
+    constraint: database?.constraint,
+    table: database?.table,
+  };
+  return Object.fromEntries(
+    Object.entries(tags).filter((tag): tag is [string, string] => tag[1] !== undefined),
+  );
 }
 
 /**
