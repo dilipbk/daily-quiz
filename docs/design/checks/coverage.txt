@@ -1,0 +1,96 @@
+== Figtree Light (Figtree.ttf, Version 2.002, sha256 47d75e2033127e17..., 391 code points)
+   tabular figures (tnum): yes; fractions (frac): yes; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   part  Latin Extended-A                   109/128  missing: Ĕ ĕ Ĩ ĩ Ĭ ĭ ĸ Ŀ ŀ ŉ Ŏ ŏ Ţ ţ Ŧ ŧ Ũ ũ ſ
+   part  Vietnamese                         6/98  missing: Ơ ơ Ư ư Ạ ạ Ả ả Ấ ấ Ầ ầ Ẩ ẩ Ẫ ẫ Ậ ậ Ắ ắ Ằ ằ Ẳ ẳ ...
+   none  Greek letters                      0/49
+   none  Cyrillic (Russian)                 0/66
+   none  Devanagari                         0/80
+   none  Arabic                             0/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   part  Science and math symbols           18/34  missing: √ ∞ ≈ π μ Δ Ω Σ α β γ θ λ ′ ″ ‰
+   all   Subscript and superscript digits   17/17
+   all   Currency and punctuation           14/14
+== Inter Thin (Inter.ttf, Version 4.001;git-66647c0bb, sha256 3428fd01a4531078..., 2849 code points)
+   tabular figures (tnum): yes; fractions (frac): yes; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   part  Latin Extended-A                   127/128  missing: ŉ
+   all   Vietnamese                         98/98
+   all   Greek letters                      49/49
+   all   Cyrillic (Russian)                 66/66
+   none  Devanagari                         0/80
+   none  Arabic                             0/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   all   Science and math symbols           34/34
+   all   Subscript and superscript digits   17/17
+   all   Currency and punctuation           14/14
+== Noto Sans Thin (NotoSans.ttf, Version 2.015, sha256 6d976e79389f39dc..., 3094 code points)
+   tabular figures (tnum): yes; fractions (frac): yes; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   all   Latin Extended-A                   128/128
+   all   Vietnamese                         98/98
+   all   Greek letters                      49/49
+   all   Cyrillic (Russian)                 66/66
+   all   Devanagari                         80/80
+   none  Arabic                             0/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   part  Science and math symbols           24/34  missing: √ ∞ ≈ ≠ ≤ ≥ → ← ↑ ↓
+   all   Subscript and superscript digits   17/17
+   all   Currency and punctuation           14/14
+== Noto Sans Devanagari Thin (NotoSansDevanagari.ttf, Version 2.007, sha256 b02e51b866b26cf0..., 551 code points)
+   tabular figures (tnum): NO; fractions (frac): no; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   part  Latin Extended-A                   89/128  missing: Ĉ ĉ Ĕ ĕ Ĝ ĝ Ĥ ĥ Ĩ ĩ Ĭ ĭ Ĳ ĳ Ĵ ĵ ĸ Ŀ ŀ ŉ Ŋ ŋ Ō ō ...
+   part  Vietnamese                         6/98  missing: Ơ ơ Ư ư Ạ ạ Ả ả Ấ ấ Ầ ầ Ẩ ẩ Ẫ ẫ Ậ ậ Ắ ắ Ằ ằ Ẳ ẳ ...
+   none  Greek letters                      0/49
+   none  Cyrillic (Russian)                 0/66
+   all   Devanagari                         80/80
+   none  Arabic                             0/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   part  Science and math symbols           4/34  missing: ± √ ∞ ≈ ≠ ≤ ≥ π μ µ Δ Ω Σ α β γ θ λ ² ³ ½ ¼ ¾ ′ ...
+   none  Subscript and superscript digits   0/17
+   all   Currency and punctuation           14/14
+== Noto Sans Arabic Thin (NotoSansArabic.ttf, Version 2.012, sha256 e5d06aeb64313959..., 1561 code points)
+   tabular figures (tnum): yes; fractions (frac): no; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   part  Latin Extended-A                   97/128  missing: Ĉ ĉ Ĕ ĕ Ĝ ĝ Ĥ ĥ Ĩ ĩ Ĭ ĭ Ĳ ĳ Ĵ ĵ ĸ Ŀ ŀ ŉ Ŏ ŏ Ŝ ŝ ...
+   part  Vietnamese                         6/98  missing: Ơ ơ Ư ư Ạ ạ Ả ả Ấ ấ Ầ ầ Ẩ ẩ Ẫ ẫ Ậ ậ Ắ ắ Ằ ằ Ẳ ẳ ...
+   none  Greek letters                      0/49
+   none  Cyrillic (Russian)                 0/66
+   none  Devanagari                         0/80
+   all   Arabic                             46/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   part  Science and math symbols           5/34  missing: ± ∞ ≈ ≠ ≤ ≥ π μ µ Δ Ω Σ α β γ θ λ ² ³ ½ ¼ ¾ ′ ″ ...
+   none  Subscript and superscript digits   0/17
+   part  Currency and punctuation           13/14  missing: ₹
+== Lexend Thin (Lexend.ttf, Version 1.007, sha256 7a80b781a235383f..., 685 code points)
+   tabular figures (tnum): NO; fractions (frac): yes; superscripts (sups): no; subscripts (subs or sinf): no
+   all   Basic Latin                        95/95
+   all   Latin-1 letters                    62/62
+   part  Latin Extended-A                   127/128  missing: ſ
+   all   Vietnamese                         98/98
+   part  Greek letters                      4/49  missing: Α Β Γ Ε Ζ Η Θ Ι Κ Λ Μ Ν Ξ Ο Π Ρ Σ Τ Υ Φ Χ Ψ α β ...
+   none  Cyrillic (Russian)                 0/66
+   none  Devanagari                         0/80
+   none  Arabic                             0/46
+   none  CJK (sample of 20)                 0/20
+   none  Kana (sample)                      0/10
+   none  Hangul (sample)                    0/10
+   part  Science and math symbols           23/34  missing: Σ α β γ θ λ ′ → ← ↑ ↓
+   all   Subscript and superscript digits   17/17
+   all   Currency and punctuation           14/14

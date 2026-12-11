@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# A fake `gh` for scripts/tests/merge-pr.test.mjs. It answers from JSON files in $FAKE_GH_DIR,
+# logs every call to $FAKE_GH_DIR/calls.log, and never reaches GitHub.
+# A file named fail-<answer> makes that answer fail, as a network or auth error would.
+set -u
+dir=${FAKE_GH_DIR:?FAKE_GH_DIR is not set}
+echo "$*" >>"$dir/calls.log"
+answer() {
+  [ -e "$dir/fail-$1" ] && { echo "gh: fake failure for $1" >&2; exit 1; }
+  cat "$dir/$1.json"
+}
+case "$1 ${2:-}" in
+  "pr view")
+    case "$*" in
+      *mergeCommit*) answer merged ;;
+      *) answer pr ;;
+    esac ;;
+  "pr merge") [ -e "$dir/fail-merge" ] && { echo "gh: fake merge refused" >&2; exit 1; }; echo "Merged" ;;
+  "api "*)
+    case "$2" in
+      */compare/*) answer compare ;;
+      */check-runs*) answer checks ;;
+      */status) answer status ;;
+      */commits/*) answer mergecommit ;;
+      *) echo "fake gh: no answer for: $*" >&2; exit 1 ;;
+    esac ;;
+  *) echo "fake gh: no answer for: $*" >&2; exit 1 ;;
+esac

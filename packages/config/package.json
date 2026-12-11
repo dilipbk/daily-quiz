@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./eslint": "./eslint.js",
+    "./eslint-plugin": "./eslint-plugin/index.ts",
     "./prettier": "./prettier.js",
     "./tsconfig/base.json": "./tsconfig/base.json"
   },
