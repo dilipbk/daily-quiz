@@ -45,12 +45,12 @@ The shape is already decided, piece by piece: one container image and one deploy
 9. **Lint holds the boundaries** (`eslint.config.js`, `no-restricted-imports` on `apps/api/src`):
    - `drizzle-orm` and `pg` (and `pg/*`) are importable only from `queries.ts`, `tables.ts`, `src/db` and `src/rate-limit`. `src/migrate.ts` and `src/migrate-output.ts` are exempt by name: the migrate command holds its own connection and prints its own failures (ADRs 0080, 0097). Other code takes the `Pool` type from `src/db/pool.ts`.
    - From outside a module, only its `index.ts` is importable. Its `tables.ts` is importable by another module's `queries.ts` or `tables.ts` (decision 3) and by `src/db/data-map.ts`, and by nothing else.
-   - `handlers.ts` and `jobs.ts` import neither queries nor tables.
+   - `handlers.ts` and `jobs.ts` import neither queries nor tables, and `index.ts` imports no `queries.ts`.
    - `apps/api/seed` and `apps/api/tests` are outside these rules: a seed is the one writer outside a module, and a test reads what it must.
    - A test lints one breaking fixture per rule and expects each to fail (CS-30).
    - **Left to review, not lint:** a service importing its own `tables.ts`; "nothing imports upward"; Hono in a service or `ApiError` in queries; and an import path that climbs out and back in (`../db/../players/queries.ts`), which the patterns match as text.
 
-BE-02 applies the layout to the two modules it touches: `config` (its handler moves out of `routes.ts` into `config/handlers.ts`, behind `config/index.ts`) and `players` (`tables.ts`, `queries.ts`, `index.ts`; it has no route yet).
+BE-02 applies the layout to the two modules it touches: `config` (its handler moves out of `routes.ts` into `config/handlers.ts`, behind `config/index.ts`) and `players` (`tables.ts`, `queries.ts`, `service.ts`, `index.ts`; it has no route yet, and its service offers the two functions every write path starts with, `insertPlayer` and `lockPlayer`, which take the caller's transaction).
 
 ## Alternatives considered
 
