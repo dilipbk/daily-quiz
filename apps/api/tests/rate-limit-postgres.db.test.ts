@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/app.ts';
 import { createPools } from '../src/db/pool.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import type { Logger } from '../src/observability/log.ts';
@@ -332,6 +333,37 @@ describe('the Postgres store shared by many processes', () => {
       expect(performance.now() - started).toBeLessThan(1_000);
     } finally {
       for (const client of held) client.release();
+      await pools.end();
+    }
+  });
+
+  it('a flood on the real limiter pool is bounded', async () => {
+    // The API's own limiter pool, 2 connections and 200 ms: most of a flood times out waiting.
+    const pools = createPools(db.appUrl, silentLogger);
+    try {
+      const app = createApp({
+        commit: 'abc1234',
+        now: () => LATER + 30 * MINUTE,
+        rateLimitStore: storeOn(pools.limiter),
+      });
+      const caller = { incoming: { socket: { remoteAddress: '203.0.113.90' } } };
+      // A flood that has taken both connections for longer than a hit waits for one.
+      const held = [await pools.limiter.connect(), await pools.limiter.connect()];
+      setTimeout(() => {
+        for (const client of held) client.release();
+      }, 300);
+
+      const statuses = await Promise.all(
+        Array.from(
+          { length: 1_000 },
+          async () => (await app.request('/config', {}, caller)).status,
+        ),
+      );
+
+      // At most the database's 300 and the fallback's 300: a timed-out hit is counted in memory.
+      expect(statuses.filter((status) => status === 200).length).toBeLessThanOrEqual(600);
+      expect(statuses.filter((status) => status !== 200 && status !== 429)).toEqual([]);
+    } finally {
       await pools.end();
     }
   });

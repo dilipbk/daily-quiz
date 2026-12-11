@@ -272,6 +272,30 @@ describe('the rate limit', () => {
     expect(statuses.filter((status) => status === 429)).toHaveLength(10);
   });
 
+  it('a store that fails is not a way past the limit: the request after the limit is 429', async () => {
+    const { get } = limited({ rateLimitStore: failingStore(), reporter: recordingReporter() });
+
+    expect(await statusesOf(ADDRESS_MAX, () => get('203.0.113.70'))).toEqual(all(ADDRESS_MAX, 200));
+    const over = await get('203.0.113.70');
+    expect(over.status).toBe(429);
+    expect(Number(over.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
+  });
+
+  it("a failing store's fallback is one per app: every route counts in it", async () => {
+    const { get } = limited({ rateLimitStore: failingStore(), reporter: recordingReporter() });
+    await statusesOf(ADDRESS_MAX, () => get('203.0.113.71'));
+
+    // An unmatched path is limited by another mount of the limiter, on the same count.
+    expect((await get('203.0.113.71', {}, '/no-such-path')).status).toBe(429);
+  });
+
+  it('a failing store does not stop a request under the limit', async () => {
+    const { get } = limited({ rateLimitStore: failingStore(), reporter: recordingReporter() });
+
+    expect((await get('203.0.113.72')).status).toBe(200);
+    expect((await get('203.0.113.73')).status).toBe(200);
+  });
+
   it('a store that throws lets the request through, logs and reports', async () => {
     const throwing: RateLimitStore = {
       hit: () => {
