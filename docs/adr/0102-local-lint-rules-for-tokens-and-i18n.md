@@ -54,6 +54,12 @@ Two local ESLint rules live in `@repo/config/eslint-plugin`, registered as `repo
    - The workspace pins Node 26.13.1 in `devEngines.runtime` (ADR 0001). pnpm runs every script on that version, and CI's `setup-node` reads the same field, so `pnpm lint` and `pnpm verify` always meet the requirement.
    - Outside pnpm, ESLint stops with an error before linting anything. That covers a bare `npx eslint` on a machine's own older Node, or an editor's ESLint server on an older bundled Node. On 2026-12-11, `node node_modules/eslint/bin/eslint.js` on Node 22.14 failed this way. Run lint through pnpm, or point the editor's ESLint runtime at the pinned Node.
 
+7. **Lint runs with a 4096 MB heap, as a stopgap until ENG-11 (#139).** The root `lint` script is `node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0`. It runs on the pinned Node, and the flag beats any `NODE_OPTIONS` cap.
+   - **Why:** type-aware lint of the whole workspace needs 2025 MB of heap on main and 2050 MB with these rules. CI's default heap is about 2048 MB (its out-of-memory line read 2030 of 2047 MB), so the margin was luck.
+   - **Headroom:** about 2 GB, double what lint needs today. A runner default near 2 GB suggests a machine of about 8 GB, since V8 sizes the heap to a quarter of memory, so the larger heap fits.
+   - **Not touched:** `ci.yml`.
+   - **Removal:** ENG-11 splits or narrows typed lint so it fits the default again, and removes the flag.
+
 `packages/config/tests` holds the rules' contracts as `RuleTester` cases with their exact messages. A config test reads the real `eslint.config.js` and asserts which paths have each rule on and off.
 
 ## Alternatives considered
@@ -79,7 +85,7 @@ Two local ESLint rules live in `@repo/config/eslint-plugin`, registered as `repo
 - **FE-01** must delete the smoke-shell exemption and the layout's disable comment when it replaces the shell. Its roadmap done-when line changes to say so in the fold-in.
 - **Not governed yet:** motion (durations, easing), icon sizes and `borderWidth`. Add them to the governed list when DS-11 exports those tokens.
 - **False positives:** a non-style object in app code with a governed key (`{ color: 'red' }` in a chart config) is reported, and so is a non-text prop that shares a listed name. In app code that is intended. The fix is a token or a message, or a disable comment that gives the reason.
-- **Cost:** both rules are syntax-only, so they add no type-checking cost to `pnpm lint`.
+- **Cost:** both rules are syntax-only, so they add no type-checking cost to `pnpm lint`. Their tests and plugin add about 25 MB to the heap lint needs. `tests/program-size.test.ts` keeps the compiler's own types out of the config package's program, which is what once added 50 MB and broke CI. The 4096 MB heap (decision 7) stays until ENG-11.
 - **Revisit:**
   - if DS-11's tokens name a property the governed list misses
   - if CMS-01 adopts a styling approach a rule could check

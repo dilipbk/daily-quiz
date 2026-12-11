@@ -184,3 +184,13 @@ Main itself has little headroom: lint without `packages/config` still runs out a
 | after, `1ee09e1` | 2050 MB | 2025 MB | 226 files, no `typescript.d.ts` |
 
 CI's heap tops out near 2048 MB (its OOM line reads 2030.3 of 2047.6 MB), so `900e9c2` was over it and `1ee09e1` fits; CI's `verify` passed on `1ee09e1` (run 48701613675). The 25 MB that remains above main is the two rules and their tests, which is legitimate. The margin under CI's ceiling is small on main too, which is the proposed lint-headroom ticket. `tests/program-size.test.ts` guards the cause: it fails if the compiler's own types enter the package's program, and it failed with the old import before passing with the fix.
+
+## Lint heap headroom (stopgap until ENG-11, #139)
+
+At the PM's request, the root `lint` script runs ESLint as `node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0`, because 2050 MB needed against CI's ~2048 MB was luck, not headroom. `ci.yml` is untouched. Evidence:
+
+- **The flag takes effect.** Under `NODE_OPTIONS=--max-old-space-size=1800`, plain `eslint .` runs out of memory and `pnpm lint` passes. The heap limit with the flag reads 4192 MB.
+- **Headroom:** about 2 GB above the 2050 MB lint needs.
+- **The guard still holds:** `tests/program-size.test.ts` passes, and `pnpm verify` is green.
+
+ADR 0102 decision 7 records it, and ENG-11 removes the flag.
