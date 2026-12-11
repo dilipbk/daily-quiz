@@ -69,7 +69,8 @@ describe('checkApplicationRole on a failed connection', () => {
 function schedule(answers: readonly ('ok' | 'unreachable' | Error)[]) {
   const logger = recordingLogger();
   const timers: { ms: number; run: () => void }[] = [];
-  const failures: unknown[] = [];
+  const stops: number[] = [];
+  const state = { stopping: false };
   let calls = 0;
   const check = (): Promise<'ok' | 'unreachable'> => {
     const answer = answers[calls];
@@ -83,9 +84,11 @@ function schedule(answers: readonly ('ok' | 'unreachable' | Error)[]) {
     after: (ms: number, run: () => void) => {
       timers.push({ ms, run });
     },
-    fail: (error: unknown) => {
-      failures.push(error);
+    stop: (code: number) => {
+      stops.push(code);
+      state.stopping = true;
     },
+    stopping: () => state.stopping,
   };
   /** Runs the one timer that is due, and lets its check settle. */
   const fire = async (): Promise<void> => {
@@ -95,10 +98,16 @@ function schedule(answers: readonly ('ok' | 'unreachable' | Error)[]) {
     await new Promise((resolve) => setImmediate(resolve));
   };
   const messages = () => logger.logged.map(({ msg }) => msg);
-  return { deps, timers, failures, fire, messages, calls: () => calls };
+  return { deps, timers, stops, state, fire, messages, logger, calls: () => calls };
 }
 
 const refused = new ConfigError('DATABASE_URL connects as a role that can change the schema.');
+
+/** A server that is up but not accepting connections yet, as pg raises it. */
+const notReady = Object.assign(new Error('the database system is starting up do-not-log'), {
+  code: '57P03',
+  severity: 'FATAL',
+});
 
 describe('checkRoleAtStart: the role check at start and after an outage', () => {
   it('the check is retried every 30 seconds', () => {
@@ -131,7 +140,7 @@ describe('checkRoleAtStart: the role check at start and after an outage', () => 
       'database role: not checked, database unreachable',
       'database role: checked',
     ]);
-    expect(run.failures).toEqual([]);
+    expect(run.stops).toEqual([]);
   });
 
   it('a refused role at start is thrown before anything is scheduled', async () => {
@@ -142,14 +151,89 @@ describe('checkRoleAtStart: the role check at start and after an outage', () => 
     expect(run.messages()).toEqual([]);
   });
 
-  it('a refused role found on a later check is handed to fail, and checking stops', async () => {
+  it('a refused role found on a later check stops the API with code 1, and checking stops', async () => {
     const run = schedule(['unreachable', refused]);
 
     await checkRoleAtStart(run.deps);
     await run.fire();
 
-    expect(run.failures).toEqual([refused]);
+    expect(run.stops).toEqual([1]);
     expect(run.timers).toEqual([]);
-    expect(run.messages()).not.toContain('database role: checked');
+    expect(run.logger.logged.at(-1)).toEqual({
+      level: 'error',
+      msg: refused.message,
+      fields: undefined,
+    });
+  });
+
+  it('a server that is not ready on a later try is logged by its SQLSTATE and tried again', async () => {
+    const run = schedule(['unreachable', notReady, 'ok']);
+
+    await checkRoleAtStart(run.deps);
+    await run.fire();
+
+    expect(run.stops).toEqual([]);
+    expect(run.timers.map(({ ms }) => ms)).toEqual([ROLE_RECHECK_MS]);
+    expect(run.logger.logged.at(-1)).toEqual({
+      level: 'warn',
+      msg: 'database role: check failed, will try again',
+      fields: { sqlstate: '57P03' },
+    });
+    await run.fire();
+    expect(run.messages().at(-1)).toBe('database role: checked');
+    expect(JSON.stringify(run.logger.logged)).not.toContain('do-not-log');
+  });
+
+  it('any other failure on a later try, such as a pool already ended, is tried again', async () => {
+    const run = schedule(['unreachable', new Error('Cannot use a pool after calling end')]);
+
+    await checkRoleAtStart(run.deps);
+    await run.fire();
+
+    expect(run.stops).toEqual([]);
+    expect(run.timers).toHaveLength(1);
+  });
+
+  it('no try is made or scheduled once the stop has begun', async () => {
+    const run = schedule(['unreachable', 'unreachable']);
+    await checkRoleAtStart(run.deps);
+
+    // A try already due when the stop begins does not run.
+    run.state.stopping = true;
+    await run.fire();
+    expect(run.calls()).toBe(1);
+    expect(run.timers).toEqual([]);
+  });
+
+  it('a try in flight when the stop begins schedules no other', async () => {
+    const run = schedule(['unreachable', 'unreachable']);
+    await checkRoleAtStart(run.deps);
+
+    const timer = run.timers.shift();
+    timer?.run();
+    run.state.stopping = true;
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(run.calls()).toBe(2);
+    expect(run.timers).toEqual([]);
+  });
+
+  it('a logger that throws on a later try leaves no unhandled rejection', async () => {
+    const run = schedule(['unreachable', 'ok']);
+    await checkRoleAtStart(run.deps);
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', listener);
+    try {
+      run.deps.logger.info = () => {
+        throw new Error('the log sink failed');
+      };
+      await run.fire();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    } finally {
+      process.off('unhandledRejection', listener);
+    }
+
+    expect(unhandled).toEqual([]);
   });
 });

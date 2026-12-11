@@ -156,27 +156,53 @@ export interface RoleCheckSchedule {
   readonly logger: Logger;
   /** Runs `run` once after `ms`. The API passes an unref'd timer, so it never keeps Node up. */
   readonly after: (ms: number, run: () => void) => void;
-  /** A refused role, or any other failure, found by a check after start. */
-  readonly fail: (error: unknown) => void;
+  /** Begins the API's graceful stop, which then exits with `code`: a refused role found late. */
+  readonly stop: (code: number) => void;
+  /** True once the API's stop has begun, by a signal or by `stop`. */
+  readonly stopping: () => boolean;
 }
 
 /**
  * The role check at start (D2). A refusal at start is thrown, so the API never listens. An
  * unreachable database does not stop it (ADR 0079): the check is tried again every
- * `ROLE_RECHECK_MS` until it answers, one try at a time, and a refusal then goes to `fail`.
+ * `ROLE_RECHECK_MS`, one try at a time, until it answers or the stop begins. On a later try only a
+ * refused role ends the process, through the graceful stop with code 1. Any other failure, such
+ * as a server still starting up (`57P03`), is logged by its SQLSTATE and tried again: a database
+ * that is coming back must not end machines that are serving.
  */
 export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<void> {
-  const { check, logger, after, fail } = schedule;
+  const { check, logger, after, stop, stopping } = schedule;
   if ((await check()) === 'ok') {
     logger.info('database role: checked');
     return;
   }
   logger.info('database role: not checked, database unreachable');
-  const retry = (): void => {
-    check().then((answer) => {
-      if (answer === 'ok') logger.info('database role: checked');
-      else after(ROLE_RECHECK_MS, retry);
-    }, fail);
+  const later = (): void => {
+    if (!stopping()) after(ROLE_RECHECK_MS, retry);
   };
-  after(ROLE_RECHECK_MS, retry);
+  const retry = (): void => {
+    if (stopping()) return;
+    check()
+      .then(
+        (answer) => {
+          if (answer === 'ok') logger.info('database role: checked');
+          else later();
+        },
+        (error: unknown) => {
+          if (error instanceof ConfigError) {
+            // The refusal's text names the setting, never a value.
+            logger.error(error.message);
+            stop(1);
+            return;
+          }
+          later();
+          logger.warn('database role: check failed, will try again', {
+            sqlstate: dbErrorFields(error)?.sqlstate,
+          });
+        },
+      )
+      // A logger that throws must not leave a rejection that nothing handles.
+      .catch(() => undefined);
+  };
+  later();
 }

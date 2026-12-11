@@ -384,27 +384,36 @@ export interface SignalOptions {
   readonly log: (line: string) => void;
 }
 
+/** The stop, for the API to begin itself, and whether it has begun. */
+export interface StopControl {
+  /** Begins the stop once, logged as `stopping on <reason>`; exits `exitCode`, or 1 if forced. */
+  stop(reason: string, exitCode: number): void;
+  stopping(): boolean;
+}
+
 /**
  * Stops the server on SIGTERM (Docker's stop signal) or SIGINT (Fly's default `kill_signal`),
  * once, then exits 0 when the stop was clean and 1 when it was forced. Node runs as PID 1 in
- * the container, where a signal with no handler does nothing.
+ * the container, where a signal with no handler does nothing. The API begins the same stop
+ * itself, with code 1, when it finds a fault it cannot serve through (a refused database role).
  */
-export function stopOnSignals(server: RunningServer, options: SignalOptions): void {
+export function stopOnSignals(server: RunningServer, options: SignalOptions): StopControl {
   let stopping = false;
-  const handle = (signal: 'SIGTERM' | 'SIGINT'): void => {
+  const stop = (reason: string, exitCode: number): void => {
     if (stopping) return;
     stopping = true;
     const started = performance.now();
-    options.log(`stopping on ${signal}`);
+    options.log(`stopping on ${reason}`);
     void server.stop(options.deadlineMs).then((outcome) => {
       options.log(`stopped (${outcome}) in ${String(Math.round(performance.now() - started))} ms`);
-      options.exit(outcome === 'clean' ? 0 : 1);
+      options.exit(outcome === 'clean' ? exitCode : 1);
     });
   };
   options.on('SIGTERM', () => {
-    handle('SIGTERM');
+    stop('SIGTERM', 0);
   });
   options.on('SIGINT', () => {
-    handle('SIGINT');
+    stop('SIGINT', 0);
   });
+  return { stop, stopping: () => stopping };
 }

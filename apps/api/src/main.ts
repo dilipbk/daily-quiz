@@ -20,6 +20,7 @@ import { createLogger } from './observability/log.ts';
 import { REPORTER_CLOSE_MS, loadReporter } from './observability/reporter.ts';
 import { createPostgresStore } from './rate-limit/postgres-store.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
+import type { StopControl } from './server.ts';
 
 // Before any command runs: a crash prints its error's name and frames, never its message (BE-08).
 const crashes = handleProcessCrashes();
@@ -68,6 +69,8 @@ async function api(): Promise<void> {
   crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
   const pools = createPools(databaseUrl, logger);
+  // Set once the server listens; the role re-check reads it.
+  let control: StopControl | undefined = undefined;
   let server: Awaited<ReturnType<typeof startServer>>;
   try {
     // A role that can change the schema stops the start; an unreachable database does not, and
@@ -78,11 +81,13 @@ async function api(): Promise<void> {
       after: (ms, run) => {
         setTimeout(run, ms).unref();
       },
-      fail: (error) => {
-        // Found after start: the process ends as a refused start does.
-        console.error(startFailure(error));
-        process.exit(1);
+      // A refusal found after start ends the process through the same graceful stop a signal
+      // uses, with code 1. The first re-check comes 30 s after start, when the stop is set.
+      stop: (code) => {
+        if (control === undefined) process.exit(code);
+        else control.stop('a refused database role', code);
       },
+      stopping: () => control?.stopping() ?? false,
     });
     // Every machine counts in one table, so a caller has one limit however many there are
     // (ADR 0094).
@@ -96,7 +101,7 @@ async function api(): Promise<void> {
   }
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
   announceClientAddress(logger, clientIpHeader);
-  stopOnSignals(server, {
+  control = stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,
     // The pools close after the server has stopped, then the reporter sends what it holds, then
