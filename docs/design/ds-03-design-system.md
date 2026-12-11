@@ -1303,7 +1303,7 @@ The independent critique and the answer to each of its findings are in [`ds-03-c
 8. **Haptics.** `selection` on every tappable that is not the primary button (decision above) extends spec §12.6. Rule or amend.
 9. **Design standards 4.1 against the spec.** "Next question" (§9.2) and "Next quiz" (RES-02) have no verb. They are drawn as the spec words them.
 10. **CelebrationLayer "off"** (§12.9). §7.11 lists no celebrations setting, so "off" is drawn as Reduce Motion with sound and haptics off: the reward's words only. Confirm the reading.
-11. **Category inks against Correct and Wrong** fall under the fills' lines in several pairs (board 4). Drawn as: an ink never carries meaning alone. If the PM wants a line for inks too, some ink steps must move.
+11. **Category inks against Correct and Wrong** fall under the fills' lines in several pairs (board 4). Drawn as: an ink never carries meaning alone. **Ruled 2026-12-11 by the owner:** §12.2's line binds fills only; inks need only meet text contrast. §12.2 amended; the inks stay as drawn.
 12. **Question types without a component.** Spec §7.4 makes `type_answer` and `ordering` MVP types; §12.9 lists no text input and no ordering row, so neither is drawn here (A11Y-09's drag alternative needs one).
 13. **A result the server rejects** has no state. Pending sync draws waiting, synced and "couldn't sync yet"; a rejection needs a ruling on what the player is told.
 14. **Proposals drawn and marked on the boards**: the compact countdown card (map question 7), the goal ring opening a goal picker (map question 9), the session error's "Try again" and "Close" (map question 10), the picture that fails showing its alt text with "Reload picture" (map question 23).

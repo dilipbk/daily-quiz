@@ -802,7 +802,7 @@ On iOS 26+, `expo-glass-effect` may be used for branded floating elements. Other
 **Rules:**
 - Text contrast is ≥ 4.5:1, and ≥ 3:1 for large text and UI components, in **every** theme: light, dark and high contrast.
 - Correct and incorrect **never rely on color alone**. They always pair color with an icon (✓ / ✕), text and a haptic.
-- Category hues must stay visually distinct from `success` and `error`, and always come with an icon and a label.
+- Category hues must stay visually distinct from `success` and `error` as **fills**, the colour a player sees as the category. Category **inks**, the same hues used as text and line icons, need only meet the contrast rule above and never mark a category or a result alone. Every category colour always comes with an icon and a label (owner's ruling, 2026-12-11).
 - Check palettes for deuteranopia, protanopia and tritanopia.
 - **The dark theme is designed separately, not inverted.** Use near-black surfaces with tonal layers.
 - A high-contrast theme is available (A11Y-12).
