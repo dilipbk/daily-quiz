@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Client, Pool, type PoolClient } from 'pg';
-import { afterAll, beforeAll, inject } from 'vitest';
+import { afterAll, beforeAll, expect, inject } from 'vitest';
+import { MAIN_SESSION } from '../../src/db/pool.ts';
 import { TEMPLATE_DATABASE } from './server.ts';
 
 // A database of its own for each test file, cloned from the template the global setup migrated
@@ -65,11 +66,13 @@ function instrument(client: PoolClient, recorder: Recorder): void {
 }
 
 /**
- * The one place a test pool is made. The pool emits `connect` once per client it opens, before
- * handing it out, so each client is wrapped once and every statement on it is seen (D6).
+ * The one place a test pool is made, with the session of the API's main pool (its time zone and
+ * timeouts), so a test runs in the session production has (D3). A test that needs a longer
+ * statement makes its own pool and says why. The pool emits `connect` once per client it opens,
+ * before handing it out, so each client is wrapped once and every statement on it is seen (D6).
  */
 function openPool(url: string, recorder: Recorder): Pool {
-  const pool = new Pool({ connectionString: url });
+  const pool = new Pool({ connectionString: url, ...MAIN_SESSION });
   pool.on('connect', (client) => {
     instrument(client, recorder);
   });
@@ -173,7 +176,7 @@ export async function countQueries<T>(
  * Runs `run` and fails when it sends more than `max` statements, listing them in order so an
  * N+1 shows itself. A round trip is the cost, so BEGIN and COMMIT count.
  */
-export async function expectQueryBudget<T>(
+export async function expectAtMostQueries<T>(
   db: TestDatabase,
   max: number,
   run: () => Promise<T>,
@@ -185,6 +188,20 @@ export async function expectQueryBudget<T>(
       `${String(queries.count)} statements against a budget of ${String(max)}:\n${listed.join('\n')}`,
     );
   }
+  return result;
+}
+
+/**
+ * Runs `run` and fails unless it sends exactly `count` statements: over is a regression, and
+ * under means the budget is stale. The failure lists the statements in order.
+ */
+export async function expectExactQueries<T>(
+  db: TestDatabase,
+  count: number,
+  run: () => Promise<T>,
+): Promise<T> {
+  const { result, queries } = await countQueries(db, run);
+  expect(queries.statements, `a budget of ${String(count)}`).toHaveLength(count);
   return result;
 }
 

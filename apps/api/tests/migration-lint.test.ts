@@ -40,7 +40,7 @@ async function rulesOf(
   ].sort();
 }
 
-describe('the migration lint (ADR 0093)', () => {
+describe('BE-02 done-when: migrations are expand-then-contract (the migration lint, ADR 0093)', () => {
   it('the real migrations pass', async () => {
     const main = mainMigrations();
     if (main === undefined) {

@@ -296,7 +296,7 @@ describe('the rate limit', () => {
     expect((await get('203.0.113.73')).status).toBe(200);
   });
 
-  it('a store that throws lets the request through, logs and reports', async () => {
+  it('a store that throws or rejects: the hit falls back to memory, is logged and reported, and passes', async () => {
     const throwing: RateLimitStore = {
       hit: () => {
         throw new TypeError('store bug near address:203.0.113.66');

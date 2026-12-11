@@ -2,7 +2,7 @@
 // local work, written as the application's role through DATABASE_URL (D6, BE-02), so a seed
 // needs no grant the API lacks. A later ticket adds its seeder to SEEDERS.
 import { createDb, type Executor } from '../src/db/client.ts';
-import { dbErrorFields } from '../src/db/errors.ts';
+import { errorLogFields } from '../src/db/errors.ts';
 import { createPools } from '../src/db/pool.ts';
 import { ConfigError, readDatabaseUrl } from '../src/env.ts';
 import { createLogger } from '../src/observability/log.ts';
@@ -121,8 +121,7 @@ export async function runSeed(
     return 0;
   } catch (error) {
     logger.error('seed failed', {
-      error: error instanceof Error ? error.name : typeof error,
-      sqlstate: dbErrorFields(error)?.sqlstate,
+      ...errorLogFields(error),
     });
     return 1;
   } finally {

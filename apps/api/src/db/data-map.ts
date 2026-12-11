@@ -1,12 +1,25 @@
-import { dataMapEntries as players } from '../players/tables.ts';
+import { getTableConfig } from 'drizzle-orm/pg-core';
+import { dataMapEntries as players, players as playersTable } from '../players/tables.ts';
 import { dataMapEntries as rateLimit } from '../rate-limit/tables.ts';
+import {
+  CONTACT_OR_LOCATION_NAMES,
+  CONTAINER_TYPES,
+  LOCATION_TYPES,
+  PERSONAL_NAMES,
+  PERSONAL_TYPES,
+  nameMatches,
+  typeIn,
+} from './data-map-heuristics.ts';
+import { LIBRARY_SCHEMAS, type LibrarySchema, type LibraryTable } from './data-map-libraries.ts';
 
 // The data map (D3, BE-02): every table the database holds, what part of the product it belongs
 // to, what the application may do to it and what each column holds. Each module writes its
 // tables' entries in its own `tables.ts`; this file merges them and holds the gate. A test runs
 // the gate on the migrated database, so a later ticket cannot put an email address in a game
 // table, or a location anywhere, without a test failing. BE-17's deletion job reads the same map.
-// src/db imports a module's tables.ts for this one purpose (ADR 0091).
+// src/db imports a module's tables.ts for this one purpose (ADR 0091). The names and types that
+// suggest personal data are in data-map-heuristics.ts, the libraries' schemas in
+// data-map-libraries.ts; both take only types from here, so neither imports a module.
 
 export type Area = 'identity' | 'device' | 'game' | 'content' | 'ops';
 export type ColumnClass = 'personal' | 'player_ref' | 'none';
@@ -92,132 +105,13 @@ export const UNMAPPED_TABLES: Readonly<Record<string, string>> = {
   'public.pgmigrations': "node-pg-migrate's history of applied migrations, read only by migrate",
 };
 
-/** What the application may do to one of a library's tables. */
-export interface LibraryTable {
-  readonly grants: readonly Grant[];
-  /** Grants on single columns, by column. */
-  readonly columnGrants?: Readonly<Record<string, readonly Grant[]>>;
-}
-
-/** A schema that a library owns whole: its tables need no column entries, but are named. */
-export interface LibrarySchema {
-  /** Why its columns are exempt from classing, written once. */
-  readonly reason: string;
-  /** Every table the library makes, by name, partitions included. Any other is a finding. */
-  readonly tables: Readonly<Record<string, LibraryTable>>;
-}
-
-/**
- * Schemas a library owns, by name, each for a reason written here. Its tables' columns are the
- * library's and change with its version, so they are exempt from rule 1 (every column classed).
- * Its tables are named, so a table a migration of ours adds there is a finding, and their grants
- * are compared exactly, partitions' included.
- */
-export const LIBRARY_SCHEMAS: Readonly<Record<string, LibrarySchema>> = {
-  pgboss: {
-    reason:
-      "pg-boss's job queue (D8, ADR 0055): its tables are the pinned library's install plan, area ops, holding job payloads that the job tickets' own reviews cover",
-    // By need, with src/jobs/boss.ts's options (the migration's grants block says why each), and
-    // pgboss.io/install#runtime-roles: nothing on bam, four claim columns of version only.
-    tables: {
-      version: {
-        grants: ['SELECT'],
-        columnGrants: {
-          cron_on: ['UPDATE'],
-          flow_on: ['UPDATE'],
-          reindex_on: ['UPDATE'],
-          monitor_backoff_on: ['UPDATE'],
-        },
-      },
-      queue: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
-      schedule: { grants: ['SELECT', 'UPDATE'] },
-      subscription: { grants: [] },
-      bam: { grants: [] },
-      job: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
-      job_common: { grants: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
-      warning: { grants: [] },
-      queue_stats: { grants: [] },
-      job_dependency: { grants: ['SELECT', 'DELETE'] },
-      instance: { grants: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
-    },
-  },
-};
-
-/**
- * Rule 3: names that suggest personal data, matched against a name's parts split at `_`. `x`
- * matches a whole part, `x*` a part that starts with it, `*x` one that ends with it and `*x*` one
- * that holds it; a pattern with `_` matches that many consecutive parts. `ip` only starts a part,
- * so `recipient`, `tip` and `skip` pass while `ipv4` does not. `*token*` catches `tokens_used`:
- * a false positive costs one written reviewed reason, and a false negative is the failure.
- */
-export const PERSONAL_NAMES: readonly string[] = [
-  '*email*',
-  '*mail*',
-  '*phone*',
-  '*name*',
-  '*address*',
-  'ip*',
-  '*token*',
-  '*secret*',
-  '*password*',
-  '*birth*',
-  '*user_agent*',
-  '*useragent*',
-  'dob',
-  'ssn',
-];
-
-/** Rule 3: types that hold an address on a network or a device. */
-const PERSONAL_TYPES: ReadonlySet<string> = new Set(['inet', 'cidr', 'macaddr', 'macaddr8']);
-
-/**
- * Rule 4, PRIV-08: names of a contact list or a precise location, matched as PERSONAL_NAMES are.
- * `lat`, `lng` and `lon` are whole parts only, so `latency_ms` and `translated_at` pass;
- * `location*` only starts a part, so `allocation` passes (`geolocation` is caught by `geo*`).
- * `lon`, `latlng*`, `latlon*`, `coords`, `coordinates` and `gps*` are not in D3's list; they are
- * added because a miss is the failure. `coords` and `coordinates` are whole parts, so
- * `coordinator_id` passes.
- */
-export const CONTACT_OR_LOCATION_NAMES: readonly string[] = [
-  '*contact*',
-  '*latitude*',
-  '*longitude*',
-  'lat',
-  'lng',
-  'lon',
-  'geo*',
-  'location*',
-  'latlng*',
-  'latlon*',
-  'coords',
-  'coordinates',
-  'gps*',
-];
-
-/** Rule 4, PRIV-08: Postgres's geometric types and PostGIS's. */
-const LOCATION_TYPES: ReadonlySet<string> = new Set([
-  'point',
-  'line',
-  'lseg',
-  'box',
-  'path',
-  'polygon',
-  'circle',
-  'geometry',
-  'geography',
-  'box2d',
-  'box3d',
-]);
-
-/**
- * Types that may hold anything, a person included (I6): outside identity and device tables a
- * column of one is classed personal or carries a reviewed reason saying what it holds.
- */
-const CONTAINER_TYPES: ReadonlySet<string> = new Set(['json', 'jsonb', 'hstore', 'xml']);
-
-/** The table every player reference points at, and its key. */
-const PLAYERS_TABLE = 'public.players';
-const PLAYERS_KEY = 'id';
+/** The table every player reference points at, and its key, read from the players module's table. */
+const { PLAYERS_TABLE, PLAYERS_KEY } = ((): { PLAYERS_TABLE: string; PLAYERS_KEY: string } => {
+  const config = getTableConfig(playersTable);
+  const key = config.columns.find((column) => column.primary)?.name;
+  if (key === undefined) throw new Error('The players table has no primary key column.');
+  return { PLAYERS_TABLE: `${config.schema ?? 'public'}.${config.name}`, PLAYERS_KEY: key };
+})();
 
 const PERSONAL_AREAS: ReadonlySet<Area> = new Set(['identity', 'device']);
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
@@ -238,33 +132,6 @@ export function mergeDataMaps(...maps: readonly DataMap[]): DataMap {
     }
   }
   return merged;
-}
-
-function partMatches(part: string, pattern: string): boolean {
-  const starts = pattern.startsWith('*');
-  const ends = pattern.endsWith('*');
-  const word = pattern.slice(starts ? 1 : 0, ends ? -1 : undefined);
-  if (starts && ends) return part.includes(word);
-  if (starts) return part.endsWith(word);
-  if (ends) return part.startsWith(word);
-  return part === word;
-}
-
-/** True when the column's name matches one of `patterns`, read as PERSONAL_NAMES describes. */
-function nameMatches(column: string, patterns: readonly string[]): boolean {
-  const parts = column.toLowerCase().split('_');
-  return patterns.some((pattern) => {
-    const width = pattern.split('_').length;
-    for (let i = 0; i + width <= parts.length; i += 1) {
-      if (partMatches(parts.slice(i, i + width).join('_'), pattern)) return true;
-    }
-    return false;
-  });
-}
-
-/** The first of the column's base types, its composite's fields' included, that is in `types`. */
-function typeIn(column: CatalogColumn, types: ReadonlySet<string>): string | undefined {
-  return [column.type, ...column.fieldTypes].find((type) => types.has(type));
 }
 
 function sameColumns(a: readonly string[], b: readonly string[]): boolean {

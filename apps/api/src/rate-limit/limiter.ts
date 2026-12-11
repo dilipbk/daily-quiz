@@ -4,7 +4,7 @@
 // never switches it off; the memory store cannot fail, so the API stays up.
 import type { AppDeps } from '../app.ts';
 import type { Principal } from '../http/access.ts';
-import { dbErrorFields } from '../db/errors.ts';
+import { errorLogFields } from '../db/errors.ts';
 import { addressKeyOf } from '../http/client-address.ts';
 import { ApiError, NonErrorThrown } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
@@ -119,8 +119,7 @@ function storeFailed(deps: LimiterDeps, endpointId: string, nowMs: number, error
   if (failures === undefined) return;
   deps.logger.error('rate limit store failed', {
     endpoint: endpointId,
-    error: error instanceof Error ? error.name : typeof error,
-    sqlstate: dbErrorFields(error)?.sqlstate,
+    ...errorLogFields(error),
     failures,
   });
   try {

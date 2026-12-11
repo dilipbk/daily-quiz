@@ -18,7 +18,8 @@ import { NOW } from './support.ts';
 import {
   countQueries,
   expectIndexUsed,
-  expectQueryBudget,
+  expectAtMostQueries,
+  expectExactQueries,
   explainOf,
   useTestDatabase,
 } from './db/harness.ts';
@@ -77,7 +78,7 @@ describe('query counts and budgets', () => {
   });
 
   it('a run within its budget returns its result', async () => {
-    const result = await expectQueryBudget(db, 1, () => db.pool.query('SELECT 7 AS seven'));
+    const result = await expectAtMostQueries(db, 1, () => db.pool.query('SELECT 7 AS seven'));
     expect(result.rows).toEqual([{ seven: 7 }]);
   });
 
@@ -86,7 +87,7 @@ describe('query counts and budgets', () => {
     const ids: string[] = [];
     for (let i = 0; i < 5; i += 1) ids.push((await insertPlayer(app)).id);
 
-    const reading = expectQueryBudget(db, 2, async () => {
+    const reading = expectAtMostQueries(db, 2, async () => {
       for (const id of ids) await app.select().from(players).where(eq(players.id, id));
     });
 
@@ -178,15 +179,8 @@ function appOn(rateLimitStore: RateLimitStore) {
     Promise.resolve(app.request(path, { headers }, fromCaller));
 }
 
-/**
- * Holds a request to exactly `budget` statements: over it fails, and so does under it, which
- * would mean the budget is stale. The failure lists the statements in order.
- */
-async function expectBudget(budget: number, send: () => Promise<Response>): Promise<Response> {
-  const { result, queries } = await countQueries(db, send);
-  expect(queries.statements, `a budget of ${String(budget)}`).toHaveLength(budget);
-  return result;
-}
+/** The handlers whose budget a test below has measured; the last test compares it with the rows. */
+const measured = new Set<string>();
 
 describe('the budget of every request', () => {
   it('every handler has a query budget', () => {
@@ -201,6 +195,7 @@ describe('the budget of every request', () => {
 
     expect(result.status).toBe(200);
     expect(queries.count).toBe(HANDLER_BUDGETS.getConfig);
+    measured.add('getConfig');
     expect(queries.statements[0]).toMatch(
       /^insert into "rate_limit_windows" .* on conflict \("key_hash","window_start"\) do update .* returning "hits"$/,
     );
@@ -213,12 +208,19 @@ describe('the budget of every request', () => {
     expect(etag).not.toBe('');
 
     expect(
-      (await expectBudget(NOT_MODIFIED_BUDGET, () => get('/config', { 'If-None-Match': etag })))
-        .status,
+      (
+        await expectExactQueries(db, NOT_MODIFIED_BUDGET, () =>
+          get('/config', { 'If-None-Match': etag }),
+        )
+      ).status,
     ).toBe(304);
-    expect((await expectBudget(OPENAPI_BUDGET, () => get('/openapi.json'))).status).toBe(200);
-    expect((await expectBudget(UNMATCHED_BUDGET, () => get('/no-such-path'))).status).toBe(404);
-    expect((await expectBudget(HEALTH_BUDGET, () => get('/health'))).status).toBe(200);
+    expect((await expectExactQueries(db, OPENAPI_BUDGET, () => get('/openapi.json'))).status).toBe(
+      200,
+    );
+    expect(
+      (await expectExactQueries(db, UNMATCHED_BUDGET, () => get('/no-such-path'))).status,
+    ).toBe(404);
+    expect((await expectExactQueries(db, HEALTH_BUDGET, () => get('/health'))).status).toBe(200);
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {
@@ -233,8 +235,13 @@ describe('the budget of every request', () => {
     const get = appOn(chatty);
     const budget = HANDLER_BUDGETS.getConfig ?? 0;
 
-    await expect(expectBudget(budget, () => get('/config'))).rejects.toThrow(
+    await expect(expectExactQueries(db, budget, () => get('/config'))).rejects.toThrow(
       `a budget of ${String(budget)}: expected [ 'SELECT 1', …(1) ] to have a length of 1 but got 2`,
     );
+  });
+
+  // Last in the file: a row that no test above measured is a budget nobody holds.
+  it('every handler budget is measured by a test in this file', () => {
+    expect(Object.keys(HANDLER_BUDGETS).filter((name) => !measured.has(name))).toEqual([]);
   });
 });

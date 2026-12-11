@@ -60,3 +60,15 @@ export function dbErrorFields(error: unknown): DbErrorFields | undefined {
   }
   return undefined;
 }
+
+/**
+ * What a log line may say about any failure (ADR 0099, CS-26): the error's name, or the thrown
+ * value's type when it is not an Error, and the SQLSTATE of the database error it is or wraps.
+ * Never a message, which can quote a row, a statement or a connection string.
+ */
+export function errorLogFields(error: unknown): { error: string; sqlstate: string | undefined } {
+  return {
+    error: error instanceof Error ? error.name : typeof error,
+    sqlstate: dbErrorFields(error)?.sqlstate,
+  };
+}

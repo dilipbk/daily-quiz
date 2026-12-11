@@ -66,6 +66,19 @@ describe('the database test harness', () => {
     expect(owner.rows).toEqual([{ rolname: 'app_owner', rolsuper: false }]);
   });
 
+  it("the harness's pools open the session the API's main pool has: UTC and its timeouts (D3)", async () => {
+    for (const pool of [first.pool, first.createPool()]) {
+      const { rows } = await pool.query(
+        `SELECT current_setting('TimeZone') AS time_zone,
+                current_setting('statement_timeout') AS statement_timeout,
+                current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction`,
+      );
+      expect(rows).toEqual([
+        { time_zone: 'UTC', statement_timeout: '5s', idle_in_transaction: '10s' },
+      ]);
+    }
+  });
+
   it('createPool gives another connection as app_api to the same database', async () => {
     const pool = first.createPool();
     const result = await pool.query<{ name: string; db: string }>(

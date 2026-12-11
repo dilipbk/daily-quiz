@@ -1,6 +1,6 @@
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { dbErrorFields } from '../src/db/errors.ts';
+import { dbErrorFields, errorLogFields } from '../src/db/errors.ts';
 import { uniqueViolation } from './support.ts';
 
 // What of a database error may be logged (ADR 0099, CS-26): its SQLSTATE and the identifiers a
@@ -98,5 +98,23 @@ describe('dbErrorFields', () => {
     ]) {
       expect(dbErrorFields(value)).toBeUndefined();
     }
+  });
+});
+
+describe('errorLogFields', () => {
+  it("a wrapped database error gives the wrapper's name and the SQLSTATE, never a message", () => {
+    const fields = errorLogFields(uniqueViolation(MARKER));
+
+    // Drizzle's error keeps Error's name.
+    expect(fields).toEqual({ error: 'Error', sqlstate: '23505' });
+    expect(JSON.stringify(fields)).not.toContain(MARKER);
+  });
+
+  it('any other failure gives its name, or its type when it is not an Error', () => {
+    expect(errorLogFields(new TypeError(MARKER))).toEqual({
+      error: 'TypeError',
+      sqlstate: undefined,
+    });
+    expect(errorLogFields(MARKER)).toEqual({ error: 'string', sqlstate: undefined });
   });
 });

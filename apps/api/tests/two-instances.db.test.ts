@@ -47,8 +47,8 @@ function statuses(responses: readonly Response[]): Record<number, number> {
   return counted;
 }
 
-describe('two instances of the API on one database', () => {
-  it('done-when: two instances of the app share one rate limit', async () => {
+describe('BE-02 done-when: two instances of the app share one rate limit (ADR 0086)', () => {
+  it('two instances of the API on one database count every hit in one limit', async () => {
     const clock = { ms: NOW };
     const both = [
       instance(postgresStore(db.pool), clock),

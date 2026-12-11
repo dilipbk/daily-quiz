@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkDataMap,
-  CONTACT_OR_LOCATION_NAMES,
   mergeDataMaps,
-  PERSONAL_NAMES,
   type CatalogColumn,
   type CatalogConstraint,
   type CatalogSnapshot,
@@ -11,6 +9,7 @@ import {
   type DataMap,
   type TableEntry,
 } from '../src/db/data-map.ts';
+import { CONTACT_OR_LOCATION_NAMES, PERSONAL_NAMES } from '../src/db/data-map-heuristics.ts';
 
 // The data map's gate, one rule of D3 at a time, each on a made-up catalog so the rule is seen
 // to fail when it is broken (CS-30). The real database is checked in data-map.db.test.ts.
