@@ -174,3 +174,13 @@ Root `eslint.config.js`, one new block after the purity zones:
 CI's `verify` failed on `5ee59b5` and `900e9c2`: ESLint ran out of heap (~2 GB on the runner) during `pnpm lint`. Locally, `NODE_OPTIONS=--max-old-space-size=2048 pnpm lint` reproduced it. Ignoring all of `packages/config` made it pass; ignoring only its tests or only the plugin did not, because type-aware lint builds the package's whole TypeScript program. The cause was `import tseslint from 'typescript-eslint'` in `tests/rule-tester.ts`, which pulls typescript-eslint's types, and TypeScript's own, into that program. The helper now loads the parser with `createRequire`, without its types, and lint passes under the same 2 GB cap.
 
 Main itself has little headroom: lint without `packages/config` still runs out at 1.9 GB. Proposed as its own ticket.
+
+**Measured** with the smallest `--max-old-space-size` at which `eslint . --max-warnings 0` passes, searched to about 25 MB on the pinned Node 26.13.1. Peak RSS under an 8 GB heap varied with GC timing, so it isn't used here.
+
+| Tree | Passes at | Fails at | `packages/config` program |
+|---|---|---|---|
+| main `1795745` | 2025 MB | 2000 MB | 213 files, no `typescript.d.ts` |
+| before, `900e9c2` | 2075 MB | 2050 MB | 350 files, with `typescript.d.ts` |
+| after, `1ee09e1` | 2050 MB | 2025 MB | 226 files, no `typescript.d.ts` |
+
+CI's heap tops out near 2048 MB (its OOM line reads 2030.3 of 2047.6 MB), so `900e9c2` was over it and `1ee09e1` fits; CI's `verify` passed on `1ee09e1` (run 48701613675). The 25 MB that remains above main is the two rules and their tests, which is legitimate. The margin under CI's ceiling is small on main too, which is the proposed lint-headroom ticket. `tests/program-size.test.ts` guards the cause: it fails if the compiler's own types enter the package's program, and it failed with the old import before passing with the fix.
