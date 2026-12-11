@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "start": "node src/main.ts api",
     "migrate": "node src/main.ts migrate",
+    "seed": "node seed/run.ts",
     "smoke": "node smoke/smoke.ts",
     "probe": "node smoke/probe.ts"
   },
