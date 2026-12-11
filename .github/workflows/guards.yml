@@ -1,0 +1,55 @@
+name: Guards
+
+# The Phase 0 retro guards (ENG-08, ADR 0101), kept out of ci.yml so they need no install.
+# scripts/merge-pr.sh requires the check named `adr-numbers` beside `verify` and `api-smoke`:
+# rename this job and the script together. Never add path filters: a required check that
+# doesn't run leaves every pull request unmergeable.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  adr-numbers:
+    # Two ADRs with one number, or an ADR whose number has no ticket in docs/adr/README.md.
+    # A pull request runs on its merge with main, so the second branch to take a number goes red
+    # once it is brought up to date, which merge-pr.sh requires.
+    name: adr-numbers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the Node version from `devEngines.runtime` in package.json.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - run: node scripts/check-adr-numbers.mjs
+
+  guard-tests:
+    # The tests of the three guards: the ADR-number check, merge-pr.sh (against a fake gh) and
+    # the worktree-drift hook. Node's own test runner, so nothing is installed.
+    name: guard-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the Node version from `devEngines.runtime` in package.json.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - run: node --test 'scripts/tests/*.test.mjs'
