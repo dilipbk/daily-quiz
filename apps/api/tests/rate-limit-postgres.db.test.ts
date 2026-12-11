@@ -34,10 +34,23 @@ function storeOn(
   return createPostgresStore({ pool, hashKey: HASH_KEY, logger: silentLogger, ...options });
 }
 
-/** The row's key as the store must write it, built here without the store (CS-29). */
-function expectedHash(hashKey: Buffer, windowMs: number, key: string): Buffer {
+/** The start of the window `nowMs` falls in. */
+function windowStartOf(windowMs: number, nowMs: number): number {
+  return Math.floor(nowMs / windowMs) * windowMs;
+}
+
+/**
+ * The row's key as the store must write it, built here without the store (CS-29): the window's
+ * length, its start in milliseconds and the key, so one caller's rows differ between windows.
+ */
+function expectedHash(
+  hashKey: Buffer,
+  windowMs: number,
+  windowStartMs: number,
+  key: string,
+): Buffer {
   return createHmac('sha256', hashKey)
-    .update(`${String(windowMs)}:${key}`)
+    .update(`${String(windowMs)}:${String(windowStartMs)}:${key}`)
     .digest();
 }
 
@@ -65,7 +78,12 @@ async function insertWindows(key: string, startMs: number, count: number): Promi
                  ELSE decode(lpad(to_hex(i), 62, '0') || 'ff', 'hex') END,
             $2, $3, 1
        FROM generate_series(1, $4::int) AS i`,
-    [expectedHash(HASH_KEY, MINUTE, key), new Date(startMs), new Date(startMs + MINUTE), count],
+    [
+      expectedHash(HASH_KEY, MINUTE, startMs, key),
+      new Date(startMs),
+      new Date(startMs + MINUTE),
+      count,
+    ],
   );
 }
 
@@ -218,6 +236,7 @@ describe('the Postgres store shared by many processes', () => {
   it('the same key hashes the same on two stores with one hash key, and differently under another key', async () => {
     const key = 'default:address:198.51.100.23';
     const otherKey = Buffer.alloc(32, 0x22);
+    const start = windowStartOf(MINUTE, NOW);
 
     await storeOn(db.pool).hit(key, MINUTE, NOW, OVERFLOW);
     expect((await storeOn(db.createPool()).hit(key, MINUTE, NOW, OVERFLOW)).count).toBe(2);
@@ -227,12 +246,51 @@ describe('the Postgres store shared by many processes', () => {
 
     const rows = await db.pool.query<{ key_hash: Buffer; hits: number }>(
       'SELECT key_hash, hits FROM rate_limit_windows WHERE key_hash = ANY($1) ORDER BY hits',
-      [[expectedHash(HASH_KEY, MINUTE, key), expectedHash(otherKey, MINUTE, key)]],
+      [[expectedHash(HASH_KEY, MINUTE, start, key), expectedHash(otherKey, MINUTE, start, key)]],
     );
     expect(rows.rows).toEqual([
-      { key_hash: expectedHash(otherKey, MINUTE, key), hits: 1 },
-      { key_hash: expectedHash(HASH_KEY, MINUTE, key), hits: 2 },
+      { key_hash: expectedHash(otherKey, MINUTE, start, key), hits: 1 },
+      { key_hash: expectedHash(HASH_KEY, MINUTE, start, key), hits: 2 },
     ]);
+  });
+
+  it("one key in two windows has two hashes, so a caller's rows cannot be linked without the key", async () => {
+    const key = 'default:address:198.51.100.99';
+    const first = windowStartOf(MINUTE, NOW);
+    const second = first + MINUTE;
+    const store = storeOn();
+
+    await store.hit(key, MINUTE, first, OVERFLOW);
+    await store.hit(key, MINUTE, second, OVERFLOW);
+
+    const rows = await db.pool.query<{ window_start: Date; key_hash: Buffer }>(
+      `SELECT window_start, key_hash FROM rate_limit_windows
+        WHERE key_hash = ANY($1) ORDER BY window_start`,
+      [[expectedHash(HASH_KEY, MINUTE, first, key), expectedHash(HASH_KEY, MINUTE, second, key)]],
+    );
+    expect(rows.rows).toEqual([
+      { window_start: new Date(first), key_hash: expectedHash(HASH_KEY, MINUTE, first, key) },
+      { window_start: new Date(second), key_hash: expectedHash(HASH_KEY, MINUTE, second, key) },
+    ]);
+    expect(rows.rows[0]?.key_hash.equals(rows.rows[1]?.key_hash ?? Buffer.alloc(0))).toBe(false);
+  });
+
+  it('hits within one window count 1, 2, 3 on one row', async () => {
+    const key = 'default:principal:player:counted';
+    const start = windowStartOf(MINUTE, NOW);
+    const store = storeOn();
+
+    const counts = [];
+    for (const at of [start, start + 10_000, start + MINUTE - 1]) {
+      counts.push((await store.hit(key, MINUTE, at, OVERFLOW)).count);
+    }
+
+    expect(counts).toEqual([1, 2, 3]);
+    const rows = await db.pool.query<{ hits: number }>(
+      'SELECT hits FROM rate_limit_windows WHERE key_hash = $1',
+      [expectedHash(HASH_KEY, MINUTE, start, key)],
+    );
+    expect(rows.rows).toEqual([{ hits: 3 }]);
   });
 
   it('the sweep deletes windows that ended over a minute ago and keeps the live one', async () => {
@@ -251,8 +309,8 @@ describe('the Postgres store shared by many processes', () => {
       'SELECT key_hash FROM rate_limit_windows ORDER BY window_start',
     );
     expect(left.rows.map(({ key_hash }) => key_hash)).toEqual([
-      expectedHash(HASH_KEY, MINUTE, 'ended-just-now'),
-      expectedHash(HASH_KEY, MINUTE, 'live'),
+      expectedHash(HASH_KEY, MINUTE, LATER + MINUTE, 'ended-just-now'),
+      expectedHash(HASH_KEY, MINUTE, LATER + 2 * MINUTE, 'live'),
     ]);
   });
 

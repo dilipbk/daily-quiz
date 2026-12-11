@@ -22,7 +22,12 @@ import { LIBRARY_SCHEMAS, type LibrarySchema, type LibraryTable } from './data-m
 // data-map-libraries.ts; both take only types from here, so neither imports a module.
 
 export type Area = 'identity' | 'device' | 'game' | 'content' | 'ops';
-export type ColumnClass = 'personal' | 'player_ref' | 'none';
+/**
+ * `pseudonymised`: personal data that only a holder of a key kept outside the database can link
+ * back to a person, such as a keyed hash of an address. Still personal data (GDPR Recital 26):
+ * the gate holds it to identity and device tables like `personal`, but for a recorded exception.
+ */
+export type ColumnClass = 'personal' | 'pseudonymised' | 'player_ref' | 'none';
 export type Grant = 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
 
 export interface TableEntry {
@@ -45,7 +50,33 @@ export type DataMap = Readonly<Record<string, TableEntry>>;
 export interface DataMapSettings {
   /** The auth library's user table, schema-qualified. BE-03 names it; until then rule 5 waits. */
   readonly authUserTable?: string;
+  /** Personal columns allowed outside identity and device tables; none when unset. */
+  readonly personalDataExceptions?: readonly PersonalDataException[];
 }
+
+/** One personal column kept outside identity and device tables, and the record that allows it. */
+export interface PersonalDataException {
+  /** Schema-qualified. */
+  readonly table: string;
+  readonly column: string;
+  /** The ADR decision and the owner's acceptance. */
+  readonly decision: string;
+}
+
+/**
+ * The only personal columns outside identity and device tables. Each is a decision recorded in an
+ * ADR and accepted by the owner; a test pins this list, so adding one fails until both exist.
+ * An entry that no longer matches such a column is a finding, so a stale one cannot linger.
+ */
+export const PERSONAL_DATA_EXCEPTIONS: readonly PersonalDataException[] = [
+  {
+    // The limiter's keyed hash of an address or a player id, per window: the database never
+    // holds the key, and ended windows are swept as traffic comes (ADR 0094).
+    table: 'public.rate_limit_windows',
+    column: 'key_hash',
+    decision: 'ADR 0092 decision 6, accepted by the owner 2026-12-11',
+  },
+];
 
 export interface CatalogConstraint {
   readonly name: string;
@@ -114,13 +145,19 @@ const { PLAYERS_TABLE, PLAYERS_KEY } = ((): { PLAYERS_TABLE: string; PLAYERS_KEY
 })();
 
 const PERSONAL_AREAS: ReadonlySet<Area> = new Set(['identity', 'device']);
+const PERSONAL_CLASSES: ReadonlySet<ColumnClass | undefined> = new Set([
+  'personal',
+  'pseudonymised',
+]);
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
 
 /** Every module's entries. A module that adds a `tables.ts` with tables adds its entries here. */
 export const dataMap: DataMap = mergeDataMaps(players, rateLimit);
 
 /** The settings the gate runs with. BE-03 sets `authUserTable`. */
-export const dataMapSettings: DataMapSettings = {};
+export const dataMapSettings: DataMapSettings = {
+  personalDataExceptions: PERSONAL_DATA_EXCEPTIONS,
+};
 
 /** One map from the modules' entries; two entries for one table is a mistake, not an override. */
 export function mergeDataMaps(...maps: readonly DataMap[]): DataMap {
@@ -194,10 +231,18 @@ function checkUnmapped(name: string, table: CatalogTable): string[] {
   return findings;
 }
 
-function checkColumns(name: string, table: CatalogTable, entry: TableEntry): string[] {
+function checkColumns(
+  name: string,
+  table: CatalogTable,
+  entry: TableEntry,
+  /** The exceptions for this table; each one used is added to `used`. */
+  exceptions: readonly PersonalDataException[],
+  used: Set<PersonalDataException>,
+): string[] {
   const findings: string[] = [];
   for (const [column, type] of Object.entries(table.columns)) {
     const { cls, reviewed } = classOf(entry.columns[column]);
+    const personal = PERSONAL_CLASSES.has(cls);
     const personalArea = PERSONAL_AREAS.has(entry.area);
     const at = `${name}.${column}`;
     if (cls === undefined) {
@@ -205,15 +250,20 @@ function checkColumns(name: string, table: CatalogTable, entry: TableEntry): str
         `${at} is in the database but not in its data map entry; class it personal, player_ref or none`,
       );
     }
-    // Rule 2, the done-when.
-    if (cls === 'personal' && !personalArea) {
-      findings.push(
-        `${at} is classed personal in a ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
-      );
+    // Rule 2, the done-when, but for a recorded exception.
+    if (personal && !personalArea) {
+      const exception = exceptions.find((candidate) => candidate.column === column);
+      if (exception === undefined) {
+        findings.push(
+          `${at} is classed ${String(cls)} in a ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
+        );
+      } else {
+        used.add(exception);
+      }
     }
-    // Rule 3, for every class but personal: a column with no class is caught for its name as
-    // well as for its missing entry, and a player_ref named `email` is still caught (I3).
-    if (cls !== 'personal' && !reviewed) {
+    // Rule 3, for every class but the personal ones: a column with no class is caught for its
+    // name as well as for its missing entry, and a player_ref named `email` is still caught (I3).
+    if (!personal && !reviewed) {
       const personalType = typeIn(type, PERSONAL_TYPES);
       const why = nameMatches(column, PERSONAL_NAMES)
         ? 'its name'
@@ -229,7 +279,7 @@ function checkColumns(name: string, table: CatalogTable, entry: TableEntry): str
     }
     // A column that may hold anything, outside the tables that may hold a person (I6).
     const container = type.composite ? type.type : typeIn(type, CONTAINER_TYPES);
-    if (container !== undefined && !personalArea && cls !== 'personal' && !reviewed) {
+    if (container !== undefined && !personalArea && !personal && !reviewed) {
       findings.push(
         `${at} is of type ${container}, which may hold anything; class it personal (in an identity or device table) or give a reviewed reason saying what it holds`,
       );
@@ -447,6 +497,8 @@ export function checkDataMap(
   settings: DataMapSettings = dataMapSettings,
 ): readonly string[] {
   const findings: string[] = [];
+  const exceptions = settings.personalDataExceptions ?? [];
+  const used = new Set<PersonalDataException>();
   for (const [name, table] of Object.entries(catalog.tables)) {
     const entry = map[name];
     const owner = entry === undefined ? libraryOf(name) : undefined;
@@ -465,7 +517,13 @@ export function checkDataMap(
       continue;
     }
     findings.push(
-      ...checkColumns(name, table, entry),
+      ...checkColumns(
+        name,
+        table,
+        entry,
+        exceptions.filter((exception) => exception.table === name),
+        used,
+      ),
       ...checkGrants(name, table, entry),
       ...checkKind(name, table, entry),
       ...checkPlayerRef(name, entry),
@@ -478,6 +536,15 @@ export function checkDataMap(
         `${name} has an entry in the data map but no table in the database; remove the entry or add its migration`,
       );
     }
+  }
+  for (const exception of exceptions) {
+    if (used.has(exception)) continue;
+    const at = `${exception.table}.${exception.column}`;
+    findings.push(
+      exception.column in (catalog.tables[exception.table]?.columns ?? {})
+        ? `${at} is listed in PERSONAL_DATA_EXCEPTIONS but is not personal data outside an identity or device table; remove the exception`
+        : `${at} is listed in PERSONAL_DATA_EXCEPTIONS but no such column is in the database; remove the exception`,
+    );
   }
   return findings;
 }

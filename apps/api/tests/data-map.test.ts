@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PERSONAL_DATA_EXCEPTIONS,
   checkDataMap,
   mergeDataMaps,
   type CatalogColumn,
@@ -608,3 +609,75 @@ describe('the data map gate (D3, PRIV-08)', () => {
     );
   });
 });
+
+describe('personal data outside identity and device tables: only by a recorded exception (ADR 0092 decision 6)', () => {
+  const exception = {
+    table: 'public.t',
+    column: 'caller_hash',
+    decision: 'ADR 0000, for the test',
+  };
+  const pseudonymised = (settings: Parameters<typeof checkDataMap>[2]) => [
+    ...checkDataMap(
+      catalogOf({ 'public.t': table({ id: 'uuid', caller_hash: 'bytea' }) }),
+      { 'public.t': entry({ id: 'none', caller_hash: 'pseudonymised' }, { area: 'ops' }) },
+      settings,
+    ),
+  ];
+
+  it('a pseudonymised column in an ops table without an exception is a finding', () => {
+    expect(pseudonymised({})).toEqual([
+      'public.t.caller_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+    ]);
+  });
+
+  it('a personal column with an exception entry passes, and only that column', () => {
+    expect(pseudonymised({ personalDataExceptions: [exception] })).toEqual([]);
+    expect(
+      pseudonymised({ personalDataExceptions: [{ ...exception, column: 'other_hash' }] }),
+    ).toEqual([
+      'public.t.caller_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+      'public.t.other_hash is listed in PERSONAL_DATA_EXCEPTIONS but no such column is in the database; remove the exception',
+    ]);
+  });
+
+  it('an exception for a column that is not personal data outside those tables is a finding', () => {
+    expect(oneColumnWith({ personalDataExceptions: [{ ...exception, column: 'score' }] })).toEqual([
+      'public.t.score is listed in PERSONAL_DATA_EXCEPTIONS but is not personal data outside an identity or device table; remove the exception',
+    ]);
+  });
+
+  it('an exception does not let a location through (PRIV-08)', () => {
+    const findings = checkDataMap(
+      catalogOf({ 'public.t': table({ id: 'uuid', latitude: 'float8' }) }),
+      { 'public.t': entry({ id: 'none', latitude: 'pseudonymised' }, { area: 'ops' }) },
+      { personalDataExceptions: [{ ...exception, column: 'latitude' }] },
+    );
+    expect(findings).toEqual([
+      'public.t.latitude looks like a contact list or a precise location by its name; PRIV-08 allows neither in any table, so keep a two-letter region code instead',
+    ]);
+  });
+
+  it("the list holds exactly the limiter key hash: a new exception needs an ADR and the owner's acceptance", () => {
+    expect(
+      PERSONAL_DATA_EXCEPTIONS,
+      "Adding a personal-data exception needs an ADR and the owner's recorded acceptance; then update this test.",
+    ).toEqual([
+      {
+        table: 'public.rate_limit_windows',
+        column: 'key_hash',
+        decision: 'ADR 0092 decision 6, accepted by the owner 2026-12-11',
+      },
+    ]);
+  });
+});
+
+/** `public.t` with an `id` and a `score`, both classed none, in a game table. */
+function oneColumnWith(settings: Parameters<typeof checkDataMap>[2]): string[] {
+  return [
+    ...checkDataMap(
+      catalogOf({ 'public.t': table({ id: 'uuid', score: 'int4' }) }),
+      { 'public.t': entry({ id: 'none', score: 'none' }) },
+      settings,
+    ),
+  ];
+}

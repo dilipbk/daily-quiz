@@ -24,7 +24,9 @@ export const rateLimitWindows = pgTable(
 
 /**
  * The table's entry in the data map (D3): operations' counters, worth a minute, that hold no key
- * as it is. No row refers to a player, so account deletion has nothing to follow here.
+ * as it is. `key_hash` is pseudonymised personal data, kept in this ops table by the exception in
+ * PERSONAL_DATA_EXCEPTIONS (ADR 0092 decision 6). No row refers to a player, so account deletion
+ * has nothing to follow here.
  */
 export const dataMapEntries: DataMap = {
   'public.rate_limit_windows': {
@@ -33,8 +35,9 @@ export const dataMapEntries: DataMap = {
     grants: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
     columns: {
       key_hash: {
-        class: 'none',
-        reviewed: 'an HMAC under a key the database never holds; gone within two minutes',
+        class: 'pseudonymised',
+        reviewed:
+          'an HMAC of an address or a player id and the window, under a key the database never holds; ended windows are swept as traffic comes, not on a timer',
       },
       window_start: 'none',
       window_end: 'none',

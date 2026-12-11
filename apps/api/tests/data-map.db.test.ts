@@ -1,6 +1,12 @@
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { checkDataMap, dataMap, type DataMap, type TableEntry } from '../src/db/data-map.ts';
+import {
+  checkDataMap,
+  dataMap,
+  dataMapSettings,
+  type DataMap,
+  type TableEntry,
+} from '../src/db/data-map.ts';
 import { readCatalog } from './db/catalog.ts';
 import { useTestDatabase } from './db/harness.ts';
 
@@ -36,6 +42,15 @@ const plainColumn = { array: false, domain: false, composite: false, fieldTypes:
 describe('the data map on the migrated database', () => {
   it('done-when: personal data sits only in identity and device tables', async () => {
     expect(checkDataMap(await readCatalog(db.ownerUrl), dataMap)).toEqual([]);
+  });
+
+  it("the migrated database passes with exactly one exception in force: the limiter's key hash", async () => {
+    const catalog = await readCatalog(db.ownerUrl);
+    expect(
+      checkDataMap(catalog, dataMap, { ...dataMapSettings, personalDataExceptions: [] }),
+    ).toEqual([
+      'public.rate_limit_windows.key_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+    ]);
   });
 
   it('the catalog sees the players table, its grants and its primary key', async () => {

@@ -43,8 +43,9 @@ export interface PostgresStore extends RateLimitStore {
 
 /**
  * A store with no cap, so it never answers `overflow` and the limiter's overflow key goes unused
- * (ADR 0094). A hit's key is hashed with its window's length, so one key in two window lengths
- * is two counters, as in the memory store.
+ * (ADR 0094). A hit's key is hashed with its window's length and start, so one key in two window
+ * lengths is two counters, as in the memory store, and one key in two windows is two unlinked
+ * rows (ADR 0092 decision 6: the hash is pseudonymised personal data, kept here by exception).
  */
 export function createPostgresStore({
   pool,
@@ -119,9 +120,11 @@ export function createPostgresStore({
       const windowStart = Math.floor(nowMs / windowMs) * windowMs;
       const resetAtMs = windowStart + windowMs;
       // No key reaches Postgres as it is: an address or a player id becomes 32 bytes that only a
-      // holder of the hash key can link back to it.
+      // holder of the hash key can link back to it. The window's start is in the input, so one
+      // caller's hash differs in every window: without the key, its rows cannot be linked from
+      // one window to the next. The length is too, so two window lengths are two counters.
       const keyHash = createHmac('sha256', hashKey)
-        .update(`${String(windowMs)}:${key}`)
+        .update(`${String(windowMs)}:${String(windowStart)}:${key}`)
         .digest();
       // One statement: the conflict's row lock makes parallel hits from any machine count exactly.
       const rows = await db
