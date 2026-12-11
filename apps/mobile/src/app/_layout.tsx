@@ -11,6 +11,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <NativeTabs>
           <NativeTabs.Trigger name="index">
+            {/* eslint-disable-next-line repo/i18n-only-text -- FND-05 smoke shell's tab; FE-01 replaces this layout and its i18n names the tab */}
             <NativeTabs.Trigger.Label>Shell</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
           </NativeTabs.Trigger>
