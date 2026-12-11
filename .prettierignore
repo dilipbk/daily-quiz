@@ -9,3 +9,4 @@ docs/
 .claude/
 .impeccable/
 packages/content-tools/tests/fixtures/broken/
+.superpowers/

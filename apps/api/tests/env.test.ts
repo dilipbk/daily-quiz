@@ -3,8 +3,10 @@ import {
   ConfigError,
   readClientIpHeader,
   readCommit,
+  readDatabaseUrl,
   readMigrationUrl,
   readPort,
+  readRateLimitHashKey,
   readSentry,
 } from '../src/env.ts';
 
@@ -92,6 +94,126 @@ describe('MIGRATION_DATABASE_URL', () => {
 
     expect(message).toContain('MIGRATION_DATABASE_URL');
     expect(message).not.toContain('do-not-print');
+  });
+});
+
+describe('DATABASE_URL', () => {
+  it('is required and never borrowed from MIGRATION_DATABASE_URL', () => {
+    const message = refusalOf(() =>
+      readDatabaseUrl({ MIGRATION_DATABASE_URL: 'postgresql://owner:do-not-print@db.example/app' }),
+    );
+
+    expect(message).toContain('DATABASE_URL');
+    expect(message).not.toContain('do-not-print');
+  });
+
+  it('refuses an empty value and names the variable', () => {
+    expect(refusalOf(() => readDatabaseUrl({ DATABASE_URL: '' }))).toContain('DATABASE_URL');
+  });
+
+  it('returns a postgres URL unchanged', () => {
+    for (const url of [
+      'postgresql://app_api:do-not-print@db.example:5432/app?sslmode=verify-full',
+      'postgres://app_api:do-not-print@postgres/app?sslmode=disable',
+    ]) {
+      expect(readDatabaseUrl({ DATABASE_URL: url })).toBe(url);
+    }
+  });
+
+  it.each([
+    'mysql://app_api:do-not-print@db.example/app',
+    'do-not-print',
+    'postgresql://app_api:do-not-print@/app',
+  ])('refuses %j without printing it', (value) => {
+    const message = refusalOf(() => readDatabaseUrl({ DATABASE_URL: value }));
+
+    expect(message).toContain('DATABASE_URL');
+    expect(message).not.toContain('do-not-print');
+  });
+});
+
+describe("DATABASE_URL cannot override the pools' session settings (nit 8)", () => {
+  // pg merges a URL's parameters over the pool's config, so one of these would unpin UTC, lift the
+  // timeouts, or set a role (finding 4's second route). pg 8.23 reads them by these names only.
+  const base = 'postgresql://app_api:do-not-print@db.example:5432/app';
+
+  it.each([
+    'options',
+    'statement_timeout',
+    'query_timeout',
+    'lock_timeout',
+    'idle_in_transaction_session_timeout',
+    'application_name',
+  ])('refuses %s, naming the variable and the parameter and never the value', (parameter) => {
+    const message = refusalOf(() =>
+      readDatabaseUrl({ DATABASE_URL: `${base}?sslmode=verify-full&${parameter}=do-not-print-0` }),
+    );
+
+    expect(message).toContain('DATABASE_URL');
+    expect(message).toContain(parameter);
+    expect(message).not.toContain('do-not-print');
+    expect(message).not.toContain('db.example');
+  });
+
+  it("refuses the review's probe: a time zone and no statement timeout", () => {
+    const probe = `${base}?options=-c%20TimeZone%3DAsia/Kathmandu&statement_timeout=0`;
+    expect(refusalOf(() => readDatabaseUrl({ DATABASE_URL: probe }))).toContain('options');
+  });
+
+  it('refuses a parameter whose name is percent-encoded or in other case', () => {
+    for (const query of ['statement%5Ftimeout=0', 'OPTIONS=-c%20role%3Dapp_owner']) {
+      const message = refusalOf(() => readDatabaseUrl({ DATABASE_URL: `${base}?${query}` }));
+      expect(message).toMatch(/statement_timeout|options/);
+    }
+  });
+
+  it("accepts compose's, the README's and .env.example's URLs", () => {
+    for (const url of [
+      'postgresql://app_api:app-api-local-only@postgres:5432/app?sslmode=disable',
+      'postgresql://app_api:password@127.0.0.1:5432/app?sslmode=disable',
+      'postgresql://app_api:do-not-print@ep-x.eu-central-1.aws.neon.tech/app?sslmode=verify-full&channel_binding=require',
+    ]) {
+      expect(readDatabaseUrl({ DATABASE_URL: url })).toBe(url);
+    }
+  });
+
+  it('leaves MIGRATION_DATABASE_URL alone: migrate sets its own session', () => {
+    const url = `${base}?options=-c%20lock_timeout%3D5s`;
+    expect(readMigrationUrl({ MIGRATION_DATABASE_URL: url })).toBe(url);
+  });
+});
+
+describe('RATE_LIMIT_HASH_KEY', () => {
+  // 32 random bytes, written as base64url, as the deploy guide makes one.
+  const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i * 7 + 1));
+  const written = key.toString('base64url');
+
+  it('is required: the limiter stores no key without it', () => {
+    expect(refusalOf(() => readRateLimitHashKey({}))).toContain('RATE_LIMIT_HASH_KEY');
+    expect(refusalOf(() => readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: '' }))).toContain(
+      'RATE_LIMIT_HASH_KEY',
+    );
+  });
+
+  it('returns the decoded bytes of a base64url key of 32 bytes or more', () => {
+    expect(readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: written })).toEqual(key);
+    const longer = Buffer.alloc(48, 0xfb);
+    expect(readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: longer.toString('base64url') })).toEqual(
+      longer,
+    );
+  });
+
+  it.each([
+    ['too short', Buffer.alloc(31, 0xab).toString('base64url')],
+    ['base64 rather than base64url', Buffer.alloc(32, 0xfb).toString('base64')],
+    ['padded', `${Buffer.alloc(32, 1).toString('base64url')}=`],
+    ['not base64url at all', `${'do-not-print'.repeat(4)}!`],
+    ['with a space', ` ${Buffer.alloc(32, 1).toString('base64url')}`],
+  ])('refuses a key %s without printing it', (_, value) => {
+    const message = refusalOf(() => readRateLimitHashKey({ RATE_LIMIT_HASH_KEY: value }));
+
+    expect(message).toContain('RATE_LIMIT_HASH_KEY');
+    expect(message).not.toContain(value.trim());
   });
 });
 

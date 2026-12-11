@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { defineEndpoint, idSchema, problemSchema, queryIntegerSchema } from '@repo/contracts';
 import type { Problem } from '@repo/contracts';
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { Hono } from 'hono';
+import { DatabaseError } from 'pg';
 import { expect } from 'vitest';
 import * as z from 'zod';
 import { buildApp, defaultDeps } from '../src/app.ts';
@@ -328,4 +330,37 @@ export async function envelopeSink() {
         });
       }),
   };
+}
+
+/**
+ * A unique violation as it reaches the API: pg's `DatabaseError` with every field the protocol
+ * carries, wrapped by Drizzle in a `DrizzleQueryError` whose message holds the SQL and its
+ * parameters. `marker` is in every field that may not be logged (ADR 0099); the real error's shape
+ * is checked against Postgres in `db-errors.db.test.ts`.
+ */
+export function uniqueViolation(marker: string): DrizzleQueryError {
+  const error = new DatabaseError(`duplicate key value violates "${marker}"`, 0, 'error');
+  Object.assign(error, {
+    severity: 'ERROR',
+    code: '23505',
+    detail: `Key (email)=(${marker}) already exists.`,
+    hint: marker,
+    position: '12',
+    internalPosition: '3',
+    internalQuery: `SELECT '${marker}'`,
+    where: `PL/pgSQL function ${marker}() line 1`,
+    schema: 'public',
+    table: 'players',
+    column: 'email',
+    dataType: 'text',
+    constraint: 'players_email_key',
+    file: 'nbtinsert.c',
+    line: '666',
+    routine: '_bt_check_unique',
+  });
+  return new DrizzleQueryError(
+    `insert into "players" ("email") values ($1) -- ${marker}`,
+    [marker],
+    error,
+  );
 }

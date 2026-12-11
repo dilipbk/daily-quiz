@@ -19,7 +19,7 @@ jobs:
     # a required check that doesn't run leaves every pull request blocked.
     name: verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       HUSKY: 0
     steps:

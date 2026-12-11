@@ -330,9 +330,17 @@ async function freePort(): Promise<number> {
   return typeof address === 'object' && address !== null ? address.port : 0;
 }
 
-/** The environment without any Sentry setting of the test runner's. */
+/**
+ * The environment without any Sentry setting of the test runner's, and with what the API needs to
+ * start: a database nothing listens on, and a hash key made for the test.
+ */
 function cleanEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    DATABASE_URL: 'postgresql://app_api@127.0.0.1:1/app',
+    RATE_LIMIT_HASH_KEY: Buffer.alloc(32, 0x5a).toString('base64url'),
+    ...extra,
+  };
   for (const name of Object.keys(env)) {
     if (name.startsWith('SENTRY_') && !(name in extra)) Reflect.deleteProperty(env, name);
   }

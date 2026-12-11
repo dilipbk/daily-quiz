@@ -7,7 +7,14 @@ import { REPORTER_CLOSE_MS, loadReporter, noReporter } from '../src/observabilit
 import type { ErrorReporter } from '../src/observability/reporter.ts';
 import { createSentryReporter, scrubEvent } from '../src/observability/sentry.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer } from '../src/server.ts';
-import { envelopeSink, eventsOf, itemsOf, testApp } from './support.ts';
+import {
+  envelopeSink,
+  eventsOf,
+  itemsOf,
+  recordingLogger,
+  testApp,
+  uniqueViolation,
+} from './support.ts';
 import type { SentFrame } from './support.ts';
 
 // Unexpected errors go to Sentry behind our own reporter, and nothing personal goes with them:
@@ -240,6 +247,43 @@ describe('the Sentry reporter', () => {
     expect(envelopes.join('\n')).not.toContain('do-not-send');
   });
 
+  it('a database error is tagged with its SQLSTATE, constraint and table, and neither the envelope nor the log holds its text (ADR 0099)', async () => {
+    const { envelopes, transport } = recordingTransport();
+    const reporter = sentryReporter(transport);
+    const logger = recordingLogger();
+    // In the wrapper's message, its SQL and parameters, and pg's message, detail, hint and where.
+    const marker = 'do-not-send-db';
+    const app = testApp(
+      {
+        getThing: () => {
+          throw uniqueViolation(marker);
+        },
+      },
+      { reporter, logger },
+    );
+
+    const response = await app.request('/things/abc');
+    await reporter.close(1_000);
+
+    expect(response.status).toBe(500);
+    const [event] = eventsOf(envelopes);
+    expect(event?.tags).toEqual({
+      request_id: response.headers.get('x-request-id'),
+      endpoint: 'things.get',
+      method: 'GET',
+      sqlstate: '23505',
+      constraint: 'players_email_key',
+      table: 'players',
+    });
+    expect(logger.logged).toHaveLength(1);
+    expect(logger.logged[0]?.fields).toMatchObject({
+      sqlstate: '23505',
+      constraint: 'players_email_key',
+    });
+    expect(envelopes.join('\n')).not.toContain(marker);
+    expect(JSON.stringify(logger.logged)).not.toContain(marker);
+  });
+
   it('a thrown value that is not an Error leaves nothing of itself', async () => {
     const { envelopes, transport } = recordingTransport();
     const reporter = sentryReporter(transport);
@@ -456,7 +500,16 @@ describe('the Sentry reporter', () => {
           { type: 'TypeError', value: 'do-not-send (b)' },
         ],
       },
-      tags: { request_id: 'req_1', endpoint: 'things.get', method: 'GET', note: 'do-not-send-tag' },
+      tags: {
+        request_id: 'req_1',
+        endpoint: 'things.get',
+        method: 'GET',
+        sqlstate: '23505',
+        constraint: 'players_email_key',
+        table: 'players',
+        note: 'do-not-send-tag',
+        column: 'do-not-send-column',
+      },
       contexts: {
         runtime: { name: 'node', version: 'v26.13.1', raw_description: 'do-not-send-runtime' },
         os: { name: 'do-not-send-os' },
@@ -495,7 +548,14 @@ describe('the Sentry reporter', () => {
           { type: 'TypeError', value: '[withheld]' },
         ],
       },
-      tags: { request_id: 'req_1', endpoint: 'things.get', method: 'GET' },
+      tags: {
+        request_id: 'req_1',
+        endpoint: 'things.get',
+        method: 'GET',
+        sqlstate: '23505',
+        constraint: 'players_email_key',
+        table: 'players',
+      },
       contexts: { runtime: { name: 'node', version: 'v26.13.1' } },
     });
     expect(JSON.stringify(scrubbed)).not.toContain('do-not-send');

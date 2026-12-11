@@ -2,13 +2,27 @@
 // directly, so it is PID 1 and receives the platform's stop signal itself.
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
-import { ConfigError, readClientIpHeader, readCommit, readPort, readSentry } from './env.ts';
+import { createPools } from './db/pool.ts';
+import { checkApplicationRole, checkRoleAtStart } from './db/role-check.ts';
+import {
+  ConfigError,
+  readClientIpHeader,
+  readCommit,
+  readDatabaseUrl,
+  readPort,
+  readRateLimitHashKey,
+  readSentry,
+} from './env.ts';
+import { POOLS_END_MS, closeBeforeExit } from './exit.ts';
 import { announceClientAddress } from './http/client-address.ts';
 import { runMigrate } from './migrate.ts';
 import { describeCrash, handleProcessCrashes } from './observability/crash.ts';
 import { createLogger } from './observability/log.ts';
-import { REPORTER_CLOSE_MS, loadReporter } from './observability/reporter.ts';
+import { loadReporter } from './observability/reporter.ts';
+import { createPostgresStore } from './rate-limit/postgres-store.ts';
 import { SHUTDOWN_DEADLINE_MS, startServer, stopOnSignals } from './server.ts';
+import type { StopControl } from './server.ts';
+import { within } from './within.ts';
 
 // Before any command runs: a crash prints its error's name and frames, never its message (BE-08).
 const crashes = handleProcessCrashes();
@@ -17,28 +31,74 @@ const log = (line: string): void => {
   console.log(line);
 };
 
+/** How long the role check at start waits for a connection before calling the database unreachable. */
+const ROLE_CHECK_TIMEOUT_MS = 3_000;
+
+/** What a failed start prints: a ConfigError's own text, which names a setting and never its value. */
+function startFailure(error: unknown): string {
+  return error instanceof ConfigError ? error.message : describeCrash(error, 'start-up failed');
+}
+
 async function api(): Promise<void> {
   const port = readPort(process.env);
   const commit = readCommit(process.env);
   const clientIpHeader = readClientIpHeader(process.env);
   const sentry = readSentry(process.env);
+  const databaseUrl = readDatabaseUrl(process.env);
+  const hashKey = readRateLimitHashKey(process.env);
   // The API logs JSON lines (ADR 0087); the smoke finds the stop's text inside `msg`.
   const logger = createLogger(console.log, Date.now);
   // Without SENTRY_DSN the Sentry SDK is never imported (ADR 0087).
   const reporter = await loadReporter(sentry, commit);
   crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
-  const app = createApp({ commit, logger, reporter, clientIpHeader });
-  const server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
+  const pools = createPools(databaseUrl, logger);
+  // Set once the server listens; the role re-check reads it.
+  let control: StopControl | undefined = undefined;
+  let server: Awaited<ReturnType<typeof startServer>>;
+  try {
+    // A role that can change the schema stops the start; an unreachable database does not, and
+    // the check is tried again until it answers (D2, ADR 0079).
+    await checkRoleAtStart({
+      check: () => checkApplicationRole(pools.main, ROLE_CHECK_TIMEOUT_MS),
+      logger,
+      after: (ms, run) => {
+        setTimeout(run, ms).unref();
+      },
+      // A refusal found after start ends the process through the same graceful stop a signal
+      // uses, with code 1. `control` is never undefined here: a refusal at start is thrown, not
+      // passed to `stop`, and the first re-check runs ROLE_RECHECK_MS (30 s) after start, by when
+      // the server listens and `control` is set; a start that fails before then exits the
+      // process first. The exit is only a fallback that keeps the refusal fatal if that changes.
+      stop: (code) => {
+        if (control === undefined) process.exit(code);
+        else control.stop('a refused database role', code);
+      },
+      stopping: () => control?.stopping() ?? false,
+    });
+    // Every machine counts in one table, so a caller has one limit however many there are
+    // (ADR 0094).
+    const rateLimitStore = createPostgresStore({ pool: pools.limiter, hashKey, logger });
+    const app = createApp({ commit, logger, reporter, clientIpHeader, rateLimitStore });
+    server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
+  } catch (error) {
+    // A refused role or a port it can't take: an idle connection would keep the process up.
+    await within(
+      pools.end().catch(() => undefined),
+      POOLS_END_MS,
+    );
+    throw error;
+  }
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
   announceClientAddress(logger, clientIpHeader);
-  stopOnSignals(server, {
+  control = stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,
-    // The reporter sends what it holds after the server has stopped, then the process exits
-    // even if a request to Sentry is still open: its socket would keep Node running (ADR 0087).
+    // After the server has stopped, the pools close while the reporter sends what it holds
+    // (`closeBeforeExit`), then the process exits even if a connection or a request to Sentry is
+    // still open: its socket would keep Node running (ADR 0087).
     exit: (code) => {
-      void reporter.close(REPORTER_CLOSE_MS).finally(() => process.exit(code));
+      void closeBeforeExit(pools, reporter).finally(() => process.exit(code));
     },
     log: (line) => {
       logger.info(line);
@@ -77,9 +137,7 @@ if (command === undefined) {
   } catch (error) {
     // A setting it can't use, or a port it can't take: say which, then stop. Our ConfigError's
     // message names the setting and never its value; any other message could quote a row.
-    console.error(
-      error instanceof ConfigError ? error.message : describeCrash(error, 'start-up failed'),
-    );
+    console.error(startFailure(error));
     process.exitCode = 1;
   }
 }

@@ -25,22 +25,90 @@ export function readCommit(env: NodeJS.ProcessEnv): string {
 }
 
 /**
+ * A Postgres connection string from `name`, which must be set and a `postgres://` or
+ * `postgresql://` URL with a host. `unsetHint` follows the "not set" message: which variable it
+ * never falls back to. The one validation both connection strings share, so they cannot drift.
+ */
+function readPostgresUrl(env: NodeJS.ProcessEnv, name: string, unsetHint: string): string {
+  const value = env[name];
+  if (value === undefined || value === '') {
+    throw new ConfigError(`${name} is not set. ${unsetHint}`);
+  }
+  const url = URL.parse(value);
+  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
+    throw new ConfigError(`${name} must be a postgres:// or postgresql:// URL with a host.`);
+  }
+  return value;
+}
+
+/**
  * The migration role's connection string. It has a variable of its own so that the migration
  * role and the application's role stay apart (roadmap §7, ADR 0080); it never falls back to
  * `DATABASE_URL`. TLS is chosen by the URL's `sslmode`.
  */
 export function readMigrationUrl(env: NodeJS.ProcessEnv): string {
-  const value = env.MIGRATION_DATABASE_URL;
-  if (value === undefined || value === '') {
-    throw new ConfigError('MIGRATION_DATABASE_URL is not set. migrate never uses DATABASE_URL.');
-  }
-  const url = URL.parse(value);
-  if (url === null || !['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname === '') {
+  return readPostgresUrl(env, 'MIGRATION_DATABASE_URL', 'migrate never uses DATABASE_URL.');
+}
+
+/**
+ * The URL parameters by which pg 8.23 (through pg-connection-string 2.14) would replace what the
+ * pools set: it merges a URL's parameters over the pool's config, by these snake_case names only.
+ * `options` carries any `-c` setting, the time zone and the role among them.
+ */
+const SESSION_PARAMETERS: readonly string[] = [
+  'options',
+  'statement_timeout',
+  'query_timeout',
+  'lock_timeout',
+  'idle_in_transaction_session_timeout',
+  'application_name',
+];
+
+/**
+ * The application's connection string (`DATABASE_URL`): the role that holds only what migrations
+ * grant it (D2, BE-02). It never falls back to `MIGRATION_DATABASE_URL`, so the API cannot run as
+ * a role that can change the schema by accident. TLS is chosen by the URL's `sslmode`. It may not
+ * carry a parameter that overrides the pools' session settings (`SESSION_PARAMETERS`).
+ */
+export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
+  const value = readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
+  // readPostgresUrl has parsed it already. Names are decoded, and compared in any case.
+  const names = [...new URL(value).searchParams.keys()].map((name) => name.toLowerCase());
+  const parameter = SESSION_PARAMETERS.find((name) => names.includes(name));
+  if (parameter !== undefined) {
     throw new ConfigError(
-      'MIGRATION_DATABASE_URL must be a postgres:// or postgresql:// URL with a host.',
+      `DATABASE_URL must not set ${parameter}: the API's pools set the session's time zone, timeouts and name themselves.`,
     );
   }
   return value;
+}
+
+/** The shortest hash key the limiter accepts: HMAC-SHA256's own block of security. */
+const MIN_HASH_KEY_BYTES = 32;
+
+/**
+ * The limiter's hash key (`RATE_LIMIT_HASH_KEY`, ADR 0094): 32 random bytes or more, written as
+ * unpadded base64url, the same on every machine. Every key the limiter stores is an HMAC under it,
+ * so the database never holds an address or a player id as it is.
+ */
+export function readRateLimitHashKey(env: NodeJS.ProcessEnv): Buffer {
+  const value = env.RATE_LIMIT_HASH_KEY;
+  if (value === undefined || value === '') {
+    throw new ConfigError(
+      'RATE_LIMIT_HASH_KEY is not set. The API stores no rate limit key without it.',
+    );
+  }
+  // Buffer's decoder skips what it can't read, so the text must be exactly what it would write.
+  const key = Buffer.from(value, 'base64url');
+  if (!/^[A-Za-z0-9_-]+$/.test(value) || key.toString('base64url') !== value) {
+    throw new ConfigError('RATE_LIMIT_HASH_KEY must be unpadded base64url.');
+  }
+  if (key.length < MIN_HASH_KEY_BYTES) {
+    throw new ConfigError(
+      `RATE_LIMIT_HASH_KEY must decode to at least ${String(MIN_HASH_KEY_BYTES)} bytes.`,
+    );
+  }
+  return key;
 }
 
 /** Forwarding headers a client can append to: never where the client's address is read from. */

@@ -1,9 +1,8 @@
 import { endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
-import { createConfigService } from './config/service.ts';
-import { defaultConfigValues } from './config/values.ts';
-import type { ConfigValues } from './config/values.ts';
+import { createConfigService, defaultConfigValues } from './config/index.ts';
+import type { ConfigValues } from './config/index.ts';
 import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
@@ -49,7 +48,7 @@ export function defaultDeps(): AppDeps {
     logger: silentLogger,
     reporter: noReporter,
     resolvePrincipal: nobody, // until BE-03 reads a session
-    rateLimitStore: createMemoryStore(), // until BE-02's (ADR 0086)
+    rateLimitStore: createMemoryStore(), // the tests' default; main.ts wires Postgres's (ADR 0094)
     clientIpHeader: undefined, // none: the socket's address (ADR 0086)
   };
 }

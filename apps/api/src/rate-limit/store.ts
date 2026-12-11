@@ -1,6 +1,7 @@
 // Where the limiter counts (ADR 0086): fixed windows aligned to the clock, so that a hit is one
 // statement in Postgres later (`INSERT … ON CONFLICT (key, window_start) DO UPDATE …`) and two
-// machines agree on a window without talking. Until BE-02 the counters live in this process.
+// machines agree on a window without talking. The API counts in Postgres (ADR 0094,
+// `postgres-store.ts`); the memory store below counts in this process when that store fails.
 
 export interface WindowCount {
   /** The hits on the key in this window, this one included. */

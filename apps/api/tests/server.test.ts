@@ -247,4 +247,42 @@ describe('stopOnSignals', () => {
       expect(lines.join('\n')).toContain(outcome);
     },
   );
+
+  it.each([
+    ['clean', 1],
+    ['forced', 1],
+  ] as const)(
+    'a stop the API asks for itself drains the same way and exits 1 (%s)',
+    async (outcome, code) => {
+      const signals = new EventEmitter();
+      const stops: number[] = [];
+      const exits: number[] = [];
+      const lines: string[] = [];
+      const server: RunningServer = {
+        port: 0,
+        limits: SERVER_LIMITS,
+        stop: (deadlineMs) => {
+          stops.push(deadlineMs);
+          return Promise.resolve(outcome);
+        },
+      };
+
+      const control = stopOnSignals(server, {
+        on: (name, listener) => signals.on(name, listener),
+        deadlineMs: 4_000,
+        exit: (exitCode) => exits.push(exitCode),
+        log: (line) => lines.push(line),
+      });
+      expect(control.stopping()).toBe(false);
+      control.stop('a refused database role', 1);
+      expect(control.stopping()).toBe(true);
+      // A signal during the stop starts no second one.
+      signals.emit('SIGTERM');
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(stops).toEqual([4_000]);
+      expect(exits).toEqual([code]);
+      expect(lines[0]).toBe('stopping on a refused database role');
+    },
+  );
 });
