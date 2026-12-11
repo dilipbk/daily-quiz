@@ -32,7 +32,7 @@ The shape is already decided, piece by piece: one container image and one deploy
 
 3. **Modules meet at `index.ts`.** Code outside a module imports that module's `index.ts` and nothing deeper, with one exception: `tables.ts` may be imported by another module's `tables.ts` (a foreign key) or `queries.ts` (a read-only join). **Only the owning module writes to a table.** A module that needs another's data changed calls a function the owner exports.
 
-4. **One transaction per command, opened by the service that owns the command.** It passes the transaction to its own queries and, when a command spans modules (a completion writes a session and two ledgers), to the functions the other modules export, which take the executor as their first argument. No module opens a second transaction inside it, and nothing awaits a network call inside it (roadmap §7).
+4. **One transaction per command, opened by the service that owns the command,** through `inTransaction` (`src/db/client.ts`) and never Drizzle's own `db.transaction` on the pool: in drizzle-orm 0.45.4 that loses the connection when `BEGIN` fails, and `inTransaction` checks the connection out itself and closes one whose statement got no answer. It passes the transaction to its own queries and, when a command spans modules (a completion writes a session and two ledgers), to the functions the other modules export, which take the executor as their first argument. No module opens a second transaction inside it, and nothing awaits a network call inside it (roadmap §7).
 
 5. **Rules are computed in the packages, never in a module.** A service passes plain values to `quiz-engine` or `game-rules` and stores what comes back. A query never encodes a rule: no XP arithmetic or streak logic in SQL.
 
