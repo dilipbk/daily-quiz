@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  lintBase,
   lintIgnores,
   lintMigrations,
-  mainMigrations,
+  migrationAt,
+  migrationsAt,
   SQUAWK_RULES,
   type MigrationFinding,
 } from './db/migration-lint.ts';
@@ -31,6 +33,14 @@ async function lint(
   ];
 }
 
+/** The environment of CI's run on a push to main. */
+const pushToMain: NodeJS.ProcessEnv = {
+  CI: 'true',
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_EVENT_PATH: '/home/runner/work/_temp/_github_workflow/event.json',
+};
+
 async function rulesOf(
   fixture: string,
   vendorMigrations: readonly string[] = [],
@@ -42,18 +52,23 @@ async function rulesOf(
 
 describe('BE-02 done-when: migrations are expand-then-contract (the migration lint, ADR 0093)', () => {
   it('the real migrations pass', async () => {
-    const main = mainMigrations();
+    const base = lintBase(process.env);
+    const main = migrationsAt(base.ref);
     if (main === undefined) {
-      // A local clone may have no origin/main; CI always has it.
-      if (process.env.CI !== undefined) throw new Error('origin/main cannot be resolved in CI.');
+      // A local clone may have no origin/main; CI always has it, and a push's base commit too.
+      if (base.required) throw new Error(`${base.label} cannot be resolved in CI.`);
       console.log(
-        'migration lint: origin/main not found, so the order and edit checks did not run',
+        `migration lint: ${base.label} not found, so the order and edit checks did not run`,
       );
     }
-    expect(await lintMigrations(migrations, main ?? [])).toEqual([]);
+    expect(
+      await lintMigrations(migrations, main ?? [], {
+        readMainFile: (file) => migrationAt(base.ref, file),
+      }),
+    ).toEqual([]);
   });
 
-  it('squawk runs exactly the thirteen rules D4 and the review name', () => {
+  it('squawk runs exactly the fourteen rules D4 and the review name', () => {
     expect([...SQUAWK_RULES].sort()).toEqual(
       [
         'ban-drop-column',
@@ -69,6 +84,7 @@ describe('BE-02 done-when: migrations are expand-then-contract (the migration li
         'require-lock-timeout',
         'adding-field-with-default',
         'disallowed-unique-constraint',
+        'require-concurrent-index-deletion',
       ].sort(),
     );
   });
@@ -88,6 +104,7 @@ describe('BE-02 done-when: migrations are expand-then-contract (the migration li
       'no-lock-timeout',
       'volatile-default',
       'unique-constraint',
+      'drop-index',
     ]) {
       for (const rule of await rulesOf(fixture)) seen.add(rule);
     }
@@ -133,6 +150,72 @@ describe('BE-02 done-when: migrations are expand-then-contract (the migration li
 
     it('a contract step with its note passes', async () => {
       expect(await lint('contract-with-note')).toEqual([]);
+    });
+
+    // Statements squawk does not refuse, which break the previous release's code (finding 2).
+    it.each([
+      ['DROP SCHEMA', 'drop-schema'],
+      ['TRUNCATE', 'truncate'],
+      ['REVOKE', 'revoke'],
+      ['ALTER COLUMN … DROP DEFAULT', 'drop-default'],
+    ])('%s without a contract note directly above it', async (_, rule) => {
+      expect(await lint(rule)).toEqual([{ file: `20261211000000000_${rule}.sql`, rule, line: 4 }]);
+    });
+
+    it('each of those statements with its contract note passes', async () => {
+      expect(await lint('contract-statements-with-note')).toEqual([]);
+    });
+  });
+
+  describe('statements no note lets through (finding 2, ADR 0092 decisions 3 and 4)', () => {
+    it('a DO block, whose body no rule can read', async () => {
+      expect(await lint('do-block')).toEqual([
+        { file: '20261211000000000_do-block.sql', rule: 'do-block', line: 4 },
+      ]);
+    });
+
+    it('ALTER DEFAULT PRIVILEGES', async () => {
+      expect(await rulesOf('default-privileges')).toEqual(['default-privileges']);
+    });
+
+    it('OWNER TO', async () => {
+      expect(await rulesOf('owner-to')).toEqual(['owner-to']);
+    });
+
+    it('GRANT of CREATE or ALL on a schema or a database', async () => {
+      const file = '20261211000000000_grant-create.sql';
+      expect(await lint('grant-create')).toEqual([
+        { file, rule: 'grant-create', line: 4 },
+        { file, rule: 'grant-create', line: 5 },
+        { file, rule: 'grant-create', line: 6 },
+      ]);
+    });
+
+    it('a contract or reason note above them changes nothing', async () => {
+      const file = '20261211000000000_refused.sql';
+      expect(await lint('refused-with-note')).toEqual([
+        { file, rule: 'do-block', line: 5 },
+        { file, rule: 'default-privileges', line: 7 },
+        { file, rule: 'owner-to', line: 9 },
+        { file, rule: 'grant-create', line: 11 },
+      ]);
+    });
+
+    it('a column named owner renamed is a rename, not OWNER TO', async () => {
+      expect(await rulesOf('rename-owner-column')).toEqual(['renaming-column']);
+    });
+
+    it('the words inside a string or a dollar-quoted body fire no rule', async () => {
+      expect(await lint('keywords-in-strings')).toEqual([]);
+    });
+  });
+
+  describe('every file node-pg-migrate would load is linted (finding 1)', () => {
+    it.each([
+      ['file-type-js', '20261212000000000_drop.js'],
+      ['file-type-mts', '20261212000000000_drop.mts'],
+    ])('%s: a migration that is neither .sql nor .ts', async (fixture, file) => {
+      expect(await lint(fixture)).toEqual([{ file, rule: 'file-type', line: 1 }]);
     });
   });
 
@@ -256,6 +339,18 @@ describe('BE-02 done-when: migrations are expand-then-contract (the migration li
       expect(await rulesOf('ts-extra-statement')).toEqual(['ts-migration-shape']);
     });
 
+    it('a well-shaped up in a comment above the real one, which drops a table', async () => {
+      expect(await rulesOf('ts-commented-up')).toEqual(['ts-migration-shape']);
+    });
+
+    it('an import and a top-level call above a well-shaped up', async () => {
+      expect(await rulesOf('ts-import-exec')).toEqual(['ts-migration-shape']);
+    });
+
+    it('an index dropped without CONCURRENTLY', async () => {
+      expect(await rulesOf('drop-index')).toEqual(['require-concurrent-index-deletion']);
+    });
+
     it('a unique constraint added to an existing table without an index built first', async () => {
       expect(await rulesOf('unique-constraint')).toEqual(['disallowed-unique-constraint']);
     });
@@ -372,6 +467,76 @@ describe('BE-02 done-when: migrations are expand-then-contract (the migration li
 
     it("a file name without node-pg-migrate's 17-digit UTC prefix", async () => {
       expect(await rulesOf('bad-file-name')).toEqual(['file-name']);
+    });
+
+    it('finding 3: BE-04 merged first, then BE-03 with an older file and no rebase, turns main red', async () => {
+      const be03 = '20261212000000000_be-03.sql';
+      const be04 = '20261213000000000_be-04.sql';
+      const before = 'b'.repeat(40);
+      // The push of BE-03's merge to main: its base is main as it was before the push.
+      const base = lintBase(pushToMain, () => JSON.stringify({ before }));
+      const filesAt: Record<string, readonly string[]> = {
+        [before]: [be04],
+        // After the push, origin/main holds both files, so it sees no order to check.
+        'origin/main': [be03, be04],
+      };
+      expect(await lint('push-to-main', filesAt['origin/main'])).toEqual([]);
+      expect(await lint('push-to-main', filesAt[base.ref])).toEqual([
+        { file: be03, rule: 'sorts-after-main', line: 1 },
+      ]);
+    });
+  });
+
+  describe("rule 6's base: what a run compares with (finding 3)", () => {
+    const unreadable = (): string => {
+      throw new Error('ENOENT');
+    };
+
+    it("a push to main compares with the push's before commit, and must resolve it", () => {
+      const before = '0123456789abcdef0123456789abcdef01234567';
+      expect(lintBase(pushToMain, () => JSON.stringify({ before }))).toEqual({
+        ref: before,
+        label: "the push's before commit",
+        required: true,
+      });
+    });
+
+    it('a pull request compares with origin/main, and must resolve it', () => {
+      expect(
+        lintBase(
+          { CI: 'true', GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/41/merge' },
+          unreadable,
+        ),
+      ).toEqual({ ref: 'origin/main', label: 'origin/main', required: true });
+    });
+
+    it('a push to another branch compares with origin/main', () => {
+      expect(lintBase({ ...pushToMain, GITHUB_REF: 'refs/heads/feat/x' }, unreadable).ref).toBe(
+        'origin/main',
+      );
+    });
+
+    it('a local run compares with origin/main, and may go without it', () => {
+      expect(lintBase({}, unreadable)).toEqual({
+        ref: 'origin/main',
+        label: 'origin/main',
+        required: false,
+      });
+    });
+
+    it.each([
+      ['a before of all zeros, a new branch', () => JSON.stringify({ before: '0'.repeat(40) })],
+      ['no before', () => JSON.stringify({})],
+      ['a before that is not a commit id', () => JSON.stringify({ before: 'main' })],
+      ['an event file that is not JSON', () => 'not json'],
+      ['an event file that cannot be read', unreadable],
+    ])('a push to main with %s fails loudly', (_, readEvent) => {
+      expect(() => lintBase(pushToMain, readEvent)).toThrow(/before/);
+    });
+
+    it('a push to main with no event file fails loudly', () => {
+      const env = { ...pushToMain, GITHUB_EVENT_PATH: undefined };
+      expect(() => lintBase(env, unreadable)).toThrow(/GITHUB_EVENT_PATH/);
     });
   });
 

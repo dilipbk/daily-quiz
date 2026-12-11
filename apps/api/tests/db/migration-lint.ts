@@ -6,8 +6,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The migration rules of ADR 0093 (D4, BE-02). squawk checks rules 1 to 4 on each file's
-// `-- Up Migration` section; this file checks every squawk-ignore and its note, lock_timeout
-// first, rule 5's names, rule 6's order and edits, the vendor exemption, and the shape of a `.ts`
+// `-- Up Migration` section; this file checks every squawk-ignore and its note, the statements
+// squawk does not refuse (contract steps it misses, and what ADR 0092 forbids outright),
+// lock_timeout first, rule 5's names, rule 6's order and edits, the vendor exemption, that every
+// file node-pg-migrate would load is one of the two kinds linted, and the shape of a `.ts`
 // migration, which squawk cannot read.
 
 export interface MigrationFinding {
@@ -34,6 +36,7 @@ const CONTRACT_RULES: readonly string[] = [
 export const SQUAWK_RULES: readonly string[] = [
   ...CONTRACT_RULES,
   'require-concurrent-index-creation', // rule 2
+  'require-concurrent-index-deletion', // rule 2: a plain DROP INDEX locks the table out
   'disallowed-unique-constraint', // rule 2: add UNIQUE USING INDEX on an index built concurrently
   'adding-foreign-key-constraint', // rule 3
   'constraint-missing-not-valid',
@@ -49,7 +52,7 @@ export const SQUAWK_RULES: readonly string[] = [
 export const VENDOR_MIGRATIONS: readonly string[] = ['pgboss-schema'];
 
 export interface LintOptions {
-  /** A file's text on `origin/main`; git by default. */
+  /** A file's text on the base (`origin/main`, or a push's before commit); git on origin/main by default. */
   readonly readMainFile?: (file: string) => string;
   /** VENDOR_MIGRATIONS by default. */
   readonly vendorMigrations?: readonly string[];
@@ -210,6 +213,11 @@ function statements(masked: string): Statement[] {
   return found;
 }
 
+/** The `count` lines directly above 1-based `line`: where its notes must sit. */
+function notesAbove(lines: readonly string[], line: number, count: number): readonly string[] {
+  return lines.slice(Math.max(0, line - 1 - count), line - 1);
+}
+
 /**
  * Every squawk-ignore in the file's comments, in any form, whether squawk honours it or not, so
  * the lint and squawk never disagree in the unsafe direction (C1). `-file` is for listed vendor
@@ -248,10 +256,7 @@ export function lintIgnores(
       const needsContract = rules.some((rule) => CONTRACT_RULES.includes(rule));
       const needsReason = rules.some((rule) => !CONTRACT_RULES.includes(rule));
       // The notes sit on the lines directly above the ignore, in either order when both are due.
-      const notes = lines.slice(
-        Math.max(0, line - 1 - (needsContract && needsReason ? 2 : 1)),
-        line - 1,
-      );
+      const notes = notesAbove(lines, line, needsContract && needsReason ? 2 : 1);
       if (needsContract && !notes.some((note) => CONTRACT_NOTE.test(note))) {
         findings.push({ file, rule: 'contract-note', line });
       }
@@ -370,6 +375,81 @@ function badNames(raw: string, masked: string): number[] {
   return offsets;
 }
 
+/**
+ * Contract steps squawk does not refuse: each breaks the previous release's code (ADR 0093 rule 1),
+ * so each needs a contract note on the line directly above the statement, as an ignore of a
+ * rule-1 rule does. Tested on a statement's text with comments, strings, quoted identifiers and
+ * dollar-quoted bodies blanked, so a word inside any of them fires nothing.
+ */
+const CONTRACT_STATEMENTS: readonly { readonly rule: string; readonly pattern: RegExp }[] = [
+  { rule: 'drop-schema', pattern: /^DROP\s+SCHEMA\b/i },
+  { rule: 'truncate', pattern: /^TRUNCATE\b/i },
+  { rule: 'revoke', pattern: /^REVOKE\b/i },
+  {
+    rule: 'drop-default',
+    pattern: /^ALTER\s+TABLE\b[\s\S]*\bALTER\s+(?:COLUMN\s+)?(?:"[^"]*"|\w+)\s+DROP\s+DEFAULT\b/i,
+  },
+];
+
+/** `OWNER TO` that is not the end of renaming something called `owner`. */
+function changesOwner(statement: string): boolean {
+  if (!/^ALTER\b/i.test(statement)) return false;
+  for (const match of statement.matchAll(/\bOWNER\s+TO\b/gi)) {
+    const before = statement.slice(0, match.index);
+    if (!/\bRENAME\s+(?:COLUMN\s+|CONSTRAINT\s+)?$/i.test(before)) return true;
+  }
+  return false;
+}
+
+/** `GRANT` of `CREATE` or `ALL` on a schema or a database. */
+function grantsCreate(statement: string): boolean {
+  const grant = /^GRANT\b([\s\S]*?)\bON\s+(?:SCHEMA|DATABASE)\b/i.exec(statement);
+  return grant !== null && /\b(?:CREATE|ALL)\b/i.test(grant[1] ?? '');
+}
+
+/**
+ * Statements refused whatever note they carry: a `DO` block's body is opaque to every rule, and
+ * ADR 0092 decisions 3 and 4 leave no default privileges, no owner but the migration role, and
+ * no right to create in a schema or the database to anyone else.
+ */
+const REFUSED_STATEMENTS: readonly {
+  readonly rule: string;
+  readonly test: (s: string) => boolean;
+}[] = [
+  { rule: 'do-block', test: (statement) => /^DO\b/i.test(statement) },
+  {
+    rule: 'default-privileges',
+    test: (statement) => /^ALTER\s+DEFAULT\s+PRIVILEGES\b/i.test(statement),
+  },
+  { rule: 'owner-to', test: changesOwner },
+  { rule: 'grant-create', test: grantsCreate },
+];
+
+/** The findings of the two lists above on one Up section's statements. */
+function badStatements(
+  file: string,
+  lines: readonly string[],
+  masked: string,
+  offset: number,
+): MigrationFinding[] {
+  const findings: MigrationFinding[] = [];
+  for (const statement of statements(masked)) {
+    const line = offset + lineAt(masked, statement.start);
+    for (const { rule, pattern } of CONTRACT_STATEMENTS) {
+      if (
+        pattern.test(statement.text) &&
+        !notesAbove(lines, line, 1).some((note) => CONTRACT_NOTE.test(note))
+      ) {
+        findings.push({ file, rule, line });
+      }
+    }
+    for (const { rule, test } of REFUSED_STATEMENTS) {
+      if (test(statement.text)) findings.push({ file, rule, line });
+    }
+  }
+  return findings;
+}
+
 function lintSql(file: string, text: string, binary: string, vendor: boolean): MigrationFinding[] {
   const findings = lintIgnores(file, text, vendor);
   const up = UP.exec(text);
@@ -405,79 +485,92 @@ function lintSql(file: string, text: string, binary: string, vendor: boolean): M
     for (const at of badNames(upText, masked)) {
       findings.push({ file, rule: 'explicit-name', line: offset + lineAt(masked, at) });
     }
+    findings.push(...badStatements(file, text.split('\n'), masked, offset));
   }
   return findings;
 }
 
 const LITERAL = String.raw`('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|` + '`[^`$]*`)';
-/** The whole of a concurrent-index migration's `up`, comments removed. */
-const TS_UP_SHAPE = new RegExp(
-  String.raw`^\s*pgm\.noTransaction\(\);?\s*pgm\.sql\(\s*` +
-    LITERAL +
-    String.raw`\s*,?\s*\);?\s*pgm\.sql\(\s*` +
-    LITERAL +
-    String.raw`\s*,?\s*\);?\s*$`,
+const PGM = String.raw`\(\s*pgm(?:\s*:\s*MigrationBuilder)?\s*\)\s*(?::\s*(?:void|Promise<void>)\s*)?`;
+const NO_TRANSACTION = String.raw`pgm\.noTransaction\(\);?\s*`;
+const SQL_CALL = String.raw`pgm\.sql\(\s*` + LITERAL + String.raw`\s*,?\s*\);?\s*`;
+/**
+ * The whole of a concurrent-index migration, comments removed: the type import, `up` (no
+ * transaction, then the drop and the build of one index) and, if it has one, `down` (no
+ * transaction, then the drop). Nothing else: no other import, export or top-level statement.
+ */
+const TS_SHAPE = new RegExp(
+  String.raw`^\s*(?:import\s+type\s*\{\s*MigrationBuilder\s*\}\s*from\s*(['"])node-pg-migrate\1\s*;?\s*)?` +
+    String.raw`export\s+(?:async\s+)?function\s+up\s*` +
+    PGM +
+    String.raw`\{\s*` +
+    NO_TRANSACTION +
+    SQL_CALL +
+    SQL_CALL +
+    String.raw`\}\s*` +
+    String.raw`(?:export\s+(?:async\s+)?function\s+down\s*` +
+    PGM +
+    String.raw`\{\s*` +
+    NO_TRANSACTION +
+    SQL_CALL +
+    String.raw`\}\s*)?$`,
 );
-const DROP_FIRST = /^DROP INDEX CONCURRENTLY IF EXISTS (\w+)$/i;
-const CREATE_SECOND = /^CREATE (UNIQUE )?INDEX CONCURRENTLY (\w+) ON (?:ONLY )?([\w.]+) .+$/is;
-
-/** The body of `export function up(…) { … }`, braces matched outside string literals. */
-function upBody(text: string): string | undefined {
-  const up = /export\s+(async\s+)?function\s+up\s*\(/.exec(text);
-  if (up === null) return undefined;
-  const open = text.indexOf('{', up.index + up[0].length);
-  if (open === -1) return undefined;
-  let depth = 0;
-  for (let i = open; i < text.length; i += 1) {
-    const c = text[i];
-    if (c === "'" || c === '"' || c === '`') {
-      let j = i + 1;
-      while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1;
-      i = j;
-    } else if (c === '{') {
-      depth += 1;
-    } else if (c === '}') {
-      depth -= 1;
-      if (depth === 0) return text.slice(open + 1, i);
-    }
-  }
-  return undefined;
-}
+const DROP_INDEX = /^DROP INDEX CONCURRENTLY IF EXISTS (\w+)$/i;
+const CREATE_INDEX = /^CREATE (UNIQUE )?INDEX CONCURRENTLY (\w+) ON (?:ONLY )?([\w.]+) .+$/is;
+/**
+ * A TypeScript comment, or a string literal kept whole so a comment marker inside it is not one.
+ * The kept text must then match TS_SHAPE, in which a `/` stands only inside a string and a
+ * template holds no `${`, so no regular expression or nested template can make this and
+ * TypeScript disagree on what is a comment.
+ */
+const TS_COMMENT_OR_STRING =
+  /('(?:[^'\\\n]|\\[\s\S])*'|"(?:[^"\\\n]|\\[\s\S])*"|`(?:[^`\\]|\\[\s\S])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 function unquote(literal: string): string {
   return literal.slice(1, -1).trim().replace(/;$/, '').replace(/\s+/g, ' ');
 }
 
 /**
- * Rule 2 for a `.ts` migration: `up` is exactly `pgm.noTransaction()`, then a drop and a build of
- * one concurrent index of one explicit, static, conventional name. Nothing else runs (M13).
+ * Rule 2 for a `.ts` migration: the file is exactly the shape above, `up` drops and builds one
+ * concurrent index of one explicit, static, conventional name, and `down` drops that index.
+ * Nothing else runs (M13).
  */
 function lintTs(file: string, text: string): MigrationFinding[] {
-  const body = (upBody(text) ?? '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const shape = TS_UP_SHAPE.exec(body);
-  const dropped = DROP_FIRST.exec(unquote(shape?.[1] ?? ''))?.[1];
-  const built = CREATE_SECOND.exec(unquote(shape?.[2] ?? ''));
+  const code = text.replace(
+    TS_COMMENT_OR_STRING,
+    (_, literal: string | undefined) =>
+      // A comment becomes a space; a string literal stays as it is.
+      literal ?? ' ',
+  );
+  const shape = TS_SHAPE.exec(code);
+  const dropped = DROP_INDEX.exec(unquote(shape?.[2] ?? ''))?.[1];
+  const built = CREATE_INDEX.exec(unquote(shape?.[3] ?? ''));
+  const downDropped = shape?.[4] === undefined ? dropped : DROP_INDEX.exec(unquote(shape[4]))?.[1];
   const suffixes = built?.[1] === undefined ? ['_idx'] : ['_key', '_idx'];
   const shaped =
     dropped !== undefined &&
     dropped === built?.[2] &&
+    downDropped === dropped &&
     followsConvention(dropped, built[3] ?? '', suffixes);
   return shaped ? [] : [{ file, rule: 'ts-migration-shape', line: 1 }];
 }
 
 /**
  * Every finding in `dir`'s migrations, sorted by file and line; empty when all pass. `mainFiles`
- * are the file names on `origin/main`; the options let fixtures test rule 6 without git and
- * the vendor exemption without editing VENDOR_MIGRATIONS.
+ * are the file names on the base (`lintBase`); the options let fixtures test rule 6 without git
+ * and the vendor exemption without editing VENDOR_MIGRATIONS.
  */
 export async function lintMigrations(
   dir: string,
   mainFiles: readonly string[],
   options: LintOptions = {},
 ): Promise<readonly MigrationFinding[]> {
-  const readMainFile = options.readMainFile ?? mainMigration;
+  const readMainFile = options.readMainFile ?? ((file) => migrationAt('origin/main', file));
   const vendorMigrations = options.vendorMigrations ?? VENDOR_MIGRATIONS;
-  const files = (await readdir(dir)).filter(isMigration).sort();
+  const files = (await readdir(dir, { withFileTypes: true }))
+    .filter((entry) => (entry.isFile() || entry.isSymbolicLink()) && isLoaded(entry.name))
+    .map((entry) => entry.name)
+    .sort();
   const binary = squawkBinary();
   const latestOnMain = [...mainFiles].sort().at(-1);
   const findings: MigrationFinding[] = [];
@@ -485,7 +578,6 @@ export async function lintMigrations(
 
   for (const file of files) {
     const text = await readFile(join(dir, file), 'utf8');
-    if (!FILE_NAME.test(file)) findings.push({ file, rule: 'file-name', line: 1 });
 
     // Rule 6, for every file, a vendor's included.
     if (mainFiles.includes(file)) {
@@ -493,6 +585,13 @@ export async function lintMigrations(
     } else if (latestOnMain !== undefined && file < latestOnMain) {
       findings.push({ file, rule: 'sorts-after-main', line: 1 });
     }
+
+    // node-pg-migrate runs a .js, .mjs, .cts, .mts and any other file it finds; no rule reads one.
+    if (!LINTED.test(file)) {
+      findings.push({ file, rule: 'file-type', line: 1 });
+      continue;
+    }
+    if (!FILE_NAME.test(file)) findings.push({ file, rule: 'file-name', line: 1 });
 
     // A listed slug belongs to the first file that has it; a later one is not a vendor file.
     const claimed = isVendorFile(file, text, vendorMigrations);
@@ -522,29 +621,86 @@ export async function lintMigrations(
   return findings.sort((a, b) => order(a.file, b.file) || a.line - b.line || order(a.rule, b.rule));
 }
 
-/** What node-pg-migrate reads; a `.gitkeep` and the like are not migrations. */
-function isMigration(name: string): boolean {
-  return /\.(sql|ts)$/.test(name);
+/**
+ * What node-pg-migrate 9.0.0 loads from the folder, without `useGlob` or an `ignorePattern` (as
+ * migrate runs it): every file or link in it, not in its subfolders, whose name does not start
+ * with a dot (`getMigrationFilePaths`). Its loaders take `.sql` as SQL and everything else as a
+ * module (`getDefaultStrategies`, with the default loader as the fallback).
+ */
+function isLoaded(name: string): boolean {
+  return !name.startsWith('.');
 }
+
+/** The two kinds of file the rules read. */
+const LINTED = /\.(sql|ts)$/;
 
 function git(...args: string[]): string {
   return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', stdio: 'pipe' });
 }
 
-/** The migration file names on `origin/main`, or `undefined` when the ref cannot be resolved. */
-export function mainMigrations(): readonly string[] | undefined {
+/** The commit rule 6 compares a run with. */
+export interface LintBase {
+  /** A ref or commit id git can read. */
+  readonly ref: string;
+  /** What to call it in a message: never more than the ref says. */
+  readonly label: string;
+  /** True when a base that cannot be resolved must fail the run (CI) rather than skip rule 6. */
+  readonly required: boolean;
+}
+
+/** A commit id git can read: SHA-1 or SHA-256, not all zeros (GitHub's "no commit before"). */
+const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+/**
+ * The base of rule 6 (finding 3). On a push to `main`, every file is already on `origin/main`, so
+ * the run compares with the push's `before` commit, read from the event file GitHub writes: a
+ * merge that slipped an older migration in turns `main` red. Anywhere else, `origin/main`. A push
+ * to `main` whose `before` cannot be read, or is all zeros, throws.
+ */
+export function lintBase(
+  env: NodeJS.ProcessEnv,
+  readEvent: (path: string) => string = (path) => readFileSync(path, 'utf8'),
+): LintBase {
+  if (env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF !== 'refs/heads/main') {
+    return { ref: 'origin/main', label: 'origin/main', required: env.CI !== undefined };
+  }
+  const path = env.GITHUB_EVENT_PATH;
+  if (path === undefined || path === '') {
+    throw new Error(
+      'A push to main sets no GITHUB_EVENT_PATH, so rule 6 has no base to compare with.',
+    );
+  }
+  let before: unknown;
   try {
-    git('rev-parse', '--verify', '--quiet', 'origin/main');
+    before = (JSON.parse(readEvent(path)) as { before?: unknown } | null)?.before;
+  } catch {
+    before = undefined;
+  }
+  if (typeof before !== 'string' || !COMMIT_ID.test(before) || /^0+$/.test(before)) {
+    throw new Error(
+      "The push event's before commit cannot be read, or is all zeros, so rule 6 has no base to compare with.",
+    );
+  }
+  return { ref: before, label: "the push's before commit", required: true };
+}
+
+/** The names node-pg-migrate would load from the folder at `ref`, or `undefined` when git cannot resolve it. */
+export function migrationsAt(ref: string): readonly string[] | undefined {
+  try {
+    git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
   } catch {
     return undefined;
   }
-  return git('ls-tree', '-r', '--name-only', 'origin/main', MIGRATIONS_PATH)
+  // Without -r: the folder's own entries, as node-pg-migrate reads it. Blobs are files and links.
+  return git('ls-tree', ref, `${MIGRATIONS_PATH}/`)
     .split('\n')
+    .map((line) => /^\d+ blob [0-9a-f]+\t(.+)$/.exec(line)?.[1])
+    .filter((path) => path !== undefined)
     .map((path) => path.slice(MIGRATIONS_PATH.length + 1))
-    .filter(isMigration);
+    .filter(isLoaded);
 }
 
-/** A migration's text as `origin/main` has it. */
-function mainMigration(file: string): string {
-  return git('show', `origin/main:${MIGRATIONS_PATH}/${file}`);
+/** A migration's text at `ref`. */
+export function migrationAt(ref: string, file: string): string {
+  return git('show', `${ref}:${MIGRATIONS_PATH}/${file}`);
 }
