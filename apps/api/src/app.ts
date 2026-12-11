@@ -1,9 +1,8 @@
 import { endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
-import { createConfigService } from './config/service.ts';
-import { defaultConfigValues } from './config/values.ts';
-import type { ConfigValues } from './config/values.ts';
+import { createConfigService, defaultConfigValues } from './config/index.ts';
+import type { ConfigValues } from './config/index.ts';
 import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
