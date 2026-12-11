@@ -626,7 +626,7 @@ describe('personal data outside identity and device tables: only by a recorded e
 
   it('a pseudonymised column in an ops table without an exception is a finding', () => {
     expect(pseudonymised({})).toEqual([
-      'public.t.caller_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+      'public.t.caller_hash is classed pseudonymised in an ops table; personal data belongs only in identity and device tables, so move the column or its table',
     ]);
   });
 
@@ -635,7 +635,7 @@ describe('personal data outside identity and device tables: only by a recorded e
     expect(
       pseudonymised({ personalDataExceptions: [{ ...exception, column: 'other_hash' }] }),
     ).toEqual([
-      'public.t.caller_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+      'public.t.caller_hash is classed pseudonymised in an ops table; personal data belongs only in identity and device tables, so move the column or its table',
       'public.t.other_hash is listed in PERSONAL_DATA_EXCEPTIONS but no such column is in the database; remove the exception',
     ]);
   });

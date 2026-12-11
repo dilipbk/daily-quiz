@@ -49,7 +49,7 @@ describe('the data map on the migrated database', () => {
     expect(
       checkDataMap(catalog, dataMap, { ...dataMapSettings, personalDataExceptions: [] }),
     ).toEqual([
-      'public.rate_limit_windows.key_hash is classed pseudonymised in a ops table; personal data belongs only in identity and device tables, so move the column or its table',
+      'public.rate_limit_windows.key_hash is classed pseudonymised in an ops table; personal data belongs only in identity and device tables, so move the column or its table',
     ]);
   });
 

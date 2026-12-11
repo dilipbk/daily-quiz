@@ -255,7 +255,7 @@ function checkColumns(
       const exception = exceptions.find((candidate) => candidate.column === column);
       if (exception === undefined) {
         findings.push(
-          `${at} is classed ${String(cls)} in a ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
+          `${at} is classed ${String(cls)} in ${/^[aeiou]/.test(entry.area) ? 'an' : 'a'} ${entry.area} table; personal data belongs only in identity and device tables, so move the column or its table`,
         );
       } else {
         used.add(exception);
