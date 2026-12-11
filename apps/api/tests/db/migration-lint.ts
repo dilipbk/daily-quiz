@@ -130,13 +130,31 @@ function scan(sql: string): { masked: string; comments: Span[] } {
   let i = 0;
   while (i < sql.length) {
     const rest = sql.slice(i);
-    if (rest.startsWith('--') || rest.startsWith('/*')) {
-      const line = rest.startsWith('--');
-      const end = line ? sql.indexOf('\n', i) : sql.indexOf('*/', i + 2);
-      const stop = end === -1 ? sql.length : line ? end : end + 2;
+    if (rest.startsWith('--')) {
+      // Postgres ends a line comment at a newline or a bare carriage return.
+      const end = /[\n\r]/.exec(rest)?.index;
+      const stop = end === undefined ? sql.length : i + end;
       comments.push({ start: i, end: stop });
       blank(i, stop);
       i = stop;
+    } else if (rest.startsWith('/*')) {
+      // Block comments nest in Postgres: the comment ends where its depth returns to zero.
+      let depth = 1;
+      let j = i + 2;
+      while (j < sql.length && depth > 0) {
+        if (sql.startsWith('/*', j)) {
+          depth += 1;
+          j += 2;
+        } else if (sql.startsWith('*/', j)) {
+          depth -= 1;
+          j += 2;
+        } else {
+          j += 1;
+        }
+      }
+      comments.push({ start: i, end: j });
+      blank(i, j);
+      i = j;
     } else if (rest.startsWith("'") || rest.startsWith('"')) {
       const quote = rest.charAt(0);
       const escapes =
@@ -148,9 +166,11 @@ function scan(sql: string): { masked: string; comments: Span[] } {
       blank(i + 1, j);
       i = j + 1;
     } else {
-      // Postgres's tag: empty, or a letter or underscore then letters, digits and underscores,
-      // any script's letters included, as squawk reads it.
-      const tag = /^\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/u.exec(rest)?.[0];
+      // Postgres's tag (its lexer's dolq_start and dolq_cont): empty, or a letter, an underscore
+      // or any character at or above U+0080, then those or ASCII digits.
+      const tag = /^\$(?:[A-Za-z_\u0080-\u{10FFFF}][A-Za-z0-9_\u0080-\u{10FFFF}]*)?\$/u.exec(
+        rest,
+      )?.[0];
       if (tag === undefined) {
         i += 1;
       } else {
@@ -191,10 +211,16 @@ function statements(masked: string): Statement[] {
  * Every squawk-ignore in the file's comments, in any form, whether squawk honours it or not, so
  * the lint and squawk never disagree in the unsafe direction (C1). `-file` is for listed vendor
  * files only; any other ignore names its rules and carries a note on the line above it: a
- * contract note for a rule-1 rule, a reason for any other.
+ * contract note for a rule-1 rule, a reason for any other. `commentsOf` is the lexer's by default;
+ * a test passes a broken one to show the raw count below does not depend on it.
  */
-function lintIgnores(file: string, text: string, vendor: boolean): MigrationFinding[] {
-  const { comments } = scan(text);
+export function lintIgnores(
+  file: string,
+  text: string,
+  vendor: boolean,
+  commentsOf: (sql: string) => readonly Span[] = (sql) => scan(sql).comments,
+): MigrationFinding[] {
+  const comments = commentsOf(text);
   const lines = text.split('\n');
   const findings: MigrationFinding[] = [];
   /** Offsets of the ignores read as comments and checked. */

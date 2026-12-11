@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  lintIgnores,
   lintMigrations,
   mainMigrations,
   SQUAWK_RULES,
@@ -184,10 +185,17 @@ describe('the migration lint (ADR 0093)', () => {
       expect(await rulesOf('ignore-dollar-unicode-tag')).toEqual(['contract-note']);
     });
 
-    it('a squawk-ignore the lint cannot read as a comment is refused, whatever fooled its lexer', async () => {
-      // A nested block comment: Postgres and squawk read it whole, the lint's lexer does not.
+    it('a squawk-ignore the lint cannot read as a comment is refused, whatever fooled its lexer', () => {
+      // A scanner that sees no comments stands in for any lexer bug: the raw count still finds it.
+      const text = '-- squawk-ignore ban-drop-column\nALTER TABLE players DROP COLUMN nickname;\n';
+      expect(lintIgnores('x.sql', text, false, () => [])).toEqual([
+        { file: 'x.sql', rule: 'ignore-unplaced', line: 1 },
+      ]);
+    });
+
+    it('a squawk-ignore after a nested block comment is read as a comment and needs its note', async () => {
       expect(await lint('ignore-nested-comment')).toEqual([
-        { file: '20261211000000000_drop-column.sql', rule: 'ignore-unplaced', line: 5 },
+        { file: '20261211000000000_drop-column.sql', rule: 'contract-note', line: 5 },
       ]);
     });
 
@@ -198,6 +206,16 @@ describe('the migration lint (ADR 0093)', () => {
     it('an ignore naming a rule-1 rule and another needs both notes', async () => {
       expect(await rulesOf('ignore-two-rules-one-note')).toEqual(['ignore-reason']);
       expect(await lint('ignore-two-rules-both-notes')).toEqual([]);
+    });
+
+    it('the two notes may come in either order', async () => {
+      expect(await lint('ignore-two-rules-contract-first')).toEqual([]);
+    });
+
+    it('a note two lines up is too far when only one note is due', async () => {
+      expect(await lint('ignore-note-too-far')).toEqual([
+        { file: '20261211000000000_drop-column.sql', rule: 'contract-note', line: 6 },
+      ]);
     });
 
     it('an ignore of a rule outside rule 1 with its reason passes', async () => {
@@ -304,6 +322,22 @@ describe('the migration lint (ADR 0093)', () => {
 
     it("an E-string's escaped quote does not end the string", async () => {
       expect(await lint('e-string')).toEqual([]);
+    });
+
+    // The lint reads spans as Postgres does, or a misread span hides statements from this rule,
+    // which squawk does not back up. Each fixture hides an unnamed primary key behind one shape.
+    const hidden = [{ file: '20261211000000000_hidden.sql', rule: 'explicit-name', line: 5 }];
+
+    it('a block comment nested in another ends where the outer one does', async () => {
+      expect(await lint('lexer-nested-comment')).toEqual(hidden);
+    });
+
+    it('a line comment ends at a bare carriage return', async () => {
+      expect(await lint('lexer-carriage-return')).toEqual([{ ...hidden[0], line: 6 }]);
+    });
+
+    it('a dollar-quote tag may start with any character at or above U+0080', async () => {
+      expect(await lint('lexer-dollar-tag')).toEqual(hidden);
     });
   });
 
