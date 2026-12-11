@@ -30,7 +30,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | XP-03 | Daily goal ring | ENG-03, BE-11, FE-12 | todo |
 | XP-04 | Offline XP capped until validated | ENG-03, BE-06, FE-07 | todo |
 | CHL-01 | Async 1v1 with comparison | BE-15, FE-17 | todo |
-| CHL-02 | Universal links with a web fallback | WB-01 | todo |
+| CHL-02 | Universal links with a web fallback (Android App Links now; iOS universal links with IOS-04) | WB-01, IOS-04 | todo |
 | CHL-03 | "Your turn" inbox; 72-hour expiry | BE-15, FE-17 | todo |
 | CHL-05 | Rematch and challenge back in one tap | BE-15, FE-17 | todo |
 | BDG-01 | Core badge set of about 15 | BE-11, BE-15, FE-12, DS-12 | todo |
@@ -42,7 +42,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | ONB-01 | First-launch flow; first question within 30 s | BE-10, FE-10 | todo |
 | ONB-02 | Guest mode on a server-side guest account | BE-03, FE-05, FE-10 | todo |
 | ONB-03 | Account prompts at moments of value | FE-11, FE-12, FE-17 | todo |
-| ONB-04 | Apple, Google, email magic link | BE-16, FE-11 | todo |
+| ONB-04 | Google, email magic link; Apple arrives with iOS | BE-16, FE-11, IOS-03 | todo |
 | ONB-05 | Guest upgrade keeps progress | BE-16, FE-11 | todo |
 | ONB-06 | Neutral age screen; under 13 can't proceed | BE-10, FE-10 | todo |
 | ONB-07 | Generated username; username check and filter; basic avatar | BE-17, FE-11 | todo |
@@ -74,7 +74,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | SOC-03 | Block user | BE-15, FE-17 | todo |
 | SOC-04 | No free text between users | Roadmap §7 guardrail | todo |
 | NTF-01 | Permission only after the first quiz, with a primer | FE-13 | todo |
-| NTF-02 | Channels and categories with toggles | BE-12, FE-13 | todo |
+| NTF-02 | Channels and categories with toggles (Android channels now; iOS categories with IOS-02) | BE-12, FE-13, IOS-02 | todo |
 | NTF-03 | Local streak reminder | FE-13 | todo |
 | NTF-04 | Quiet hours | BE-12, FE-13 | todo |
 | NTF-05 | Notification actions deep-link into a session | FE-13, WB-01 | todo |
@@ -109,7 +109,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-11 | Hardware keyboard | FE-04 | todo |
 | A11Y-12 | Dyslexia font, high contrast, larger buttons | DS-03, FE-20 | todo |
 | A11Y-13 | Sound never essential alone | FE-03 | todo |
-| A11Y-14 | Release checklist | QA-04 | todo |
+| A11Y-14 | Release checklist (Android now; iOS with IOS-06) | QA-04, IOS-06 | todo |
 | L10N-01 | Every string externalized | FE-01 | todo |
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
 | L10N-03 | Language follows the device, with an override | FE-01, FE-20 | todo |
@@ -136,8 +136,8 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PRIV-01 | Age gate 13+ | BE-10, FE-10 | todo |
 | PRIV-02 | Account deletion in the app | BE-17, FE-11 | todo |
 | PRIV-04 | Analytics consent | FE-20, FE-21 | todo |
-| PRIV-05 | Privacy manifest, labels, Data safety form | QA-03 | todo |
-| PRIV-06 | Sign in with Apple beside Google | BE-16, FE-11 | todo |
+| PRIV-05 | Data safety form now; privacy manifest and App Store labels with iOS | QA-03, IOS-05 | todo |
+| PRIV-06 | Sign in with Apple beside Google, for iOS distribution (guideline 4.8) | IOS-03 | todo |
 | PRIV-07 | UGC requirements before any user text is visible | BE-17, BE-14, BE-15, QA-03 | todo |
 | PRIV-08 | Minimal data collection | BE-02, QA-08 | todo |
 | PRIV-09 | Terms, privacy policy and guidelines in the app | WB-02, FE-20 | todo |
@@ -152,8 +152,8 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §11.5 | Ratings and the ~70% target | BE-18 | todo |
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |
 | §12 | Design system and components | DS-03, DS-11, DS-12, FE-02, FE-12 | todo |
-| §15 | Performance budgets | QA-01, QA-06 | todo |
+| §15 | Performance budgets (Android now; iPhone and iPad with IOS-06) | QA-01, QA-06, IOS-06 | todo |
 | §19.6 | Fake server and scenario switcher | FE-05 | todo |
 | §20 | Analytics events and funnels | FE-21 | todo |
-| §21.1 | Test layers and end-to-end flows | QA-01, QA-07 | todo |
-| §21.2 | CI/CD, updates, forced update | FND-02, FND-07a, FND-07b, QA-02, FE-01, FE-21 | todo |
+| §21.1 | Test layers and end-to-end flows (beta on TestFlight with IOS-07) | QA-01, QA-07, IOS-07 | todo |
+| §21.2 | CI/CD, updates, forced update (the App Store release is IOS-08) | FND-02, FND-07a, FND-07b, QA-02, FE-01, FE-21, IOS-08 | todo |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-11 |
 | **Ticket** | `ENG-10` (issue #133) |
 | **Requirements** | Spec §3, §15.2, §21.1, §21.2, ONB-04, PRIV-05, PRIV-06; roadmap §3.1 (Crashes and performance, Observability), §5 G0 to G3, §7, §8 O-2 and the cost note; ADRs 0010, 0048, 0052, 0053, 0066, 0071, 0087, 0090 |
@@ -37,6 +37,8 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 - Neon Launch for production only, with staging and pull-request branches on a free Neon project.
 - Cloudflare Free, with its one rate-limiting rule on guest creation.
 - EAS, PostHog, Resend, OpenAI moderation and GitHub on their free plans.
+- Share pages on EAS Hosting's free `expo.app` address.
+- A personal Google Play account.
 - That comes to about $23 to $29 a month, plus Google Play's $25 once.
 - Each paid step up waits for its trigger in Consequences.
 
@@ -45,6 +47,17 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 - Meanwhile iOS keeps building for the simulator, locally and on EAS.
 - Everything that needs the Apple account becomes an iOS phase that starts when the owner buys it: device builds, Sign in with Apple, APNs, universal links, App Store compliance, iOS device passes, TestFlight and release.
 - QA-10 starts at least 21 days before REL-01, to fit Play's closed test and its review.
+
+## Owner rulings, 2026-12-11
+
+The owner delegated the six questions of the research note to the PM's recommendation, and every pick is the cheapest that still meets the spec.
+
+1. **Error tracker:** Sentry's free Developer plan. GlitchTip is the recorded fallback.
+2. **Android first.** iOS continues on the simulator. The owner buys the Apple Developer account when they can afford it, before the iOS phase starts; no date is set.
+3. **Required checks:** no paid GitHub plan, and the repository stays private. `scripts/merge-pr.sh` gates merges once ENG-08 (#130, ADR 0101) lands, and the PM's hand checks do until then.
+4. **Google Play:** a personal account. Plan for the closed test (12 testers, 14 days), so QA-10 starts at least 21 days before REL-01. The owner pays the $25 when FND-04 runs.
+5. **Share pages** stay on the free `expo.app` address. EAS Starter is bought only when a trigger below fires.
+6. **Region (O-5):** not decided. It stays with the owner as O-5, and the cost figures assume the price of the current default.
 
 ## Alternatives considered
 
@@ -64,14 +77,15 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 
 ## Consequences
 
-**The spec and roadmap need the owner's ruling before anything is built to this.** The research note lists every row that changes. In short:
+**The roadmap, spec and traceability change with this ADR** (the PM's fold-in of ENG-10; the research note lists every row). In short:
 
 - FND-05b splits, and its iOS device half moves to the iOS phase.
 - BE-16 and FE-11 drop Apple for now. ONB-04 and PRIV-06 move with it in `docs/traceability.md`.
 - QA-03, QA-04, QA-06 and QA-10 become Android-only.
 - The iPhone and iPad halves of G2 and §15 wait for iOS.
-- O-2 no longer starts with Apple.
-- The cost note becomes about $25 a month.
+- O-2 no longer starts with Apple, and a new O-9 holds the decision to buy the account.
+- The cost note becomes about $23 to $29 a month.
+- The iOS phase is a proposed set of tickets, IOS-01 to IOS-08, that waits for the account.
 
 **Paid steps and their triggers:**
 
@@ -88,7 +102,7 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 - Past 5,000 errors, Sentry's pricing page doesn't say what happens; assume events are dropped until the month resets.
 - PostHog's billing limit is set to $0 for every product, so a surprise ends in dropped data, not a bill.
 
-**Required checks.** While the repository stays private on GitHub Free, `verify` and `api-smoke` can't be required checks, so ADR 0071's ruleset and ADR 0090's decision 6 aren't enforced. The owner chooses: a public repository, GitHub Team at $4 a month in an organization, or merging only on green by agreement.
+**Required checks.** The repository stays private on GitHub Free, where `verify` and `api-smoke` can't be required checks, so ADR 0071's ruleset and ADR 0090's decision 6 aren't enforced by GitHub. `scripts/merge-pr.sh` gates merges once ENG-08 (ADR 0101) lands, and the PM's hand checks do until then.
 
 **What waits on iOS.**
 - ADR 0010's entitlement plugin stays until the iOS phase, and associated domains need the same treatment before WB-01 adds them.
@@ -99,10 +113,10 @@ The research note `docs/research/ENG-10-cost-spike.md` holds the facts and their
 - ADR 0066: the monitors and the $29.
 - ADR 0052 and ADR 0053: their price lines.
 
-When the PM accepts this, those ADRs get dated notes pointing here.
+Each of those ADRs carries a note pointing here.
 
 **Revisit when:**
-- the Apple account is bought;
+- the Apple account is bought, or the owner sets a date for it;
 - a free quota runs out;
 - O-5 names a region that moves Fly.io's price;
 - Sentry drops its bundler tooling, or changes its free plan.

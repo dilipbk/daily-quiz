@@ -7,6 +7,8 @@
 | **Ticket** | `FND-03` |
 | **Requirements** | Spec D5, §19.1, §19.5, Appendix B; roadmap §3.1 (Database), §3.2, §7 |
 
+> Partly superseded by ADR 0104 (2026-12-11): the price line. Production runs on Neon Launch (about $20 a month) and staging and pull-request branches on a free Neon project, not about $19 with branches. The choice of Postgres on Neon stands.
+
 ## Context
 
 The data is relational (spec Appendix B). The write path depends on transactions, row locks and unique constraints. Roadmap §7 requires point-in-time recovery, and FND-07 gives every pull request its own database branch for migrations.

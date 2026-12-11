@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Version** | 1.2 |
-| **Date** | 2026-12-01 |
-| **Status** | Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
-| **Scope** | The mobile app (iOS and Android), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
+| **Version** | 1.3 |
+| **Date** | 2026-12-11 |
+| **Status** | Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
 
@@ -58,7 +58,7 @@
 |---|---|---|
 | D1 | **The audience is horizontal**: anyone curious, including students, cooks, scientists and trivia fans. | The owner wants broad appeal. The wedge is the **daily loop and format**, not a niche. |
 | D2 | **Minimum age is 13+** at launch. | Avoids COPPA-level obligations and a kids mode while the social features take shape. |
-| D3 | **Mobile first (iOS and Android) from one Expo codebase.** The web is limited to shareable quiz/challenge pages and marketing, plus an internal admin console (§7.14). There is no full web mirror and no separate Next.js app. | Expo Router covers web from the same codebase. A full web copy doubles the work for little retention gain. |
+| D3 | **Mobile first (Android first, then iOS) from one Expo codebase.** iOS builds for the simulator now and ships in a later phase (ADR 0104). The web is limited to shareable quiz/challenge pages and marketing, plus an internal admin console (§7.14). There is no full web mirror and no separate Next.js app. | Expo Router covers web from the same codebase. A full web copy doubles the work for little retention gain. |
 | D4 | **Start on Expo SDK 58** (amended in 1.1, ADR 0030). Version 1.0 said to start on SDK 57 and move to 58 once it was stable. | SDK 58 has been stable since 2026-10-15. It stabilizes NativeTabs and Router data loaders/SSR. |
 | D5 | **The API is built now, in this monorepo** (TypeScript **Hono** plus **Postgres**), contract first: every endpoint is a zod schema in the shared **contracts** package before the API or the app implements it (amended in 1.1, ADR 0072). Version 1.0 made the backend a separate, later project. | Streaks, XP and results are server-authoritative, so the daily loop can't be trusted until the server exists. The app, the API and the fake server parse with the same schemas. Running costs start in Phase 0 (roadmap §8). |
 | D6 | **Retention is the backbone of the product**: Global Daily, Daily 5, streaks, weekly leagues and async challenges. | The owner's top goal is daily return. |
@@ -291,7 +291,7 @@ These are tie-breakers, in priority order.
 | ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** | MVP |
 | ONB-02 | **Guest mode:** every core feature works without an account. Progress is stored on a server-side guest account. | MVP |
 | ONB-03 | Account prompts appear at moments of value (second streak day, first challenge, first badge), framed as "Save your progress". | MVP |
-| ONB-04 | Sign-in options: Sign in with Apple, Google, and email (magic link). Passkeys arrive in V1. | MVP |
+| ONB-04 | Sign-in options: Google and email (magic link); Sign in with Apple arrives with iOS. Passkeys arrive in V1. | MVP |
 | ONB-05 | Upgrading a guest to an account keeps all progress. | MVP |
 | ONB-06 | A neutral age screen (birth year) appears in onboarding. Users under 13 can't proceed. | MVP |
 | ONB-07 | Every player starts with a generated username. Choosing one includes an availability check and a content filter (ADR 0062). A basic avatar builder is included. | MVP |
@@ -402,7 +402,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. | MVP |
-| NTF-02 | Android channels and iOS categories: Streak reminders, Challenges, Friends, Events, and Product news (off by default). Each can be switched on or off in Settings. | MVP |
+| NTF-02 | Android channels (iOS categories arrive with iOS): Streak reminders, Challenges, Friends, Events, and Product news (off by default). Each can be switched on or off in Settings. | MVP |
 | NTF-03 | **Streak reminder:** a *local* notification at the user's typical play time, sent only if they haven't played that day. Max 1 per day, and cancelled once they play. | MVP |
 | NTF-04 | Quiet hours default to 22:00–08:00 local time and can be changed by the user. | MVP |
 | NTF-05 | Notifications with actions ("Play now", "Accept challenge") deep-link straight into the session. | MVP |
@@ -966,7 +966,7 @@ Final values are tuned in P0.
 ### 15.1 Reference devices
 - **Android low end:** 3–4 GB RAM, budget chipset (Galaxy A14 class). **This is the performance truth.**
 - **Android mid range.**
-- **Oldest iPhone** supported by the SDK's minimum iOS version, and a current iPhone.
+- **Oldest iPhone** supported by the SDK's minimum iOS version, and a current iPhone. These and the iPad arrive with iOS.
 - **One iPad.**
 
 ### 15.2 Budgets
@@ -975,7 +975,7 @@ Breaching a budget blocks the release.
 
 | Metric | Budget |
 |---|---|
-| Cold start to an interactive Today screen (p75) | ≤ 2.0 s on low-end Android; ≤ 1.2 s on a current iPhone |
+| Cold start to an interactive Today screen (p75) | ≤ 2.0 s on low-end Android; ≤ 1.2 s on a current iPhone, from the iOS release |
 | Warm start | ≤ 0.8 s |
 | Tap → visual and haptic feedback | ≤ 100 ms |
 | Transition to the next question (assets preloaded) | ≤ 300 ms |
@@ -1045,8 +1045,8 @@ Breaching a budget blocks the release.
 | PRIV-02 | **Account deletion in the app** (App Store guideline 5.1.1(v)). | MVP |
 | PRIV-03 | Data export on request (GDPR). | V1 |
 | PRIV-04 | Analytics consent where required (EU and UK). No cross-app tracking, so no App Tracking Transparency prompt. | MVP |
-| PRIV-05 | An accurate iOS privacy manifest, App Store privacy labels, and Google Play Data safety form. | MVP |
-| PRIV-06 | Offering Google sign-in means also offering a privacy-focused option; **Sign in with Apple** meets this (guideline 4.8). | MVP |
+| PRIV-05 | An accurate Google Play Data safety form; the iOS privacy manifest and App Store privacy labels arrive with iOS. | MVP |
+| PRIV-06 | Offering Google sign-in means also offering a privacy-focused option; **Sign in with Apple** meets this (guideline 4.8). It applies to iOS distribution; Android has no such rule, so it arrives with iOS. | MVP |
 | PRIV-07 | **UGC requirements (guideline 1.2):** content filtering, reporting, blocking and published contact info are in place before any user text is visible to others, and usernames count as user text. | MVP |
 | PRIV-08 | Minimal data collection: no contact upload and no precise location. Region comes from locale or coarse IP. | MVP |
 | PRIV-09 | Terms, privacy policy and community guidelines are reachable in the app. | MVP |
@@ -1091,7 +1091,7 @@ Version 1.1 takes its versions from roadmap §3.1 and ADR 0030. Check the offici
 | API client | A thin client driven by the `contracts` endpoint registry | Validates every response at run time and handles timeouts, backoff and 429 in one place. `hc` is used only by the admin console (ADR 0041) |
 | Mocks | An in-process fake server from `packages/contracts`, injected at the client's transport | Fixture scenarios (§19.6), shared with tests (ADR 0042) |
 | i18n | `expo-localization` + i18next (ICU) | |
-| Auth (device side) | Better Auth Expo client, Sign in with Apple (`expo-apple-authentication`), Google | ADR 0045; Better Auth on the API is §19.1 (ADR 0057) |
+| Auth (device side) | Better Auth Expo client, Google, and Sign in with Apple (`expo-apple-authentication`) with iOS | ADR 0045; Better Auth on the API is §19.1 (ADR 0057) |
 | Notifications | `expo-notifications` + the Expo push service | |
 | Widgets and Live Activities | `expo-widgets` | |
 | Sharing | `expo-sharing`; share cards drawn with Skia | ADR 0035 |
@@ -1320,7 +1320,7 @@ The choices and their versions are in roadmap §3.1 and ADRs 0051 to 0068.
 | End-to-end | Maestro on EAS Workflows | Onboarding → first quiz; Global Daily; challenge deep link; resume after interruption; complete offline → sync; account deletion; sandbox purchase (V1) |
 | Accessibility | Manual checklist (A11Y-14) | Every release |
 | Performance | Reference devices (§15.1) | Startup, session frame rate, memory; every release |
-| Beta | TestFlight, Play internal and closed testing | Before every native release |
+| Beta | Play internal and closed testing; TestFlight with iOS | Before every native release |
 
 ### 21.2 CI/CD
 - **Pull request:** GitHub Actions runs `pnpm verify` (typecheck, lint, format check, unit and component tests) as a required check (ADR 0071), with a fingerprint diff that flags native changes.
@@ -1328,7 +1328,7 @@ The choices and their versions are in roadmap §3.1 and ADRs 0051 to 0068.
 - **Release:**
   1. Production build.
   2. Submit to the stores.
-  3. **Phased release** on the App Store and a **staged rollout** on Google Play.
+  3. A **staged rollout** on Google Play, and a **phased release** on the App Store with iOS.
 - **OTA updates:**
   - Use EAS Update channels (`preview`, `production`) for JavaScript and asset fixes only, with fingerprint runtime versions and a documented rollback.
   - Remote-config kill switches exist, plus a forced-update screen below `minAppVersion`. It takes over at the next safe moment, never during a quiz or its results, and goes by the last config the device saw, offline too. Update opens the server's `updateUrl`, or the store.
@@ -1512,6 +1512,17 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.3
+
+Version 1.3 (2026-12-11, ticket ENG-10) writes in the owner's rulings of that day, recorded in ADR 0104: the app ships on Android first, and iOS waits for the Apple Developer account. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's rulings, 2026-12-11 (ADR 0104) | Android first; iOS in a later phase (roadmap Phase 6) | Header, D3 |
+| ADR 0104 | Sign in with Apple, the iOS privacy manifest and labels and the iOS notification categories arrive with iOS; PRIV-06's rule binds iOS distribution only | ONB-04, PRIV-05, PRIV-06, NTF-02, §18.2 |
+| ADR 0104 | The iPhone and iPad reference devices and the iPhone cold-start budget apply from the iOS release | §15.1, §15.2 |
+| ADR 0104 | Beta is Play internal and closed testing, with TestFlight on iOS; release is a staged rollout on Google Play, and the App Store's phased release with iOS | §21.1, §21.2 |
 
 ### Version 1.2
 

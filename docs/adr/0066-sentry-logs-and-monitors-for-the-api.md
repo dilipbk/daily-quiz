@@ -7,6 +7,8 @@
 | **Ticket** | `FND-03` |
 | **Requirements** | Roadmap §3.1 (Observability), §7 (Availability and recovery) |
 
+> Partly superseded by ADR 0104 (2026-12-11): the uptime monitor is UptimeRobot's free plan and the cron monitors are Healthchecks.io's free plan, and the Sentry cost line of about $29 a month falls to $0 on the free Developer plan. Sentry, structured logs and the request id stand.
+
 ## Context
 
 The soft-launch target is 99.9% monthly availability. Someone has to be told when the API is down or a scheduled job didn't run, and a player's report has to be traceable to one request.
