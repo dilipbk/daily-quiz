@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-11 |
 | **Ticket** | `ENG-09` |
 | **Requirements** | Roadmap §7 (Architecture and reuse), L10N-01, A11Y-01; ADRs 0001, 0033, 0044, 0070; `docs/coding-standards.md` CS-12 |
