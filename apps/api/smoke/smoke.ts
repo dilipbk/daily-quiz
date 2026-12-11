@@ -17,7 +17,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configSchema, endpointList, headerNames, problemSchema } from '@repo/contracts';
 import { probeConfig, probeLineText } from './api-checks.ts';
-import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from './checks.ts';
+import {
+  refusalFailures,
+  runtimeMismatches,
+  timeZoneFailures,
+  type RuntimeReport,
+} from './checks.ts';
 import { jsonOf, openApiPath, pathOf } from './helpers.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -203,8 +208,11 @@ async function request(
 }
 
 /** Whether the API's JSON log lines hold one whose `msg` is `msg`. */
-const logged = (logs: string, msg: string): boolean =>
-  logs.split('\n').some((line) => (jsonOf(line) as { msg?: unknown } | undefined)?.msg === msg);
+/** How many of the API's JSON log lines have `msg`. */
+const loggedCount = (logs: string, msg: string): number =>
+  logs.split('\n').filter((line) => (jsonOf(line) as { msg?: unknown } | undefined)?.msg === msg)
+    .length;
+const logged = (logs: string, msg: string): boolean => loggedCount(logs, msg) > 0;
 
 const detail = (line: string): void => {
   console.log(`    ${line}`);
@@ -215,6 +223,14 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 const summary: string[] = [];
+
+/** Sends `/config` from this host's socket until it is refused, at most one over the limit. */
+async function spendAddress(base: string): Promise<boolean> {
+  for (let i = 0; i <= ADDRESS_LIMIT; i += 1) {
+    if ((await request(`${base}/config`)).response.status === 429) return true;
+  }
+  return false;
+}
 
 /**
  * A raw connection to `base` (`http://host:port`), for what `fetch` can't send. The smoke runs
@@ -283,15 +299,19 @@ async function refusesToStart(args: string[], container: string): Promise<Result
   );
 }
 
-/** Checks a refusal: exit 1, the line naming `variable`, and none of `secrets` printed. */
-function checkRefusal(result: Result, variable: string, secrets: readonly string[]): void {
-  const output = result.stdout + result.stderr;
+/** Checks a refusal: exit 1, the line naming `variable` with `reason`, and none of `secrets`. */
+function checkRefusal(
+  result: Result,
+  expected: { readonly variable: string; readonly reason: string },
+  secrets: readonly string[],
+): void {
   detail(`exit ${String(result.code)}: ${lastLine(result)}`);
-  check(result.code === 1, `the API exited ${String(result.code)}, not 1`, result);
-  check(output.includes(variable), `the refusal does not name ${variable}`, result);
-  for (const secret of secrets) {
-    check(!output.includes(secret), 'the refusal printed a secret', result);
-  }
+  const failures = refusalFailures(
+    { code: result.code, output: result.stdout + result.stderr },
+    expected,
+    secrets,
+  );
+  check(failures.length === 0, failures.join('; '), result);
 }
 
 async function step(name: string, body: () => void | Promise<void>): Promise<void> {
@@ -741,6 +761,18 @@ async function smoke(): Promise<void> {
       detail('the first run logged sentry: off');
       // The limit lives in the database (ADR 0094), so the restart keeps the socket's address
       // spent by the probe: this run trusts the header a proxy writes, and asks as a new client.
+      // First the spent client is held to its limit in a window the restart fits in.
+      let spent = await spendAddress(api);
+      const left = 60_000 - (Date.now() % 60_000);
+      if (left < 25_000) {
+        detail(`waiting ${(left / 1000).toFixed(1)} s for the next window`);
+        await sleep(left + 1_000);
+        spent = await spendAddress(api);
+      }
+      check(
+        spent,
+        `the socket's address was not refused after ${String(ADDRESS_LIMIT + 1)} requests`,
+      );
       composeEnv = {
         ...composeEnv,
         SENTRY_DSN: closedPortDsn,
@@ -766,6 +798,15 @@ async function smoke(): Promise<void> {
       );
       summary.push(`healthy with Sentry on ${seconds(started)} after up`);
       api = `http://${ok(run('docker', compose('port', 'api', '3000')), 'compose port')}`;
+      // With no header the key is the socket's address, which the run before spent.
+      const again = await request(`${api}/config`);
+      detail(
+        `GET /config from the spent client after the restart: ${String(again.response.status)}`,
+      );
+      check(
+        again.response.status === 429,
+        `the spent client got ${String(again.response.status)} after the restart: the limit did not outlive it`,
+      );
       const { response, text } = await request(`${api}/config`, {
         headers: { [clientIpHeader]: sentryClient },
       });
@@ -816,18 +857,22 @@ async function smoke(): Promise<void> {
     const container = `${project}-no-database-url`;
     const args = ['run', '--rm', '--name', container];
     const env = ['-e', `RATE_LIMIT_HASH_KEY=${settings.hashKey}`];
-    checkRefusal(await refusesToStart([...args, ...env, image], container), 'DATABASE_URL', [
-      settings.hashKey,
-    ]);
+    checkRefusal(
+      await refusesToStart([...args, ...env, image], container),
+      { variable: 'DATABASE_URL', reason: 'is not set' },
+      [settings.hashKey],
+    );
   });
 
   await step('api refuses to start without RATE_LIMIT_HASH_KEY', async () => {
     const container = `${project}-no-hash-key`;
     const args = ['run', '--rm', '--name', container];
     const env = ['-e', `DATABASE_URL=${settings.appUrl}`];
-    checkRefusal(await refusesToStart([...args, ...env, image], container), 'RATE_LIMIT_HASH_KEY', [
-      new URL(settings.appUrl).password,
-    ]);
+    checkRefusal(
+      await refusesToStart([...args, ...env, image], container),
+      { variable: 'RATE_LIMIT_HASH_KEY', reason: 'is not set' },
+      [new URL(settings.appUrl).password],
+    );
   });
 
   // D2: the owner can change the schema, so the API's role check refuses it at start.
@@ -843,9 +888,12 @@ async function smoke(): Promise<void> {
       `DATABASE_URL=${settings.ownerUrl}`,
       'api',
     );
-    checkRefusal(await refusesToStart(args, container), 'DATABASE_URL', [
-      new URL(settings.ownerUrl).password,
-    ]);
+    // The role check's own refusal (src/db/role-check.ts), not another that names the variable.
+    checkRefusal(
+      await refusesToStart(args, container),
+      { variable: 'DATABASE_URL', reason: 'can change the schema' },
+      [new URL(settings.ownerUrl).password],
+    );
   });
 
   // ADR 0090: the image's install is `--prod`; a dev tool inside would mean it is not. The walk
@@ -951,10 +999,31 @@ async function smoke(): Promise<void> {
   // its pool's 200 ms timeout, counting in memory (ADR 0094).
   await step('the API still answers /health with the database stopped', async () => {
     ok(run('docker', compose('stop', '--timeout', '10', 'postgres')), 'compose stop postgres');
+    const running = ok(
+      run('docker', compose('ps', '--status', 'running', '--services')),
+      'compose ps',
+    );
+    check(!running.split('\n').includes('postgres'), 'postgres is still running');
+    const storeFailed = 'rate limit store failed';
+    const failedBefore = loggedCount(
+      ok(run('docker', compose('logs', '--no-log-prefix', 'api')), 'compose logs'),
+      storeFailed,
+    );
     const health = await request(`${api}/health`);
     const started = performance.now();
     const config = await request(`${api}/config`);
     const elapsed = performance.now() - started;
+    // The 200 came from the memory fallback, not from a store that answered.
+    let failedAfter = failedBefore;
+    for (let tries = 0; tries < 20 && failedAfter === failedBefore; tries += 1) {
+      if (tries > 0) await sleep(100);
+      failedAfter = loggedCount(
+        ok(run('docker', compose('logs', '--no-log-prefix', 'api')), 'compose logs'),
+        storeFailed,
+      );
+    }
+    detail(`the API logged ${storeFailed} ${String(failedAfter - failedBefore)} time(s) for it`);
+    check(failedAfter > failedBefore, `the API did not log ${storeFailed} for /config`);
     detail(
       `GET /health ${String(health.response.status)}; GET /config ${String(config.response.status)} in ${String(Math.round(elapsed))} ms`,
     );

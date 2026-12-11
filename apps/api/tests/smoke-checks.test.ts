@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { runtimeMismatches, timeZoneFailures, type RuntimeReport } from '../smoke/checks.ts';
+import {
+  refusalFailures,
+  runtimeMismatches,
+  timeZoneFailures,
+  type RuntimeReport,
+} from '../smoke/checks.ts';
 
 // The image must run the Node that package.json pins, with that Node's own ICU and zone data,
 // because streak dates come from it (ADR 0001, ADR 0005, ADR 0051).
@@ -72,5 +77,30 @@ describe('timeZoneFailures', () => {
     expect(timeZoneFailures({ ...workspace, icuDataEnv: '/usr/share/icu' }).join('\n')).toContain(
       'NODE_ICU_DATA',
     );
+  });
+});
+
+describe('refusalFailures', () => {
+  const unset = { variable: 'DATABASE_URL', reason: 'is not set' };
+  const owner = { variable: 'DATABASE_URL', reason: 'can change the schema' };
+
+  it('passes the refusal it expects', () => {
+    const refusal = { code: 1, output: 'DATABASE_URL is not set. Set it to app_api.\n' };
+    expect(refusalFailures(refusal, unset, ['hunter2'])).toEqual([]);
+  });
+
+  it('fails a different refusal that names the same variable', () => {
+    const refusal = { code: 1, output: 'DATABASE_URL is not set. Set it to app_api.\n' };
+    expect(refusalFailures(refusal, owner, [])).toEqual([
+      'the refusal does not say DATABASE_URL can change the schema',
+    ]);
+  });
+
+  it('fails a wrong exit code and a printed secret', () => {
+    const refusal = { code: 0, output: 'DATABASE_URL is not set: hunter2\n' };
+    expect(refusalFailures(refusal, unset, ['hunter2'])).toEqual([
+      'the API exited 0, not 1',
+      'the refusal printed a secret',
+    ]);
   });
 });

@@ -69,3 +69,32 @@ export function timeZoneFailures(report: RuntimeReport): string[] {
   }
   return problems;
 }
+
+/** What the API printed and how it exited when it refused to start. */
+export interface Refusal {
+  readonly code: number;
+  readonly output: string;
+}
+
+/**
+ * Why a refusal is not the one expected: exit 1, a line naming `variable` with `reason`, and none
+ * of `secrets` printed. Empty when it is the one.
+ */
+export function refusalFailures(
+  refusal: Refusal,
+  expected: { readonly variable: string; readonly reason: string },
+  secrets: readonly string[],
+): string[] {
+  const failures: string[] = [];
+  if (refusal.code !== 1) failures.push(`the API exited ${String(refusal.code)}, not 1`);
+  const naming = refusal.output.split('\n').filter((line) => line.includes(expected.variable));
+  if (naming.length === 0) {
+    failures.push(`the refusal does not name ${expected.variable}`);
+  } else if (!naming.some((line) => line.includes(expected.reason))) {
+    failures.push(`the refusal does not say ${expected.variable} ${expected.reason}`);
+  }
+  if (secrets.some((secret) => refusal.output.includes(secret))) {
+    failures.push('the refusal printed a secret');
+  }
+  return failures;
+}
