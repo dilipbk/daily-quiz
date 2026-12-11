@@ -20,6 +20,8 @@ case "$1 ${2:-}" in
     case "$2" in
       */compare/*) answer compare ;;
       */check-runs*) answer checks ;;
+      */status) answer status ;;
+      */commits/*) answer mergecommit ;;
       *) echo "fake gh: no answer for: $*" >&2; exit 1 ;;
     esac ;;
   *) echo "fake gh: no answer for: $*" >&2; exit 1 ;;

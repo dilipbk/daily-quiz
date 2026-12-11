@@ -16,6 +16,8 @@ const fakeBin = join(here, 'fixtures');
 
 const SHA = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
+const MAIN = 'e'.repeat(40);
+const MERGE = 'c'.repeat(40);
 const ACTIONS = { id: 15368, slug: 'github-actions' };
 
 const run = (name, conclusion = 'success', extra = {}) => ({
@@ -38,12 +40,14 @@ function good() {
       mergeable: 'MERGEABLE',
       url: 'https://github.com/o/r/pull/42',
     },
-    compare: { status: 'ahead', ahead_by: 3, behind_by: 0 },
+    compare: { status: 'ahead', ahead_by: 3, behind_by: 0, base_commit: { sha: MAIN } },
     checks: {
       total_count: 4,
       check_runs: [run('verify'), run('api-smoke'), run('adr-numbers'), run('guard-tests')],
     },
-    merged: { state: 'MERGED', mergeCommit: { oid: 'c'.repeat(40) } },
+    status: { state: 'pending', total_count: 0, statuses: [] },
+    merged: { state: 'MERGED', mergeCommit: { oid: MERGE } },
+    mergecommit: { sha: MERGE, parents: [{ sha: MAIN }, { sha: SHA }] },
   };
 }
 
@@ -73,7 +77,17 @@ describe('merge-pr.sh merges', () => {
     const result = mergePr(['42', SHA]);
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.merges, [`pr merge 42 --merge --match-head-commit ${SHA}`]);
-    assert.match(result.stdout, /Merged pull request 42 as cccccccccccc/);
+    assert.match(result.stdout, /Merged pull request 42 as cccccccccccc onto main at eeeeeeeeeeee/);
+  });
+
+  test('a successful commit status does not block', () => {
+    const answers = good();
+    answers.status = {
+      state: 'success',
+      total_count: 1,
+      statuses: [{ context: 'ci/external', state: 'success' }],
+    };
+    assert.equal(mergePr(['42', SHA], answers).status, 0);
   });
 
   test('skipped and neutral checks beside the required ones do not block', () => {
@@ -141,7 +155,7 @@ describe('merge-pr.sh refuses', () => {
 
   test('a branch behind main', () => {
     const answers = good();
-    answers.compare = { status: 'diverged', ahead_by: 3, behind_by: 2 };
+    answers.compare = { status: 'diverged', ahead_by: 3, behind_by: 2, base_commit: { sha: MAIN } };
     refuses(mergePr(['42', SHA], answers), /2 commits behind main.*gh pr update-branch 42/);
   });
 
@@ -191,13 +205,48 @@ describe('merge-pr.sh refuses', () => {
     refuses(mergePr(['42', SHA], answers), /slow-one: still in_progress/);
   });
 
-  for (const answer of ['pr', 'compare', 'checks']) {
+  test('a head with more check runs than one page holds', () => {
+    const answers = good();
+    answers.checks.total_count = 101;
+    refuses(mergePr(['42', SHA], answers), /101 check runs.*only 4 read/);
+  });
+
+  test('a required check that passed, beside a failing run of the same name from another app', () => {
+    const answers = good();
+    answers.checks.check_runs.push(
+      run('verify', 'failure', { app: { id: 1, slug: 'someone-else' } }),
+    );
+    refuses(mergePr(['42', SHA], answers), /verify \(someone-else\): concluded failure/);
+  });
+
+  for (const state of ['failure', 'error', 'pending']) {
+    test(`a commit status that is ${state}`, () => {
+      const answers = good();
+      answers.status = {
+        state,
+        total_count: 1,
+        statuses: [{ context: 'ci/external', state }],
+      };
+      refuses(mergePr(['42', SHA], answers), new RegExp(`ci/external \\(status\\): ${state}`));
+    });
+  }
+
+  for (const answer of ['pr', 'compare', 'checks', 'status']) {
     test(`when gh fails to read ${answer}`, () => {
       const result = mergePr(['42', SHA], good(), [answer]);
       assert.notEqual(result.status, 0);
       assert.deepEqual(result.merges, []);
     });
   }
+
+  test('to stay quiet when main moved between the check and the merge', () => {
+    const answers = good();
+    answers.mergecommit.parents[0].sha = OTHER;
+    const result = mergePr(['42', SHA], answers);
+    assert.equal(result.status, 3, result.stderr);
+    assert.equal(result.merges.length, 1);
+    assert.match(result.stderr, /WARNING.*first parent bbbbbbbbbbbb.*not eeeeeeeeeeee/s);
+  });
 
   test('to report success when GitHub refuses the merge', () => {
     const result = mergePr(['42', SHA], good(), ['merge']);

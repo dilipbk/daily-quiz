@@ -48,18 +48,27 @@ case $(field mergeable) in
 esac
 
 # 2. Up to date with main. GitHub reports BEHIND only under a protection rule, so ask directly.
-behind=$(gh api "repos/{owner}/{repo}/compare/$BASE...$sha" | jq -r '.behind_by')
+compare=$(gh api "repos/{owner}/{repo}/compare/$BASE...$sha")
+behind=$(jq -r '.behind_by' <<<"$compare")
+base_sha=$(jq -r '.base_commit.sha' <<<"$compare")
 [[ $behind =~ ^[0-9]+$ ]] || refuse "couldn't read how far $short is behind $BASE."
+[[ $base_sha =~ ^[0-9a-f]{40}$ ]] || refuse "couldn't read $BASE's head from the compare."
 [ "$behind" -eq 0 ] ||
   refuse "$short is $behind commits behind $BASE. Run 'gh pr update-branch $pr', wait for CI, review what changed, then pass the new head."
-echo "Up to date with $BASE."
+echo "Up to date with $BASE at ${base_sha:0:12}."
 
-# 3. Checks on this exact head. A required check that never ran counts as a failure.
+# 3. Checks on this exact head. A required check counts only from GitHub Actions, and one that
+# never ran counts as a failure. A run from another app under a required name is judged with
+# the other checks, so its failure isn't hidden. Commit statuses (the older API) count too.
 runs=$(gh api "repos/{owner}/{repo}/commits/$sha/check-runs?per_page=100")
+statuses=$(gh api "repos/{owner}/{repo}/commits/$sha/status")
 problems=$(jq -r --argjson app "$ACTIONS_APP_ID" --arg short "$short" '
   ($ARGS.positional) as $required
   | .check_runs as $all
-  | ($required[] as $name
+  | if .total_count > ($all | length)
+    then "\(.total_count) check runs on \($short), only \($all | length) read: check them by hand"
+    else empty end,
+    ($required[] as $name
       | [$all[] | select(.name == $name and .app.id == $app)] as $mine
       | if ($mine | length) == 0 then "\($name): never ran on \($short)"
         else $mine[]
@@ -67,11 +76,14 @@ problems=$(jq -r --argjson app "$ACTIONS_APP_ID" --arg short "$short" '
             elif .conclusion != "success" then "\($name): concluded \(.conclusion)"
             else empty end
         end),
-    ($all[] | select(.name as $n | $required | index($n) | not)
-      | if .status != "completed" then "\(.name): still \(.status)"
+    ($all[] | select((.name as $n | $required | index($n)) and .app.id == $app | not)
+      | (if .app.id == $app then .name else "\(.name) (\(.app.slug))" end) as $label
+      | if .status != "completed" then "\($label): still \(.status)"
         elif (.conclusion | IN("success", "neutral", "skipped")) then empty
-        else "\(.name): concluded \(.conclusion)" end)
+        else "\($label): concluded \(.conclusion)" end)
   ' --args "${REQUIRED_CHECKS[@]}" <<<"$runs")
+problems+=$(jq -r '.statuses[] | select(.state != "success") | "\n\(.context) (status): \(.state)"' <<<"$statuses")
+problems=$(sed '/^$/d' <<<"$problems")
 if [ -n "$problems" ]; then
   echo "$problems" | sed 's/^/  /' >&2
   refuse "the checks on $short are not all green."
@@ -83,8 +95,20 @@ if [ "$mode" = --dry-run ]; then
   exit 0
 fi
 
-# 4. Merge, pinned to the reviewed head.
+# 4. Merge, pinned to the reviewed head. --match-head-commit can't pin main, so afterwards check
+# that the merge landed on the main that was compared, and say so loudly if it didn't.
 gh pr merge "$pr" --merge --match-head-commit "$sha"
 merged=$(gh pr view "$pr" --json state,mergeCommit)
 [ "$(jq -r .state <<<"$merged")" = MERGED ] || refuse "gh reported no error, but pull request $pr is not merged. Re-read it."
-echo "Merged pull request $pr as $(jq -r '.mergeCommit.oid[0:12]' <<<"$merged")."
+merge_sha=$(jq -r '.mergeCommit.oid' <<<"$merged")
+parent=$(gh api "repos/{owner}/{repo}/commits/$merge_sha" | jq -r '.parents[0].sha')
+if [ "$parent" != "$base_sha" ]; then
+  {
+    echo "WARNING: pull request $pr merged as ${merge_sha:0:12}."
+    echo "WARNING: its first parent ${parent:0:12} is not ${base_sha:0:12}, the $BASE this script checked."
+    echo "WARNING: $BASE moved in between, so the merged result was never tested as a whole."
+    echo "WARNING: watch the push run of verify on $BASE now."
+  } >&2
+  exit 3
+fi
+echo "Merged pull request $pr as ${merge_sha:0:12} onto $BASE at ${base_sha:0:12}."
