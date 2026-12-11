@@ -168,3 +168,9 @@ Root `eslint.config.js`, one new block after the purity zones:
 - **Reduce Motion:** not applicable; motion tokens are not covered (stated).
 - **False positives:** a non-style object with a governed key (`{ color: 'red' }` in a chart config) is reported. That's intended in app code; the escape hatch is a disable comment with a reason.
 - **Performance:** both rules are syntax-only, no type information, so `pnpm lint` time barely moves. I'll measure before and after.
+
+## CI out of memory (after the review fixes)
+
+CI's `verify` failed on `5ee59b5` and `900e9c2`: ESLint ran out of heap (~2 GB on the runner) during `pnpm lint`. Locally, `NODE_OPTIONS=--max-old-space-size=2048 pnpm lint` reproduced it. Ignoring all of `packages/config` made it pass; ignoring only its tests or only the plugin did not, because type-aware lint builds the package's whole TypeScript program. The cause was `import tseslint from 'typescript-eslint'` in `tests/rule-tester.ts`, which pulls typescript-eslint's types, and TypeScript's own, into that program. The helper now loads the parser with `createRequire`, without its types, and lint passes under the same 2 GB cap.
+
+Main itself has little headroom: lint without `packages/config` still runs out at 1.9 GB. Proposed as its own ticket.
