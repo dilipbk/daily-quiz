@@ -41,6 +41,7 @@ function table(
     grants: ['INSERT', 'SELECT'],
     columnGrants: {},
     partitionGrants: {},
+    partitionColumnGrants: {},
     constraints: [{ name: 'x_pkey', kind: 'primary', columns: ['id'] }],
     ...extra,
   };
@@ -521,6 +522,25 @@ describe('the data map gate (D3, PRIV-08)', () => {
     // Personal in a game table is rule 2's finding, not a second one.
     expect(oneColumn('profile', 'jsonb', 'personal')).toEqual([
       'public.t.profile is classed personal in a game table; personal data belongs only in identity and device tables, so move the column or its table',
+    ]);
+  });
+
+  it("a column grant on a partition that its parent's entry does not list is a finding", () => {
+    const catalog = catalogOf({
+      'public.t': table(
+        { id: 'uuid', score: 'int4' },
+        { partitionColumnGrants: { 'public.t_2026': { score: ['UPDATE'] } } },
+      ),
+    });
+    expect(checkDataMap(catalog, { 'public.t': entry({ id: 'none', score: 'none' }) }, {})).toEqual(
+      [
+        "public.t_2026.score is a column of a partition of public.t and grants the application UPDATE on the column, which its parent's entry does not list; revoke it",
+      ],
+    );
+    const listed = entry({ id: 'none', score: 'none' }, { columnGrants: { score: ['UPDATE'] } });
+    // The parent's own column grant is then missing, which is its own finding; the partition's is not.
+    expect(checkDataMap(catalog, { 'public.t': listed }, {})).toEqual([
+      'public.t.score grants the application nothing on the column but its entry says UPDATE; change the migration or the entry',
     ]);
   });
 

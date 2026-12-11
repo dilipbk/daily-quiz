@@ -52,6 +52,7 @@ describe('the data map on the migrated database', () => {
       grants: ['INSERT', 'SELECT'],
       columnGrants: {},
       partitionGrants: {},
+      partitionColumnGrants: {},
       constraints: [{ name: 'players_pkey', kind: 'primary', columns: ['id'] }],
     });
     expect(catalog.tables['public.pgmigrations']?.grants).toEqual([]);
@@ -124,6 +125,60 @@ describe('the data map on the migrated database', () => {
     expect(await findingsFor('public.events', { 'public.events': entry })).toEqual([]);
     expect(await findingsFor('public.events_2026', { 'public.events': entry })).toEqual([
       "public.events_2026 is a partition of public.events and grants the application UPDATE, which its parent's entry does not list; revoke it",
+    ]);
+  });
+
+  it("a column grant on a partition is held to its parent's entry (M7)", async () => {
+    await asOwner(`
+      CREATE TABLE tallies (
+        id bigint, on_day date, score int, CONSTRAINT tallies_pkey PRIMARY KEY (id, on_day)
+      ) PARTITION BY RANGE (on_day);
+      CREATE TABLE tallies_2026 PARTITION OF tallies
+        FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+      GRANT UPDATE (score) ON tallies_2026 TO app_runtime;`);
+    const entry = gameTable({ id: 'none', on_day: 'none', score: 'none' });
+    expect(await findingsFor('public.tallies_2026', { 'public.tallies': entry })).toEqual([
+      "public.tallies_2026.score is a column of a partition of public.tallies and grants the application UPDATE on the column, which its parent's entry does not list; revoke it",
+    ]);
+  });
+
+  it('a unique index whose key is the primary key, with INCLUDE columns, is no natural key (N1)', async () => {
+    await asOwner(`
+      CREATE TABLE ledger_rows (id bigint CONSTRAINT ledger_rows_pkey PRIMARY KEY, amount int);
+      CREATE UNIQUE INDEX ledger_rows_id_key ON ledger_rows (id) INCLUDE (amount);`);
+    const catalog = await readCatalog(db.ownerUrl);
+    expect(catalog.tables['public.ledger_rows']?.constraints).toContainEqual({
+      name: 'ledger_rows_id_key',
+      kind: 'unique',
+      columns: ['id'],
+    });
+    const entry: TableEntry = { ...gameTable({ id: 'none', amount: 'none' }), kind: 'ledger' };
+    expect(await findingsFor('public.ledger_rows', { 'public.ledger_rows': entry })).toEqual([
+      'public.ledger_rows is a ledger with no unique constraint besides its primary key; add a unique natural key so a retried write cannot append twice',
+    ]);
+  });
+
+  it('a foreign key to a partitioned table is read once, not once per partition (N4)', async () => {
+    await asOwner(`
+      CREATE TABLE days (id bigint, CONSTRAINT days_pkey PRIMARY KEY (id)) PARTITION BY RANGE (id);
+      CREATE TABLE days_low PARTITION OF days FOR VALUES FROM (0) TO (1000);
+      CREATE TABLE days_high PARTITION OF days FOR VALUES FROM (1000) TO (2000);
+      CREATE TABLE marks (
+        id bigint CONSTRAINT marks_pkey PRIMARY KEY,
+        day_id bigint CONSTRAINT marks_day_id_fkey REFERENCES days (id)
+      );`);
+    const catalog = await readCatalog(db.ownerUrl);
+    const foreign = catalog.tables['public.marks']?.constraints.filter(
+      (constraint) => constraint.kind === 'foreign',
+    );
+    expect(foreign).toEqual([
+      {
+        name: 'marks_day_id_fkey',
+        kind: 'foreign',
+        columns: ['day_id'],
+        references: 'public.days',
+        referencedColumns: ['id'],
+      },
     ]);
   });
 

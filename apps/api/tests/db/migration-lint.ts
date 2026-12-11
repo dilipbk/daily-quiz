@@ -148,7 +148,9 @@ function scan(sql: string): { masked: string; comments: Span[] } {
       blank(i + 1, j);
       i = j + 1;
     } else {
-      const tag = /^\$[A-Za-z_]*\$/.exec(rest)?.[0];
+      // Postgres's tag: empty, or a letter or underscore then letters, digits and underscores,
+      // any script's letters included, as squawk reads it.
+      const tag = /^\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/u.exec(rest)?.[0];
       if (tag === undefined) {
         i += 1;
       } else {
@@ -195,9 +197,12 @@ function lintIgnores(file: string, text: string, vendor: boolean): MigrationFind
   const { comments } = scan(text);
   const lines = text.split('\n');
   const findings: MigrationFinding[] = [];
+  /** Offsets of the ignores read as comments and checked. */
+  const checked = new Set<number>();
   for (const comment of comments) {
     const body = text.slice(comment.start, comment.end);
     for (const match of body.matchAll(IGNORE)) {
+      checked.add(comment.start + match.index);
       const line = lineAt(text, comment.start + match.index);
       if (match[1] !== undefined) {
         if (!vendor) findings.push({ file, rule: 'ignore-file', line });
@@ -207,14 +212,32 @@ function lintIgnores(file: string, text: string, vendor: boolean): MigrationFind
         .replace(/\*\/.*$/, '')
         .split(/[\s,]+/)
         .filter((rule) => rule !== '');
-      const above = lines[line - 2] ?? '';
       if (rules.length === 0) {
         findings.push({ file, rule: 'ignore-without-rules', line });
-      } else if (rules.some((rule) => CONTRACT_RULES.includes(rule))) {
-        if (!CONTRACT_NOTE.test(above)) findings.push({ file, rule: 'contract-note', line });
-      } else if (!REASON_NOTE.test(above)) {
+        continue;
+      }
+      const needsContract = rules.some((rule) => CONTRACT_RULES.includes(rule));
+      const needsReason = rules.some((rule) => !CONTRACT_RULES.includes(rule));
+      // The notes sit on the lines directly above the ignore, in either order when both are due.
+      const notes = lines.slice(
+        Math.max(0, line - 1 - (needsContract && needsReason ? 2 : 1)),
+        line - 1,
+      );
+      if (needsContract && !notes.some((note) => CONTRACT_NOTE.test(note))) {
+        findings.push({ file, rule: 'contract-note', line });
+      }
+      if (needsReason && !notes.some((note) => REASON_NOTE.test(note))) {
         findings.push({ file, rule: 'ignore-reason', line });
       }
+    }
+  }
+  // Independent of the lexer: every squawk-ignore in the raw text must be one checked above. One
+  // the lexer read as part of a string, or missed for any other reason, is refused (C1).
+  for (const match of text.matchAll(/squawk-ignore/gi)) {
+    if (!checked.has(match.index)) {
+      // A squawk-ignore the lint could not read as a comment: move it out of the string or fix
+      // the quoting.
+      findings.push({ file, rule: 'ignore-unplaced', line: lineAt(text, match.index) });
     }
   }
   return findings;
@@ -429,6 +452,7 @@ export async function lintMigrations(
   const binary = squawkBinary();
   const latestOnMain = [...mainFiles].sort().at(-1);
   const findings: MigrationFinding[] = [];
+  const vendorSlugs = new Set<string>();
 
   for (const file of files) {
     const text = await readFile(join(dir, file), 'utf8');
@@ -441,9 +465,15 @@ export async function lintMigrations(
       findings.push({ file, rule: 'sorts-after-main', line: 1 });
     }
 
-    const vendor = isVendorFile(file, text, vendorMigrations);
+    // A listed slug belongs to the first file that has it; a later one is not a vendor file.
+    const claimed = isVendorFile(file, text, vendorMigrations);
+    const reused = claimed && vendorSlugs.has(slugOf(file));
+    const vendor = claimed && !reused;
+    if (vendor) vendorSlugs.add(slugOf(file));
     const marker = VENDOR_MARKER.exec(text);
-    if (marker !== null && !vendor) {
+    if (reused) {
+      findings.push({ file, rule: 'vendor-slug-reused', line: 1 });
+    } else if (marker !== null && !vendor) {
       // List the file in VENDOR_MIGRATIONS, or remove the marker.
       findings.push({
         file,

@@ -39,15 +39,18 @@ const FIELDS = `
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
    WHERE a.attnum > 0 AND NOT a.attisdropped AND ${OUTSIDE_SYSTEM}`;
 
+/** A relation's name, or for a partition its root table's, so its grants are held to that entry. */
+const ROOT_NAME = `CASE WHEN c.relispartition
+    THEN (SELECT rn.nspname || '.' || r.relname
+            FROM pg_catalog.pg_class r
+            JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
+           WHERE r.oid = pg_catalog.pg_partition_root(c.oid))
+    ELSE n.nspname || '.' || c.relname END`;
+
 /** Grants on a table, or on a partition under the name of its root table (M7). */
 const TABLE_GRANTS = `
   SELECT DISTINCT
-         CASE WHEN c.relispartition
-              THEN (SELECT rn.nspname || '.' || r.relname
-                      FROM pg_catalog.pg_class r
-                      JOIN pg_catalog.pg_namespace rn ON rn.oid = r.relnamespace
-                     WHERE r.oid = pg_catalog.pg_partition_root(c.oid))
-              ELSE n.nspname || '.' || c.relname END AS table,
+         ${ROOT_NAME} AS table,
          CASE WHEN c.relispartition THEN n.nspname || '.' || c.relname END AS partition,
          g.privilege_type AS grant
     FROM pg_catalog.pg_class c
@@ -56,16 +59,17 @@ const TABLE_GRANTS = `
    WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND ${OUTSIDE_SYSTEM} AND ${REACHES_THE_APP}
    ORDER BY 1, 2, 3`;
 
-/** Grants on single columns live on the attribute, apart from the table's. */
+/** Grants on single columns live on the attribute, apart from the table's; a partition's too. */
 const COLUMN_GRANTS = `
-  SELECT DISTINCT n.nspname || '.' || c.relname AS table, a.attname AS column,
-         g.privilege_type AS grant
+  SELECT DISTINCT ${ROOT_NAME} AS table,
+         CASE WHEN c.relispartition THEN n.nspname || '.' || c.relname END AS partition,
+         a.attname AS column, g.privilege_type AS grant
     FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
     CROSS JOIN LATERAL pg_catalog.aclexplode(a.attacl) g
    WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND ${OUTSIDE_SYSTEM} AND ${REACHES_THE_APP}
-   ORDER BY 1, 2, 3`;
+   ORDER BY 1, 2, 3, 4`;
 
 /**
  * Constraints, and unique indexes that back none: an index built concurrently on an existing
@@ -88,14 +92,16 @@ const CONSTRAINTS = `
     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     LEFT JOIN pg_catalog.pg_class fc ON fc.oid = k.confrelid
     LEFT JOIN pg_catalog.pg_namespace fn ON fn.oid = fc.relnamespace
-   WHERE k.contype IN ('p', 'u', 'c', 'f') AND ${OUTSIDE_SYSTEM}
+   WHERE k.contype IN ('p', 'u', 'c', 'f') AND k.conparentid = 0 AND ${OUTSIDE_SYSTEM}
   UNION ALL
   SELECT n.nspname || '.' || c.relname, i.relname, 'unique',
          ARRAY(SELECT a.attname FROM unnest(x.indkey) WITH ORDINALITY AS u(attnum, ord)
                  JOIN pg_catalog.pg_attribute a ON a.attrelid = x.indrelid AND a.attnum = u.attnum
+                WHERE u.ord <= x.indnkeyatts
                 ORDER BY u.ord)::text[],
          NULL, NULL,
-         x.indpred IS NOT NULL, 0 = ANY (x.indkey::int2[])
+         x.indpred IS NOT NULL, EXISTS (SELECT FROM unnest(x.indkey) WITH ORDINALITY AS u(attnum, ord)
+                 WHERE u.ord <= x.indnkeyatts AND u.attnum = 0)
     FROM pg_catalog.pg_index x
     JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
     JOIN pg_catalog.pg_class c ON c.oid = x.indrelid
@@ -110,6 +116,7 @@ interface MutableTable {
   grants: string[];
   columnGrants: Record<string, string[]>;
   partitionGrants: Record<string, string[]>;
+  partitionColumnGrants: Record<string, Record<string, string[]>>;
   constraints: CatalogConstraint[];
 }
 
@@ -164,6 +171,7 @@ export async function readCatalog(ownerUrl: string): Promise<CatalogSnapshot> {
         grants: [],
         columnGrants: {},
         partitionGrants: {},
+        partitionColumnGrants: {},
         constraints: [],
       };
       return tables[name];
@@ -199,12 +207,21 @@ export async function readCatalog(ownerUrl: string): Promise<CatalogSnapshot> {
       if (row.partition === null) table.grants.push(row.grant);
       else (table.partitionGrants[row.partition] ??= []).push(row.grant);
     }
-    const columnGrants = await client.query<{ table: string; column: string; grant: string }>(
-      COLUMN_GRANTS,
-    );
+    const columnGrants = await client.query<{
+      table: string;
+      partition: string | null;
+      column: string;
+      grant: string;
+    }>(COLUMN_GRANTS);
     for (const row of columnGrants.rows) {
       const table = tables[row.table];
-      if (table !== undefined) (table.columnGrants[row.column] ??= []).push(row.grant);
+      if (table === undefined) continue;
+      if (row.partition === null) {
+        (table.columnGrants[row.column] ??= []).push(row.grant);
+      } else {
+        const partition = (table.partitionColumnGrants[row.partition] ??= {});
+        (partition[row.column] ??= []).push(row.grant);
+      }
     }
     const constraints = await client.query<{
       table: string;

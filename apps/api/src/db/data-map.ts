@@ -71,6 +71,10 @@ export interface CatalogTable {
   readonly columnGrants: Readonly<Record<string, readonly string[]>>;
   /** What it holds on each of the table's partitions, by partition, schema-qualified. */
   readonly partitionGrants: Readonly<Record<string, readonly string[]>>;
+  /** What it holds on single columns of each partition, by partition, then column. */
+  readonly partitionColumnGrants: Readonly<
+    Record<string, Readonly<Record<string, readonly string[]>>>
+  >;
   readonly constraints: readonly CatalogConstraint[];
 }
 
@@ -232,8 +236,19 @@ function checkPartitionGrants(
   name: string,
   table: CatalogTable,
   allowed: readonly string[],
+  allowedOnColumns: Readonly<Record<string, readonly string[]>> = {},
 ): string[] {
   const findings: string[] = [];
+  for (const [partition, columns] of Object.entries(table.partitionColumnGrants)) {
+    for (const [column, grants] of Object.entries(columns)) {
+      const extra = grants.filter((grant) => !(allowedOnColumns[column] ?? []).includes(grant));
+      if (extra.length > 0) {
+        findings.push(
+          `${partition}.${column} is a column of a partition of ${name} and grants the application ${listed(extra)} on the column, which its parent's entry does not list; revoke it`,
+        );
+      }
+    }
+  }
   for (const [partition, grants] of Object.entries(table.partitionGrants)) {
     const extra = grants.filter((grant) => !allowed.includes(grant));
     if (extra.length > 0) {
@@ -355,7 +370,9 @@ function checkPlayerRefColumn(
 }
 
 function checkGrants(name: string, table: CatalogTable, entry: TableEntry): string[] {
-  const findings: string[] = [...checkPartitionGrants(name, table, entry.grants)];
+  const findings: string[] = [
+    ...checkPartitionGrants(name, table, entry.grants, entry.columnGrants),
+  ];
   if (listed(table.grants) !== listed(entry.grants)) {
     findings.push(
       `${name} grants the application ${listed(table.grants)} but its entry says ${listed(entry.grants)}; change the migration or the entry`,

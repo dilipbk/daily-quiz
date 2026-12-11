@@ -175,6 +175,31 @@ describe('the migration lint (ADR 0093)', () => {
       ]);
     });
 
+    it('a squawk-ignore after a dollar-quoted body whose tag has a digit', async () => {
+      // squawk 2.75.0 honours this ignore, so the drop passes squawk; the note is still missing.
+      expect(await rulesOf('ignore-dollar-digit-tag')).toEqual(['contract-note']);
+    });
+
+    it('a squawk-ignore after a dollar-quoted body whose tag is not ASCII', async () => {
+      expect(await rulesOf('ignore-dollar-unicode-tag')).toEqual(['contract-note']);
+    });
+
+    it('a squawk-ignore the lint cannot read as a comment is refused, whatever fooled its lexer', async () => {
+      // A nested block comment: Postgres and squawk read it whole, the lint's lexer does not.
+      expect(await lint('ignore-nested-comment')).toEqual([
+        { file: '20261211000000000_drop-column.sql', rule: 'ignore-unplaced', line: 5 },
+      ]);
+    });
+
+    it('the words squawk-ignore inside a string literal are refused too, the safe direction', async () => {
+      expect(await rulesOf('ignore-in-string')).toEqual(['ignore-unplaced']);
+    });
+
+    it('an ignore naming a rule-1 rule and another needs both notes', async () => {
+      expect(await rulesOf('ignore-two-rules-one-note')).toEqual(['ignore-reason']);
+      expect(await lint('ignore-two-rules-both-notes')).toEqual([]);
+    });
+
     it('an ignore of a rule outside rule 1 with its reason passes', async () => {
       expect(await lint('ignore-with-reason')).toEqual([]);
     });
@@ -333,6 +358,14 @@ describe('the migration lint (ADR 0093)', () => {
     it('a vendor marker on a .ts migration', async () => {
       expect(await rulesOf('vendor-marker-in-ts', ['players-created-at-idx'])).toEqual([
         'vendor-marker',
+      ]);
+    });
+
+    it('a listed vendor slug belongs to one file only', async () => {
+      expect(await lint('vendor-slug-twice', [], ['pg-boss'])).toEqual([
+        { file: '20261212000000000_pg-boss.sql', rule: 'ignore-file', line: 1 },
+        { file: '20261212000000000_pg-boss.sql', rule: 'vendor-slug-reused', line: 1 },
+        { file: '20261212000000000_pg-boss.sql', rule: 'ban-drop-column', line: 6 },
       ]);
     });
 
