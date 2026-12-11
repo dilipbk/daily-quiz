@@ -100,8 +100,15 @@ fi
 gh pr merge "$pr" --merge --match-head-commit "$sha"
 merged=$(gh pr view "$pr" --json state,mergeCommit)
 [ "$(jq -r .state <<<"$merged")" = MERGED ] || refuse "gh reported no error, but pull request $pr is not merged. Re-read it."
-merge_sha=$(jq -r '.mergeCommit.oid' <<<"$merged")
-parent=$(gh api "repos/{owner}/{repo}/commits/$merge_sha" | jq -r '.parents[0].sha')
+merge_sha=$(jq -r '.mergeCommit.oid // empty' <<<"$merged")
+if [[ ! $merge_sha =~ ^[0-9a-f]{40}$ ]]; then
+  echo "WARNING: pull request $pr is merged, but GitHub reported no merge commit, so whether it landed on ${base_sha:0:12} is unchecked. Run: git fetch origin && git log --first-parent -2 origin/$BASE" >&2
+  exit 3
+fi
+if ! parent=$(gh api "repos/{owner}/{repo}/commits/$merge_sha" | jq -r '.parents[0].sha'); then
+  echo "WARNING: pull request $pr is merged as ${merge_sha:0:12}, but its parents couldn't be read, so whether it landed on ${base_sha:0:12} is unchecked. Run: git fetch origin && git log --first-parent -2 origin/$BASE" >&2
+  exit 3
+fi
 if [ "$parent" != "$base_sha" ]; then
   {
     echo "WARNING: pull request $pr merged as ${merge_sha:0:12}."

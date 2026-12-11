@@ -248,6 +248,28 @@ describe('merge-pr.sh refuses', () => {
     assert.match(result.stderr, /WARNING.*first parent bbbbbbbbbbbb.*not eeeeeeeeeeee/s);
   });
 
+  test('to die silently when GitHub reports no merge commit after the merge', () => {
+    const answers = good();
+    answers.merged.mergeCommit = null;
+    const result = mergePr(['42', SHA], answers);
+    assert.equal(result.status, 3);
+    assert.equal(result.merges.length, 1);
+    assert.match(
+      result.stderr,
+      /WARNING: pull request 42 is merged, but GitHub reported no merge commit/,
+    );
+  });
+
+  test('to die silently when reading the merge commit fails', () => {
+    const result = mergePr(['42', SHA], good(), ['mergecommit']);
+    assert.equal(result.status, 3);
+    assert.equal(result.merges.length, 1);
+    assert.match(
+      result.stderr,
+      /WARNING: pull request 42 is merged as cccccccccccc, but its parents couldn't be read/,
+    );
+  });
+
   test('to report success when GitHub refuses the merge', () => {
     const result = mergePr(['42', SHA], good(), ['merge']);
     assert.notEqual(result.status, 0);
