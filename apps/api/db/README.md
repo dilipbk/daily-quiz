@@ -64,6 +64,7 @@ pnpm --filter @repo/api seed
 ## Later
 
 - **Rotate `app_api`'s password:** `\password app_api` as the owner, update `DATABASE_URL`, deploy. Machines still running hold their open connections until they restart.
+- **Dump the database:** pass `--exclude-table-data=rate_limit_windows` to `pg_dump`. The table is unlogged, but a dump still copies its rows, and they are pseudonymised personal data that must not outlive their minute (ADR 0092, decision 6).
 - **Rotate `RATE_LIMIT_HASH_KEY`:** set the new value and deploy. Every rate-limit count starts again once. Nothing else is lost.
 - **A Neon branch for a pull request:** a branch made from a protected branch gets new role passwords, so read its connection strings from Neon each time and never reuse the parent's.
 - **A new table:** its migration grants `app_runtime` what the table's data-map entry lists. No step here changes.
