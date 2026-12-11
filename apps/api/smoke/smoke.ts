@@ -1013,7 +1013,9 @@ async function smoke(): Promise<void> {
     const started = performance.now();
     const config = await request(`${api}/config`);
     const elapsed = performance.now() - started;
-    // The 200 came from the memory fallback, not from a store that answered.
+    // The 200 came from the memory fallback, not from a store that answered. The line is logged
+    // at most once a minute per process: this process was recreated by the step before and its
+    // store has not failed until now, so the first failure is the one that logs.
     let failedAfter = failedBefore;
     for (let tries = 0; tries < 20 && failedAfter === failedBefore; tries += 1) {
       if (tries > 0) await sleep(100);

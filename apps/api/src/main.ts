@@ -68,8 +68,8 @@ async function api(): Promise<void> {
       // A refusal found after start ends the process through the same graceful stop a signal
       // uses, with code 1. `control` is never undefined here: a refusal at start is thrown, not
       // passed to `stop`, and the first re-check runs ROLE_RECHECK_MS (30 s) after start, by when
-      // the server listens and `control` is set; a start that fails before then never schedules
-      // one. The exit is only a fallback that keeps the refusal fatal if that ever changes.
+      // the server listens and `control` is set; a start that fails before then exits the
+      // process first. The exit is only a fallback that keeps the refusal fatal if that changes.
       stop: (code) => {
         if (control === undefined) process.exit(code);
         else control.stop('a refused database role', code);
