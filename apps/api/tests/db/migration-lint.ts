@@ -46,7 +46,7 @@ export const SQUAWK_RULES: readonly string[] = [
  * The slugs (file name without its prefix and extension) of the libraries' own migrations that
  * may skip squawk and the naming rule (ADR 0092, ADR 0093). Listing one is a reviewed change.
  */
-export const VENDOR_MIGRATIONS: readonly string[] = [];
+export const VENDOR_MIGRATIONS: readonly string[] = ['pgboss-schema'];
 
 export interface LintOptions {
   /** A file's text on `origin/main`; git by default. */

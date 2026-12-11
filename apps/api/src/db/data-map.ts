@@ -92,6 +92,41 @@ export const UNMAPPED_TABLES: Readonly<Record<string, string>> = {
   'public.pgmigrations': "node-pg-migrate's history of applied migrations, read only by migrate",
 };
 
+/** A schema that a library owns whole: its tables need no entries, but their grants are held. */
+export interface LibrarySchema {
+  /** Why its columns are exempt from classing, written once. */
+  readonly reason: string;
+  /** What the application may do to each of its tables; a table not listed takes `otherTables`. */
+  readonly tables: Readonly<Record<string, readonly Grant[]>>;
+  readonly otherTables: readonly Grant[];
+  /** Grants on single columns, by table, then column. */
+  readonly columnGrants: Readonly<Record<string, Readonly<Record<string, readonly Grant[]>>>>;
+}
+
+/**
+ * Schemas a library owns, by name, each for a reason written here. Its tables' columns are the
+ * library's and change with its version, so they are exempt from rule 1 (every column classed);
+ * the grants are still compared, and any beyond the listed ones is a finding.
+ */
+export const LIBRARY_SCHEMAS: Readonly<Record<string, LibrarySchema>> = {
+  pgboss: {
+    reason:
+      "pg-boss's job queue (D8, ADR 0055): its tables are the pinned library's install plan, area ops, holding job payloads that the job tickets' own reviews cover",
+    // pgboss.io/install#runtime-roles: DML on its tables, no INSERT or UPDATE on bam, and UPDATE
+    // on four claim columns of version only.
+    tables: { bam: ['SELECT'], version: ['SELECT'] },
+    otherTables: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+    columnGrants: {
+      version: {
+        cron_on: ['UPDATE'],
+        flow_on: ['UPDATE'],
+        reindex_on: ['UPDATE'],
+        monitor_backoff_on: ['UPDATE'],
+      },
+    },
+  },
+};
+
 /**
  * Rule 3: names that suggest personal data, matched against a name's parts split at `_`. `x`
  * matches a whole part, `x*` a part that starts with it, `*x` one that ends with it and `*x*` one
@@ -449,6 +484,25 @@ function checkAuthReferences(
 }
 
 /**
+ * The grants a table of a library's schema must hold, as an entry with no columns, or `undefined`
+ * for a table outside every such schema. Only its grants are compared.
+ */
+function libraryEntryOf(name: string): TableEntry | undefined {
+  const [schema = '', table = ''] = name.split('.', 2);
+  const library = Object.hasOwn(LIBRARY_SCHEMAS, schema) ? LIBRARY_SCHEMAS[schema] : undefined;
+  if (library === undefined) return undefined;
+  return {
+    area: 'ops',
+    kind: 'state',
+    grants: Object.hasOwn(library.tables, table)
+      ? (library.tables[table] ?? [])
+      : library.otherTables,
+    columns: {},
+    columnGrants: Object.hasOwn(library.columnGrants, table) ? library.columnGrants[table] : {},
+  };
+}
+
+/**
  * The findings of D3's six rules, one sentence each naming the table, the column and the rule;
  * empty when the database and the map agree. Pure, so each rule is tested on a made-up catalog.
  */
@@ -460,6 +514,11 @@ export function checkDataMap(
   const findings: string[] = [];
   for (const [name, table] of Object.entries(catalog.tables)) {
     const entry = map[name];
+    const library = entry === undefined ? libraryEntryOf(name) : undefined;
+    if (library !== undefined) {
+      findings.push(...checkGrants(name, table, library));
+      continue;
+    }
     if (entry === undefined) {
       if (name in UNMAPPED_TABLES) {
         findings.push(...checkUnmapped(name, table));

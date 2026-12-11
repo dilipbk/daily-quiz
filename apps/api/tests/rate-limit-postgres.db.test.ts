@@ -223,14 +223,14 @@ describe('the Postgres store shared by many processes', () => {
     expect(SWEEP_EVERY_MS).toBe(60_000);
     expect(SWEEP_GRACE_MS).toBe(60_000);
     await asOwner('TRUNCATE rate_limit_windows');
-    const store = storeOn();
     const now = LATER + 150_000;
     // Ended 90 s before `now`: gone. Ended 30 s before it: kept for the grace. The live one: kept.
-    await store.hit('ended-long-ago', MINUTE, LATER, OVERFLOW);
-    await store.hit('ended-just-now', MINUTE, LATER + MINUTE, OVERFLOW);
-    await store.hit('live', MINUTE, now, OVERFLOW);
+    // A store per hit: a store's first hit sweeps nothing, so no sweep of its own races this one.
+    await storeOn().hit('ended-long-ago', MINUTE, LATER, OVERFLOW);
+    await storeOn().hit('ended-just-now', MINUTE, LATER + MINUTE, OVERFLOW);
+    await storeOn().hit('live', MINUTE, now, OVERFLOW);
 
-    expect(await store.sweep(now)).toBe(1);
+    expect(await storeOn().sweep(now)).toBe(1);
 
     const left = await db.pool.query<{ key_hash: Buffer }>(
       'SELECT key_hash FROM rate_limit_windows ORDER BY window_start',
