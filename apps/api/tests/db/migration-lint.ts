@@ -168,9 +168,12 @@ function scan(sql: string): { masked: string; comments: Span[] } {
     } else {
       // Postgres's tag (its lexer's dolq_start and dolq_cont): empty, or a letter, an underscore
       // or any character at or above U+0080, then those or ASCII digits.
-      const tag = /^\$(?:[A-Za-z_\u0080-\u{10FFFF}][A-Za-z0-9_\u0080-\u{10FFFF}]*)?\$/u.exec(
-        rest,
-      )?.[0];
+      // A `$` after an identifier character (ident_cont, which holds `$` itself) is part of that
+      // identifier, as in `a$b$`, and opens nothing.
+      const inIdentifier = /[A-Za-z0-9_$\u0080-\uFFFF]/.test(sql[i - 1] ?? '');
+      const tag = inIdentifier
+        ? undefined
+        : /^\$(?:[A-Za-z_\u0080-\u{10FFFF}][A-Za-z0-9_\u0080-\u{10FFFF}]*)?\$/u.exec(rest)?.[0];
       if (tag === undefined) {
         i += 1;
       } else {

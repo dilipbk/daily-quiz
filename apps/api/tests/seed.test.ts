@@ -1,9 +1,11 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkSeedHost, parseSeedArgs } from '../seed/run.ts';
 import { ConfigError } from '../src/env.ts';
 
-// The seed's arguments and its host rule, as pure functions (D6, BE-02). The runs themselves are
-// in seed.db.test.ts.
+// The seed's arguments and its host rule, as pure functions (D6, BE-02), and a failed run, which
+// needs no database. The runs that write are in seed.db.test.ts.
 
 /** The refusal `run` throws, which must be a ConfigError naming `flag`. */
 function refusal(run: () => unknown): string {
@@ -118,5 +120,39 @@ describe('the seed host rule', () => {
     expect(() => {
       checkSeedHost('postgres://app@localhost/app?host=db.example.com', 'db.example.com');
     }).not.toThrow();
+  });
+});
+
+describe('a failed seed', () => {
+  it('a failed seed prints no message and no part of the URL', () => {
+    // Port 1 refuses the connection, so the query fails with Drizzle's message, which holds the
+    // statement and its parameters, over the driver's error, which names the address it tried.
+    const run = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('../seed/run.ts', import.meta.url))],
+      {
+        env: { DATABASE_URL: 'postgres://u:pw@localhost:1/db' },
+        encoding: 'utf8',
+        timeout: 30_000,
+      },
+    );
+    const output = run.stdout + run.stderr;
+    expect(run.status).toBe(1);
+    const lines = output
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(lines.map((line) => line.msg)).toContain('seed failed');
+    for (const part of [
+      'pw',
+      'localhost',
+      'Failed query',
+      'INSERT',
+      'params',
+      'ECONNREFUSED',
+      '127.0.0.1',
+    ]) {
+      expect(output, part).not.toContain(part);
+    }
   });
 });

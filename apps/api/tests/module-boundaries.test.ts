@@ -9,11 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
-// Only the import rule runs, and it needs no types, so the made-up files need no place in a
-// tsconfig: the project service is turned off for them.
+// Only the import rules run (no-restricted-syntax holds the forms no-restricted-imports does not
+// read: a dynamic import() and an import() type), and they need no types, so the made-up files
+// need no place in a tsconfig: the project service is turned off for them.
 const eslint = new ESLint({
   cwd: repoRoot,
-  ruleFilter: ({ ruleId }) => ruleId === 'no-restricted-imports',
+  ruleFilter: ({ ruleId }) =>
+    ruleId === 'no-restricted-imports' || ruleId === 'no-restricted-syntax',
   overrideConfig: { languageOptions: { parserOptions: { projectService: false } } },
 });
 
@@ -25,6 +27,7 @@ async function broken(path: string, source: string): Promise<string[]> {
 }
 
 const REFUSED = ['no-restricted-imports'];
+const REFUSED_SYNTAX = ['no-restricted-syntax'];
 
 describe('the module boundaries (ADR 0091, decision 9)', { timeout: 60_000 }, () => {
   describe('drizzle-orm and pg only in queries.ts, tables.ts, src/db and src/rate-limit', () => {
@@ -80,6 +83,42 @@ describe('the module boundaries (ADR 0091, decision 9)', { timeout: 60_000 }, ()
       expect(await broken('src/migrate-output.ts', source)).toEqual([]);
       expect(await broken('src/main.ts', source)).toEqual(REFUSED);
     });
+
+    it('migrate-output.ts may not import drizzle-orm: it reads only pg', async () => {
+      const source = "import { sql } from 'drizzle-orm';\nexport const used = sql;\n";
+      expect(await broken('src/migrate-output.ts', source)).toEqual(REFUSED);
+    });
+  });
+
+  describe('an import() is held to the same rules as an import declaration', () => {
+    it("a dynamic import() of pg, drizzle-orm or a module's queries.ts is refused", async () => {
+      for (const specifier of [
+        'pg',
+        'drizzle-orm',
+        'drizzle-orm/pg-core',
+        '../players/queries.ts',
+      ]) {
+        const source = `export const used = await import('${specifier}');\n`;
+        expect(await broken('src/sample/service.ts', source), specifier).toEqual(REFUSED_SYNTAX);
+      }
+      // A handler's own queries.ts, by the handlers rule.
+      const own = "export const used = await import('./queries.ts');\n";
+      expect(await broken('src/sample/handlers.ts', own)).toEqual(REFUSED_SYNTAX);
+      // Where the declaration passes, the import() passes too.
+      const allowed = "export const used = await import('pg');\n";
+      expect(await broken('src/sample/queries.ts', allowed)).toEqual([]);
+      const index = "export const used = await import('../players/index.ts');\n";
+      expect(await broken('src/sample/service.ts', index)).toEqual([]);
+    });
+
+    it("an import() type of pg or a module's internals is refused", async () => {
+      for (const specifier of ['pg', 'drizzle-orm', '../players/service.ts']) {
+        const source = `export type Used = import('${specifier}').Anything;\n`;
+        expect(await broken('src/sample/service.ts', source), specifier).toEqual(REFUSED_SYNTAX);
+      }
+      const allowed = "export type Used = import('pg').Pool;\n";
+      expect(await broken('src/db/sample.ts', allowed)).toEqual([]);
+    });
   });
 
   describe("a module's files other than index.ts and tables.ts are not importable from outside it", () => {
@@ -129,6 +168,17 @@ describe('the module boundaries (ADR 0091, decision 9)', { timeout: 60_000 }, ()
         "import { pgTable } from 'drizzle-orm/pg-core';\nimport type { DataMap } from '../db/data-map.ts';\n" +
         'export const used = pgTable;\nexport type Used = DataMap;\n';
       expect(await broken('src/sample/tables.ts', source)).toEqual([]);
+    });
+
+    it('tables.ts may not import a value from src/db/data-map.ts: data-map.ts imports every tables.ts', async () => {
+      const value = "import { dataMap } from '../db/data-map.ts';\nexport const used = dataMap;\n";
+      expect(await broken('src/sample/tables.ts', value)).toEqual(REFUSED_SYNTAX);
+      // An inline type still loads the file at run time under type stripping.
+      const inlineType =
+        "import { type DataMap } from '../db/data-map.ts';\nexport type Used = DataMap;\n";
+      expect(await broken('src/sample/tables.ts', inlineType)).toEqual(REFUSED_SYNTAX);
+      const dynamic = "export const used = await import('../db/data-map.ts');\n";
+      expect(await broken('src/sample/tables.ts', dynamic)).toEqual(REFUSED_SYNTAX);
     });
 
     it('code outside a module may not import its tables.ts, except src/db/data-map.ts', async () => {

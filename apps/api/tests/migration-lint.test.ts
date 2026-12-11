@@ -339,6 +339,10 @@ describe('the migration lint (ADR 0093)', () => {
     it('a dollar-quote tag may start with any character at or above U+0080', async () => {
       expect(await lint('lexer-dollar-tag')).toEqual(hidden);
     });
+
+    it('a $ inside an identifier does not open a dollar quote', async () => {
+      expect(await lint('lexer-dollar-in-identifier')).toEqual(hidden);
+    });
   });
 
   describe('rule 6: a merged file is never edited, and a new file sorts after main', () => {
