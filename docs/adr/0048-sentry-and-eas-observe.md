@@ -7,7 +7,7 @@
 | **Ticket** | `FND-03` |
 | **Requirements** | Spec §15.2, §18.2, §21.2; roadmap §3.1 (Crashes and performance), G3 |
 
-> Partly superseded by ADR 0104 (2026-12-11): Sentry runs on its free Developer plan, and GlitchTip is the recorded fallback. The choice of Sentry for crashes and the crash-free figure for G3 stand.
+> See ADR 0104 (2026-12-11), which supersedes nothing here: Sentry runs on its free Developer plan, and GlitchTip is the recorded fallback. The choice of Sentry for crashes and the crash-free figure for G3 stand.
 
 ## Context
 
