@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import { getConstructionPlans } from 'pg-boss';
 import type { PgBoss } from 'pg-boss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkDataMap, dataMap } from '../src/db/data-map.ts';
+import { checkDataMap, dataMap, LIBRARY_SCHEMAS } from '../src/db/data-map.ts';
 import { createBoss } from '../src/jobs/boss.ts';
 import { readCatalog } from './db/catalog.ts';
 import { useTestDatabase } from './db/harness.ts';
@@ -71,17 +71,30 @@ describe("pg-boss's schema", () => {
     expect(errors).toEqual([]);
   });
 
-  it("the migration is the pinned pg-boss's own install plan", () => {
+  it("the migration is the pinned pg-boss's own install plan, and the data map names its tables", () => {
     // The plan wraps itself in BEGIN and COMMIT; node-pg-migrate's transaction holds it instead.
     const plan = getConstructionPlans('pgboss')
       .replace(/^\s*BEGIN;\n/, '')
       .replace(/\n\s*COMMIT;\s*$/, '');
-    const up = migrationUp();
-    const [ours, grants] = up.split(`${GRANTS_MARKER}\n`);
+    const parts = migrationUp().split(`${GRANTS_MARKER}\n`);
+    expect(parts).toHaveLength(2);
+    const [ours = '', grants = ''] = parts;
 
-    expect(grants).toMatch(/^GRANT /m);
-    expect(ours?.trimStart().startsWith(LOCK_TIMEOUT)).toBe(true);
-    expect(ours?.trimStart().slice(LOCK_TIMEOUT.length).trim()).toBe(plan.trim());
+    expect(ours.trimStart().startsWith(LOCK_TIMEOUT)).toBe(true);
+    expect(ours.trimStart().slice(LOCK_TIMEOUT.length).trim()).toBe(plan.trim());
+    // After the marker, our grants and nothing else.
+    const statements = grants
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+      .split(';')
+      .map((statement) => statement.trim())
+      .filter((statement) => statement !== '');
+    expect(statements.length).toBeGreaterThan(0);
+    expect(statements.filter((statement) => !statement.startsWith('GRANT '))).toEqual([]);
+    // Every table the plan creates, and no other, is listed by the data map's exception.
+    const created = [...plan.matchAll(/CREATE TABLE pgboss\.(\w+)/g)].map((match) => match[1]);
+    expect(Object.keys(LIBRARY_SCHEMAS.pgboss?.tables ?? {}).sort()).toEqual(created.sort());
   });
 
   it('a queue is created without DDL', async () => {
@@ -169,21 +182,37 @@ describe("the data map's exception for pg-boss", () => {
     expect(findings).toEqual([]);
   });
 
-  it('a grant beyond the runtime grants on a pgboss table is a finding', async () => {
+  it('a grant beyond the runtime grants on a pgboss table, or on its partition, is a finding', async () => {
     await asOwner(`
       GRANT INSERT ON pgboss.bam TO app_runtime;
-      GRANT UPDATE (version) ON pgboss.version TO app_runtime`);
+      GRANT UPDATE (version) ON pgboss.version TO app_runtime;
+      GRANT TRUNCATE ON pgboss.job_common TO app_runtime`);
     try {
       const findings = checkDataMap(await readCatalog(db.ownerUrl), dataMap);
 
       expect(findings).toEqual([
-        'pgboss.bam grants the application INSERT, SELECT but its entry says SELECT; change the migration or the entry',
+        'pgboss.bam grants the application INSERT but its entry says nothing; change the migration or the entry',
+        'pgboss.job_common is a partition of pgboss.job and grants the application DELETE, INSERT, SELECT, TRUNCATE, UPDATE but its entry says DELETE, INSERT, SELECT, UPDATE; change the migration or the entry',
         'pgboss.version.version grants the application UPDATE on the column but its entry says nothing; change the migration or the entry',
       ]);
     } finally {
       await asOwner(`
         REVOKE INSERT ON pgboss.bam FROM app_runtime;
-        REVOKE UPDATE (version) ON pgboss.version FROM app_runtime`);
+        REVOKE UPDATE (version) ON pgboss.version FROM app_runtime;
+        REVOKE TRUNCATE ON pgboss.job_common FROM app_runtime`);
+    }
+  });
+
+  it('a new table in the pgboss schema is a finding', async () => {
+    await asOwner(`
+      CREATE TABLE pgboss.player_contacts (id int CONSTRAINT player_contacts_pkey PRIMARY KEY);
+      GRANT SELECT, INSERT ON pgboss.player_contacts TO app_runtime`);
+    try {
+      expect(checkDataMap(await readCatalog(db.ownerUrl), dataMap)).toEqual([
+        'pgboss.player_contacts is in the pgboss schema, which belongs to a library, but is not one of its tables; list it in LIBRARY_SCHEMAS if the library made it, or move it to a schema with entries',
+      ]);
+    } finally {
+      await asOwner('DROP TABLE pgboss.player_contacts');
     }
   });
 

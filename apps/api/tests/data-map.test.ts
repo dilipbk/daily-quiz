@@ -322,6 +322,26 @@ describe('the data map gate (D3, PRIV-08)', () => {
     ]);
   });
 
+  it("a library's schema: its named tables need no column entries, any other table is a finding", () => {
+    const catalog = catalogOf({
+      // A column whose name would need a class anywhere else.
+      'pgboss.queue': table({ name: 'text' }, { grants: ['INSERT', 'SELECT', 'UPDATE'] }),
+      'pgboss.player_contacts': table({ email: 'text' }, { grants: [] }),
+      'pgboss.job': table(
+        { id: 'uuid' },
+        {
+          grants: ['INSERT', 'SELECT', 'UPDATE'],
+          partitionGrants: { 'pgboss.job_extra': ['SELECT'] },
+        },
+      ),
+    });
+
+    expect(checkDataMap(catalog, {}, {})).toEqual([
+      'pgboss.player_contacts is in the pgboss schema, which belongs to a library, but is not one of its tables; list it in LIBRARY_SCHEMAS if the library made it, or move it to a schema with entries',
+      'pgboss.job_extra is in the pgboss schema, which belongs to a library, but is not one of its tables; list it in LIBRARY_SCHEMAS if the library made it, or move it to a schema with entries',
+    ]);
+  });
+
   it('a ledger with UPDATE is a finding', () => {
     const unique = { name: 't_ref_key', kind: 'unique' as const, columns: ['ref'] };
     const pkey = { name: 't_pkey', kind: 'primary' as const, columns: ['id'] };

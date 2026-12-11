@@ -92,37 +92,53 @@ export const UNMAPPED_TABLES: Readonly<Record<string, string>> = {
   'public.pgmigrations': "node-pg-migrate's history of applied migrations, read only by migrate",
 };
 
-/** A schema that a library owns whole: its tables need no entries, but their grants are held. */
+/** What the application may do to one of a library's tables. */
+export interface LibraryTable {
+  readonly grants: readonly Grant[];
+  /** Grants on single columns, by column. */
+  readonly columnGrants?: Readonly<Record<string, readonly Grant[]>>;
+}
+
+/** A schema that a library owns whole: its tables need no column entries, but are named. */
 export interface LibrarySchema {
   /** Why its columns are exempt from classing, written once. */
   readonly reason: string;
-  /** What the application may do to each of its tables; a table not listed takes `otherTables`. */
-  readonly tables: Readonly<Record<string, readonly Grant[]>>;
-  readonly otherTables: readonly Grant[];
-  /** Grants on single columns, by table, then column. */
-  readonly columnGrants: Readonly<Record<string, Readonly<Record<string, readonly Grant[]>>>>;
+  /** Every table the library makes, by name, partitions included. Any other is a finding. */
+  readonly tables: Readonly<Record<string, LibraryTable>>;
 }
 
 /**
  * Schemas a library owns, by name, each for a reason written here. Its tables' columns are the
- * library's and change with its version, so they are exempt from rule 1 (every column classed);
- * the grants are still compared, and any beyond the listed ones is a finding.
+ * library's and change with its version, so they are exempt from rule 1 (every column classed).
+ * Its tables are named, so a table a migration of ours adds there is a finding, and their grants
+ * are compared exactly, partitions' included.
  */
 export const LIBRARY_SCHEMAS: Readonly<Record<string, LibrarySchema>> = {
   pgboss: {
     reason:
       "pg-boss's job queue (D8, ADR 0055): its tables are the pinned library's install plan, area ops, holding job payloads that the job tickets' own reviews cover",
-    // pgboss.io/install#runtime-roles: DML on its tables, no INSERT or UPDATE on bam, and UPDATE
-    // on four claim columns of version only.
-    tables: { bam: ['SELECT'], version: ['SELECT'] },
-    otherTables: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
-    columnGrants: {
+    // By need, with src/jobs/boss.ts's options (the migration's grants block says why each), and
+    // pgboss.io/install#runtime-roles: nothing on bam, four claim columns of version only.
+    tables: {
       version: {
-        cron_on: ['UPDATE'],
-        flow_on: ['UPDATE'],
-        reindex_on: ['UPDATE'],
-        monitor_backoff_on: ['UPDATE'],
+        grants: ['SELECT'],
+        columnGrants: {
+          cron_on: ['UPDATE'],
+          flow_on: ['UPDATE'],
+          reindex_on: ['UPDATE'],
+          monitor_backoff_on: ['UPDATE'],
+        },
       },
+      queue: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
+      schedule: { grants: ['SELECT', 'UPDATE'] },
+      subscription: { grants: [] },
+      bam: { grants: [] },
+      job: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
+      job_common: { grants: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
+      warning: { grants: [] },
+      queue_stats: { grants: [] },
+      job_dependency: { grants: ['SELECT', 'DELETE'] },
+      instance: { grants: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] },
     },
   },
 };
@@ -483,23 +499,75 @@ function checkAuthReferences(
     );
 }
 
-/**
- * The grants a table of a library's schema must hold, as an entry with no columns, or `undefined`
- * for a table outside every such schema. Only its grants are compared.
- */
-function libraryEntryOf(name: string): TableEntry | undefined {
-  const [schema = '', table = ''] = name.split('.', 2);
+/** The library's schema that `name` (`schema.table`) is in, or `undefined`. */
+function libraryOf(name: string): { schema: string; library: LibrarySchema } | undefined {
+  const schema = name.split('.', 1)[0] ?? '';
   const library = Object.hasOwn(LIBRARY_SCHEMAS, schema) ? LIBRARY_SCHEMAS[schema] : undefined;
-  if (library === undefined) return undefined;
-  return {
+  return library === undefined ? undefined : { schema, library };
+}
+
+/** A table of a library's schema: named by the library, with exactly its listed grants. */
+function checkLibraryTable(
+  name: string,
+  table: CatalogTable,
+  schema: string,
+  library: LibrarySchema,
+): string[] {
+  const listedTable = (qualified: string): LibraryTable | undefined => {
+    const [inSchema = '', short = ''] = qualified.split('.', 2);
+    return inSchema === schema && Object.hasOwn(library.tables, short)
+      ? library.tables[short]
+      : undefined;
+  };
+  const unlisted = (qualified: string): string =>
+    `${qualified} is in the ${schema} schema, which belongs to a library, but is not one of its tables; list it in LIBRARY_SCHEMAS if the library made it, or move it to a schema with entries`;
+  const own = listedTable(name);
+  if (own === undefined) return [unlisted(name)];
+  const entry: TableEntry = {
     area: 'ops',
     kind: 'state',
-    grants: Object.hasOwn(library.tables, table)
-      ? (library.tables[table] ?? [])
-      : library.otherTables,
+    grants: own.grants,
     columns: {},
-    columnGrants: Object.hasOwn(library.columnGrants, table) ? library.columnGrants[table] : {},
+    columnGrants: own.columnGrants ?? {},
   };
+  const findings = checkGrants(
+    name,
+    { ...table, partitionGrants: {}, partitionColumnGrants: {} },
+    entry,
+  );
+  // A partition is held to its own listing, which may differ from its parent's.
+  const partitions = new Set([
+    ...Object.keys(table.partitionGrants),
+    ...Object.keys(table.partitionColumnGrants),
+  ]);
+  for (const partition of partitions) {
+    const listing = listedTable(partition);
+    if (listing === undefined) {
+      findings.push(unlisted(partition));
+      continue;
+    }
+    const actual = listed(table.partitionGrants[partition] ?? []);
+    if (actual !== listed(listing.grants)) {
+      findings.push(
+        `${partition} is a partition of ${name} and grants the application ${actual} but its entry says ${listed(listing.grants)}; change the migration or the entry`,
+      );
+    }
+    const columnGrants = table.partitionColumnGrants[partition] ?? {};
+    const columns = new Set([
+      ...Object.keys(columnGrants),
+      ...Object.keys(listing.columnGrants ?? {}),
+    ]);
+    for (const column of columns) {
+      const held = listed(columnGrants[column] ?? []);
+      const expected = listed(listing.columnGrants?.[column] ?? []);
+      if (held !== expected) {
+        findings.push(
+          `${partition}.${column} is a column of a partition of ${name} and grants the application ${held} on the column but its entry says ${expected}; change the migration or the entry`,
+        );
+      }
+    }
+  }
+  return findings;
 }
 
 /**
@@ -514,9 +582,9 @@ export function checkDataMap(
   const findings: string[] = [];
   for (const [name, table] of Object.entries(catalog.tables)) {
     const entry = map[name];
-    const library = entry === undefined ? libraryEntryOf(name) : undefined;
-    if (library !== undefined) {
-      findings.push(...checkGrants(name, table, library));
+    const owner = entry === undefined ? libraryOf(name) : undefined;
+    if (owner !== undefined) {
+      findings.push(...checkLibraryTable(name, table, owner.schema, owner.library));
       continue;
     }
     if (entry === undefined) {

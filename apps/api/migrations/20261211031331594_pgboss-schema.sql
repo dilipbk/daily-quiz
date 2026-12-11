@@ -5,6 +5,7 @@
 -- end that transaction early (D8, ADR 0055, BE-02). The library's SQL, so it is exempt from
 -- squawk and the naming rule; tests/pgboss.db.test.ts holds it equal to the pinned plan. An
 -- upgrade of pg-boss comes with a migration of its own, from getMigrationPlans.
+-- The plan sets its own lock_timeout of 30 s after ours, so this install waits up to 30 s.
 -- Up Migration
 SET LOCAL lock_timeout = '5s';
     SET LOCAL lock_timeout = 30000;
@@ -501,18 +502,28 @@ CREATE INDEX IF NOT EXISTS job_dep_parent_idx ON pgboss.job_dependency (parent_n
 INSERT INTO pgboss.version(version) VALUES ('48');
 
 -- Grants for the application (pgboss.io/install#runtime-roles):
--- The schema's use and DML on its tables: sending, fetching, completing, scheduling and supervision.
+-- By need, with our options (src/jobs/boss.ts: migrate, reindex and queue statistics off, no
+-- partitioned queues, no warnings kept, no publish or subscribe): what starting, creating a
+-- queue, sending, fetching, completing, scheduling's timer and supervising run as the
+-- application's role. A job ticket that uses more of pg-boss adds the grant it needs.
 GRANT USAGE ON SCHEMA pgboss TO app_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE
-  ON pgboss.queue, pgboss.schedule, pgboss.subscription, pgboss.job, pgboss.job_common,
-     pgboss.warning, pgboss.queue_stats, pgboss.job_dependency, pgboss.instance
-  TO app_runtime;
--- No INSERT or UPDATE on bam: its background migrations are the owner's. No DELETE: that is only
--- for deleting a partitioned queue, which needs DDL and is never used.
-GRANT SELECT ON pgboss.bam TO app_runtime;
--- Runtime instances stamp four claim columns of version, and change nothing else in it.
+-- Jobs live in job_common, job's default partition: sent, fetched, completed and, by
+-- supervision's retention, deleted there. Through job itself pg-boss inserts and updates.
+GRANT SELECT, INSERT, UPDATE, DELETE ON pgboss.job_common TO app_runtime;
+GRANT SELECT, INSERT, UPDATE ON pgboss.job TO app_runtime;
+-- Supervision's retention deletes the dependencies of jobs it removes.
+GRANT SELECT, DELETE ON pgboss.job_dependency TO app_runtime;
+-- createQueue inserts a row; supervision and monitoring stamp their claims on it.
+GRANT SELECT, INSERT, UPDATE ON pgboss.queue TO app_runtime;
+-- The schedule timer stamps the schedules it sends; adding one is a later ticket's.
+GRANT SELECT, UPDATE ON pgboss.schedule TO app_runtime;
+-- Each instance registers itself, beats, stops, and supervision trims the dead.
+GRANT SELECT, INSERT, UPDATE, DELETE ON pgboss.instance TO app_runtime;
+-- Start reads the version; runtime instances stamp four claim columns of it and nothing else.
 GRANT SELECT ON pgboss.version TO app_runtime;
 GRANT UPDATE (cron_on, flow_on, reindex_on, monitor_backoff_on) ON pgboss.version TO app_runtime;
+-- Nothing on bam (its background migrations are the owner's), queue_stats (statistics off),
+-- warning (not kept) or subscription (no publish or subscribe).
 
 -- Down Migration
 SET LOCAL lock_timeout = '5s';
