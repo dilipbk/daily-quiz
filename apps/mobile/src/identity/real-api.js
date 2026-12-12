@@ -13,6 +13,8 @@ export async function startApi() {
   const script = join(__dirname, '../../../api/scripts/test-server.ts');
   const server = spawn(process.execPath, [script], { stdio: ['ignore', 'pipe', 'inherit'] });
   const first = await createInterface(server.stdout)[Symbol.asyncIterator]().next();
+  if (first.done)
+    throw new Error('The test API did not start. It needs Docker: see its output above.');
   return { url: JSON.parse(first.value).url, stop: () => server.kill('SIGTERM') };
 }
 

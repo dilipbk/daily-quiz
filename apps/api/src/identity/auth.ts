@@ -31,11 +31,11 @@ export function createAuth(deps: {
       ipAddress: { disableIpTracking: true },
     },
     telemetry: { enabled: false },
-    // The message only: its other arguments can quote a row.
+    // A fixed line: its message can quote a failed query's parameters, a session token among them.
     logger: {
       level: 'error',
-      log: (_level, message) => {
-        deps.logger.error(`auth: ${message}`);
+      log: () => {
+        deps.logger.error('auth: the library reported an error');
       },
     },
   });

@@ -10,7 +10,8 @@
     "android": "expo run:android",
     "web:export": "setup-skia-web public && expo export --platform web",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest --testPathIgnorePatterns '\\.integration\\.'",
+    "test:integration": "jest integration"
   },
   "dependencies": {
     "@better-auth/core": "1.7.23",

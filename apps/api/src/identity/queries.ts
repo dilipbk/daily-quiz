@@ -99,7 +99,7 @@ export async function upsertDevice(
       FROM device_credentials
      WHERE device_id = ${deviceId} AND player_id = ${playerId}
     ON CONFLICT (id) DO UPDATE
-       SET platform = excluded.platform, app_version = excluded.app_version,
+       SET player_id = excluded.player_id, platform = excluded.platform, app_version = excluded.app_version,
            locale = excluded.locale, time_zone = excluded.time_zone,
            push_token = excluded.push_token, updated_at = now()`);
   return result.rowCount === 1;

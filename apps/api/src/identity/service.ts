@@ -12,8 +12,8 @@ export interface IdentityDeps {
   readonly auth: Auth;
   /** Counts a refused secret against its device, and throws `rate_limited` over the limit. */
   readonly limitDevice: (deviceId: string) => Promise<void>;
-  /** False until the database role is checked (ADR 0092 decision 4); default always true. */
-  readonly ready?: () => boolean;
+  /** False until the database role is checked (ADR 0092 decision 4). */
+  readonly ready: () => boolean;
 }
 
 const NEW_PLAYER_DAILY_GOAL: DailyGoalTier = 'regular';
@@ -26,7 +26,7 @@ export type IdentityService = ReturnType<typeof createIdentityService>;
 
 export function createIdentityService({ db, auth, limitDevice, ready }: IdentityDeps) {
   function requireReady(): void {
-    if (ready?.() === false) {
+    if (!ready()) {
       throw new ApiError('service_unavailable', { retryAfterSeconds: NOT_READY_RETRY_SECONDS });
     }
   }

@@ -194,7 +194,7 @@ function appOn(rateLimitStore: RateLimitStore) {
     commit: 'abc1234',
     now: () => NOW,
     rateLimitStore,
-    identity: { db: drizzle, auth },
+    identity: { db: drizzle, auth, ready: () => true },
   });
   return (path: string, headers: Record<string, string> = {}, method = 'GET', body?: unknown) =>
     Promise.resolve(
@@ -225,6 +225,7 @@ describe('the budget of every request', () => {
         db: drizzle,
         auth: createAuth({ db: drizzle, secret: 'a'.repeat(43), logger: silentLogger }),
         limitDevice: () => Promise.resolve(),
+        ready: () => true,
       }),
     });
 

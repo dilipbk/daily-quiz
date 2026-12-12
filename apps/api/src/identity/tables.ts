@@ -1,4 +1,4 @@
-import { boolean, customType, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, customType, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { DataMap } from '../db/data-map.ts';
 import { players } from '../players/tables.ts';
@@ -28,20 +28,24 @@ export const authUsers = pgTable('auth_users', {
   updatedAt: updatedAt(),
 });
 
-export const authSessions = pgTable('auth_sessions', {
-  id: uuid('id')
-    .primaryKey()
-    .default(sql`uuidv7()`),
-  token: text('token').notNull().unique('auth_sessions_token_key'),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => authUsers.id, { onDelete: 'cascade' }),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  ipAddress: text('ip_address'),
-  userAgent: text('user_agent'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    token: text('token').notNull().unique('auth_sessions_token_key'),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('auth_sessions_user_id_idx').on(table.userId)],
+);
 
 export const deviceCredentials = pgTable('device_credentials', {
   deviceId: text('device_id').primaryKey(),

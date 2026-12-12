@@ -22,7 +22,7 @@ function api(options: Partial<Parameters<typeof createApp>[0]> = {}) {
     commit: 'abc1234',
     now: () => NOW,
     logger,
-    identity: { db: drizzle, auth },
+    identity: { db: drizzle, auth, ready: () => true },
     ...options,
   });
   const send = (method: string, path: string, body?: unknown, token?: string) =>
@@ -188,6 +188,58 @@ describe('POST /auth/guest', () => {
     for (let call = 0; call < 12; call += 1) expect((await guest(send, pair)).isNew).toBe(false);
   });
 
+  it('SEC-02: two parallel first calls for one device id with different secrets make one player, and the other is refused', async () => {
+    const { send } = api();
+    const deviceId = randomUUID();
+
+    const answers = await inParallel(2, async () => {
+      const response = await send('POST', '/auth/guest', { ...credential(), deviceId });
+      return response.status;
+    });
+
+    expect(answers.sort()).toEqual([200, 401]);
+    expect(
+      await asOwner('SELECT count(*)::int AS n FROM device_credentials WHERE device_id = $1', [
+        deviceId,
+      ]),
+    ).toEqual([{ n: 1 }]);
+    expect(await asOwner('SELECT count(*)::int AS n FROM players')).toEqual(
+      await asOwner('SELECT count(*)::int AS n FROM device_credentials'),
+    );
+  });
+
+  it('SEC-02: a database error on a request that carries a session token or a device secret reports neither', async () => {
+    const logger = recordingLogger();
+    const reporter = recordingReporter();
+    const { send } = api({ logger, reporter });
+    const pair = credential();
+    const { session } = await guest(send, pair);
+
+    await asOwner('REVOKE SELECT ON auth_sessions, device_credentials FROM app_runtime');
+    try {
+      expect((await send('GET', '/me', undefined, session.token)).status).toBe(500);
+      expect((await send('GET', '/api/auth/get-session', undefined, session.token)).status).toBe(
+        500,
+      );
+      expect((await send('POST', '/auth/guest', pair)).status).toBe(500);
+    } finally {
+      await asOwner('GRANT SELECT ON auth_sessions, device_credentials TO app_runtime');
+    }
+
+    expect(reporter.reported.length).toBeGreaterThan(0);
+    const written = JSON.stringify([
+      logger.logged,
+      reporter.reported.map(({ error, context }) => [error, String(error), context]),
+    ]);
+    expect(written).not.toContain(session.token);
+    expect(written).not.toContain(pair.deviceSecret);
+    const fromLibrary = logger.logged.filter(({ msg }) => msg.startsWith('auth:'));
+    expect(fromLibrary.length).toBeGreaterThan(0);
+    expect(new Set(fromLibrary.map(({ msg }) => msg))).toEqual(
+      new Set(['auth: the library reported an error']),
+    );
+  });
+
   it('SEC-02: the device secret and the session token never reach the logs or the error reporter', async () => {
     const logger = recordingLogger();
     const reporter = recordingReporter();
@@ -225,7 +277,7 @@ const device = {
 };
 
 describe('the player routes', () => {
-  it('PATCH /me changes the daily goal, for this player only', async () => {
+  it('roadmap §4.3: PATCH /me changes the daily goal, for this player only', async () => {
     const { send } = api();
     const mine = await guest(send, credential());
     const other = await guest(send, credential());
@@ -238,7 +290,7 @@ describe('the player routes', () => {
     expect(await theirs.json()).toMatchObject({ playerId: other.playerId, dailyGoal: 'regular' });
   });
 
-  it('PUT /devices/:deviceId registers the device, then replaces what is known of it', async () => {
+  it('roadmap §4.3: PUT /devices/:deviceId registers the device, then replaces what is known of it', async () => {
     const { send } = api();
     const pair = credential();
     const { session, playerId } = await guest(send, pair);
@@ -265,6 +317,29 @@ describe('the player routes', () => {
     ]);
   });
 
+  it('roadmap §4.3: a device whose credential moved to another player is registered to that player', async () => {
+    const { send } = api();
+    const pair = credential();
+    const first = await guest(send, pair);
+    expect(
+      (await send('PUT', `/devices/${pair.deviceId}`, device, first.session.token)).status,
+    ).toBe(204);
+    const second = await guest(send, credential());
+
+    // What linking will do (BE-16): the credential now opens the second player.
+    await asOwner('UPDATE device_credentials SET player_id = $1 WHERE device_id = $2', [
+      second.playerId,
+      pair.deviceId,
+    ]);
+    expect(
+      (await send('PUT', `/devices/${pair.deviceId}`, device, second.session.token)).status,
+    ).toBe(204);
+
+    expect(await asOwner('SELECT player_id FROM devices WHERE id = $1', [pair.deviceId])).toEqual([
+      { player_id: second.playerId },
+    ]);
+  });
+
   it("roadmap §7: another player's device id is refused, and so is one no device holds", async () => {
     const { send } = api();
     const theirs = credential();
@@ -279,7 +354,7 @@ describe('the player routes', () => {
     expect(await asOwner('SELECT 1 FROM devices WHERE id = $1', [theirs.deviceId])).toEqual([]);
   });
 
-  it('20 parallel registrations of one device leave one row', async () => {
+  it('roadmap §7: 20 parallel registrations of one device leave one row', async () => {
     const { send } = api();
     const pair = credential();
     const { session } = await guest(send, pair);
@@ -295,7 +370,7 @@ describe('the player routes', () => {
     ).toEqual([{ n: 1 }]);
   });
 
-  it('a player route with no session, or one that was never issued, answers 401', async () => {
+  it('SEC-02: a player route with no session, or one that was never issued, answers 401', async () => {
     const { send } = api();
 
     expect((await send('GET', '/me')).status).toBe(401);

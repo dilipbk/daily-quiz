@@ -34,6 +34,7 @@ CREATE TABLE auth_sessions (
 );
 
 -- DELETE is how a session is revoked.
+CREATE INDEX auth_sessions_user_id_idx ON auth_sessions (user_id);
 GRANT SELECT, INSERT, DELETE ON auth_sessions TO app_runtime;
 
 -- What lets a device start a session for its player: the SHA-256 of the secret it holds.
