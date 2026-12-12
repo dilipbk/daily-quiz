@@ -15,7 +15,6 @@ import {
 } from './env.ts';
 import { POOLS_END_MS, closeBeforeExit } from './exit.ts';
 import { announceClientAddress } from './http/client-address.ts';
-import { startJobs } from './jobs/run.ts';
 import { runMigrate } from './migrate.ts';
 import { describeCrash, handleProcessCrashes } from './observability/crash.ts';
 import { createLogger } from './observability/log.ts';
@@ -57,9 +56,6 @@ async function api(): Promise<void> {
   // Set once the server listens; the role re-check reads it.
   let control: StopControl | undefined = undefined;
   let server: Awaited<ReturnType<typeof startServer>>;
-  // Every machine counts in one table, so a caller has one limit however many there are
-  // (ADR 0094). Nothing connects until a request is counted.
-  const rateLimitStore = createPostgresStore({ pool: pools.limiter, hashKey, logger });
   try {
     // A role that can change the schema stops the start; an unreachable database does not, and
     // the check is tried again until it answers (D2, ADR 0079).
@@ -80,6 +76,9 @@ async function api(): Promise<void> {
       },
       stopping: () => control?.stopping() ?? false,
     });
+    // Every machine counts in one table, so a caller has one limit however many there are
+    // (ADR 0094).
+    const rateLimitStore = createPostgresStore({ pool: pools.limiter, hashKey, logger });
     const app = createApp({ commit, logger, reporter, clientIpHeader, rateLimitStore });
     server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
   } catch (error) {
@@ -90,23 +89,8 @@ async function api(): Promise<void> {
     );
     throw error;
   }
-  // The scheduled sweep of ended windows (BE-23, ADR 0092 decision 6): the API runs it until the
-  // worker process exists. A database that is not there yet is retried, never fatal.
-  const jobs = startJobs({
-    pool: pools.main,
-    sweep: (nowMs) => rateLimitStore.sweep(nowMs),
-    logger,
-  });
   logger.info(`api listening on 0.0.0.0:${String(server.port)}, commit ${commit}`);
   announceClientAddress(logger, clientIpHeader);
-  // The jobs begin to stop with the signal, beside the server's drain; `stop` runs once, so the
-  // exit below finds it done. A refused role ends the process with no signal, and only the exit
-  // stops them.
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => {
-      void jobs.stop();
-    });
-  }
   control = stopOnSignals(server, {
     on: (signal, listener) => process.on(signal, listener),
     deadlineMs: SHUTDOWN_DEADLINE_MS,
@@ -114,10 +98,7 @@ async function api(): Promise<void> {
     // (`closeBeforeExit`), then the process exits even if a connection or a request to Sentry is
     // still open: its socket would keep Node running (ADR 0087).
     exit: (code) => {
-      // Jobs first, so pg-boss's last statements run before the pools close; bounded like them.
-      void within(jobs.stop(), POOLS_END_MS)
-        .then(() => closeBeforeExit(pools, reporter))
-        .finally(() => process.exit(code));
+      void closeBeforeExit(pools, reporter).finally(() => process.exit(code));
     },
     log: (line) => {
       logger.info(line);

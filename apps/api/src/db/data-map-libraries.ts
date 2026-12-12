@@ -41,7 +41,7 @@ export const LIBRARY_SCHEMAS: Readonly<Record<string, LibrarySchema>> = {
         },
       },
       queue: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
-      schedule: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
+      schedule: { grants: ['SELECT', 'UPDATE'] },
       subscription: { grants: [] },
       bam: { grants: [] },
       job: { grants: ['SELECT', 'INSERT', 'UPDATE'] },
