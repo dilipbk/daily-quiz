@@ -41,7 +41,7 @@ Where the roadmap and the spec disagree, the roadmap's §3.3 wins.
    - Last, run `superpowers:verification-before-completion`.
 5. **Critique it (design tickets).** Before the PM or the owner sees a design, start an independent critique: a fresh session or subagent on a stronger model than yours (the same model in a fresh context if you are on the strongest), briefed with the artboards and `docs/design-standards.md`, never your report or reasoning. Fix or answer every finding, and link the critique file from your report's Verification line (`docs/design-standards.md` §6). The PM passes no design to the owner while a blocker is open. People in the prototype sessions (ADR 0078) outrank the critique, the standards and you.
 6. **Report** to the PM in the format below.
-7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, then accepts it or returns it with specific findings. Reviewers flag bloat (extra code, ceremony or comments) as should-fix. On M and L, the PM also has an independent reviewer check the work before the owner merges: a fresh subagent in its own worktree, briefed with the code and the ticket, never the PM's conclusions.
+7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, and its Skills line against the Everyone row, then accepts it or returns it with specific findings. Reviewers flag bloat (extra code, ceremony or comments) as should-fix. On M and L, the PM also has an independent reviewer check the work before the owner merges: a fresh subagent in its own worktree, briefed with the code and the ticket, never the PM's conclusions.
 
 ## Report format
 
@@ -51,6 +51,7 @@ What changed: <two or three sentences>
 Requirements: <ID> (<evidence>), <ID> (<evidence>)
 Verification: <verify output, devices and themes checked, measurements>
 Decisions: <choices made, with ADR numbers>
+Skills: <the skill used at each step, e.g. tdd (build), diagnosing-bugs (failing smoke), code-review (M review); or "none" and why>
 Not done or not verified: <plainly, or "nothing">
 Proposed tickets: <work found outside scope, or "none">
 ```
@@ -66,7 +67,7 @@ The roadmap's owner column decides who does a ticket; this table shows each role
 | Frontend engineer | `apps/mobile` | `expo:expo-overview` first, then the Expo skill it routes to (`expo-router`, `expo-ui`, `expo-design-system`, `expo-animation`, `expo-data-fetching`). The iOS Simulator tool for visual checks. |
 | Backend engineer | `apps/api`, schema, jobs | `engineering:system-design`, `engineering:architecture`, `engineering:testing-strategy`; `security-review` on auth, privacy and write paths. |
 | Fullstack engineer | `packages/*`, CI/CD, EAS, web pages, `apps/admin` | `expo:eas-workflows`, `expo:eas-update`, `expo:eas-hosting`, `expo:eas-app-stores`, `engineering:deploy-checklist`. |
-| Everyone | | One skill per job. Plans: no skill. Test-first logic: `mattpocock-skills:tdd`. Debugging: `mattpocock-skills:diagnosing-bugs`. Owner decisions: `mattpocock-skills:grilling`. Library facts: `mattpocock-skills:research`. Glossary and ADR wording: `mattpocock-skills:domain-modeling`. Review on M and L: `mattpocock-skills:code-review`. Before a report: `superpowers:verification-before-completion`. |
+| Everyone | | One skill per job. Plans: no skill. Test-first logic: `mattpocock-skills:tdd`. Debugging: `mattpocock-skills:diagnosing-bugs`. Owner decisions: `mattpocock-skills:grilling`. Library facts: `mattpocock-skills:research`. Glossary and ADR wording: `mattpocock-skills:domain-modeling`. Review on M and L: `mattpocock-skills:code-review`. PR bodies: `mattpocock-skills:pr`. Before a report: `superpowers:verification-before-completion`. |
 
 **User-invoked skills.** An agent can't load the retro at a phase gate, `grill-with-docs` or `setup`. The owner types the command, or the brief says "read and follow <path>/SKILL.md".
 
@@ -88,7 +89,7 @@ ADRs: <reserved numbers, or "none">
 Read: <roadmap row, spec sections, ADRs, designs>
 Scope: <what to build>
 Out of scope: <what to leave alone; propose it as a ticket>
-Skills: the Everyone row, then your role's skills. On M and L add `mattpocock-skills:code-review`.
+Skills: the Everyone row, then your role's skills. On M and L add `mattpocock-skills:code-review`. Name each in the report's Skills line.
 Branch: <type>/<ticket-id>-<slug>
 PR: Closes #<N>
 Report: in the format above.
@@ -99,7 +100,7 @@ Report: in the format above.
 - One ticket, one branch, one pull request: `<type>/<ticket-id>-<slug>`, with conventional commits.
 - Tickets that touch the same files run one at a time.
 - Merge only with `scripts/merge-pr.sh <pr> <reviewed-head-sha>` (ADR 0101), on the owner's yes for that pull request. `main` has no branch protection while the repository is private on GitHub Free, so the script is the gate.
-- Docs fold-in: before the owner merges a ticket, the PM adds one commit to that ticket's branch that accepts its ADRs, updates its roadmap row and moves its traceability rows. No separate docs pull request follows a merge.
+- Docs fold-in: before the owner merges a ticket, the PM adds one commit to that ticket's branch that accepts its ADRs, updates its roadmap row and moves its traceability rows. The PM runs `mattpocock-skills:domain-modeling` on that commit's wording (ADR amendments, register and index lines, roadmap rows) before pushing it. No separate docs pull request follows a merge.
 - A row in `docs/traceability.md` moves to `built` in the PM's fold-in commit on the branch of the last ticket listed on it; until then it stays `todo`. Only the PM sets `verified`.
 - Ticket state lives on the GitHub Project board, one issue per roadmap ticket. The roadmap stays the plan and `docs/traceability.md` the requirement record; the board only tracks state. Every brief names its issue number, every ticket pull request says `Closes #N`, and the PM moves the cards.
 - The PM reserves ADR numbers per ticket, because parallel branches have collided twice. Take yours from the register in `docs/adr/README.md`, and ask the PM when the ticket has none. A skill never picks "the next number".
