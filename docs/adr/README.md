@@ -41,12 +41,12 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0084 | ENG-04 follow-up (Untimed is scored against the Standard limit) |
 | 0085–0088 | BE-01 (all four are in use) |
 | 0089 | The design role split and the design critique (pull request 118; in use) |
-| 0090 | The API image budget, decided by the owner before BE-03 (branch `docs/image-budget`; in use) |
+| 0090 | The API image budget, decided by the owner before BE-03 and accepted at ENG-07's fold-in (in use) |
 | 0091–0094, 0098–0099 | BE-02 (all six are in use) |
 | 0095 | BE-07 (in use) |
 | 0096 | ENG-05 (in use) |
 | 0097 | BE-20 (in use) |
-| 0100 | ENG-07 |
+| 0100 | ENG-07 (not used) |
 | 0101 | ENG-08 (in use) |
 | 0102 | ENG-09 (in use) |
 | 0103 | BE-22 |
@@ -135,6 +135,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | 0087 | Errors go to Sentry through our own reporter, which is never loaded without a DSN; logs are JSON lines without a library |
 | 0088 | `/config` is built from code constants, versioned by a hash of its values, and served with a weak ETag |
 | 0089 | Two design roles (product and UI), written design standards, and an independent critique before the owner sees a design |
+| 0090 | The API image budget is a tripwire 25 MB above the accepted amd64 size, and the production install holds no dev-only package (ENG-07) |
 | 0095 | The API server sets its own limits, sends the adapter's refusals through the app, and stops without waiting on connections with no response (BE-07) |
 | 0096 | `contracts` requires a typed answer's `maxTypos`, so the wire refuses a typed key the build didn't finish (ENG-05) |
 | 0097 | The migrate command names a failure by its SQLSTATE and migration, never by the driver's message (BE-20) |
