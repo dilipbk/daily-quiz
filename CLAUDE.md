@@ -35,13 +35,14 @@ Where the roadmap and the spec disagree, the roadmap's §3.3 wins.
    - Every guardrail in roadmap §7 that applies is met.
    - You have re-read the whole diff for names, dead code and logic that belongs in a shared package.
    - The diff is the simplest that meets the done-when, and comments are short and only where needed (CS-38, CS-39).
+   - Developer experience counts as much as features (CS-40): the change leaves setup, scripts, test speed and flakiness, and tooling friction no worse, and any DX pain you hit goes in the report as a proposed ticket.
    - On M and L, `mattpocock-skills:code-review` has run as a second check. It never stands in for the independent reviewer.
    - User-interface work has run on an iOS simulator and an Android emulator, in light and dark, at the largest text size.
    - A done-when line that needs a real device is proven on a simulator or emulator, with the build and checklist for the owner's device pass attached. List it under "Not done or not verified".
    - Last, run `superpowers:verification-before-completion`.
 5. **Critique it (design tickets).** Before the PM or the owner sees a design, start an independent critique: a fresh session or subagent on a stronger model than yours (the same model in a fresh context if you are on the strongest), briefed with the artboards and `docs/design-standards.md`, never your report or reasoning. Fix or answer every finding, and link the critique file from your report's Verification line (`docs/design-standards.md` §6). The PM passes no design to the owner while a blocker is open. People in the prototype sessions (ADR 0078) outrank the critique, the standards and you.
 6. **Report** to the PM in the format below.
-7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, and its Skills line against the Everyone row, then accepts it or returns it with specific findings. Reviewers flag bloat (extra code, ceremony or comments) as should-fix. On M and L, the PM also has an independent reviewer check the work before the owner merges: a fresh subagent in its own worktree, briefed with the code and the ticket, never the PM's conclusions.
+7. **PM review.** The PM checks the report against the ticket, the spec and `docs/traceability.md`, and its Skills line against the Everyone row, then accepts it or returns it with specific findings. Reviewers flag bloat (extra code, ceremony or comments) and DX regressions as should-fix. On M and L, the PM also has an independent reviewer check the work before the owner merges: a fresh subagent in its own worktree, briefed with the code and the ticket, never the PM's conclusions.
 
 ## Report format
 
