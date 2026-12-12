@@ -37,7 +37,7 @@ export const dataMapEntries: DataMap = {
       key_hash: {
         class: 'pseudonymised',
         reviewed:
-          'an HMAC of an address or a player id and the window, under a key the database never holds; ended windows are swept as traffic comes, not on a timer',
+          'an HMAC of an address or a player id and the window, under a key the database never holds; ended windows are swept as traffic comes and by a pg-boss schedule once a minute (BE-23), and a dump leaves the rows of this table out (scripts/dump.ts)',
       },
       window_start: 'none',
       window_end: 'none',

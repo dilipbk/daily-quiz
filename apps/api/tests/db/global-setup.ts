@@ -102,6 +102,7 @@ export default async function setup(project: SetupProject): Promise<() => Promis
       adminUrl,
       ownerUrl,
       appUrl: urlFor(host, port, 'app_api', appPassword),
+      containerId: container.getId(),
     });
   } catch (error) {
     // A failing stop must not replace the setup's own error.

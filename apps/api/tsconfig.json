@@ -6,5 +6,5 @@
     "moduleResolution": "nodenext",
     "types": ["node"]
   },
-  "include": ["src", "tests", "smoke", "migrations", "seed"]
+  "include": ["src", "tests", "smoke", "migrations", "seed", "scripts"]
 }

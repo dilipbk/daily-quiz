@@ -13,6 +13,8 @@ export interface TestDatabase {
   readonly appUrl: string;
   /** Connects as app_owner: for migrations and catalog reads only. */
   readonly ownerUrl: string;
+  /** The Postgres container's id, for running a tool its image ships (`pg_dump`). */
+  readonly containerId: string;
   /**
    * Connects to this database as the container's superuser: for cluster-level negative controls
    * only, such as making a role the API must refuse. Roles are cluster-wide and files run in
@@ -142,6 +144,7 @@ export function useTestDatabase(): TestDatabase {
   const db: TestDatabase = {
     appUrl,
     ownerUrl: withDatabase(server.ownerUrl, name),
+    containerId: server.containerId,
     adminUrl: withDatabase(server.adminUrl, name),
     get pool(): Pool {
       if (pool === undefined) throw new Error('The test database is ready only inside a test.');

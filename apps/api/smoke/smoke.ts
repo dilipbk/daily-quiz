@@ -16,6 +16,7 @@ import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configSchema, endpointList, headerNames, problemSchema } from '@repo/contracts';
+import { dumpArgs } from '../scripts/dump.ts';
 import { probeConfig, probeLineText } from './api-checks.ts';
 import {
   refusalFailures,
@@ -609,7 +610,13 @@ async function smoke(): Promise<void> {
       ok(
         run(
           'docker',
-          compose('exec', '-T', 'postgres', 'pg_dump', '-U', 'postgres', '--schema-only', 'app'),
+          compose(
+            'exec',
+            '-T',
+            'postgres',
+            'pg_dump',
+            ...dumpArgs(['-U', 'postgres', '--schema-only', 'app']),
+          ),
         ),
         'pg_dump',
       )
