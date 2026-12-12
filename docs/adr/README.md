@@ -51,6 +51,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0102 | ENG-09 (in use) |
 | 0103 | BE-22 |
 | 0104 | ENG-10 (in use) |
+| 0105 | BE-23 |
 
 ## Stack and spec-amendment decisions (FND-03)
 

@@ -37,7 +37,7 @@ export const dataMapEntries: DataMap = {
       key_hash: {
         class: 'pseudonymised',
         reviewed:
-          'an HMAC of an address or a player id and the window, under a key the database never holds; ended windows are swept as traffic comes, and an idle compute scale to zero is expected to empty the unlogged table, which staging must prove (ADR 0092 decision 6); a dump leaves the rows out (scripts/dump.ts)',
+          'an HMAC of an address or a player id and the window, under a key the database never holds; ended windows are swept as traffic comes, and an idle compute scale to zero is expected to empty the unlogged table, which staging must prove (ADR 0092 decision 6, ADR 0105); a dump leaves the rows out (scripts/dump.ts)',
       },
       window_start: 'none',
       window_end: 'none',
