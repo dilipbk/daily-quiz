@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-12 |
 | **Ticket** | `BE-03` (issue #42) |
 | **Requirements** | SEC-02, ONB-04; roadmap §7 (Architecture and reuse); ADRs 0045, 0057, 0079, 0085, 0106 |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-12 |
 | **Ticket** | `BE-03` (issue #42) |
 | **Requirements** | ONB-02, SEC-02, PRIV-08; roadmap §4.3 (Guest identity), §7; ADRs 0011, 0024 (S11), 0045, 0057, 0073, 0090, 0091, 0092 |
