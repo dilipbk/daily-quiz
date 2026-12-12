@@ -55,4 +55,5 @@ Checked in the `better-auth` 1.7.30 source (`docs/plans/BE-03-evidence/better-au
 - `auth_sessions` needs `DELETE`: revoking is a delete, and the library deletes an expired row when it meets one.
 - A guest's `auth_users.email` is a placeholder under `guest.invalid`. BE-16 replaces it at linking.
 - Abandoned guests and expired sessions stay until a sweep exists (proposed ticket).
+- The API image grew from 322 MB to 330 MB on CI amd64, so the image budget is 355 MB (ADR 0090). The growth is Better Auth with `@better-auth/core`, `kysely`, `@noble/hashes`, `@noble/ciphers`, `better-call` and `jose`; the `.pnpmfile.cjs` entry keeps its `vitest`, `react` and `react-dom` peers out.
 - **Revisit** when Better Auth can hash session tokens, when the app and the API can share one version, and when QA-09 has measured the two session reads every player request makes.

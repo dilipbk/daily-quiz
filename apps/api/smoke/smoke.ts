@@ -42,7 +42,7 @@ const project = `daily-quiz-smoke-${runId}`;
 const composeFile = join(root, 'apps/api/compose.yaml');
 const apiUid = '10001';
 // The accepted amd64 size plus 25 MB (ADR 0090).
-const IMAGE_BUDGET_MB = 347;
+const IMAGE_BUDGET_MB = 355;
 const mountedMigrations = '/app/apps/api/migrations';
 // Never a real password: the unreachable case checks that the step never prints it.
 const unreachableUrl = 'postgresql://smoke:do-not-print@127.0.0.1:1/none?sslmode=disable';
