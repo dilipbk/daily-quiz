@@ -413,8 +413,12 @@ async function smoke(): Promise<void> {
     ).split(' ');
     const megabytes = Math.round(Number(bytes) / 1e6);
     summary.push(`build ${seconds(started)}`, `image ${String(megabytes)} MB ${arch}`);
+    check(
+      process.env.CI === undefined || arch === 'amd64',
+      `CI built a ${arch} image; the budget is for amd64`,
+    );
     const failure = arch === 'amd64' ? imageSizeFailure(megabytes, IMAGE_BUDGET_MB) : undefined;
-    check(failure === undefined, failure ?? '');
+    if (failure !== undefined) throw new SmokeFailure(failure);
   });
 
   await step(
