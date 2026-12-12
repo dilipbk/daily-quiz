@@ -74,7 +74,7 @@ The `apps/` folders arrive with the tickets shown. Apps depend on packages; pack
 
 **Tests sit beside the code.** Name a file `*.test.ts` under a package's `src/` or `tests/` and `pnpm test` picks it up. Import `describe`, `it` and `expect` from `vitest`.
 
-**A new package** needs a `package.json`, a `tsconfig.json` and `src/index.ts`: copy them from `packages/content-blocks`. `packages/config/tests/workspace.test.ts` checks the rules above for every folder in `packages/`. A new package changes a package boundary, so it also needs an ADR.
+**A new package** needs a `package.json`, a `tsconfig.json` and `src/index.ts`: copy them from `packages/content-blocks`. `packages/config/tests/workspace.test.ts` checks the rules above for every folder in `packages/`. A new package changes a package boundary, so it also needs an ADR. Every TypeScript project adds to the memory `pnpm lint` needs: after adding one, run `/usr/bin/time -l pnpm lint` and keep the peak well under the 4096 MB heap (ADR 0102, decision 7).
 
 **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/) and cite the ticket, for example `feat(quiz-engine): grade ordering questions (ENG-02)`. A git hook checks the format when you commit. Branches are named `<type>/<ticket-id>-<slug>`: one ticket, one branch, one pull request.
 
