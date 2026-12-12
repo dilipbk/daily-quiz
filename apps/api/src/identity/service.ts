@@ -10,7 +10,7 @@ import * as queries from './queries.ts';
 export interface IdentityDeps {
   readonly db: Db;
   readonly auth: Auth;
-  /** Counts a guest call against its device, and throws `rate_limited` over the limit. */
+  /** Counts a refused secret against its device, and throws `rate_limited` over the limit. */
   readonly limitDevice: (deviceId: string) => Promise<void>;
   /** False until the database role is checked (ADR 0092 decision 4); default always true. */
   readonly ready?: () => boolean;
@@ -72,12 +72,13 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
       nowMs: number,
     ): Promise<GuestResponse> => {
       requireReady();
-      await limitDevice(deviceId);
       const secretHash = createHash('sha256').update(deviceSecret).digest();
       const existing = await queries.findCredential(db, deviceId);
       const created = existing === undefined ? await createGuest(deviceId, secretHash) : undefined;
       const credential = existing ?? created ?? (await queries.findCredential(db, deviceId));
       if (credential === undefined || !timingSafeEqual(credential.secretHash, secretHash)) {
+        // Only refusals count against a device, so guesses cannot lock its holder out.
+        await limitDevice(deviceId);
         throw new ApiError('device_credential_invalid');
       }
       const { internalAdapter } = await auth.$context;

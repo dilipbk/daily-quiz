@@ -11,8 +11,8 @@ import {
 import { dailyGoalTierSchema } from '../rules.ts';
 
 // Identity (spec §19.3, roadmap §4.3). Most players never sign in, so the guest account is the
-// account. These shapes are v0 and provisional until BE-03 has run Better Auth on a device
-// (ADR 0024): sign-in, linking and deletion arrive with their own tickets.
+// account. The API serves these shapes as written (ADR 0106); sign-in, linking and deletion
+// arrive with their own tickets.
 
 /**
  * A device's credential. The device makes both values once, at first launch, and keeps them in

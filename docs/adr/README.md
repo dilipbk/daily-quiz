@@ -52,6 +52,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0103 | BE-22 |
 | 0104 | ENG-10 (in use) |
 | 0105 | BE-23 (in use) |
+| 0106–0107 | BE-03 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -169,3 +170,10 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0105 | No scheduled sweep for the limiter's windows: traffic, scale to zero and a dump that leaves them out |
+
+## Identity (BE-03)
+
+| ADR | Decision |
+|---|---|
+| 0106 | Guest identity: our handler creates the guest from a device credential, and Better Auth holds its sessions |
+| 0107 | Better Auth's own routes are served outside the registry, behind an allowlist |

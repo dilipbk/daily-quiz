@@ -159,8 +159,9 @@ export default defineConfig(
     files: ['apps/mobile/*.config.js', '.pnpmfile.cjs'],
     languageOptions: {
       sourceType: 'commonjs',
-      globals: { module: 'writable' },
+      globals: { module: 'writable', require: 'readonly' },
     },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     // Graders and scoring are pure (ENG-02): no clock, no randomness, no locale, no platform, no module state.

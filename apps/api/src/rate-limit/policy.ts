@@ -10,7 +10,7 @@ export interface Limit {
 
 /**
  * Who is counted: a signed-in principal, the client address of a request with none, or the device
- * a guest call names.
+ * a refused guest call names.
  */
 export interface Caller {
   readonly kind: 'principal' | 'address' | 'device';
@@ -28,7 +28,7 @@ const defaults: Readonly<Record<'principal' | 'address', Limit>> = {
 const GUEST = 'auth.guest';
 const TEN_MINUTES_MS = 10 * MINUTE_MS;
 
-// A device calls once at first launch and once a week after; a whole carrier can share an address.
+// A whole carrier can share an address. A device is counted only for a wrong secret (ADR 0106).
 const guestLimits: Readonly<Record<'address' | 'device', Limit>> = {
   address: { bucket: GUEST, max: 600, windowMs: TEN_MINUTES_MS },
   device: { bucket: `${GUEST}.device`, max: 10, windowMs: TEN_MINUTES_MS },

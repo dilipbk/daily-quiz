@@ -151,16 +151,16 @@ describe('query counts and budgets', () => {
  */
 const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getConfig: 1,
-  // A new guest: two limits, the lookup, one transaction of four inserts, the session.
-  authGuest: 10,
+  // A new guest: the limit, the lookup, one transaction of four inserts, the session.
+  authGuest: 9,
   // Better Auth reads a session in two statements; then the limit and the handler's one.
   getMe: 4,
   updateMe: 9,
   putDevice: 4,
 };
 
-/** A guest call for a device that has its player: two limits, the lookup, the session. */
-const GUEST_RENEWAL_BUDGET = 4;
+/** A guest call for a device that has its player: the limit, the lookup, the session. */
+const GUEST_RENEWAL_BUDGET = 3;
 /** `GET /api/auth/get-session`: the limit, and Better Auth's two reads. */
 const GET_SESSION_BUDGET = 3;
 

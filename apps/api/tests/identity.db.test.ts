@@ -152,9 +152,9 @@ describe('POST /auth/guest', () => {
     const pair = credential();
     const [before] = await asOwner<{ n: number }>('SELECT count(*)::int AS n FROM players');
 
-    // An app, and so a limiter, per call: one app would refuse the 11th for this device.
+    const { send } = api();
     const answers = await inParallel(50, async () => {
-      const response = await api().send('POST', '/auth/guest', pair);
+      const response = await send('POST', '/auth/guest', pair);
       return (await response.json()) as GuestResponse;
     });
 
@@ -170,15 +170,20 @@ describe('POST /auth/guest', () => {
     ).toEqual([{ n: 1 }]);
   });
 
-  it('roadmap §7: the 11th call for one device in ten minutes answers 429 with Retry-After', async () => {
+  it('SEC-02: wrong secrets for a device id are refused, 429 from the 11th in ten minutes, and never stop its holder renewing', async () => {
     const { send } = api();
     const pair = credential();
-    for (let call = 0; call < 10; call += 1) await guest(send, pair);
+    await guest(send, pair);
+    const wrong = () =>
+      send('POST', '/auth/guest', { ...pair, deviceSecret: credential().deviceSecret });
 
-    const response = await send('POST', '/auth/guest', pair);
+    for (let attempt = 0; attempt < 10; attempt += 1) expect((await wrong()).status).toBe(401);
+    const limited = await wrong();
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).not.toBeNull();
 
-    expect(response.status).toBe(429);
-    expect(response.headers.get('retry-after')).not.toBeNull();
+    // The holder's own calls are not counted against the device, before or after the guesses.
+    for (let call = 0; call < 12; call += 1) expect((await guest(send, pair)).isNew).toBe(false);
   });
 
   it('SEC-02: the device secret and the session token never reach the logs or the error reporter', async () => {

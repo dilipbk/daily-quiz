@@ -116,7 +116,7 @@ describe('the rate limit', () => {
     }
   });
 
-  it('roadmap §7: auth.guest has its own limits, 600 per 10 minutes for an address and 10 for a device', () => {
+  it('roadmap §7: auth.guest has its own limits, 600 per 10 minutes for an address and 10 refusals for a device', () => {
     expect(limitFor('auth.guest', 'address')).toEqual({
       bucket: 'auth.guest',
       max: 600,
