@@ -98,3 +98,11 @@ export function refusalFailures(
   }
   return failures;
 }
+
+export function imageSizeFailure(megabytes: number, budget: number): string | undefined {
+  if (megabytes > budget)
+    return `the image is ${String(megabytes)} MB, over its ${String(budget)} MB budget`;
+  if (megabytes < budget - 25)
+    return `the image is ${String(megabytes)} MB, more than 25 MB under its ${String(budget)} MB budget: set IMAGE_BUDGET_MB to ${String(megabytes + 25)}`;
+  return undefined;
+}

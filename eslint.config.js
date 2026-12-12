@@ -147,8 +147,8 @@ export default defineConfig(
     },
   },
   {
-    // Babel and Jest load the app's config files as CommonJS.
-    files: ['apps/mobile/*.config.js'],
+    // Babel, Jest and pnpm load these config files as CommonJS.
+    files: ['apps/mobile/*.config.js', '.pnpmfile.cjs'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: { module: 'writable' },
