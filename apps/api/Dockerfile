@@ -16,7 +16,7 @@ RUN npm install --global --no-fund --no-audit \
 # The workspace's Node: pnpm downloads it from the URL in the lockfile and checks the sha256
 # recorded there, even when this image's own Node has the same version.
 FROM pnpm AS node
-COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY packages/config/package.json packages/config/
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter . \
  && install -D -m 0755 "$(pnpm exec node -p process.execPath)" /opt/node/bin/node
@@ -29,7 +29,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --filter . \
 # No `pnpm fetch` first: it fills node_modules/.pnpm with every workspace project's
 # dependencies, the mobile app's included, and all of that would reach the runtime.
 FROM pnpm AS deps
-COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY packages packages
 COPY apps/api apps/api
 RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/api..."

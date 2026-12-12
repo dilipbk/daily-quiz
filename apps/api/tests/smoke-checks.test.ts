@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  imageSizeFailure,
   refusalFailures,
   runtimeMismatches,
   timeZoneFailures,
@@ -102,5 +103,22 @@ describe('refusalFailures', () => {
       'the API exited 0, not 1',
       'the refusal printed a secret',
     ]);
+  });
+});
+
+describe('imageSizeFailure', () => {
+  it('passes from the accepted size up to the budget', () => {
+    expect(imageSizeFailure(304, 329)).toBeUndefined();
+    expect(imageSizeFailure(329, 329)).toBeUndefined();
+  });
+
+  it('fails over the budget', () => {
+    expect(imageSizeFailure(330, 329)).toBe('the image is 330 MB, over its 329 MB budget');
+  });
+
+  it('fails more than 25 MB under the budget and names the budget to set', () => {
+    expect(imageSizeFailure(303, 329)).toBe(
+      'the image is 303 MB, more than 25 MB under its 329 MB budget: set IMAGE_BUDGET_MB to 328',
+    );
   });
 });
