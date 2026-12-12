@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-12-10 |
-| **Amended** | 2026-12-12, ENG-07 (pull request 147): BE-02's `drizzle-orm` and `pg-boss` made the accepted size 322 MB on CI amd64, so the budget is 347 MB, not 329. The hook's first entry strips `drizzle-orm`'s optional peers `@types/pg` and `kysely`. The ignore file is the root `.dockerignore`. Decision 6 is enforced by `scripts/merge-pr.sh` (ADR 0101), as GitHub Free can't require a check. |
+| **Amended** | 2026-12-12, ENG-07 (pull request 147): BE-02's `drizzle-orm` and `pg-boss` made the accepted size 322 MB on CI amd64, so the image budget is 347 MB, not 329. The first entry in the `.pnpmfile.cjs` hook strips `drizzle-orm`'s optional peers `@types/pg` and `kysely`. The ignore file is the root `.dockerignore`. Decision 6 is enforced by `scripts/merge-pr.sh` (ADR 0101), as GitHub Free can't require a check. |
 | **Ticket** | None: the owner decided it before BE-03 starts, as `docs/plans/BE-01.md` §11 item 5 asked |
 | **Requirements** | Roadmap §7 (Architecture and reuse; Availability and recovery), §3.1 (Framework and runtime, Auth); ADR 0079, 0087 |
 

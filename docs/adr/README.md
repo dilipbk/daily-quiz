@@ -135,7 +135,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | 0087 | Errors go to Sentry through our own reporter, which is never loaded without a DSN; logs are JSON lines without a library |
 | 0088 | `/config` is built from code constants, versioned by a hash of its values, and served with a weak ETag |
 | 0089 | Two design roles (product and UI), written design standards, and an independent critique before the owner sees a design |
-| 0090 | The API image budget is a tripwire 25 MB above the accepted amd64 size, and the production install holds no dev-only package (ENG-07) |
+| 0090 | The image budget is a tripwire 25 MB above the accepted size, and the production API image holds no dev-only package (ENG-07) |
 | 0095 | The API server sets its own limits, sends the adapter's refusals through the app, and stops without waiting on connections with no response (BE-07) |
 | 0096 | `contracts` requires a typed answer's `maxTypos`, so the wire refuses a typed key the build didn't finish (ENG-05) |
 | 0097 | The migrate command names a failure by its SQLSTATE and migration, never by the driver's message (BE-20) |
