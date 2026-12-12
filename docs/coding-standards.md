@@ -8,6 +8,12 @@ Cite a rule by its number (`CS-12`). Numbers are stable: add new rules at the en
 
 **CS-1** `pnpm verify` is green and lint allows no warnings. Lint runs typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, fails on an unused disable directive, and leaves layout to Prettier. Beyond that base, lint enforces two purity zones: `packages/quiz-engine` (no clock, `Intl`, randomness, locale methods, platform or React imports, module-level mutable state or caches; `src/core` also imports no question type) and `packages/content-tools` outside `src/node` (no `node:` imports, `process`, clock, `Intl` or randomness; no locale methods anywhere in the package). In `apps/mobile/src` it checks tokens-only styling and i18n-only text with `repo/tokens-only-styles` and `repo/i18n-only-text`, in the places ADR 0102 lists (CS-12); `apps/admin/src` gets the i18n rule only. The plugin loads as TypeScript, so run lint through pnpm, which uses the pinned Node. Source: `eslint.config.js`, `packages/config/eslint.js`, `packages/config/eslint-plugin`, ADRs 0070 and 0102, roadmap §7 (Quality).
 
+## Simplicity and developer experience
+
+**CS-38** The diff is the simplest code that meets the done-when: no handling for cases that cannot happen, no option or abstraction that has one caller. Source: the owner, 2026-12-12.
+**CS-39** A comment explains a non-obvious why, in one line where it can. It never restates the code and never records a ticket, review or ruling; that belongs in the commit, the PR or an ADR. Source: the owner, 2026-12-12.
+**CS-40** Developer experience (setup, scripts, test speed and flakiness, tooling friction) counts as much as features. Work on it is proposed as a ticket like any other. Source: the owner, 2026-12-12.
+
 ## Contracts and package boundaries
 
 **CS-2** An endpoint is in the `packages/contracts` registry before the API or the app uses it. The only exceptions are `/health` and `/openapi.json`. Source: roadmap §2 rule 4, §7 (Architecture), ADRs 0023, 0079, 0085.
