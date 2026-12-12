@@ -49,7 +49,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0100 | ENG-07 (not used) |
 | 0101 | ENG-08 (in use) |
 | 0102 | ENG-09 (in use) |
-| 0103 | BE-22 |
+| 0103 | BE-22 (not used) |
 | 0104 | ENG-10 (in use) |
 | 0105 | BE-23 (in use) |
 | 0106–0107 | BE-03 (in use) |

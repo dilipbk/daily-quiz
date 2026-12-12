@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ConfigError } from '../src/env.ts';
 import { NonErrorThrown } from '../src/http/problem.ts';
-import { describeCrash, handleCrashes } from '../src/observability/crash.ts';
+import { describeCrash, handleCrashes, unsafeNodeFlag } from '../src/observability/crash.ts';
 import type { CrashOptions } from '../src/observability/crash.ts';
 import type { CrashOrigin, ErrorReporter } from '../src/observability/reporter.ts';
 import { envelopeSink, eventsOf, recordingReporter } from './support.ts';
@@ -92,6 +92,51 @@ describe('describeCrash', () => {
 
   it.each([
     {
+      kind: "a Node system error's code",
+      thrown: Object.assign(new Error(MESSAGE), { code: 'ECONNREFUSED' }),
+      first: 'uncaught exception: Error, code ECONNREFUSED (message withheld)',
+    },
+    {
+      kind: 'the SQLSTATE of a database error it wraps',
+      thrown: new Error(MESSAGE, {
+        cause: Object.assign(new Error(MESSAGE), { code: '23505', severity: 'ERROR' }),
+      }),
+      first: 'uncaught exception: Error, sqlstate 23505 (message withheld)',
+    },
+    {
+      kind: 'no code set from data',
+      thrown: Object.assign(new Error(MESSAGE), { code: `${MARKER}@example.com` }),
+      first: 'uncaught exception: Error (message withheld)',
+    },
+    {
+      kind: 'no code that is not a string',
+      thrown: Object.assign(new Error(MESSAGE), { code: 42 }),
+      first: 'uncaught exception: Error (message withheld)',
+    },
+  ])('gives $kind', ({ thrown, first }) => {
+    const text = describeCrash(thrown, 'uncaught exception');
+
+    expect(text.split('\n')[0]).toBe(first);
+    expect(text).not.toContain(MARKER);
+  });
+
+  it("gives no line of the message as a frame when the error's own toString cuts it short", () => {
+    class Cut extends Error {
+      override toString(): string {
+        return `${this.name}: ${this.message.split('\n')[0] ?? ''}`;
+      }
+    }
+
+    const text = describeCrash(new Cut(MESSAGE), 'uncaught exception');
+
+    expect(text).toMatch(
+      /^uncaught exception: Error \(message withheld\)\n {4}at .*crash\.test\.ts:/,
+    );
+    expect(text).not.toContain(MARKER);
+  });
+
+  it.each([
+    {
       kind: 'its message changed after the stack was written',
       make: () => {
         const error = new Error(MESSAGE);
@@ -160,6 +205,42 @@ describe('describeCrash', () => {
   });
 });
 
+describe('unsafeNodeFlag', () => {
+  it.each([
+    { from: 'NODE_OPTIONS', execArgv: [], nodeOptions: '--abort-on-uncaught-exception' },
+    { from: 'underscores', execArgv: [], nodeOptions: '--abort_on_uncaught_exception' },
+    {
+      from: 'a quoted option',
+      execArgv: [],
+      nodeOptions: '--max-old-space-size=400 "--unhandled-rejections=warn"',
+    },
+    { from: 'a value after a space', execArgv: [], nodeOptions: '--unhandled-rejections warn' },
+    { from: "Node's own flags", execArgv: ['--unhandled-rejections=warn'], nodeOptions: undefined },
+  ])(
+    'finds a flag under which a crash prints its message, from $from',
+    ({ execArgv, nodeOptions }) => {
+      expect(unsafeNodeFlag(execArgv, nodeOptions)).toMatch(/^--(abort|unhandled)/);
+    },
+  );
+
+  it.each([
+    { kind: 'nothing', execArgv: [], nodeOptions: undefined },
+    {
+      kind: 'an unrelated flag',
+      execArgv: ['--import', 'x.ts'],
+      nodeOptions: '--max-old-space-size=400',
+    },
+    { kind: 'a negated abort', execArgv: [], nodeOptions: '--no-abort-on-uncaught-exception' },
+    {
+      kind: 'a rejection mode that does not warn',
+      execArgv: ['--unhandled-rejections=strict'],
+      nodeOptions: '--unhandled-rejections=warn-with-error-code',
+    },
+  ])('finds none in $kind', ({ execArgv, nodeOptions }) => {
+    expect(unsafeNodeFlag(execArgv, nodeOptions)).toBeUndefined();
+  });
+});
+
 /** Settles what the handler started: promise callbacks and the I/O turn after them. */
 function settle(): Promise<void> {
   return new Promise((resolve) => {
@@ -190,6 +271,7 @@ function fakeProcess(options: Partial<CrashOptions> = {}) {
       exits.push(code);
     },
     waitMs: 1_000,
+    failLaterExits: () => undefined,
     ...options,
   });
   const crash = (origin: CrashOrigin, thrown: unknown): void => {
@@ -464,7 +546,26 @@ describe('main.ts api crashing in a process of its own', () => {
 });
 
 describe('main.ts and the crash handler in a process of their own', () => {
-  it('a start-up failure prints its name and frames, not its message, and exits 1', async () => {
+  it.each([
+    { kind: 'exception', flag: '--abort-on-uncaught-exception' },
+    { kind: 'rejection', flag: '--unhandled-rejections=warn' },
+  ] as const)(
+    'refuses to start under $flag, which would print an unhandled $kind with its message',
+    async ({ kind, flag }) => {
+      const run = await crashApi(
+        kind,
+        cleanEnv({ PORT: String(await freePort()), NODE_OPTIONS: flag }),
+      );
+
+      expect(run.stderr + run.stdout).not.toContain(MARKER);
+      expect(run.stdout).not.toContain('api listening on');
+      expect(run.stderr).toContain(flag);
+      expect(run).toMatchObject({ code: 1, signal: null });
+    },
+    15_000,
+  );
+
+  it('a start-up failure prints its name, code and frames, not its message, and exits 1', async () => {
     // The port is taken, so the API can't listen: Node's message names the address and port.
     const taken = createServer();
     await new Promise<void>((resolve) => {
@@ -476,9 +577,9 @@ describe('main.ts and the crash handler in a process of their own', () => {
 
       const run = await runNode([mainPath, 'api'], cleanEnv({ PORT: String(port) }));
 
-      expect(run.stderr).toMatch(/^start-up failed: Error \(message withheld\)$/m);
+      expect(run.stderr).toMatch(/^start-up failed: Error, code EADDRINUSE \(message withheld\)$/m);
       expect(run.stderr).toMatch(/^ {4}at .*\(node:net:\d+:\d+\)$/m);
-      expect(run.stderr).not.toMatch(/EADDRINUSE|address already in use/);
+      expect(run.stderr).not.toMatch(/address already in use|0\.0\.0\.0/);
       expect(run).toMatchObject({ code: 1, signal: null });
     } finally {
       await new Promise<void>((resolve) => {
@@ -487,6 +588,52 @@ describe('main.ts and the crash handler in a process of their own', () => {
         });
       });
     }
+  }, 15_000);
+
+  it("keeps the frames of Node's own errors, whose header carries their code", async () => {
+    // Under vitest, Node's errors get another header, so this runs in plain Node.
+    const run = await runNode(
+      [
+        '--input-type=module',
+        '-e',
+        `
+          const { handleProcessCrashes } = await import(${JSON.stringify(crashModule)});
+          handleProcessCrashes();
+          setImmediate(() => Buffer.alloc(-1));
+        `,
+      ],
+      cleanEnv({}),
+    );
+
+    expect(run.stderr).toMatch(
+      /^uncaught exception: RangeError, code ERR_OUT_OF_RANGE \(message withheld\)\n {4}at Buffer\.alloc /,
+    );
+    expect(run).toMatchObject({ code: 1, signal: null });
+  }, 15_000);
+
+  it('exits 1 when something exits 0 while it waits for the reporter', async () => {
+    // As the stop on SIGTERM would, within the wait for a reporter that never closes.
+    const run = await runNode(
+      [
+        '--input-type=module',
+        '-e',
+        `
+          const { handleProcessCrashes } = await import(${JSON.stringify(crashModule)});
+          handleProcessCrashes().reportTo({
+            enabled: true,
+            report() {},
+            reportCrash() {},
+            close: () => new Promise(() => {}),
+          });
+          setImmediate(() => { throw new TypeError(${JSON.stringify(MESSAGE)}); });
+          setTimeout(() => process.exit(0), 100);
+        `,
+      ],
+      cleanEnv({}),
+    );
+
+    expect(run.stderr).toMatch(/^uncaught exception: TypeError \(message withheld\)$/m);
+    expect(run).toMatchObject({ code: 1, signal: null });
   }, 15_000);
 
   it('the description reaches a piped stderr in full after a megabyte of earlier output', async () => {
