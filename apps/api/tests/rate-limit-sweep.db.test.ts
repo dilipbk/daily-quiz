@@ -95,9 +95,10 @@ describe('the traffic sweep (PRIV-08)', () => {
     }
   });
 
-  it('two sweeps at once, from two pools, over three batches, delete every ended row exactly once', async () => {
+  it('two sweeps at once, from two pools, over three batches, delete every ended row once between them', async () => {
     const now = NOW + 10 * 24 * HOUR;
-    // 12,000 ended rows: three batches of 5,000 each, so the two sweeps interleave.
+    // 12,000 ended rows: three batches of 5,000 each. Whichever sweep gets a row deletes it, and
+    // none is deleted twice or left.
     await db.pool.query(
       `INSERT INTO rate_limit_windows (key_hash, window_start, window_end, hits)
        SELECT sha256(n::text::bytea), $1, $2, 1 FROM generate_series(1, 12000) AS n`,

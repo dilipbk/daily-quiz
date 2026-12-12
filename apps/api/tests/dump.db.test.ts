@@ -1,5 +1,9 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { dumpArgs } from '../scripts/dump.ts';
 import { useTestDatabase } from './db/harness.ts';
@@ -9,6 +13,7 @@ import { useTestDatabase } from './db/harness.ts';
 // made from this repository; this runs the same arguments through the `pg_dump` the server's own
 // image ships, since a host's may be older than the server.
 const db = useTestDatabase();
+const SCRIPT = fileURLToPath(new URL('../scripts/dump.ts', import.meta.url));
 
 /** The dump `args` ask for, as text, made inside the Postgres container as the owner. */
 function pgDump(args: readonly string[]): string {
@@ -28,6 +33,35 @@ function pgDump(args: readonly string[]): string {
     ],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
+}
+
+/**
+ * `scripts/dump.ts` run as an operator runs it: as a command, with `pg_dump` found on the PATH.
+ * The `pg_dump` on this PATH is a shim that runs the server container's own, as the owner, and
+ * hands `PGOPTIONS` on, since a host's `pg_dump` may be older than the server.
+ */
+function runWrapper(args: readonly string[], env: Record<string, string> = {}) {
+  const url = new URL(db.ownerUrl);
+  const dir = mkdtempSync(join(tmpdir(), 'pg-dump-shim-'));
+  const shim = join(dir, 'pg_dump');
+  writeFileSync(
+    shim,
+    `#!/bin/sh
+exec docker exec -e PGPASSWORD -e PGOPTIONS ${db.containerId} pg_dump --host=127.0.0.1 \
+  --username=${decodeURIComponent(url.username)} --dbname=${url.pathname.slice(1)} "$@"
+`,
+  );
+  chmodSync(shim, 0o755);
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: {
+      PATH: `${dir}:${process.env.PATH ?? ''}`,
+      HOME: process.env.HOME ?? '',
+      PGPASSWORD: decodeURIComponent(url.password),
+      ...env,
+    },
+  });
 }
 
 /** A row whose hash is `hash`, and a player: what a dump holds and what it must not. */
@@ -66,4 +100,34 @@ describe('the database dump (PRIV-08)', () => {
     expect(pgDump(dumpArgs(['--data-only']))).not.toContain(marker);
     expect(pgDump(dumpArgs(['--format=plain', '--inserts']))).not.toContain(marker);
   });
+
+  it.each([
+    ['as documented, with pnpm’s leading --', ['--', '--format=plain'], {}],
+    ['without it', ['--format=plain'], {}],
+    [
+      'under a session whose search_path finds no public schema',
+      ['--format=plain'],
+      { PGOPTIONS: '-c search_path=pg_catalog' },
+    ],
+    [
+      'under a search_path that names no schema at all',
+      ['--', '--format=plain'],
+      { PGOPTIONS: '-c search_path=nowhere' },
+    ],
+  ] as const)(
+    'the command %s: exit 0, no rate_limit_windows row, the other tables’ rows kept',
+    async (_name, args, env) => {
+      const hash = randomBytes(32);
+      await insertRows(hash);
+
+      const result = runWrapper(args, env);
+
+      expect(result.stderr).not.toMatch(
+        /too many command-line arguments|invalid connection option/,
+      );
+      expect(result.status).toBe(0);
+      expect(result.stdout).not.toContain(hash.toString('hex'));
+      expect(result.stdout).toMatch(/COPY public\.players .* FROM stdin;\n.+/);
+    },
+  );
 });

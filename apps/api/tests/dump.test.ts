@@ -23,8 +23,23 @@ describe('pnpm db:dump (PRIV-08)', () => {
   it('runs pg_dump with the caller’s arguments and the exclusion of the limiter’s rows', () => {
     const result = run(['--schema-only', 'app'], 'echo "$@"');
 
-    expect(result.stdout.trim()).toBe('--schema-only app --exclude-table-data=rate_limit_windows');
+    expect(result.stdout.trim()).toBe(
+      '--exclude-table-data=public.rate_limit_windows --schema-only app',
+    );
     expect(result.status).toBe(0);
+  });
+
+  it('puts the exclusion before the caller’s arguments and drops the leading -- that pnpm passes on', () => {
+    // Everything after a `--` is positional to pg_dump, so the exclusion must not follow one.
+    const result = run(['--', '-U', 'postgres', 'app'], 'echo "$@"');
+
+    expect(result.stdout.trim()).toBe(
+      '--exclude-table-data=public.rate_limit_windows -U postgres app',
+    );
+  });
+
+  it('names the table with its schema, so a changed search_path cannot make the exclusion match nothing', () => {
+    expect(run([], 'echo "$@"').stdout).toContain('--exclude-table-data=public.rate_limit_windows');
   });
 
   it('ends with the exit code of pg_dump', () => {

@@ -7,7 +7,7 @@
 | **Ticket** | `BE-02` |
 | **Requirements** | Spec §19.5, PRIV-08; roadmap §7 (Data, queries and concurrency; Security and privacy); ADRs 0024, 0053, 0054, 0055, 0057, 0080, 0091 |
 
-> Partly superseded by ADR 0105 (2026-12-12): decision 6's second condition ("rows are short-lived once the sweep runs on a timer") and the paragraph after the conditions, which says the second and third are not met yet and that a scheduled-sweep ticket meets them. No timer runs: the traffic sweep and Neon's scale to zero bound the rows, and `db:dump` keeps them out of dumps. The exception stands, and so does decision 7: no ticket stores a schedule yet, so `app_runtime` gets no `INSERT` on `schedule`.
+> Partly superseded by ADR 0105 (2026-12-12): in decision 6's second condition only the phrase "once the sweep runs on a timer" (the condition, that rows are short-lived, stands), and the paragraph after the conditions, which says the second and third are not met yet and that a scheduled-sweep ticket meets them. No timer runs: the traffic sweep and Neon's scale to zero bound the rows, and `db:dump` keeps them out of dumps. The exception stands, and so does decision 7: no ticket stores a schedule yet, so `app_runtime` gets no `INSERT` on `schedule`.
 
 ## Context
 

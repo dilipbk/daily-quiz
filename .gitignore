@@ -27,3 +27,7 @@ apps/mobile/android/
 
 # Skia's CanvasKit build for web, copied from node_modules by `setup-skia-web`
 apps/mobile/public/canvaskit.wasm
+
+# Database dumps hold personal data and never enter the repository (apps/api/scripts/dump.ts, ADR 0105)
+*.dump
+/apps/api/*.sql
