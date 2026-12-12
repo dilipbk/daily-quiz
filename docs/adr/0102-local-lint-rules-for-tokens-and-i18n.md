@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-12-11 |
+| **Amended** | 2026-12-12, ENG-11 (pull request 154): decision 7's 4096 MB lint heap is kept, no longer a stopgap. Lint needs about 2.2 GB of heap, so the flag leaves about 1.8 GB of headroom. |
 | **Ticket** | `ENG-09` |
 | **Requirements** | Roadmap §7 (Architecture and reuse), L10N-01, A11Y-01; ADRs 0001, 0033, 0044, 0070; `docs/coding-standards.md` CS-12 |
 
