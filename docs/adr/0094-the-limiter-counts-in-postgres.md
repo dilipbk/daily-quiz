@@ -7,6 +7,8 @@
 | **Ticket** | `BE-02` |
 | **Requirements** | Spec §19.2 (429 with `Retry-After`), SEC-06, PRIV-08; roadmap §3.1 (Cache and rate limits), §7 (Security and privacy); ADRs 0052, 0056, 0086, 0092 |
 
+> Partly superseded by ADR 0105 (2026-12-12): the closing consequence "When the worker exists, the sweep moves to a pg-boss schedule", and the clause in the consequence on the table's size that points to "the scheduled sweep that ADR 0092's exception requires". There is no scheduled sweep; when traffic stops, the bound is Neon emptying the table at scale to zero. "No timer" and the rest stand.
+
 ## Context
 
 ADR 0086 keyed the limiter and left two things to BE-02. Its decision 4 was an interim: counters in each process's memory, which lets a caller have twice the limit on two machines and departs from ADRs 0052 and 0056. Its decision 5 said an address never reaches Postgres as it is, and that BE-02 chooses between keeping address counters in memory and storing a keyed hash with a short life, with the PM's approval. Roadmap §7 limits guest creation hardest, and a guest has no player id yet: that limit is counted by address.

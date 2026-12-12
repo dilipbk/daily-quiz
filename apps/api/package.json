@@ -10,7 +10,8 @@
     "migrate": "node src/main.ts migrate",
     "seed": "node seed/run.ts",
     "smoke": "node smoke/smoke.ts",
-    "probe": "node smoke/probe.ts"
+    "probe": "node smoke/probe.ts",
+    "db:dump": "node scripts/dump.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

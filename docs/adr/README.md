@@ -51,6 +51,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0102 | ENG-09 (in use) |
 | 0103 | BE-22 |
 | 0104 | ENG-10 (in use) |
+| 0105 | BE-23 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -161,3 +162,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0104 | Soft launch runs on free tiers, Sentry's free plan and Android first; iOS waits for the Apple account |
+
+## The limiter's windows (BE-23)
+
+| ADR | Decision |
+|---|---|
+| 0105 | No scheduled sweep for the limiter's windows: traffic, scale to zero and a dump that leaves them out |
