@@ -50,7 +50,7 @@ export function defaultDeps(): AppDeps {
     monotonicNow: () => performance.now(),
     logger: silentLogger,
     reporter: noReporter,
-    resolvePrincipal: nobody, // `identity`, when given, reads a session instead
+    resolvePrincipal: nobody,
     rateLimitStore: createMemoryStore(), // the tests' default; main.ts wires Postgres's (ADR 0094)
     clientIpHeader: undefined, // none: the socket's address (ADR 0086)
   };
@@ -96,18 +96,18 @@ export function createApp({
     return c.json({ status: 'ok', commit });
   });
 
-  const given: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
+  const base: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
   const identity =
     identityDeps &&
     createIdentityService({
       ...identityDeps,
       limitDevice: (deviceId) =>
-        checkRateLimit(limiterOf(given), 'auth.guest', { kind: 'device', id: deviceId }),
+        checkRateLimit(limiterOf(base), 'auth.guest', { kind: 'device', id: deviceId }),
     });
   const deps: AppDeps =
     identity && options.resolvePrincipal === undefined
-      ? { ...given, resolvePrincipal: identity.principalOf }
-      : given;
+      ? { ...base, resolvePrincipal: identity.principalOf }
+      : base;
   withPipeline(app, deps, endpoints, handlersOf({ config, identity }));
   if (identity) mountAuthRoutes(app, deps, identity.authHandler);
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a

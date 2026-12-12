@@ -6,8 +6,9 @@ import type { Db } from '../db/client.ts';
 import type { Logger } from '../observability/log.ts';
 import { authSessions, authUsers } from './tables.ts';
 
-// The one file that imports Better Auth (ADR 0106). It holds users and sessions; our own service
-// creates the guest, and only `get-session` is served from its routes (ADR 0107).
+// Better Auth holds users and sessions; our own service creates the guest (ADR 0106).
+
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 export function createAuth(deps: {
   readonly db: Db;
@@ -23,7 +24,7 @@ export function createAuth(deps: {
     plugins: [bearer(), anonymous()],
     user: { additionalFields: { playerId: { type: 'string', required: true, input: false } } },
     // A device renews from its secret, so a session's life is fixed and a GET never writes.
-    session: { disableSessionRefresh: true },
+    session: { expiresIn: SESSION_SECONDS, disableSessionRefresh: true },
     advanced: {
       // Its check wants `account` and `verification`, which arrive with sign-in (BE-16).
       database: { generateId: false, validateSchema: false },

@@ -1,5 +1,5 @@
 // Who is calling, and whether they may (ADR 0085). Each endpoint's access level is the registry's
-// (roadmap §7); who is calling comes from one seam, `resolvePrincipal`. The identity module's
+// (roadmap §7); who is calling comes from one seam, `resolvePrincipal`. The identity module
 // reads a session; the default answers nobody, and every endpoint that isn't public refuses.
 import { accessLevels } from '@repo/contracts';
 import type { Access } from '@repo/contracts';

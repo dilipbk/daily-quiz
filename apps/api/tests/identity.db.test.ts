@@ -148,7 +148,7 @@ describe('POST /auth/guest', () => {
     expect(row?.secret_hash).toEqual(createHash('sha256').update(pair.deviceSecret).digest());
   });
 
-  it('ONB-02: 50 parallel calls with one credential make one player, one user and one credential', async () => {
+  it('ONB-02: 50 parallel calls with one credential make one player, with one user, credential and profile', async () => {
     const pair = credential();
     const [before] = await asOwner<{ n: number }>('SELECT count(*)::int AS n FROM players');
 
@@ -163,11 +163,13 @@ describe('POST /auth/guest', () => {
     expect(await asOwner('SELECT count(*)::int AS n FROM players')).toEqual([
       { n: (before?.n ?? 0) + 1 },
     ]);
-    expect(
-      await asOwner('SELECT count(*)::int AS n FROM auth_users WHERE player_id = $1', [
-        answers[0]?.playerId,
-      ]),
-    ).toEqual([{ n: 1 }]);
+    for (const table of ['auth_users', 'device_credentials', 'profiles']) {
+      expect(
+        await asOwner(`SELECT count(*)::int AS n FROM ${table} WHERE player_id = $1`, [
+          answers[0]?.playerId,
+        ]),
+      ).toEqual([{ n: 1 }]);
+    }
   });
 
   it('SEC-02: wrong secrets for a device id are refused, 429 from the 11th in ten minutes, and never stop its holder renewing', async () => {

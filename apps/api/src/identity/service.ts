@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { DailyGoalTier, Device, GuestRequest, GuestResponse, Player } from '@repo/contracts';
-import { inTransaction, type Db } from '../db/client.ts';
+import { inTransaction, type Db, type Executor } from '../db/client.ts';
 import type { Principal } from '../http/access.ts';
 import { ApiError } from '../http/problem.ts';
 import { insertPlayer, lockPlayer } from '../players/index.ts';
@@ -51,10 +51,7 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
     }
   }
 
-  async function player(
-    playerId: string,
-    executor: Parameters<typeof queries.findPlayer>[0] = db,
-  ): Promise<Player> {
+  async function player(playerId: string, executor: Executor = db): Promise<Player> {
     const row = await queries.findPlayer(executor, playerId);
     if (row === undefined) throw new Error('A signed-in player has no profile.');
     return {
@@ -75,6 +72,7 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
       const secretHash = createHash('sha256').update(deviceSecret).digest();
       const existing = await queries.findCredential(db, deviceId);
       const created = existing === undefined ? await createGuest(deviceId, secretHash) : undefined;
+      // Neither found nor created: another call made it meanwhile, and has committed.
       const credential = existing ?? created ?? (await queries.findCredential(db, deviceId));
       if (credential === undefined || !timingSafeEqual(credential.secretHash, secretHash)) {
         // Only refusals count against a device, so guesses cannot lock its holder out.
