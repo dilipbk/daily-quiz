@@ -16,7 +16,7 @@ import {
 import { POOLS_END_MS, closeBeforeExit } from './exit.ts';
 import { announceClientAddress } from './http/client-address.ts';
 import { runMigrate } from './migrate.ts';
-import { describeCrash, handleProcessCrashes } from './observability/crash.ts';
+import { describeCrash, handleProcessCrashes, unsafeNodeFlag } from './observability/crash.ts';
 import { createLogger } from './observability/log.ts';
 import { loadReporter } from './observability/reporter.ts';
 import { createPostgresStore } from './rate-limit/postgres-store.ts';
@@ -133,10 +133,16 @@ if (command === undefined) {
   process.exitCode = 64;
 } else {
   try {
+    const flag = unsafeNodeFlag(process.execArgv, process.env.NODE_OPTIONS);
+    if (flag !== undefined) {
+      throw new ConfigError(
+        `${flag} makes a crash print its message: remove it from NODE_OPTIONS or Node's flags.`,
+      );
+    }
     await command();
   } catch (error) {
-    // A setting it can't use, or a port it can't take: say which, then stop. Our ConfigError's
-    // message names the setting and never its value; any other message could quote a row.
+    // A setting or Node flag it can't use, or a port it can't take: say which, then stop. Our
+    // ConfigError's message names the setting and never its value; any other could quote a row.
     console.error(startFailure(error));
     process.exitCode = 1;
   }
