@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-12 |
 | **Ticket** | `BE-23` (issue #143) |
 | **Requirements** | PRIV-08; ADRs 0051, 0092, 0094, 0104 |
