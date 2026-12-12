@@ -114,6 +114,7 @@ describe('imageSizeFailure', () => {
 
   it('fails over the budget', () => {
     expect(imageSizeFailure(330, 329)).toBe('the image is 330 MB, over its 329 MB budget');
+    expect(imageSizeFailure(NaN, 329)).toBe('the image is NaN MB, over its 329 MB budget');
   });
 
   it('fails more than 25 MB under the budget and names the budget to set', () => {
