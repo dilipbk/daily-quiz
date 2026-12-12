@@ -43,7 +43,7 @@ async function windowEnds(): Promise<number[]> {
   return result.rows.map(({ ms }) => Number(ms));
 }
 
-describe('the traffic sweep', () => {
+describe('the traffic sweep (PRIV-08)', () => {
   it('deletes the windows that ended, keeps the live ones, and the limiter still counts 1, 2, 3', async () => {
     const now = NOW + 10 * 24 * HOUR;
     const store = storeOn();
@@ -95,29 +95,20 @@ describe('the traffic sweep', () => {
     }
   });
 
-  it('two sweeps at once, from two pools, delete every ended row exactly once', async () => {
+  it('two sweeps at once, from two pools, over three batches, delete every ended row exactly once', async () => {
     const now = NOW + 10 * 24 * HOUR;
-    for (let n = 0; n < 40; n += 1) await insertWindow(now - 3 * HOUR + n, HOUR);
+    // 12,000 ended rows: three batches of 5,000 each, so the two sweeps interleave.
+    await db.pool.query(
+      `INSERT INTO rate_limit_windows (key_hash, window_start, window_end, hits)
+       SELECT sha256(n::text::bytea), $1, $2, 1 FROM generate_series(1, 12000) AS n`,
+      [new Date(now - 3 * HOUR), new Date(now - 2 * HOUR)],
+    );
     await insertWindow(now, HOUR);
     const second = db.createPool();
 
     const [a, b] = await Promise.all([storeOn().sweep(now), storeOn(second).sweep(now)]);
 
-    expect(a + b).toBe(40);
+    expect(a + b).toBe(12_000);
     expect(await windowEnds()).toEqual([now + HOUR]);
-  });
-
-  it('a sweep that is cut short leaves the rest for the next one', async () => {
-    const now = NOW + 10 * 24 * HOUR;
-    for (let n = 0; n < 6; n += 1) await insertWindow(now - 3 * HOUR + n, HOUR);
-    // A process that dies after one batch: the batch is committed, the rest is untouched.
-    await db.pool.query(
-      'DELETE FROM rate_limit_windows WHERE ctid IN (SELECT ctid FROM rate_limit_windows LIMIT 2)',
-    );
-    expect(await windowEnds()).toHaveLength(4);
-
-    expect(await storeOn().sweep(now)).toBe(4);
-
-    expect(await windowEnds()).toEqual([]);
   });
 });

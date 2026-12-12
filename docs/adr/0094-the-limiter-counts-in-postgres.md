@@ -50,6 +50,6 @@ This ends ADR 0086's decision 4, decides its decision 5 and narrows its decision
 - An idle connection is closed after pg-pool's default of 10 s, so the first hit after a quiet spell opens one inside the 200 ms budget. Where that takes longer (a database waking from suspension, a slow TLS handshake), the hit is counted in memory and the failure is logged and reported once a minute. FND-07b and QA-09 measure it on staging before the budget or the idle time is changed.
 - `RATE_LIMIT_HASH_KEY` is one more secret for FND-07b to set. Changing it resets the counts once and loses nothing else.
 - The database store has no cap. ADR 0086's overflow counters apply to the memory store, which is now also the fallback.
-- When the worker exists, the sweep may move to a pg-boss schedule, but only if that does not wake an idle compute.
-- **Ruling of 2026-12-12 (BE-23).** The owner kept this decision's "no timer": the traffic sweep is the only sweep, and ADR 0092's exception (decision 6) is met for idle periods by scale to zero and for dumps by `db:dump`. FND-07b proves on staging that scale to zero empties the table.
+- When the worker exists, the sweep moves to a pg-boss schedule.
+- **Ruling of 2026-12-12 (BE-23).** The owner kept this decision's "no timer", which supersedes the line above about moving the sweep to a pg-boss schedule: the traffic sweep is the only sweep, and ADR 0092's exception (decision 6) is met for idle periods by scale to zero and for dumps by `db:dump`. FND-07b proves on staging that scale to zero empties the table.
 - Revisit if QA-09 finds the write too dear at launch traffic, or with live events in V2, where ADR 0056 reconsiders Redis.

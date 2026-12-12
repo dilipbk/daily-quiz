@@ -19,7 +19,7 @@ function run(args: string[], standIn: string) {
   });
 }
 
-describe('pnpm db:dump', () => {
+describe('pnpm db:dump (PRIV-08)', () => {
   it('runs pg_dump with the caller’s arguments and the exclusion of the limiter’s rows', () => {
     const result = run(['--schema-only', 'app'], 'echo "$@"');
 

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { dumpArgs, EXCLUDED_TABLE_DATA } from '../scripts/dump.ts';
+import { dumpArgs } from '../scripts/dump.ts';
 import { useTestDatabase } from './db/harness.ts';
 
 // BE-23: a database dump leaves out the limiter's rows, which hold pseudonymised personal data
@@ -40,16 +40,7 @@ async function insertRows(hash: Buffer): Promise<void> {
   await db.pool.query('INSERT INTO players DEFAULT VALUES');
 }
 
-describe('the database dump', () => {
-  it('names the limiter table among the tables whose data it leaves out, after the caller’s own arguments', () => {
-    expect(EXCLUDED_TABLE_DATA).toEqual(['rate_limit_windows']);
-    expect(dumpArgs(['--data-only', '--format=plain'])).toEqual([
-      '--data-only',
-      '--format=plain',
-      '--exclude-table-data=rate_limit_windows',
-    ]);
-  });
-
+describe('the database dump (PRIV-08)', () => {
   it('holds no rate_limit_windows row, and every other table’s rows are still there', async () => {
     const hash = randomBytes(32);
     await insertRows(hash);

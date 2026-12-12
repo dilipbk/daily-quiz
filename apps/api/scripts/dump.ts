@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 /** Tables whose rows a dump must never hold. A new entry needs the same ruling as this one. */
-export const EXCLUDED_TABLE_DATA: readonly string[] = ['rate_limit_windows'];
+const EXCLUDED_TABLE_DATA: readonly string[] = ['rate_limit_windows'];
 
 /** `args` with one `--exclude-table-data` per table above added. The caller's come first. */
 export function dumpArgs(args: readonly string[]): string[] {
@@ -18,6 +18,8 @@ export function dumpArgs(args: readonly string[]): string[] {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const result = spawnSync('pg_dump', dumpArgs(process.argv.slice(2)), { stdio: 'inherit' });
-  if (result.error) console.error(`could not run pg_dump: ${result.error.message}`);
+  // A fixed text and the error's code: a message could quote an argument (CS-26).
+  if (result.error)
+    console.error(`could not run pg_dump: ${String((result.error as NodeJS.ErrnoException).code)}`);
   process.exitCode = result.status ?? 1;
 }
