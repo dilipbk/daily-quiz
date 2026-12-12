@@ -1,8 +1,9 @@
 // Who is calling, and whether they may (ADR 0085). Each endpoint's access level is the registry's
-// (roadmap §7); who is calling comes from one seam, `resolvePrincipal`. Nobody can sign in until
-// BE-03, so the default answers nobody, and every endpoint that isn't public refuses.
+// (roadmap §7); who is calling comes from one seam, `resolvePrincipal`. The identity module's
+// reads a session; the default answers nobody, and every endpoint that isn't public refuses.
 import { accessLevels } from '@repo/contracts';
 import type { Access } from '@repo/contracts';
+import { ApiError } from './problem.ts';
 
 /** A caller the API knows: a player, or a member of staff. */
 export type Principal =
@@ -31,7 +32,7 @@ export function withoutBody(request: Request, url: URL): Request {
   return new Request(shown, { method: request.method, headers: request.headers });
 }
 
-/** The resolver until BE-03 reads a session: whatever a request carries, it is nobody's. */
+/** The resolver of an app built without identity: whatever a request carries, it is nobody's. */
 export const nobody: ResolvePrincipal = () => Promise.resolve(null);
 
 /** Whether this code knows the access level. An endpoint that declares another is never mounted. */
@@ -57,4 +58,10 @@ export function refusalFor(
       // A level this code doesn't know refuses everyone: access fails closed.
       return principal === null ? 'unauthenticated' : 'forbidden';
   }
+}
+
+/** The player a `player` endpoint's handler was called by. */
+export function playerIdOf(principal: Principal | null): string {
+  if (principal?.kind !== 'player') throw new ApiError('unauthenticated');
+  return principal.playerId;
 }

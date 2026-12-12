@@ -233,6 +233,16 @@ describe('the module boundaries (ADR 0091, decision 9)', { timeout: 60_000 }, ()
     });
   });
 
+  it('better-auth is imported by src/identity/auth.ts and by nothing else (ADR 0106)', async () => {
+    const source = "import { betterAuth } from 'better-auth';\nexport const used = betterAuth;\n";
+    expect(await broken('src/identity/auth.ts', source)).toEqual([]);
+    expect(await broken('src/identity/service.ts', source)).toEqual(REFUSED);
+    expect(await broken('src/identity/queries.ts', source)).toEqual(REFUSED);
+    const plugin =
+      "import { bearer } from 'better-auth/plugins/bearer';\nexport const used = bearer;\n";
+    expect(await broken('src/app.ts', plugin)).toEqual(REFUSED);
+  });
+
   it('seed and tests are outside the boundaries', async () => {
     const source =
       "import { Client } from 'pg';\nimport { players } from '../src/players/tables.ts';\n" +

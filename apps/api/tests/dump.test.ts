@@ -24,7 +24,7 @@ describe('pnpm db:dump (PRIV-08)', () => {
     const result = run(['--schema-only', 'app'], 'echo "$@"');
 
     expect(result.stdout.trim()).toBe(
-      '--exclude-table-data=public.rate_limit_windows --schema-only app',
+      '--exclude-table-data=public.rate_limit_windows --exclude-table-data=public.auth_sessions --schema-only app',
     );
     expect(result.status).toBe(0);
   });
@@ -34,7 +34,7 @@ describe('pnpm db:dump (PRIV-08)', () => {
     const result = run(['--', '-U', 'postgres', 'app'], 'echo "$@"');
 
     expect(result.stdout.trim()).toBe(
-      '--exclude-table-data=public.rate_limit_windows -U postgres app',
+      '--exclude-table-data=public.rate_limit_windows --exclude-table-data=public.auth_sessions -U postgres app',
     );
   });
 

@@ -24,6 +24,8 @@ x-api-service: &api-service
     DATABASE_URL: postgresql://app_api:app-api-local-only@postgres:5432/app?sslmode=disable
     # A throwaway key. A real one: openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
     RATE_LIMIT_HASH_KEY: B9N_pDt7Xred7gCd3YBA2O1QvBdUWLvB_Eek3xwIDeQ
+    # Throwaway too, made the same way.
+    AUTH_SECRET: RYrGRzLtAQazw6FmWcY2A4VAFkwDqZABJiuNsJBwMIA
     # Empty unless set where compose runs; .env.example describes them. The smoke script sets
     # them for each run of the API.
     SENTRY_DSN: ${SENTRY_DSN:-}

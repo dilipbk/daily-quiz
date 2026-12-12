@@ -29,6 +29,7 @@ const children: ChildProcess[] = [];
 const REQUIRED_ENV: Readonly<Record<string, string>> = {
   DATABASE_URL: 'postgresql://app_api@127.0.0.1:1/app',
   RATE_LIMIT_HASH_KEY: Buffer.alloc(32, 0x5a).toString('base64url'),
+  AUTH_SECRET: Buffer.alloc(32, 0x5b).toString('base64url'),
 };
 
 /** The child's environment: the required settings, then `env`, where `undefined` unsets one. */
@@ -142,7 +143,7 @@ describe('node src/main.ts api', () => {
     expect(messages.some((msg) => String(msg).startsWith('api listening on'))).toBe(true);
   });
 
-  it.each(['DATABASE_URL', 'RATE_LIMIT_HASH_KEY'])(
+  it.each(['DATABASE_URL', 'RATE_LIMIT_HASH_KEY', 'AUTH_SECRET'])(
     'api refuses to start without %s, naming it and printing no value',
     async (variable) => {
       const { code, output } = await refusedStart({ [variable]: undefined });

@@ -19,21 +19,24 @@ function exampleValue(name: string): string | undefined {
 }
 
 describe('.env.example', () => {
-  it('leaves RATE_LIMIT_HASH_KEY empty', () => {
-    expect(exampleValue('RATE_LIMIT_HASH_KEY')).toBe('');
+  it.each(['RATE_LIMIT_HASH_KEY', 'AUTH_SECRET'])('leaves %s empty', (name) => {
+    expect(exampleValue(name)).toBe('');
   });
 
-  it("holds compose's hash key nowhere but compose.yaml", () => {
-    const key = /RATE_LIMIT_HASH_KEY: (\S+)/u.exec(compose())?.[1];
-    expect(key).toBeDefined();
-    const files = execFileSync('git', ['grep', '-l', '-F', '-e', key ?? '', '--', '.'], {
-      cwd: root,
-      encoding: 'utf8',
-    })
-      .split('\n')
-      .filter((file) => file !== '');
-    expect(files).toEqual([COMPOSE]);
-  });
+  it.each(['RATE_LIMIT_HASH_KEY', 'AUTH_SECRET'])(
+    "holds compose's %s nowhere but compose.yaml",
+    (name) => {
+      const key = new RegExp(`${name}: (\\S+)`, 'u').exec(compose())?.[1];
+      expect(key).toBeDefined();
+      const files = execFileSync('git', ['grep', '-l', '-F', '-e', key ?? '', '--', '.'], {
+        cwd: root,
+        encoding: 'utf8',
+      })
+        .split('\n')
+        .filter((file) => file !== '');
+      expect(files).toEqual([COMPOSE]);
+    },
+  );
 
   it('names the owner role for migrate, never the superuser (ADR 0080)', () => {
     const url = new URL(exampleValue('MIGRATION_DATABASE_URL') ?? '');

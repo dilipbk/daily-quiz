@@ -1,11 +1,14 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import type { GuestResponse } from '@repo/contracts';
 import { eq } from 'drizzle-orm';
+import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { seedPlayers } from '../seed/players.ts';
 import { createApp } from '../src/app.ts';
 import { createConfigService } from '../src/config/service.ts';
 import { defaultConfigValues } from '../src/config/values.ts';
 import { createDb, inTransaction } from '../src/db/client.ts';
+import { createAuth, createIdentityService } from '../src/identity/index.ts';
 import type { Pool } from '../src/db/pool.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { insertPlayer } from '../src/players/index.ts';
@@ -148,7 +151,18 @@ describe('query counts and budgets', () => {
  */
 const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getConfig: 1,
+  // A new guest: two limits, the lookup, one transaction of four inserts, the session.
+  authGuest: 10,
+  // Better Auth reads a session in two statements; then the limit and the handler's one.
+  getMe: 4,
+  updateMe: 9,
+  putDevice: 4,
 };
+
+/** A guest call for a device that has its player: two limits, the lookup, the session. */
+const GUEST_RENEWAL_BUDGET = 4;
+/** `GET /api/auth/get-session`: the limit, and Better Auth's two reads. */
+const GET_SESSION_BUDGET = 3;
 
 /** The budgets of what is served outside the registry's handlers. */
 const NOT_MODIFIED_BUDGET = 1;
@@ -174,9 +188,29 @@ async function sweptStore(pool: Pool, hashKey: Buffer): Promise<PostgresStore> {
 
 /** The real app on the counted pool, with the given store. */
 function appOn(rateLimitStore: RateLimitStore) {
-  const app = createApp({ commit: 'abc1234', now: () => NOW, rateLimitStore });
-  return (path: string, headers: Record<string, string> = {}) =>
-    Promise.resolve(app.request(path, { headers }, fromCaller));
+  const drizzle = createDb(db.pool);
+  const auth = createAuth({ db: drizzle, secret: 'a'.repeat(43), logger: silentLogger });
+  const app = createApp({
+    commit: 'abc1234',
+    now: () => NOW,
+    rateLimitStore,
+    identity: { db: drizzle, auth },
+  });
+  return (path: string, headers: Record<string, string> = {}, method = 'GET', body?: unknown) =>
+    Promise.resolve(
+      app.request(
+        path,
+        {
+          method,
+          headers: {
+            ...headers,
+            ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        },
+        fromCaller,
+      ),
+    );
 }
 
 /** The handlers whose budget a test below has measured; the last test compares it with the rows. */
@@ -184,7 +218,15 @@ const measured = new Set<string>();
 
 describe('the budget of every request', () => {
   it('every handler has a query budget', () => {
-    const handlers = handlersOf({ config: createConfigService(defaultConfigValues) });
+    const drizzle = createDb(db.pool);
+    const handlers = handlersOf({
+      config: createConfigService(defaultConfigValues),
+      identity: createIdentityService({
+        db: drizzle,
+        auth: createAuth({ db: drizzle, secret: 'a'.repeat(43), logger: silentLogger }),
+        limitDevice: () => Promise.resolve(),
+      }),
+    });
 
     expect(Object.keys(handlers).filter((name) => !(name in HANDLER_BUDGETS))).toEqual([]);
   });
@@ -221,6 +263,88 @@ describe('the budget of every request', () => {
       (await expectExactQueries(db, UNMATCHED_BUDGET, () => get('/no-such-path'))).status,
     ).toBe(404);
     expect((await expectExactQueries(db, HEALTH_BUDGET, () => get('/health'))).status).toBe(200);
+  });
+
+  it('the identity handlers and get-session keep their budgets', async () => {
+    const send = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x35)));
+    const pair = { deviceId: randomUUID(), deviceSecret: randomBytes(32).toString('base64url') };
+    const guest = () => send('/auth/guest', {}, 'POST', pair);
+
+    const created = await expectExactQueries(db, HANDLER_BUDGETS.authGuest ?? 0, guest);
+    expect(created.status).toBe(200);
+    measured.add('authGuest');
+    expect((await expectExactQueries(db, GUEST_RENEWAL_BUDGET, guest)).status).toBe(200);
+
+    const { session } = (await created.json()) as GuestResponse;
+    const bearer = { Authorization: `Bearer ${session.token}` };
+    const calls: Readonly<Record<string, () => Promise<Response>>> = {
+      getMe: () => send('/me', bearer),
+      updateMe: () => send('/me', bearer, 'PATCH', { dailyGoal: 'casual' }),
+      putDevice: () =>
+        send(`/devices/${pair.deviceId}`, bearer, 'PUT', {
+          platform: 'ios',
+          appVersion: '1.0.0',
+          locale: 'en',
+          timeZone: 'UTC',
+          pushToken: null,
+        }),
+    };
+    for (const [name, call] of Object.entries(calls)) {
+      const response = await expectExactQueries(db, HANDLER_BUDGETS[name] ?? 0, call);
+      expect(response.status).toBeLessThan(300);
+      measured.add(name);
+    }
+    expect(
+      (
+        await expectExactQueries(db, GET_SESSION_BUDGET, () =>
+          send('/api/auth/get-session', bearer),
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it('on 100,000 guests, every identity lookup uses its key', async () => {
+    await seedPlayers(createDb(db.pool), SEEDED);
+    const owner = new Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query(`
+        INSERT INTO auth_users (name, email, email_verified, is_anonymous, player_id)
+          SELECT 'Anonymous', 'temp-' || id || '@guest.invalid', false, true, id FROM players
+          ON CONFLICT DO NOTHING;
+        INSERT INTO auth_sessions (token, user_id, expires_at)
+          SELECT 'seed-' || id, id, now() + interval '7 days' FROM auth_users ON CONFLICT DO NOTHING;
+        INSERT INTO device_credentials (device_id, player_id, secret_hash)
+          SELECT 'seed-' || id, id, sha256(id::text::bytea) FROM players ON CONFLICT DO NOTHING;
+        INSERT INTO profiles (player_id, daily_goal)
+          SELECT id, 'regular' FROM players ON CONFLICT DO NOTHING;
+        ANALYZE auth_users, auth_sessions, device_credentials, profiles;`);
+    } finally {
+      await owner.end();
+    }
+    const player = '00000000-0000-7000-8000-000000054321';
+
+    const bySession = await explainOf(db, {
+      sql: 'SELECT user_id FROM auth_sessions WHERE token = $1',
+      params: [`seed-${player}`],
+    });
+    expectIndexUsed(bySession, 'auth_sessions_token_key');
+    const byCredential = await explainOf(db, {
+      sql: `SELECT c.player_id, c.secret_hash, u.id FROM device_credentials c
+              JOIN auth_users u ON u.player_id = c.player_id WHERE c.device_id = $1`,
+      params: [`seed-${player}`],
+    });
+    expectIndexUsed(byCredential, 'device_credentials_pkey');
+    expectIndexUsed(byCredential, 'auth_users_player_id_key');
+    const byPlayer = await explainOf(db, {
+      sql: `SELECT p.id, u.is_anonymous, f.daily_goal FROM players p
+              JOIN auth_users u ON u.player_id = p.id JOIN profiles f ON f.player_id = p.id
+             WHERE p.id = $1`,
+      params: [player],
+    });
+    for (const index of ['players_pkey', 'auth_users_player_id_key', 'profiles_pkey']) {
+      expectIndexUsed(byPlayer, index);
+    }
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {

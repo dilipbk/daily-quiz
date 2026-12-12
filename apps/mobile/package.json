@@ -13,6 +13,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@better-auth/core": "1.7.23",
     "@better-auth/expo": "1.7.23",
     "@expo/metro-runtime": "~58.0.17",
     "@expo/ui": "~58.0.28",

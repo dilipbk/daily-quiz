@@ -8,24 +8,40 @@ export interface Limit {
   readonly windowMs: number;
 }
 
-/** Who is counted: a signed-in principal, or the client address of a request with none. */
+/**
+ * Who is counted: a signed-in principal, the client address of a request with none, or the device
+ * a guest call names.
+ */
 export interface Caller {
-  readonly kind: 'principal' | 'address';
+  readonly kind: 'principal' | 'address' | 'device';
   readonly id: string;
 }
 
 const MINUTE_MS = 60_000;
 
-const defaults: Readonly<Record<Caller['kind'], Limit>> = {
+const defaults: Readonly<Record<'principal' | 'address', Limit>> = {
   principal: { bucket: 'default', max: 120, windowMs: MINUTE_MS },
   // Higher: many players behind one carrier or school network can share an address.
   address: { bucket: 'default', max: 300, windowMs: MINUTE_MS },
 };
 
-/**
- * The limit on one endpoint for a caller of this kind. Every route shares one bucket until BE-03
- * gives `auth.guest` a harder limit of its own (roadmap §7).
- */
+const GUEST = 'auth.guest';
+const TEN_MINUTES_MS = 10 * MINUTE_MS;
+
+// A device calls once at first launch and once a week after; a whole carrier can share an address.
+const guestLimits: Readonly<Record<'address' | 'device', Limit>> = {
+  address: { bucket: GUEST, max: 600, windowMs: TEN_MINUTES_MS },
+  device: { bucket: `${GUEST}.device`, max: 10, windowMs: TEN_MINUTES_MS },
+};
+
+/** True for an endpoint counted by address even when its caller is signed in (ADR 0106). */
+export function countedByAddress(endpointId: string): boolean {
+  return endpointId === GUEST;
+}
+
+/** The limit on one endpoint for a caller of this kind. Only `auth.guest` counts a device. */
 export function limitFor(endpointId: string, kind: Caller['kind']): Limit {
+  if (kind === 'device') return guestLimits.device;
+  if (endpointId === GUEST) return guestLimits.address;
   return defaults[kind];
 }

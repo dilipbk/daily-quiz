@@ -339,6 +339,7 @@ function cleanEnv(extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     ...process.env,
     DATABASE_URL: 'postgresql://app_api@127.0.0.1:1/app',
     RATE_LIMIT_HASH_KEY: Buffer.alloc(32, 0x5a).toString('base64url'),
+    AUTH_SECRET: Buffer.alloc(32, 0x5b).toString('base64url'),
     ...extra,
   };
   for (const name of Object.keys(env)) {
