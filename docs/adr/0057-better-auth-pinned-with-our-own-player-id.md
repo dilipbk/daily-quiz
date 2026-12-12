@@ -7,6 +7,8 @@
 | **Ticket** | `FND-03` |
 | **Requirements** | Spec Q7, §19.1, ONB-02, ONB-04, ONB-05, SEC-02; roadmap §3.1 (Auth), §4.3 |
 
+> Partly superseded by ADR 0106 (2026-12-12): in the first consequence only the sentence "The app's client is pinned to the same version". The API and the app may differ in patch version inside one minor line, held together by BE-03's integration test.
+
 ## Context
 
 Spec §19.1 names Better Auth "or an equivalent" that supports guests and account linking, and Q7 left the final choice open. Most players never sign in, so the guest account is the account (roadmap §4.3).

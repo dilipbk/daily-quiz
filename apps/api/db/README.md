@@ -25,6 +25,7 @@ pnpm --filter @repo/api seed
 | `app_runtime`         | A role nobody logs in as. Migrations grant table rights to it.              | Nobody directly                             |
 | `app_api`             | A login role, a member of `app_runtime`. It cannot change the schema.       | The API, through `DATABASE_URL`             |
 | `RATE_LIMIT_HASH_KEY` | 32 random bytes. The limiter hashes every key with it before it writes one. | The API, the same value on every machine    |
+| `AUTH_SECRET`         | 32 random bytes. Sessions are signed with it.                               | The API, the same value on every machine    |
 
 ## Steps, in order
 
@@ -56,6 +57,7 @@ pnpm --filter @repo/api seed
    - `MIGRATION_DATABASE_URL`: the owner's connection string. Neon's direct endpoint, not the pooler, with `sslmode=verify-full` (ADR 0080).
    - `DATABASE_URL`: `app_api`'s connection string, also on the direct endpoint. The API sets its timeouts and time zone when it connects, which the pooler does not pass on. Whether the pooled endpoint can be made to work is FND-07b's to test, not to assume.
    - `RATE_LIMIT_HASH_KEY`: make one with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
+   - `AUTH_SECRET`: another, made the same way.
 
 5. **Deploy.** The release runs `migrate` as the owner before any machine starts. The migrations grant `app_runtime` its rights, so step 1 must come first: without the roles the first migration fails, and nothing is half-applied.
 
@@ -67,5 +69,7 @@ pnpm --filter @repo/api seed
 - **Dump the database:** `pnpm --filter @repo/api db:dump --file=/absolute/path/outside/the/repo/app.sql <other pg_dump arguments>`. Connection settings are `pg_dump`'s own (`PGHOST`, `PGUSER`, `PGDATABASE`, a service file or a `.pgpass`). It is `pg_dump` with `--exclude-table-data=public.rate_limit_windows` put first, whatever `search_path` the session has: the table is unlogged, but a dump still copies its rows, and they are pseudonymised personal data that never go into a dump (ADR 0092, decision 6; ADR 0105). A leading `--` is dropped, so `db:dump -- <arguments>` works too. Write the file to an absolute path outside the repository: a dump holds personal data, and a relative path lands in `apps/api`. Any backup job made later must run this command, or pass the same flag itself, with a `pg_dump` at least as new as the server. Plain `pg_dump` copies the rows.
 - **The rate limiter's idle rows:** no timer sweeps them. Ended windows are deleted as requests arrive. While the API is idle they stay until Neon scales the compute to zero, which is expected to empty the unlogged table: FND-07b must prove that on staging (ADR 0092, decision 6; ADR 0094; ADR 0105).
 - **Rotate `RATE_LIMIT_HASH_KEY`:** set the new value and deploy. Every rate-limit count starts again once. Nothing else is lost.
+- **Rotate `AUTH_SECRET`:** set the new value and deploy. Nobody is signed out: a session is found by its token, and the secret only signs it in transit.
+- **End every session:** `DELETE FROM auth_sessions`, as the owner. Each device starts a new one from its secret on its next request. A dump holds no session row, so a restore does the same.
 - **A Neon branch for a pull request:** a branch made from a protected branch gets new role passwords, so read its connection strings from Neon each time and never reuse the parent's.
 - **A new table:** its migration grants `app_runtime` what the table's data-map entry lists. No step here changes.

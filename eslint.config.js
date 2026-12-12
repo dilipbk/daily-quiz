@@ -43,6 +43,14 @@ const drizzleLibrary = {
   message: drizzleMessage,
 };
 
+/** better-auth: one file holds the library, so replacing it touches one file (ADR 0106). */
+const authMessage = 'Only src/identity/auth.ts imports better-auth.';
+const authLibrary = {
+  patterns: [{ group: ['better-auth', 'better-auth/*', '@better-auth/*'], message: authMessage }],
+  specifier: '^@?better-auth(?:/|$)',
+  message: authMessage,
+};
+
 /** Files that may import drizzle-orm and pg besides queries.ts and tables.ts, each with its reason. */
 const sqlAllowed = [
   `${apiSrc}/db/**`, // the pools, the Drizzle client and the transaction helpers
@@ -151,8 +159,9 @@ export default defineConfig(
     files: ['apps/mobile/*.config.js', '.pnpmfile.cjs'],
     languageOptions: {
       sourceType: 'commonjs',
-      globals: { module: 'writable' },
+      globals: { module: 'writable', require: 'readonly' },
     },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     // Graders and scoring are pure (ENG-02): no clock, no randomness, no locale, no platform, no module state.
@@ -290,32 +299,49 @@ export default defineConfig(
     // apps/api/seed (the one writer outside a module) and apps/api/tests are outside src, so
     // outside these rules.
     files: [`${apiSrc}/**/*.ts`],
-    rules: restrictImports([pgLibrary, drizzleLibrary, moduleInternals, otherTables]),
+    rules: restrictImports([authLibrary, pgLibrary, drizzleLibrary, moduleInternals, otherTables]),
   },
   {
     files: sqlAllowed,
-    rules: restrictImports([moduleInternals, otherTables]),
+    rules: restrictImports([authLibrary, moduleInternals, otherTables]),
   },
   {
     files: [migrateOutput],
-    rules: restrictImports([drizzleLibrary, moduleInternals, otherTables]),
+    rules: restrictImports([authLibrary, drizzleLibrary, moduleInternals, otherTables]),
   },
   {
     // A module's tables.ts and queries.ts may read another's tables; the merged data map reads
     // every module's entries, and a tables.ts takes the DataMap type from it.
     files: [...queriesAndTables, `${apiSrc}/db/data-map.ts`],
-    rules: restrictImports([moduleInternals]),
+    rules: restrictImports([authLibrary, moduleInternals]),
   },
   {
     files: [`${apiSrc}/**/tables.ts`],
-    rules: restrictImports([moduleInternals], dataMapValues),
+    rules: restrictImports([authLibrary, moduleInternals], dataMapValues),
   },
   {
     files: [`${apiSrc}/*/index.ts`],
-    rules: restrictImports([pgLibrary, drizzleLibrary, moduleInternals, otherTables, ownQueries]),
+    rules: restrictImports([
+      authLibrary,
+      pgLibrary,
+      drizzleLibrary,
+      moduleInternals,
+      otherTables,
+      ownQueries,
+    ]),
   },
   {
     files: [`${apiSrc}/*/handlers.ts`, `${apiSrc}/*/jobs.ts`],
-    rules: restrictImports([pgLibrary, drizzleLibrary, moduleInternals, anyQueriesOrTables]),
+    rules: restrictImports([
+      authLibrary,
+      pgLibrary,
+      drizzleLibrary,
+      moduleInternals,
+      anyQueriesOrTables,
+    ]),
+  },
+  {
+    files: [`${apiSrc}/identity/auth.ts`],
+    rules: restrictImports([pgLibrary, drizzleLibrary, moduleInternals, otherTables]),
   },
 );

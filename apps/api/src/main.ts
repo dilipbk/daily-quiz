@@ -2,6 +2,8 @@
 // directly, so it is PID 1 and receives the platform's stop signal itself.
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
+import { createAuth } from './identity/index.ts';
+import { createDb } from './db/client.ts';
 import { createPools } from './db/pool.ts';
 import { checkApplicationRole, checkRoleAtStart } from './db/role-check.ts';
 import {
@@ -10,6 +12,7 @@ import {
   readCommit,
   readDatabaseUrl,
   readPort,
+  readAuthSecret,
   readRateLimitHashKey,
   readSentry,
 } from './env.ts';
@@ -46,6 +49,7 @@ async function api(): Promise<void> {
   const sentry = readSentry(process.env);
   const databaseUrl = readDatabaseUrl(process.env);
   const hashKey = readRateLimitHashKey(process.env);
+  const authSecret = readAuthSecret(process.env);
   // The API logs JSON lines (ADR 0087); the smoke finds the stop's text inside `msg`.
   const logger = createLogger(console.log, Date.now);
   // Without SENTRY_DSN the Sentry SDK is never imported (ADR 0087).
@@ -56,11 +60,17 @@ async function api(): Promise<void> {
   // Set once the server listens; the role re-check reads it.
   let control: StopControl | undefined = undefined;
   let server: Awaited<ReturnType<typeof startServer>>;
+  // The main pool serves no request until its role is known to be safe (ADR 0092 decision 4).
+  let roleChecked = false;
   try {
     // A role that can change the schema stops the start; an unreachable database does not, and
     // the check is tried again until it answers (D2, ADR 0079).
     await checkRoleAtStart({
-      check: () => checkApplicationRole(pools.main, ROLE_CHECK_TIMEOUT_MS),
+      check: async () => {
+        const answer = await checkApplicationRole(pools.main, ROLE_CHECK_TIMEOUT_MS);
+        roleChecked = answer === 'ok';
+        return answer;
+      },
       logger,
       after: (ms, run) => {
         setTimeout(run, ms).unref();
@@ -79,7 +89,10 @@ async function api(): Promise<void> {
     // Every machine counts in one table, so a caller has one limit however many there are
     // (ADR 0094).
     const rateLimitStore = createPostgresStore({ pool: pools.limiter, hashKey, logger });
-    const app = createApp({ commit, logger, reporter, clientIpHeader, rateLimitStore });
+    const db = createDb(pools.main);
+    const auth = createAuth({ db, secret: authSecret, logger });
+    const identity = { db, auth, ready: () => roleChecked };
+    const app = createApp({ commit, logger, reporter, clientIpHeader, rateLimitStore, identity });
     server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
   } catch (error) {
     // A refused role or a port it can't take: an idle connection would keep the process up.

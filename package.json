@@ -17,7 +17,7 @@
     "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run && pnpm --filter @repo/mobile run test",
+    "test": "vitest run && pnpm --filter @repo/mobile run test && pnpm --filter @repo/mobile run test:integration",
     "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "content:validate": "node packages/content-tools/src/node/cli.ts"
   },

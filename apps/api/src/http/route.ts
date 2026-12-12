@@ -7,6 +7,7 @@ import type { Context, Hono, MiddlewareHandler, NotFoundHandler } from 'hono';
 import type { ApiEnv, AppDeps } from '../app.ts';
 import { callerOf, checkRateLimit, limiterOf } from '../rate-limit/limiter.ts';
 import type { LimiterDeps } from '../rate-limit/limiter.ts';
+import { countedByAddress } from '../rate-limit/policy.ts';
 import { isKnownAccess, refusalFor, withoutBody } from './access.ts';
 import type { Principal } from './access.ts';
 import { clientAddressOf } from './client-address.ts';
@@ -96,7 +97,8 @@ function mountEndpoint<E extends Endpoint>(
     }
     // After who is calling, so a player is counted as a player, and before the access check, so
     // that guessing at credentials is counted (ADR 0086).
-    await checkRateLimit(limiter, endpoint.id, callerOf(principal, address));
+    const counted = countedByAddress(endpoint.id) ? null : principal;
+    await checkRateLimit(limiter, endpoint.id, callerOf(counted, address));
     checkTarget(url);
     const refusal = refusalFor(endpoint.access, principal);
     if (refusal !== null) throw new ApiError(refusal);

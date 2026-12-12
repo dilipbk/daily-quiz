@@ -6,6 +6,7 @@ import {
   readDatabaseUrl,
   readMigrationUrl,
   readPort,
+  readAuthSecret,
   readRateLimitHashKey,
   readSentry,
 } from '../src/env.ts';
@@ -214,6 +215,26 @@ describe('RATE_LIMIT_HASH_KEY', () => {
 
     expect(message).toContain('RATE_LIMIT_HASH_KEY');
     expect(message).not.toContain(value.trim());
+  });
+});
+
+describe('AUTH_SECRET', () => {
+  const written = Buffer.alloc(32, 0x4c).toString('base64url');
+
+  it('is required: no session is signed without it', () => {
+    expect(refusalOf(() => readAuthSecret({}))).toContain('AUTH_SECRET');
+  });
+
+  it('returns a base64url secret of 32 bytes or more as written', () => {
+    expect(readAuthSecret({ AUTH_SECRET: written })).toBe(written);
+  });
+
+  it('refuses a short secret without printing it', () => {
+    const value = Buffer.alloc(31, 0xab).toString('base64url');
+    const message = refusalOf(() => readAuthSecret({ AUTH_SECRET: value }));
+
+    expect(message).toContain('AUTH_SECRET');
+    expect(message).not.toContain(value);
   });
 });
 

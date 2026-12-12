@@ -1,9 +1,11 @@
 import { endpoints } from '@repo/contracts';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
+import { mountAuthRoutes } from './auth-routes.ts';
 import { createConfigService, defaultConfigValues } from './config/index.ts';
 import type { ConfigValues } from './config/index.ts';
 import { nobody } from './http/access.ts';
+import { createIdentityService, type IdentityDeps } from './identity/index.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
@@ -15,6 +17,7 @@ import type { Logger } from './observability/log.ts';
 import { noReporter } from './observability/reporter.ts';
 import type { ErrorReporter } from './observability/reporter.ts';
 import { mountOpenApi } from './openapi.ts';
+import { checkRateLimit, limiterOf } from './rate-limit/limiter.ts';
 import { createMemoryStore } from './rate-limit/store.ts';
 import type { RateLimitStore } from './rate-limit/store.ts';
 import { handlersOf } from './routes.ts';
@@ -47,7 +50,7 @@ export function defaultDeps(): AppDeps {
     monotonicNow: () => performance.now(),
     logger: silentLogger,
     reporter: noReporter,
-    resolvePrincipal: nobody, // until BE-03 reads a session
+    resolvePrincipal: nobody,
     rateLimitStore: createMemoryStore(), // the tests' default; main.ts wires Postgres's (ADR 0094)
     clientIpHeader: undefined, // none: the socket's address (ADR 0086)
   };
@@ -58,6 +61,8 @@ export interface AppOptions extends Partial<AppDeps> {
   readonly commit: string;
   /** What `GET /config` serves; default the constants of ADR 0088. */
   readonly configValues?: ConfigValues;
+  /** The database and Better Auth; without them the identity endpoints answer 404. */
+  readonly identity?: Omit<IdentityDeps, 'limitDevice'>;
 }
 
 /** The pipeline over a registry, with every dependency given and no `/health`: what tests build. */
@@ -77,6 +82,7 @@ export function buildApp<R extends Record<string, Endpoint>>(
 export function createApp({
   commit,
   configValues = defaultConfigValues,
+  identity: identityDeps,
   ...options
 }: AppOptions): Hono<ApiEnv> {
   const config = createConfigService(configValues);
@@ -90,8 +96,20 @@ export function createApp({
     return c.json({ status: 'ok', commit });
   });
 
-  const deps: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
-  withPipeline(app, deps, endpoints, handlersOf({ config }));
+  const base: AppDeps = { ...defaultDeps(), ...definedOnly(options) };
+  const identity =
+    identityDeps &&
+    createIdentityService({
+      ...identityDeps,
+      limitDevice: (deviceId) =>
+        checkRateLimit(limiterOf(base), 'auth.guest', { kind: 'device', id: deviceId }),
+    });
+  const deps: AppDeps =
+    identity && options.resolvePrincipal === undefined
+      ? { ...base, resolvePrincipal: identity.principalOf }
+      : base;
+  withPipeline(app, deps, endpoints, handlersOf({ config, identity }));
+  if (identity) mountAuthRoutes(app, deps, identity.authHandler);
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
   // request id, a log line, the rate limit and the problem handler (ADR 0085).
   mountOpenApi(app, deps);

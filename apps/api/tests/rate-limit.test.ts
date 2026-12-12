@@ -116,6 +116,37 @@ describe('the rate limit', () => {
     }
   });
 
+  it('roadmap §7: auth.guest has its own limits, 600 per 10 minutes for an address and 10 refusals for a device', () => {
+    expect(limitFor('auth.guest', 'address')).toEqual({
+      bucket: 'auth.guest',
+      max: 600,
+      windowMs: 600_000,
+    });
+    expect(limitFor('auth.guest', 'device')).toEqual({
+      bucket: 'auth.guest.device',
+      max: 10,
+      windowMs: 600_000,
+    });
+  });
+
+  it('roadmap §7: auth.guest is counted by address, whoever is signed in', async () => {
+    // Every call would return a new session, so a count per player would never fill.
+    const app = createApp({ commit: 'abc1234', now: () => NOW, resolvePrincipal: bearerPlayer });
+    const post = (index: number) =>
+      Promise.resolve(
+        app.request(
+          '/auth/guest',
+          { method: 'POST', headers: { Authorization: `Bearer player_${String(index)}` } },
+          from('203.0.113.9'),
+        ),
+      );
+
+    expect(await statusesOf(600, post)).toEqual(all(600, 404));
+    const response = await post(600);
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).not.toBeNull();
+  });
+
   it('request max + 1 answers 429 rate_limited with Retry-After (§19.2)', async () => {
     // 20 s into a window: 40 s are left of it.
     const { get } = limited({ now: () => NOW + 20_000, resolvePrincipal: bearerPlayer });

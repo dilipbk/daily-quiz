@@ -91,6 +91,29 @@ describe('the database dump (PRIV-08)', () => {
     expect(dump).toMatch(/COPY public\.players .* FROM stdin;\n.+/);
   });
 
+  it('SEC-02: holds no session token, and does hold the device credential a restore needs', async () => {
+    const token = randomBytes(24).toString('hex');
+    const deviceId = `device-${randomBytes(8).toString('hex')}`;
+    await db.pool.query(
+      `WITH player AS (INSERT INTO players DEFAULT VALUES RETURNING id),
+            auth_user AS (
+              INSERT INTO auth_users (name, email, email_verified, is_anonymous, player_id)
+              SELECT 'Anonymous', id || '@guest.invalid', false, true, id FROM player RETURNING id),
+            credential AS (
+              INSERT INTO device_credentials (device_id, player_id, secret_hash)
+              SELECT $2, id, sha256('x') FROM player)
+       INSERT INTO auth_sessions (token, user_id, expires_at)
+       SELECT $1, id, now() + interval '7 days' FROM auth_user`,
+      [token, deviceId],
+    );
+
+    expect(pgDump([])).toContain(token);
+
+    const dump = pgDump(dumpArgs([]));
+    expect(dump).not.toContain(token);
+    expect(dump).toContain(deviceId);
+  });
+
   it('holds no row of it when only that table is asked for, or only data', async () => {
     const hash = randomBytes(32);
     await insertRows(hash);

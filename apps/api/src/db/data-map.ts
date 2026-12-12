@@ -1,4 +1,5 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
+import { dataMapEntries as identity } from '../identity/tables.ts';
 import { dataMapEntries as players, players as playersTable } from '../players/tables.ts';
 import { dataMapEntries as rateLimit } from '../rate-limit/tables.ts';
 import {
@@ -48,7 +49,7 @@ export interface TableEntry {
 export type DataMap = Readonly<Record<string, TableEntry>>;
 
 export interface DataMapSettings {
-  /** The auth library's user table, schema-qualified. BE-03 names it; until then rule 5 waits. */
+  /** The auth library's user table, schema-qualified. Unset, rule 5 waits. */
   readonly authUserTable?: string;
   /** Personal columns allowed outside identity and device tables; none when unset. */
   readonly personalDataExceptions?: readonly PersonalDataException[];
@@ -152,10 +153,11 @@ const PERSONAL_CLASSES: ReadonlySet<ColumnClass | undefined> = new Set([
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
 
 /** Every module's entries. A module that adds a `tables.ts` with tables adds its entries here. */
-export const dataMap: DataMap = mergeDataMaps(players, rateLimit);
+export const dataMap: DataMap = mergeDataMaps(identity, players, rateLimit);
 
-/** The settings the gate runs with. BE-03 sets `authUserTable`. */
+/** The settings the gate runs with. */
 export const dataMapSettings: DataMapSettings = {
+  authUserTable: 'public.auth_users',
   personalDataExceptions: PERSONAL_DATA_EXCEPTIONS,
 };
 

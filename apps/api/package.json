@@ -19,6 +19,7 @@
     "@repo/game-rules": "workspace:*",
     "@repo/quiz-engine": "workspace:*",
     "@sentry/node": "11.24.0",
+    "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "hono": "^4.13.20",
     "node-pg-migrate": "^9.0.0",

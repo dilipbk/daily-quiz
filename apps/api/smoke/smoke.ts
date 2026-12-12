@@ -15,7 +15,13 @@ import { connect } from 'node:net';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { configSchema, endpointList, headerNames, problemSchema } from '@repo/contracts';
+import {
+  configSchema,
+  endpointList,
+  guestResponseSchema,
+  headerNames,
+  problemSchema,
+} from '@repo/contracts';
 import { dumpArgs } from '../scripts/dump.ts';
 import { probeConfig, probeLineText } from './api-checks.ts';
 import {
@@ -36,7 +42,7 @@ const project = `daily-quiz-smoke-${runId}`;
 const composeFile = join(root, 'apps/api/compose.yaml');
 const apiUid = '10001';
 // The accepted amd64 size plus 25 MB (ADR 0090).
-const IMAGE_BUDGET_MB = 347;
+const IMAGE_BUDGET_MB = 355;
 const mountedMigrations = '/app/apps/api/migrations';
 // Never a real password: the unreachable case checks that the step never prints it.
 const unreachableUrl = 'postgresql://smoke:do-not-print@127.0.0.1:1/none?sslmode=disable';
@@ -754,6 +760,32 @@ async function smoke(): Promise<void> {
       operations.join() === registry.join(),
       `its operations are not the registry's: ${operations.join(', ')}`,
     );
+  });
+
+  // Before the probe below, which uses up the address limit.
+  await step('a guest is created and gets a second session for the same player', async () => {
+    const pair = {
+      deviceId: randomBytes(16).toString('hex'),
+      deviceSecret: randomBytes(32).toString('base64url'),
+    };
+    const guest = async () => {
+      const response = await fetch(`${api}/auth/guest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pair),
+      });
+      check(response.status === 200, `POST /auth/guest answered ${String(response.status)}`);
+      return guestResponseSchema.parse(await response.json());
+    };
+    const first = await guest();
+    const second = await guest();
+    detail(`player ${first.playerId}: isNew ${String(first.isNew)}, then ${String(second.isNew)}`);
+    check(first.isNew && !second.isNew, 'the second call made another player');
+    check(first.playerId === second.playerId, 'the two calls answered different players');
+    const me = await fetch(`${api}/me`, {
+      headers: { Authorization: `Bearer ${second.session.token}` },
+    });
+    check(me.status === 200, `GET /me answered ${String(me.status)}`);
   });
 
   await step("BE-01's done-when against the container", async () => {
