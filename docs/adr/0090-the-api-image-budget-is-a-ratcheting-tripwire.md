@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-12-10 |
-| **Amended** | 2026-12-12, ENG-07 (pull request 147): BE-02's `drizzle-orm` and `pg-boss` made the accepted size 322 MB on CI amd64, so the image budget is 347 MB, not 329. The first entry in the `.pnpmfile.cjs` hook strips `drizzle-orm`'s optional peers `@types/pg` and `kysely`. The ignore file is the root `.dockerignore`. Decision 6 is enforced by `scripts/merge-pr.sh` (ADR 0101), as GitHub Free can't require a check. 2026-12-12, BE-03 (pull request 156): `better-auth` 1.7.30 made the accepted size 330 MB, so the image budget is 355 MB (ADR 0106). |
+| **Amended** | 2026-12-12, ENG-07 (pull request 147): BE-02's `drizzle-orm` and `pg-boss` made the accepted size 322 MB on CI amd64, so the image budget is 347 MB, not 329. The first entry in the `.pnpmfile.cjs` hook strips `drizzle-orm`'s optional peers `@types/pg` and `kysely`. The ignore file is the root `.dockerignore`. Decision 6 is enforced by `scripts/merge-pr.sh` (ADR 0101), as GitHub Free can't require a check. 2026-12-12, BE-03 (pull request 156): `better-auth` 1.7.30 made the accepted size 330 MB, so the image budget is 355 MB (ADR 0106). 2026-12-13, BE-04 (pull request 157): MathJax with its speech engine, Shiki and sharp made the accepted size 373 MB, after the Dockerfile removes the MathJax folders and speech maps the API never loads, so the image budget is 398 MB (ADR 0109). The owner approved the raise on 2026-12-13. |
 | **Ticket** | None: the owner decided it before BE-03 starts, as `docs/plans/BE-01.md` §11 item 5 asked |
 | **Requirements** | Roadmap §7 (Architecture and reuse; Availability and recovery), §3.1 (Framework and runtime, Auth); ADR 0079, 0087 |
 

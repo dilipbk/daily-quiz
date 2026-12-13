@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `BE-04` |
 | **Requirements** | Spec §11.3, §15.2 (question image payload), A11Y-10; ADRs 0022, 0059, 0063, 0090; `docs/plans/BE-04.md` D5 to D8; `docs/research/BE-04-publish-rendering-spike.md` |

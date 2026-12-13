@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `BE-04` |
 | **Requirements** | Spec §11.1, §11.2, §19.5; roadmap §7 (Data, queries and concurrency); ADRs 0082, 0091, 0092, 0096; `docs/plans/BE-04.md` D1 to D4 |

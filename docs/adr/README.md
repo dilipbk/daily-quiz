@@ -53,6 +53,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0104 | ENG-10 (in use) |
 | 0105 | BE-23 (in use) |
 | 0106–0107 | BE-03 (in use) |
+| 0108–0109 | BE-04 (in use) |
 | 0110 | DS-05 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
@@ -178,6 +179,13 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0106 | Guest identity: our handler creates the guest from a device credential, and Better Auth holds its sessions |
 | 0107 | Better Auth's own routes are served outside the registry, behind an allowlist |
+
+## Content store and publishing (BE-04)
+
+| ADR | Decision |
+|---|---|
+| 0108 | The content store appends versions and publications, keyed by the file's id |
+| 0109 | Publish-time rendering as built: MathJax 3 with speech, Shiki, sharp and R2 |
 
 ## Onboarding and accounts (DS-05)
 
