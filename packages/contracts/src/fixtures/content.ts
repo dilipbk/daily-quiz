@@ -1,4 +1,11 @@
-import type { Domains, Quiz, QuizPage } from '../areas/content.ts';
+import type {
+  CollectionPage,
+  CollectionQuizPage,
+  Domains,
+  Quiz,
+  QuizPage,
+  Topic,
+} from '../areas/content.ts';
 
 /** The eleven launch domains of spec §11.4. Topics are CT-01's to settle; a few stand in here. */
 export const domainsFixture: Domains = {
@@ -70,6 +77,7 @@ export const quizFixture: Quiz = {
   estimatedSeconds: 180,
   difficulty: 'medium',
   questionTypes: ['single_choice', 'type_answer'],
+  regionTags: [],
 };
 
 const quickQuiz: Quiz = {
@@ -85,6 +93,7 @@ const quickQuiz: Quiz = {
   estimatedSeconds: 90,
   difficulty: 'easy',
   questionTypes: ['single_choice', 'true_false'],
+  regionTags: ['GB'],
 };
 
 /** Two questions, for a session's fixture to play: a quiz and its session must agree. */
@@ -101,6 +110,7 @@ export const warmUpQuizFixture: Quiz = {
   estimatedSeconds: 40,
   difficulty: 'medium',
   questionTypes: ['true_false', 'single_choice'],
+  regionTags: [],
 };
 
 /** The parsed form of `?domain=science&limit=20`. */
@@ -122,3 +132,24 @@ export const lastQuizPageFixture: QuizPage = {
 
 /** A filter that matches nothing. */
 export const emptyQuizPageFixture: QuizPage = { items: [], nextCursor: null };
+
+export const topicFixture: Topic = {
+  slug: 'chemistry',
+  name: 'Chemistry',
+  domain: { slug: 'science', name: 'Science' },
+};
+
+export const collectionPageFixture: CollectionPage = {
+  items: [{ slug: 'starter-quizzes', title: 'Starter quizzes', description: null }],
+  nextCursor: null,
+};
+
+export const collectionQuizPageFixture: CollectionQuizPage = {
+  collection: {
+    slug: 'starter-quizzes',
+    title: 'Starter quizzes',
+    description: 'Quizzes to begin with.',
+  },
+  items: [warmUpQuizFixture],
+  nextCursor: null,
+};

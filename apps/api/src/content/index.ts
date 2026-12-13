@@ -1,5 +1,7 @@
-// The content module's public surface (ADR 0091). Its routes are the admin console's (ADR 0111).
-export { contentHandlers, type ContentHandlers } from './handlers.ts';
+// The content module's public surface (ADR 0091): the admin console's routes (ADR 0111) and the
+// catalogue's (ADR 0114).
+export { quizQuestionIds } from './catalogue.ts';
+export { catalogueHandlers, contentHandlers, type ContentHandlers } from './handlers.ts';
 export { memoryMediaStore, r2MediaStore } from './media-store.ts';
 export type { MediaStore, R2Settings } from './media-store.ts';
 export { ContentRefusal } from './refusal.ts';
@@ -9,6 +11,7 @@ export {
   importBank,
   liveQuestion,
   liveQuiz,
+  publishCollection,
   publishQuestion,
   publishQuiz,
   publishedQuestion,
@@ -22,6 +25,7 @@ export type {
   ImportReport,
   PublishDeps,
   PublishInput,
+  StoredCollection,
   StoredQuestion,
   StoredQuiz,
 } from './service.ts';

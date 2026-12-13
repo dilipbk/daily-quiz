@@ -10,7 +10,7 @@ const pathNames = (path: string): string[] =>
   [...path.matchAll(/:([A-Za-z][A-Za-z0-9]*)/g)].map((match) => match[1] ?? '').sort();
 
 describe('the endpoint registry', () => {
-  it('holds the twelve endpoints of v0', () => {
+  it('holds every endpoint, in order', () => {
     expect(endpointList.map((endpoint) => `${endpoint.method} ${endpoint.path}`)).toEqual([
       'GET /config',
       'POST /auth/guest',
@@ -18,8 +18,11 @@ describe('the endpoint registry', () => {
       'PATCH /me',
       'PUT /devices/:deviceId',
       'GET /domains',
+      'GET /topics/:topicSlug',
       'GET /quizzes',
       'GET /quizzes/:quizId',
+      'GET /collections',
+      'GET /collections/:collectionSlug',
       'GET /daily/global/:date/:contentVersion',
       'POST /sessions',
       'POST /sessions/:sessionId/complete',
@@ -63,8 +66,11 @@ describe('the endpoint registry', () => {
       '/config',
       '/auth/guest',
       '/domains',
+      '/topics/:topicSlug',
       '/quizzes',
       '/quizzes/:quizId',
+      '/collections',
+      '/collections/:collectionSlug',
       '/daily/global/:date/:contentVersion',
     ]);
   });

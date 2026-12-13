@@ -1,5 +1,6 @@
 import {
   foreignKey,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -12,7 +13,7 @@ import { staff } from '../staff/tables.ts';
 
 // The migration is the schema (ADR 0080); this is its typed view, held to it by the drift test.
 
-const kind = () => text('kind', { enum: ['question', 'quiz'] }).notNull();
+const kind = () => text('kind', { enum: ['question', 'quiz', 'collection'] }).notNull();
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
 export const contentItems = pgTable(
@@ -23,7 +24,15 @@ export const contentItems = pgTable(
     createdAt: at('created_at').notNull().defaultNow(),
     retiredAt: at('retired_at'),
   },
-  (table) => [primaryKey({ name: 'content_items_pkey', columns: [table.kind, table.id] })],
+  (table) => [
+    primaryKey({ name: 'content_items_pkey', columns: [table.kind, table.id] }),
+    // The order a catalogue list is walked in (ADR 0114).
+    index('content_items_kind_created_at_id_idx').on(
+      table.kind,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
+  ],
 );
 
 export const contentVersions = pgTable(
