@@ -24,7 +24,12 @@ import { expectAtMostQueries, inParallel, useTestDatabase } from './db/harness.t
 const db = useTestDatabase();
 const today = parseLocalDate('2026-12-13');
 const media = memoryMediaStore();
-const deps = () => ({ db: createDb(db.pool), media, mediaBaseUrl: 'https://media.example.com' });
+// Publishing is the admin role's (ADR 0111).
+const deps = () => ({
+  db: createDb(db.staffPool),
+  media,
+  mediaBaseUrl: 'https://media.example.com',
+});
 const reviewer = 'example-reviewer';
 const quizQuestions = [
   'example-red-planet',
@@ -82,6 +87,9 @@ const rows = async (table: string): Promise<number> =>
 const bankAt = () => loadContentFolder(fileURLToPath(new URL('../../../content', import.meta.url)));
 
 beforeAll(async () => {
+  await db.staffPool.query(
+    `INSERT INTO staff (handle, role) VALUES ('example-reviewer', 'reviewer'), ('someone-else', 'reviewer')`,
+  );
   await importBank(createDb(db.pool), await bankAt(), today);
 });
 
@@ -100,7 +108,7 @@ describe('spec §11.2: publishing a version never changes a session already play
         ? { ...file, text: file.text.replace('often called', 'sometimes called') }
         : file,
     );
-    await importBank(deps().db, { ...bank, files: changed }, today);
+    await importBank(createDb(db.pool), { ...bank, files: changed }, today);
     expect(JSON.stringify(await publishedQuestion(deps().db, id, 1))).toBe(played);
 
     await publishQuestion(deps(), { id, version: 2, reviewer });
@@ -109,7 +117,7 @@ describe('spec §11.2: publishing a version never changes a session already play
 
     await store('retired-one');
     await publishQuestion(deps(), { id: 'retired-one', version: 1, reviewer });
-    await retireItem(deps().db, 'question', 'retired-one');
+    await retireItem(deps().db, 'question', 'retired-one', 'example-reviewer');
     expect(await liveQuestion(deps().db, 'retired-one')).toBeUndefined();
     expect(await publishedQuestion(deps().db, 'retired-one', 1)).toMatchObject({ version: 1 });
   });
@@ -137,9 +145,11 @@ describe('spec §11.2: publishing a version never changes a session already play
     expect(again).toEqual(answers[0]);
   });
 
-  it('publishes a question of text in three statements', async () => {
+  it('publishes a question of text in seven statements', async () => {
     await store('budgeted');
-    await expectAtMostQueries(db, 3, () =>
+    // One read before rendering; then the lock, the read again, the publication and its audit
+    // row inside one transaction (ADR 0111).
+    await expectAtMostQueries(db, 7, () =>
       publishQuestion(deps(), { id: 'budgeted', version: 1, reviewer }),
     );
   });
@@ -166,7 +176,7 @@ describe('EG-02, ADR 0096: what a publish refuses', () => {
 
   it('a version of a retired question', async () => {
     await store('never-again');
-    await retireItem(deps().db, 'question', 'never-again');
+    await retireItem(deps().db, 'question', 'never-again', 'example-reviewer');
     await expect(
       publishQuestion(deps(), { id: 'never-again', version: 1, reviewer }),
     ).rejects.toThrow(/retired/);

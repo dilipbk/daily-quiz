@@ -21,7 +21,13 @@ import {
 } from './support.ts';
 
 const player: Principal = { kind: 'player', playerId: 'player_0001' };
-const admin: Principal = { kind: 'admin', adminId: 'admin_0001' };
+const admin: Principal = {
+  kind: 'admin',
+  handle: 'ada',
+  role: 'reviewer',
+  expiresAtMs: 0,
+  sessionKey: '',
+};
 
 type Refusal = 'unauthenticated' | 'forbidden' | null;
 

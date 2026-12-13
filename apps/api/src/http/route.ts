@@ -42,6 +42,8 @@ export interface HandlerResult<E extends Endpoint> {
   readonly body: ResponseOf<E>;
   /** The version of `body`, for an endpoint whose caching rule sends an `ETag`. */
   readonly tag?: string;
+  /** A `Set-Cookie` value: the staff session's, set or cleared (ADR 0111). */
+  readonly cookie?: string;
 }
 
 export type Handler<E extends Endpoint> = (
@@ -178,6 +180,7 @@ function send<E extends Endpoint>(
   result: HandlerResult<E>,
 ): Response {
   const { caching } = endpoint;
+  if (result.cookie !== undefined) c.header('Set-Cookie', result.cookie);
   if (caching === 'none') {
     c.header('Cache-Control', cacheControl.none);
   } else {

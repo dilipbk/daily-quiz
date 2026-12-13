@@ -58,7 +58,7 @@ export function callerOf(principal: Principal | null, address: string): Caller {
     return { kind: 'principal', id: `player:${principal.playerId}` };
   }
   if (principal?.kind === 'admin') {
-    return { kind: 'principal', id: `admin:${principal.adminId}` };
+    return { kind: 'principal', id: `admin:${principal.handle}` };
   }
   return { kind: 'address', id: addressKeyOf(address) };
 }

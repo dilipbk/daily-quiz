@@ -1,11 +1,13 @@
 import { endpoints } from '@repo/contracts';
+import { adminEndpoints } from '@repo/contracts/admin';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
 import { mountAuthRoutes } from './auth-routes.ts';
 import { createConfigService, defaultConfigValues } from './config/index.ts';
+import { contentHandlers, type PublishDeps } from './content/index.ts';
 import type { ConfigValues } from './config/index.ts';
-import { nobody } from './http/access.ts';
 import { createIdentityService, type IdentityDeps } from './identity/index.ts';
+import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
 import { assignRequestId } from './http/request-id.ts';
@@ -21,6 +23,7 @@ import { checkRateLimit, limiterOf } from './rate-limit/limiter.ts';
 import { createMemoryStore } from './rate-limit/store.ts';
 import type { RateLimitStore } from './rate-limit/store.ts';
 import { handlersOf } from './routes.ts';
+import { createStaffService, staffHandlers, type StaffDeps } from './staff/index.ts';
 
 export interface ApiEnv {
   Variables: { requestId: string; endpoint?: string };
@@ -63,6 +66,11 @@ export interface AppOptions extends Partial<AppDeps> {
   readonly configValues?: ConfigValues;
   /** The database and Better Auth; without them the identity endpoints answer 404. */
   readonly identity?: Omit<IdentityDeps, 'limitDevice'>;
+  /**
+   * The admin role's database, the console's origin and where a publish puts media (ADR 0111);
+   * without them every admin endpoint answers 404.
+   */
+  readonly admin?: Pick<StaffDeps, 'db' | 'origin' | 'ready'> & Omit<PublishDeps, 'db'>;
 }
 
 /** The pipeline over a registry, with every dependency given and no `/health`: what tests build. */
@@ -83,6 +91,7 @@ export function createApp({
   commit,
   configValues = defaultConfigValues,
   identity: identityDeps,
+  admin: adminDeps,
   ...options
 }: AppOptions): Hono<ApiEnv> {
   const config = createConfigService(configValues);
@@ -104,11 +113,30 @@ export function createApp({
       limitDevice: (deviceId) =>
         checkRateLimit(limiterOf(base), 'auth.guest', { kind: 'device', id: deviceId }),
     });
+  const staff =
+    adminDeps &&
+    createStaffService({
+      ...adminDeps,
+      now: base.now,
+      limitHandle: (handle) =>
+        checkRateLimit(limiterOf(base), 'admin.signIn', { kind: 'handle', id: handle }),
+    });
+  // A staff session is read under /admin/ and nowhere else, and a player's nowhere under it.
+  const resolvePrincipal: ResolvePrincipal = (request) => {
+    const from = new URL(request.url).pathname.startsWith('/admin/') ? staff : identity;
+    return from?.principalOf(request) ?? Promise.resolve(null);
+  };
   const deps: AppDeps =
-    identity && options.resolvePrincipal === undefined
-      ? { ...base, resolvePrincipal: identity.principalOf }
-      : base;
+    options.resolvePrincipal === undefined ? { ...base, resolvePrincipal } : base;
   withPipeline(app, deps, endpoints, handlersOf({ config, identity }));
+  if (staff !== undefined && adminDeps !== undefined) {
+    mountEndpoints(
+      app,
+      adminEndpoints,
+      { ...staffHandlers(staff), ...contentHandlers(adminDeps) },
+      deps,
+    );
+  }
   if (identity) mountAuthRoutes(app, deps, identity.authHandler);
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
   // request id, a log line, the rate limit and the problem handler (ADR 0085).

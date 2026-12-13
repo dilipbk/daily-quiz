@@ -26,6 +26,10 @@ x-api-service: &api-service
     RATE_LIMIT_HASH_KEY: B9N_pDt7Xred7gCd3YBA2O1QvBdUWLvB_Eek3xwIDeQ
     # Throwaway too, made the same way.
     AUTH_SECRET: RYrGRzLtAQazw6FmWcY2A4VAFkwDqZABJiuNsJBwMIA
+    # The admin console's role and the one origin its writes may come from (ADR 0111). The origin
+    # is the first instance's, so sign in to the console there.
+    ADMIN_DATABASE_URL: postgresql://app_admin:app-admin-local-only@postgres:5432/app?sslmode=disable
+    ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://127.0.0.1:3000}
     # Empty unless set where compose runs; .env.example describes them. The smoke script sets
     # them for each run of the API.
     SENTRY_DSN: ${SENTRY_DSN:-}
@@ -46,7 +50,7 @@ x-api-service: &api-service
       condition: service_completed_successfully
 
 # Run once by Postgres's image, on an empty data directory, as the superuser it makes: the owner
-# role and its database, then bootstrap.sql's two roles, then app_api's password.
+# role and its database, then bootstrap.sql's roles, then app_api's and app_admin's passwords.
 configs:
   provision:
     content: |
@@ -54,6 +58,7 @@ configs:
       CREATE DATABASE app OWNER app_owner;
       \i /srv/db/bootstrap.sql
       ALTER ROLE app_api PASSWORD 'app-api-local-only';
+      ALTER ROLE app_admin PASSWORD 'app-admin-local-only';
 
 services:
   postgres:

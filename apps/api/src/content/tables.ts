@@ -8,6 +8,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 import type { DataMap } from '../db/data-map.ts';
+import { staff } from '../staff/tables.ts';
 
 // The migration is the schema (ADR 0080); this is its typed view, held to it by the drift test.
 
@@ -34,6 +35,8 @@ export const contentVersions = pgTable(
     file: jsonb('file').notNull(),
     fileHash: text('file_hash').notNull(),
     createdAt: at('created_at').notNull().defaultNow(),
+    /** The reviewer whose edit this version is; none for an imported one (ADR 0111). */
+    editedBy: text('edited_by').references(() => staff.handle),
   },
   (table) => [
     primaryKey({ name: 'content_versions_pkey', columns: [table.kind, table.id, table.version] }),
@@ -52,7 +55,9 @@ export const contentPublications = pgTable(
     id: text('id').notNull(),
     version: integer('version').notNull(),
     published: jsonb('published').notNull(),
-    reviewer: text('reviewer').notNull(),
+    reviewer: text('reviewer')
+      .notNull()
+      .references(() => staff.handle),
     publishedAt: at('published_at').notNull().defaultNow(),
   },
   (table) => [
@@ -62,6 +67,29 @@ export const contentPublications = pgTable(
     }),
     foreignKey({
       name: 'content_publications_kind_id_version_fkey',
+      columns: [table.kind, table.id, table.version],
+      foreignColumns: [contentVersions.kind, contentVersions.id, contentVersions.version],
+    }),
+  ],
+);
+
+export const contentRejections = pgTable(
+  'content_rejections',
+  {
+    kind: kind(),
+    id: text('id').notNull(),
+    version: integer('version').notNull(),
+    reviewer: text('reviewer')
+      .notNull()
+      .references(() => staff.handle),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    rejectedAt: at('rejected_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'content_rejections_pkey', columns: [table.kind, table.id, table.version] }),
+    foreignKey({
+      name: 'content_rejections_kind_id_version_fkey',
       columns: [table.kind, table.id, table.version],
       foreignColumns: [contentVersions.kind, contentVersions.id, contentVersions.version],
     }),
@@ -85,8 +113,8 @@ export const dataMapEntries: DataMap = {
   'public.content_items': {
     area: 'content',
     kind: 'state',
+    // Retiring is the admin role's (ADR 0111).
     grants: ['SELECT', 'INSERT'],
-    columnGrants: { retired_at: ['UPDATE'] },
     columns: { kind: 'none', id: 'none', created_at: 'none', retired_at: 'none' },
   },
   'public.content_versions': {
@@ -104,12 +132,14 @@ export const dataMapEntries: DataMap = {
       },
       file_hash: 'none',
       created_at: 'none',
+      edited_by: 'none',
     },
   },
   'public.content_publications': {
     area: 'content',
     kind: 'state',
-    grants: ['SELECT', 'INSERT'],
+    // Publishing is the admin role's (ADR 0111): the application only reads.
+    grants: ['SELECT'],
     columns: {
       kind: 'none',
       id: 'none',
@@ -121,6 +151,23 @@ export const dataMapEntries: DataMap = {
       },
       reviewer: 'none',
       published_at: 'none',
+    },
+  },
+  'public.content_rejections': {
+    area: 'content',
+    kind: 'state',
+    grants: [],
+    columns: {
+      kind: 'none',
+      id: 'none',
+      version: 'none',
+      reviewer: 'none',
+      reason: 'none',
+      note: {
+        class: 'none',
+        reviewed: "A reviewer's words on why a version was turned down. No player data.",
+      },
+      rejected_at: 'none',
     },
   },
   'public.media_assets': {

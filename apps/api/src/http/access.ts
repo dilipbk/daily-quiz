@@ -7,8 +7,16 @@ import { ApiError } from './problem.ts';
 
 /** A caller the API knows: a player, or a member of staff. */
 export type Principal =
-  | { readonly kind: 'player'; readonly playerId: string }
-  | { readonly kind: 'admin'; readonly adminId: string };
+  { readonly kind: 'player'; readonly playerId: string } | ({ readonly kind: 'admin' } & Staff);
+
+/** A signed-in member of staff (ADR 0111). */
+export interface Staff {
+  readonly handle: string;
+  readonly role: 'reviewer' | 'admin';
+  readonly expiresAtMs: number;
+  /** Names the session's row, for sign-out. Not the token. */
+  readonly sessionKey: string;
+}
 
 /**
  * Who sent a request, or `null` for nobody. It is shown the request `withoutBody`: the body is
@@ -64,4 +72,17 @@ export function refusalFor(
 export function playerIdOf(principal: Principal | null): string {
   if (principal?.kind !== 'player') throw new ApiError('unauthenticated');
   return principal.playerId;
+}
+
+/** The member of staff an `admin` endpoint's handler was called by. */
+export function staffOf(principal: Principal | null): Staff {
+  if (principal?.kind !== 'admin') throw new ApiError('unauthenticated');
+  return principal;
+}
+
+/** The same, for what only the `admin` role may do: a reviewer is refused. */
+export function adminRoleOf(principal: Principal | null): Staff {
+  const staff = staffOf(principal);
+  if (staff.role !== 'admin') throw new ApiError('forbidden');
+  return staff;
 }

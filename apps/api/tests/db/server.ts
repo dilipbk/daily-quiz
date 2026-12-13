@@ -16,6 +16,8 @@ export interface DatabaseServer {
   readonly ownerUrl: string;
   /** `app_api`, what the API connects as. */
   readonly appUrl: string;
+  /** `app_admin`, what the admin endpoints connect as (ADR 0111). */
+  readonly staffUrl: string;
   /** The container's id, for tests that run a tool the server's image ships, such as `pg_dump`. */
   readonly containerId: string;
 }

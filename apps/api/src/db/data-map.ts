@@ -3,6 +3,7 @@ import { dataMapEntries as content } from '../content/tables.ts';
 import { dataMapEntries as identity } from '../identity/tables.ts';
 import { dataMapEntries as players, players as playersTable } from '../players/tables.ts';
 import { dataMapEntries as rateLimit } from '../rate-limit/tables.ts';
+import { dataMapEntries as staff } from '../staff/tables.ts';
 import {
   CONTACT_OR_LOCATION_NAMES,
   CONTAINER_TYPES,
@@ -154,7 +155,7 @@ const PERSONAL_CLASSES: ReadonlySet<ColumnClass | undefined> = new Set([
 const LEDGER_FORBIDDEN: readonly string[] = ['UPDATE', 'DELETE', 'TRUNCATE'];
 
 /** Every module's entries. A module that adds a `tables.ts` with tables adds its entries here. */
-export const dataMap: DataMap = mergeDataMaps(content, identity, players, rateLimit);
+export const dataMap: DataMap = mergeDataMaps(content, identity, players, rateLimit, staff);
 
 /** The settings the gate runs with. */
 export const dataMapSettings: DataMapSettings = {

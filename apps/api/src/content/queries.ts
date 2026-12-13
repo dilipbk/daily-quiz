@@ -1,6 +1,12 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Executor, Tx } from '../db/client.ts';
-import { contentItems, contentPublications, contentVersions, mediaAssets } from './tables.ts';
+import {
+  contentItems,
+  contentPublications,
+  contentRejections,
+  contentVersions,
+  mediaAssets,
+} from './tables.ts';
 
 export type Kind = 'question' | 'quiz';
 
@@ -54,24 +60,26 @@ export async function insertVersions(
   }
 }
 
-interface StoredVersion {
-  readonly file: unknown;
-  readonly retired: boolean;
-  /** The publication of this version, when it has one. */
-  readonly published: unknown;
-}
-
-export async function findVersion(
-  executor: Executor,
-  kind: Kind,
-  id: string,
-  version: number,
-): Promise<StoredVersion | undefined> {
+/** A version with everything decided about it, in one statement. */
+export async function findVersion(executor: Executor, kind: Kind, id: string, version: number) {
   const [row] = await executor
     .select({
       file: contentVersions.file,
-      retired: sql<boolean>`${contentItems.retiredAt} IS NOT NULL`,
+      fileHash: contentVersions.fileHash,
+      createdAt: contentVersions.createdAt,
+      editedBy: contentVersions.editedBy,
+      retiredAt: contentItems.retiredAt,
+      /** The item's highest version number. */
+      newest: sql<number>`(SELECT max(n.version) FROM content_versions n
+                            WHERE n.kind = ${contentVersions.kind} AND n.id = ${contentVersions.id})`,
+      /** The publication of this version, when it has one. */
       published: contentPublications.published,
+      publishedBy: contentPublications.reviewer,
+      publishedAt: contentPublications.publishedAt,
+      rejectedBy: contentRejections.reviewer,
+      rejectedAt: contentRejections.rejectedAt,
+      rejectionReason: contentRejections.reason,
+      rejectionNote: contentRejections.note,
     })
     .from(contentVersions)
     .innerJoin(
@@ -86,6 +94,14 @@ export async function findVersion(
         eq(contentPublications.version, contentVersions.version),
       ),
     )
+    .leftJoin(
+      contentRejections,
+      and(
+        eq(contentRejections.kind, contentVersions.kind),
+        eq(contentRejections.id, contentVersions.id),
+        eq(contentRejections.version, contentVersions.version),
+      ),
+    )
     .where(
       and(
         eq(contentVersions.kind, kind),
@@ -96,11 +112,113 @@ export async function findVersion(
   return row;
 }
 
+export type FoundVersion = NonNullable<Awaited<ReturnType<typeof findVersion>>>;
+
+/** Holds the item until `tx` ends, so one decision at a time is made about it. False: no item. */
+export async function lockItem(tx: Tx, kind: Kind, id: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: contentItems.id })
+    .from(contentItems)
+    .where(and(eq(contentItems.kind, kind), eq(contentItems.id, id)))
+    .for('update');
+  return rows.length > 0;
+}
+
+/** False when the version already has a publication. */
 export async function insertPublication(
   executor: Executor,
   row: { kind: Kind; id: string; version: number; published: unknown; reviewer: string },
+): Promise<boolean> {
+  const rows = await executor
+    .insert(contentPublications)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ id: contentPublications.id });
+  return rows.length > 0;
+}
+
+export async function insertRejection(
+  executor: Executor,
+  row: typeof contentRejections.$inferInsert,
 ): Promise<void> {
-  await executor.insert(contentPublications).values(row).onConflictDoNothing();
+  await executor.insert(contentRejections).values(row);
+}
+
+/** A reviewer's edit, as the next version of an item that exists. */
+export async function insertEditedVersion(
+  executor: Executor,
+  row: VersionRow & { editedBy: string },
+): Promise<void> {
+  await executor.insert(contentVersions).values(row);
+}
+
+export async function newestVersion(executor: Executor, kind: Kind, id: string) {
+  const [row] = await executor
+    .select({ version: contentVersions.version, fileHash: contentVersions.fileHash })
+    .from(contentVersions)
+    .where(and(eq(contentVersions.kind, kind), eq(contentVersions.id, id)))
+    .orderBy(desc(contentVersions.version))
+    .limit(1);
+  return row;
+}
+
+export interface QueueFilter {
+  readonly kind?: Kind;
+  readonly domain?: string;
+  /** The last row of the page before: its `createdAt` to the microsecond, kind and id. */
+  readonly after?: readonly [createdAt: string, kind: string, id: string];
+}
+
+/** What waits for review: an item's newest version, not retired, published or rejected. */
+const waiting = (filter: QueueFilter) => sql`
+    FROM content_versions v
+    JOIN content_items i ON i.kind = v.kind AND i.id = v.id
+   WHERE i.retired_at IS NULL
+     AND v.version = (SELECT max(n.version) FROM content_versions n
+                       WHERE n.kind = v.kind AND n.id = v.id)
+     AND NOT EXISTS (SELECT FROM content_publications p
+                      WHERE p.kind = v.kind AND p.id = v.id AND p.version = v.version)
+     AND NOT EXISTS (SELECT FROM content_rejections r
+                      WHERE r.kind = v.kind AND r.id = v.id AND r.version = v.version)
+     AND (${filter.kind ?? null}::text IS NULL OR v.kind = ${filter.kind ?? null})
+     AND (${filter.domain ?? null}::text IS NULL OR v.file->>'domain' = ${filter.domain ?? null})`;
+
+export interface QueueRow extends Record<string, unknown> {
+  readonly kind: Kind;
+  readonly id: string;
+  readonly version: number;
+  /** To the microsecond, which a `Date` would lose and the next page's cursor needs. */
+  readonly created_at: string;
+  readonly domain: string | null;
+  readonly question_type: string | null;
+  readonly difficulty: string | null;
+}
+
+/** Oldest first. One import stamps all its versions alike, so kind and id break the tie. */
+export async function reviewQueue(
+  executor: Executor,
+  filter: QueueFilter,
+  limit: number,
+): Promise<QueueRow[]> {
+  const [createdAt, kind, id] = filter.after ?? [null, null, null];
+  const result = await executor.execute<QueueRow>(sql`
+    SELECT v.kind, v.id, v.version,
+           to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
+           v.file->>'domain' AS domain, v.file->'question'->>'type' AS question_type,
+           v.file->>'difficulty' AS difficulty
+    ${waiting(filter)}
+     AND (${createdAt}::timestamptz IS NULL
+          OR (v.created_at, v.kind, v.id) > (${createdAt}::timestamptz, ${kind}, ${id}))
+   ORDER BY v.created_at, v.kind, v.id
+   LIMIT ${limit}`);
+  return result.rows;
+}
+
+export async function countWaiting(executor: Executor, filter: QueueFilter): Promise<number> {
+  const result = await executor.execute<{ waiting: number }>(
+    sql`SELECT count(*)::int AS waiting ${waiting(filter)}`,
+  );
+  return result.rows[0]?.waiting ?? 0;
 }
 
 export async function findPublication(
@@ -152,12 +270,14 @@ export function livePublications(
     .orderBy(contentPublications.id, desc(contentPublications.version));
 }
 
-/** False when there is no such item. */
+/** False when the item was retired already. Nothing clears the column (spec §11.2). */
 export async function setRetired(executor: Executor, kind: Kind, id: string): Promise<boolean> {
   const result = await executor
     .update(contentItems)
-    .set({ retiredAt: sql`coalesce(${contentItems.retiredAt}, now())` })
-    .where(and(eq(contentItems.kind, kind), eq(contentItems.id, id)));
+    .set({ retiredAt: sql`now()` })
+    .where(
+      and(eq(contentItems.kind, kind), eq(contentItems.id, id), isNull(contentItems.retiredAt)),
+    );
   return (result.rowCount ?? 0) > 0;
 }
 

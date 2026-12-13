@@ -1,10 +1,11 @@
 // `pnpm --filter @repo/api seed [--players <n>] [--allow-host <host>]`: deterministic rows for
 // local work, written as the application's role through DATABASE_URL (D6, BE-02), so a seed
-// needs no grant the API lacks. A later ticket adds its seeder to SEEDERS.
+// needs no grant the API lacks. Publishing the example content is the admin role's, through
+// ADMIN_DATABASE_URL (ADR 0111). A later ticket adds its seeder to SEEDERS.
 import { createDb, type Db } from '../src/db/client.ts';
 import { errorLogFields } from '../src/db/errors.ts';
-import { createPools } from '../src/db/pool.ts';
-import { ConfigError, readDatabaseUrl } from '../src/env.ts';
+import { createAdminPool, createPools } from '../src/db/pool.ts';
+import { ConfigError, readAdminDatabaseUrl, readDatabaseUrl } from '../src/env.ts';
 import { createLogger } from '../src/observability/log.ts';
 import { seedContent } from './content.ts';
 import { seedPlayers } from './players.ts';
@@ -73,7 +74,7 @@ export function checkSeedHost(databaseUrl: string, allowHost: string | undefined
     const local = host !== undefined && LOCAL_HOSTS.has(host.toLowerCase());
     if (!local && (host === undefined || host !== allowHost)) {
       throw new ConfigError(
-        'DATABASE_URL names a host that is not localhost, 127.0.0.1, ::1 or postgres. ' +
+        'DATABASE_URL or ADMIN_DATABASE_URL names a host that is not localhost, 127.0.0.1, ::1 or postgres. ' +
           'Name it with --allow-host <host> to seed it.',
       );
     }
@@ -84,13 +85,13 @@ interface Seeder {
   /** The table it fills, for the log line. */
   readonly table: string;
   /** Writes its rows and returns how many were new. */
-  run(db: Db, args: SeedArgs): Promise<number>;
+  run(db: Db, args: SeedArgs, adminDb: Db): Promise<number>;
 }
 
 /** Run in order: a table's seeder after those of the tables it references. */
 const SEEDERS: readonly Seeder[] = [
   { table: 'players', run: (db, args) => seedPlayers(db, args.players) },
-  { table: 'content_versions', run: (db) => seedContent(db) },
+  { table: 'content_versions', run: (db, _args, adminDb) => seedContent(db, adminDb) },
 ];
 
 /**
@@ -104,10 +105,13 @@ export async function runSeed(
 ): Promise<number> {
   let args: SeedArgs;
   let databaseUrl: string;
+  let adminUrl: string;
   try {
     args = parseSeedArgs(argv);
     databaseUrl = readDatabaseUrl(env);
     checkSeedHost(databaseUrl, args.allowHost);
+    adminUrl = readAdminDatabaseUrl(env);
+    checkSeedHost(adminUrl, args.allowHost);
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     print(error.message);
@@ -115,10 +119,12 @@ export async function runSeed(
   }
   const logger = createLogger(print, Date.now);
   const pools = createPools(databaseUrl, logger);
+  const adminPool = createAdminPool(adminUrl, logger);
   try {
     const db = createDb(pools.main);
+    const adminDb = createDb(adminPool);
     for (const seeder of SEEDERS) {
-      logger.info('seeded', { table: seeder.table, added: await seeder.run(db, args) });
+      logger.info('seeded', { table: seeder.table, added: await seeder.run(db, args, adminDb) });
     }
     return 0;
   } catch (error) {
@@ -127,7 +133,7 @@ export async function runSeed(
     });
     return 1;
   } finally {
-    await pools.end();
+    await Promise.all([pools.end(), adminPool.end()]);
   }
 }
 

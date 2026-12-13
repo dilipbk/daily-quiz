@@ -642,7 +642,10 @@ describe('the rate limit', () => {
 
   it('callerOf keys a player and an admin apart, and nobody by address', () => {
     const player = callerOf({ kind: 'player', playerId: 'x1' }, '203.0.113.1');
-    const admin = callerOf({ kind: 'admin', adminId: 'x1' }, '203.0.113.1');
+    const admin = callerOf(
+      { kind: 'admin', handle: 'x1', role: 'admin', expiresAtMs: 0, sessionKey: '' },
+      '203.0.113.1',
+    );
 
     expect(player).toEqual({ kind: 'principal', id: 'player:x1' });
     expect(admin).toEqual({ kind: 'principal', id: 'admin:x1' });

@@ -13,6 +13,7 @@
     "probe": "node smoke/probe.ts",
     "db:dump": "node scripts/dump.ts",
     "content:import": "node scripts/import.ts",
+    "staff": "node scripts/staff.ts",
     "media:probe": "node scripts/media-probe.ts"
   },
   "dependencies": {

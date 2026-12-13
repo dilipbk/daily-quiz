@@ -15,7 +15,16 @@ BEGIN
   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'app_api') THEN
     CREATE ROLE app_api LOGIN;
   END IF;
+  -- The admin console's pair (ADR 0111): app_admin_runtime holds what only staff actions may do,
+  -- publishing among them, and ADMIN_DATABASE_URL connects as app_admin.
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'app_admin_runtime') THEN
+    CREATE ROLE app_admin_runtime NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'app_admin') THEN
+    CREATE ROLE app_admin LOGIN;
+  END IF;
 END
 $bootstrap$;
 
 GRANT app_runtime TO app_api;
+GRANT app_admin_runtime TO app_admin;

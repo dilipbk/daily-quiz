@@ -37,14 +37,18 @@ async function playerIds(): Promise<string[]> {
 /** Runs the seed in this process; its exit code and its lines, parsed. */
 async function seed(argv: readonly string[]) {
   const lines: string[] = [];
-  const code = await runSeed(argv, { DATABASE_URL: db.appUrl }, (line) => lines.push(line));
+  const code = await runSeed(
+    argv,
+    { DATABASE_URL: db.appUrl, ADMIN_DATABASE_URL: db.staffUrl },
+    (line) => lines.push(line),
+  );
   return { code, lines: lines.map((line) => JSON.parse(line) as Record<string, unknown>) };
 }
 
 /** Runs `node seed/run.ts` as the package script does; its exit code and output. */
 function seedProcess(argv: readonly string[], databaseUrl: string) {
   const child = spawn(process.execPath, [RUN, ...argv], {
-    env: { DATABASE_URL: databaseUrl },
+    env: { DATABASE_URL: databaseUrl, ADMIN_DATABASE_URL: db.staffUrl },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

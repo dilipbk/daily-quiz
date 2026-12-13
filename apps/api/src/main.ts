@@ -2,16 +2,20 @@
 // directly, so it is PID 1 and receives the platform's stop signal itself.
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
+import { memoryMediaStore, r2MediaStore } from './content/index.ts';
 import { createAuth } from './identity/index.ts';
 import { createDb } from './db/client.ts';
-import { createPools } from './db/pool.ts';
+import { createAdminPool, createPools } from './db/pool.ts';
 import { checkApplicationRole, checkRoleAtStart } from './db/role-check.ts';
 import {
   ConfigError,
   readClientIpHeader,
   readCommit,
+  readAdmin,
   readDatabaseUrl,
+  readMediaBaseUrl,
   readPort,
+  readR2,
   readAuthSecret,
   readRateLimitHashKey,
   readSentry,
@@ -50,27 +54,38 @@ async function api(): Promise<void> {
   const databaseUrl = readDatabaseUrl(process.env);
   const hashKey = readRateLimitHashKey(process.env);
   const authSecret = readAuthSecret(process.env);
+  const adminSettings = readAdmin(process.env);
+  // Until a bucket exists (FND-07b) a publish keeps media in memory: no question with an image
+  // can be published, because no original can be fetched (ADR 0109).
+  const media =
+    (process.env.R2_ENDPOINT ?? '') === ''
+      ? { media: memoryMediaStore(), mediaBaseUrl: 'https://media.invalid' }
+      : { media: r2MediaStore(readR2(process.env)), mediaBaseUrl: readMediaBaseUrl(process.env) };
   // The API logs JSON lines (ADR 0087); the smoke finds the stop's text inside `msg`.
   const logger = createLogger(console.log, Date.now);
   // Without SENTRY_DSN the Sentry SDK is never imported (ADR 0087).
   const reporter = await loadReporter(sentry, commit);
   crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
-  const pools = createPools(databaseUrl, logger);
+  const mainPools = createPools(databaseUrl, logger);
+  // The admin console's pool, as the admin role (ADR 0111). Without it the console is off.
+  const adminPool = adminSettings && createAdminPool(adminSettings.databaseUrl, logger);
+  const pools = {
+    ...mainPools,
+    end: async () => {
+      await Promise.all([mainPools.end(), adminPool?.end()]);
+    },
+  };
   // Set once the server listens; the role re-check reads it.
   let control: StopControl | undefined = undefined;
   let server: Awaited<ReturnType<typeof startServer>>;
   // The main pool serves no request until its role is known to be safe (ADR 0092 decision 4).
   let roleChecked = false;
+  let adminRoleChecked = false;
   try {
     // A role that can change the schema stops the start; an unreachable database does not, and
     // the check is tried again until it answers (D2, ADR 0079).
-    await checkRoleAtStart({
-      check: async () => {
-        const answer = await checkApplicationRole(pools.main, ROLE_CHECK_TIMEOUT_MS);
-        roleChecked = answer === 'ok';
-        return answer;
-      },
+    const schedule: Omit<Parameters<typeof checkRoleAtStart>[0], 'check'> = {
       logger,
       after: (ms, run) => {
         setTimeout(run, ms).unref();
@@ -85,14 +100,48 @@ async function api(): Promise<void> {
         else control.stop('a refused database role', code);
       },
       stopping: () => control?.stopping() ?? false,
+    };
+    await checkRoleAtStart({
+      ...schedule,
+      check: async () => {
+        const answer = await checkApplicationRole(pools.main, ROLE_CHECK_TIMEOUT_MS);
+        roleChecked = answer === 'ok';
+        return answer;
+      },
     });
+    // The admin role is held to the same check: it too must not be able to change the schema.
+    if (adminPool !== undefined) {
+      await checkRoleAtStart({
+        ...schedule,
+        check: async () => {
+          const answer = await checkApplicationRole(adminPool, ROLE_CHECK_TIMEOUT_MS);
+          adminRoleChecked = answer === 'ok';
+          return answer;
+        },
+      });
+    }
     // Every machine counts in one table, so a caller has one limit however many there are
     // (ADR 0094).
     const rateLimitStore = createPostgresStore({ pool: pools.limiter, hashKey, logger });
     const db = createDb(pools.main);
     const auth = createAuth({ db, secret: authSecret, logger });
     const identity = { db, auth, ready: () => roleChecked };
-    const app = createApp({ commit, logger, reporter, clientIpHeader, rateLimitStore, identity });
+    const admin = adminPool && {
+      ...media,
+      db: createDb(adminPool),
+      origin: adminSettings.origin,
+      ready: () => adminRoleChecked,
+    };
+    const app = createApp({
+      commit,
+      logger,
+      reporter,
+      clientIpHeader,
+      rateLimitStore,
+      identity,
+      admin,
+    });
+    logger.info(`admin console: ${admin === undefined ? 'off' : 'on'}`);
     server = await startServer(app.fetch, { port, hostname: '0.0.0.0', logger });
   } catch (error) {
     // A refused role or a port it can't take: an idle connection would keep the process up.

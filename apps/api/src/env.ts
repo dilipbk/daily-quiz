@@ -72,16 +72,47 @@ const SESSION_PARAMETERS: readonly string[] = [
  * carry a parameter that overrides the pools' session settings (`SESSION_PARAMETERS`).
  */
 export function readDatabaseUrl(env: NodeJS.ProcessEnv): string {
-  const value = readPostgresUrl(env, 'DATABASE_URL', 'The API never uses MIGRATION_DATABASE_URL.');
+  return readPoolUrl(env, 'DATABASE_URL');
+}
+
+function readPoolUrl(env: NodeJS.ProcessEnv, variable: string): string {
+  const value = readPostgresUrl(env, variable, 'The API never uses MIGRATION_DATABASE_URL.');
   // readPostgresUrl has parsed it already. Names are decoded, and compared in any case.
   const names = [...new URL(value).searchParams.keys()].map((name) => name.toLowerCase());
   const parameter = SESSION_PARAMETERS.find((name) => names.includes(name));
   if (parameter !== undefined) {
     throw new ConfigError(
-      `DATABASE_URL must not set ${parameter}: the API's pools set the session's time zone, timeouts and name themselves.`,
+      `${variable} must not set ${parameter}: the API's pools set the session's time zone, timeouts and name themselves.`,
     );
   }
   return value;
+}
+
+/**
+ * The admin role's connection string (`ADMIN_DATABASE_URL`, ADR 0111), held to `DATABASE_URL`'s
+ * rules. The staff command and the seed need it; the API serves no admin endpoint without it.
+ */
+export function readAdminDatabaseUrl(env: NodeJS.ProcessEnv): string {
+  return readPoolUrl(env, 'ADMIN_DATABASE_URL');
+}
+
+export interface AdminSettings {
+  readonly databaseUrl: string;
+  /** Where the console is served from: the only origin a staff write may come from. */
+  readonly origin: string;
+}
+
+/** The admin console's settings, or `undefined` when it is off: `ADMIN_DATABASE_URL` is unset. */
+export function readAdmin(env: NodeJS.ProcessEnv): AdminSettings | undefined {
+  if (env.ADMIN_DATABASE_URL === undefined || env.ADMIN_DATABASE_URL === '') return undefined;
+  const origin = env.ADMIN_ORIGIN ?? '';
+  const parsed = URL.parse(origin);
+  if (parsed?.origin !== origin || !/^https?:$/.test(parsed.protocol)) {
+    throw new ConfigError(
+      'ADMIN_ORIGIN must be the origin the API is reached at, such as https://api.example.com, when ADMIN_DATABASE_URL is set.',
+    );
+  }
+  return { databaseUrl: readAdminDatabaseUrl(env), origin };
 }
 
 /** The shortest key accepted: HMAC-SHA256's own block of security. */
@@ -179,6 +210,15 @@ export function readSentry(env: NodeJS.ProcessEnv): SentrySettings | null {
     );
   }
   return { dsn, environment };
+}
+
+/** Where the media bucket is served from (`MEDIA_BASE_URL`): https, with no trailing slash. */
+export function readMediaBaseUrl(env: NodeJS.ProcessEnv): string {
+  const value = env.MEDIA_BASE_URL ?? '';
+  if (!/^https:\/\/[^\s]+[^\s/]$/.test(value) || URL.parse(value) === null) {
+    throw new ConfigError('MEDIA_BASE_URL must be an https:// address with no trailing slash.');
+  }
+  return value;
 }
 
 /** The media bucket's settings (ADR 0109). Every one is required by a command that reaches R2. */
