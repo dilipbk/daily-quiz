@@ -762,6 +762,21 @@ async function smoke(): Promise<void> {
     );
   });
 
+  // ADR 0112: the console's files are in the image, and the page names a script that is served.
+  await step('the admin console answers at /console', async () => {
+    const page = await fetch(`${api}/console`, { signal: AbortSignal.timeout(10_000) });
+    const html = await page.text();
+    const policy = page.headers.get('content-security-policy') ?? '';
+    const script = /src="(\/console\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+    detail(`GET /console ${String(page.status)}; script ${script ?? '-'}; policy: ${policy}`);
+    check(page.status === 200, `/console answered ${String(page.status)}`);
+    check(policy.includes("default-src 'self'"), 'the page has no content security policy');
+    check(!/<script(?![^>]*\ssrc=)/.test(html), 'the page holds an inline script');
+    check(script !== undefined, 'the page names no script');
+    const asset = await fetch(`${api}${script ?? ''}`, { signal: AbortSignal.timeout(10_000) });
+    check(asset.status === 200, `the script answered ${String(asset.status)}`);
+  });
+
   // Before the probe below, which uses up the address limit.
   await step('a guest is created and gets a second session for the same player', async () => {
     const pair = {

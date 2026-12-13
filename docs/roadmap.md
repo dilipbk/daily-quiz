@@ -104,7 +104,7 @@ Versions were verified on npm and vendor docs on 2026-11-14. They are a starting
 | Concern | Choice | Note |
 |---|---|---|
 | Web share, landing and legal pages | Expo Router web with server output on EAS Hosting (the free `expo.app` address until a trigger in ADR 0104 buys EAS Starter); Open Graph tags from `generateMetadata()`; share images rendered by the API | Keeps the session UI reusable for in-browser play in V1. |
-| Admin console (`apps/admin`) | React Admin SPA on `/admin/*` routes of the same API | Reuses the shared validators and graders. The player preview is the app's web build in a frame. |
+| Admin console (`apps/admin`) | React Admin SPA on `/admin/*` routes of the same API, which serves it at `/console` (ADR 0112) | Reuses the shared validators and graders. The player preview is the app's web build in a frame. |
 | Monorepo | pnpm 11 workspaces, Node ≥ 22.13 | The EAS build image ships pnpm 11. FND-01 fixes one Node version for the workspace. |
 | Lint and format | ESLint 9, Prettier | `eslint-config-expo` doesn't support ESLint 10 yet. |
 | CI/CD | GitHub Actions for checks and API deploys; EAS Build, Submit, Update and Workflows for the app | |
@@ -131,7 +131,7 @@ Versions were verified on npm and vendor docs on 2026-11-14. They are a starting
 | A4 | MSW mocks (§18.2, §19.6) | In-process fake server with the same scenarios | §3.1 |
 | A5 | Storybook for React Native (§12.9, §18.2, §21.1) | In-app gallery route with the same state × theme × text-size matrix | §3.1 |
 | A6 | Redis or Valkey for leagues and rate limits (§19.1) | None until V2 | §3.1 |
-| A7 | Hono `hc` client or a fetch wrapper (§18.2) | Registry-driven validating client; `hc` only for the admin console | §3.1 |
+| A7 | Hono `hc` client or a fetch wrapper (§18.2) | Registry-driven validating client, for the admin console too (ADR 0112) | §3.1 |
 | A8 | Skia draws the timer ring (§18.2) | SVG plus Reanimated; Skia for confetti and share cards | Smaller startup cost |
 | A9 | P0 of 3–4 weeks and an MVP of 4–5 months, solo (§22) | The phases in §5 | A team working in parallel |
 | A10 | ADR 0008–0012 are cited throughout | This repository starts its own ADR series; FND-06 renumbers the references | Those ADRs belong to an earlier codebase. The behaviours they describe are restated in the spec text. |
@@ -430,7 +430,7 @@ Proposed by ENG-10 (ADR 0104) and not yet approved by the owner as scheduled wor
 These are the definition of done. A ticket that breaks one isn't finished. The reviewer checks the ones that apply.
 
 **Architecture and reuse**
-- An endpoint exists in `packages/contracts` before the API or the app implements it. There are three exceptions, and all stay outside the registry: an operations probe such as `/health` (ADR 0079), `/openapi.json`, the document that describes the registry (ADR 0085), and Better Auth's `GET /api/auth/get-session`, behind an allowlist of one that BE-16 widens with its sign-in routes (ADR 0107).
+- An endpoint exists in `packages/contracts` before the API or the app implements it. There are four exceptions, and all stay outside the registry: an operations probe such as `/health` (ADR 0079), `/openapi.json`, the document that describes the registry (ADR 0085), Better Auth's `GET /api/auth/get-session`, behind an allowlist of one that BE-16 widens with its sign-in routes (ADR 0107), and `/console/*`, the admin console's built files (ADR 0112).
 - Grading, scoring, streak and XP logic live in shared packages and nowhere else. The server's result is authoritative; the app's is optimistic.
 - A component is built once, in the design system, and shown in the gallery. Screens compose components.
 - Colours, spacing, radii and font sizes come from tokens; user-facing text comes from i18n. Lint enforces both.

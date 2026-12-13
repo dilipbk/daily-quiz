@@ -135,3 +135,20 @@ export function listAudit(
     .orderBy(desc(adminAuditLog.id))
     .limit(filter.limit);
 }
+
+/** When a reviewer last approved or rejected, newest first. */
+export async function decisionTimes(
+  executor: Executor,
+  actor: string,
+  limit: number,
+): Promise<Date[]> {
+  const rows = await executor
+    .select({ at: adminAuditLog.at })
+    .from(adminAuditLog)
+    .where(
+      and(eq(adminAuditLog.actor, actor), inArray(adminAuditLog.action, ['approve', 'reject'])),
+    )
+    .orderBy(desc(adminAuditLog.at))
+    .limit(limit);
+  return rows.map((row) => row.at);
+}

@@ -39,6 +39,15 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/
  && find node_modules/.pnpm/speech-rule-engine@*/node_modules/speech-rule-engine/lib/mathmaps \
       -name '*.json' ! -name en.json ! -name base.json -delete
 
+# The admin console's static files (ADR 0112). Its packages, React and Vite among them, stay in
+# this stage: the runtime gets `dist` alone, which the API serves at /console.
+FROM pnpm AS console
+COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+COPY packages packages
+COPY apps/admin apps/admin
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@repo/admin..." \
+ && pnpm --filter @repo/admin build
+
 # debian:trixie-slim, digest checked 2026-11-23
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
 # Node 26's official binary links libatomic, which the slim image lacks.
@@ -54,6 +63,7 @@ WORKDIR /app
 COPY --from=deps /repo/node_modules node_modules
 COPY --from=deps /repo/packages packages
 COPY --from=deps /repo/apps/api apps/api
+COPY --from=console /repo/apps/admin/dist apps/admin/dist
 ENV NODE_ENV=production PORT=3000
 USER 10001:10001
 EXPOSE 3000

@@ -55,7 +55,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0106–0107 | BE-03 (in use) |
 | 0108–0109 | BE-04 (in use) |
 | 0110 | DS-05 (in use) |
-| 0111–0112 | CMS-01 (0111 in use; 0112 for its second pull request) |
+| 0111–0112 | CMS-01 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -199,3 +199,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0111 | Staff sign in with a handle and a password, and act through a database role of their own |
+| 0112 | The admin console as built: served by the API at `/console`, a registry client and a YAML editor |

@@ -240,4 +240,5 @@ export function createStaffService({ db, origin, now, ready }: StaffDeps) {
 
 /** Records a staff action. Call it in the action's own transaction (roadmap §7). */
 export const recordAudit = queries.insertAudit;
+export const decisionTimes = queries.decisionTimes;
 export type { AuditRecord } from './queries.ts';

@@ -1,0 +1,34 @@
+{
+  "name": "@repo/admin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The admin console: a React Admin page the API serves at /console (ADR 0112).",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@mui/material": "9.6.0",
+    "@repo/content-blocks": "workspace:*",
+    "@repo/content-tools": "workspace:*",
+    "@repo/contracts": "workspace:*",
+    "@repo/game-rules": "workspace:*",
+    "ra-i18n-polyglot": "5.15.8",
+    "ra-language-english": "5.15.8",
+    "react": "19.3.0",
+    "react-admin": "5.15.8",
+    "react-dom": "19.3.0",
+    "yaml": "^2.9.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "^8.3.8"
+  }
+}
