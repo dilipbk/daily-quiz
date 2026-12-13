@@ -31,12 +31,13 @@ export function mountConsole(app: Hono<ApiEnv>, root = BUILT): void {
     c.header('Content-Security-Policy', POLICY);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
-    // Vite names an asset by its hash, so it never changes; the page that names them must.
+    await next();
+    // Vite names an asset by its hash, so a hit never changes. A miss, mid-deploy, may: like the
+    // page that names the assets, it is never cached. (serveStatic's onFound runs too late.)
     c.header(
       'Cache-Control',
-      isAsset(c.req.path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+      isAsset(c.req.path) && c.res.ok ? 'public, max-age=31536000, immutable' : 'no-cache',
     );
-    await next();
   });
   app.get(
     '/console/*',

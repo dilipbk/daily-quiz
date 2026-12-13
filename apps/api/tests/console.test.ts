@@ -42,7 +42,10 @@ describe('the console mount', () => {
     expect(asset.status).toBe(200);
     expect(asset.headers.get('content-type')).toContain('javascript');
     expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-    expect((await app.request('/console/assets/index-old.js')).status).toBe(404);
+    const gone = await app.request('/console/assets/index-old.js');
+    expect(gone.status).toBe(404);
+    // A rolling deploy can ask for an asset before this instance has it: never cache the miss.
+    expect(gone.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('answers the page for any other path, and never a file outside the build', async () => {
