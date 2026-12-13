@@ -388,3 +388,19 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
   for (const i of res.issues.slice(0, 40)) console.log('  ! ' + i);
   return res;
 }
+
+// ---------- the boards' one quiz ----------
+// The Global Daily every board shows (plan §2): 8 questions, five domains, all five MVP types. Default result: 3 and 7 incorrect.
+export const QUIZ = [
+  { type: 'single_choice', dom: 'science', text: 'Which planet has the most known moons?', options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], answer: 'Saturn', why: 'Saturn has more than 270 confirmed moons, far ahead of Jupiter’s 95.', source: 'NASA Solar System Exploration' },
+  { type: 'true_false', dom: 'history', text: 'The Great Fire of London began in a bakery.', options: ['True', 'False'], answer: 'True', why: 'It began in Thomas Farriner’s bakery on Pudding Lane on 2 September 1666.', source: 'Museum of London' },
+  { type: 'image_choice', dom: 'geography', text: 'Which of these is the flag of Japan?', options: ['Japan', 'Bangladesh', 'Palau', 'Greenland'], answer: 'Japan', why: 'Japan’s flag is a red disc on a white field. Bangladesh sets a red disc on green; Palau, a yellow disc on blue.', source: 'CIA World Factbook' },
+  { type: 'type_answer', dom: 'arts', text: 'Who painted The Starry Night?', answer: 'Vincent van Gogh', aliases: ['van Gogh'], typo: 'Vincent van Goh', why: 'Van Gogh painted it in June 1889 at Saint-Rémy-de-Provence.', source: 'The Museum of Modern Art' },
+  { type: 'ordering', dom: 'sports', text: 'Put these Summer Olympics in order, earliest first.', options: ['Rio de Janeiro', 'Paris', 'London', 'Tokyo'], answer: ['London', 'Rio de Janeiro', 'Tokyo', 'Paris'], why: 'London hosted in 2012, Rio de Janeiro in 2016, Tokyo in 2021 and Paris in 2024.', source: 'International Olympic Committee' },
+  { type: 'single_choice', dom: 'science', text: 'What is the chemical symbol for gold?', options: ['Ag', 'Au', 'Gd', 'Go'], answer: 'Au', why: 'Au comes from aurum, the Latin word for gold. Ag is silver.', source: 'Royal Society of Chemistry' },
+  { type: 'single_choice', dom: 'history', text: 'Who was the first person to walk on the Moon?', options: ['Buzz Aldrin', 'Yuri Gagarin', 'Neil Armstrong', 'Michael Collins'], answer: 'Neil Armstrong', why: 'Neil Armstrong stepped onto the Moon on 20 July 1969, during Apollo 11.', source: 'NASA' },
+  { type: 'single_choice', dom: 'geography', text: 'Which is the longest river in Africa?', options: ['Congo', 'Niger', 'Zambezi', 'Nile'], answer: 'Nile', why: 'The Nile runs about 6,650 km from Lake Victoria’s basin to the Mediterranean.', source: 'Encyclopaedia Britannica' },
+];
+export const RESULT = ['c', 'c', 'i', 'c', 'c', 'c', 'i', 'c'];
+// Progress marks while question i (0-based) is on screen; `now` becomes its result once revealed.
+export const marksAt = (i, now = 'now') => [...RESULT.slice(0, i), now, ...Array(QUIZ.length - i - 1).fill('up')];
