@@ -3,8 +3,8 @@
  "n": 8,
  "title": "8 Session: single_choice, presenting (part 1 of 5)",
  "w": 2244,
- "h": 5248,
- "frames": 11,
+ "h": 5177,
+ "frames": 13,
  "ids": [
   "8.1a",
   "8.1b",
@@ -15,8 +15,10 @@
   "8.2c",
   "8.3a",
   "8.3b",
+  "8.3c",
   "8.4a",
-  "8.4b"
+  "8.4b",
+  "8.4c"
  ],
  "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
  "rows": [
@@ -52,7 +54,8 @@
    "title": "presenting: Untimed",
    "ids": [
     "8.3a",
-    "8.3b"
+    "8.3b",
+    "8.3c"
    ],
    "machine": {
     "state": "presenting",
@@ -64,7 +67,8 @@
    "title": "presenting: Extended time, ×1.5",
    "ids": [
     "8.4a",
-    "8.4b"
+    "8.4b",
+    "8.4c"
    ],
    "machine": {
     "state": "presenting",
@@ -73,5 +77,8 @@
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": [
+  "8.1d: question 302 of 561, answers 436 of 436"
+ ]
 }

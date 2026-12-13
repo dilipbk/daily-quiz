@@ -34,11 +34,11 @@ export function verdict(ctx, kind, an) {
   const [ic, word, col] = { correct: ['check', 'Correct', ctx.c('success')], incorrect: ['x', 'Incorrect', ctx.c('error')], timeout: ['clock', 'Time’s up', ctx.c('text.primary')] }[kind];
   return ann(ctx, an, `<p role="status" style="margin: 0; display: flex; align-items: center; gap: 8px; color: ${col}; ${ty(ctx, 'headline', { w: 700 })}">${icon(ic, px(ctx, 20, true), 3)}<span>${word}</span></p>`);
 }
-// One session screen for question 5. o: timer, now (mark of this question), points, zone (html under the question), pinned, layer, an
+// One session screen for question 5. o: timer, now (mark of this question), points, zone (html under the question), scroll (the zone is the explaining card), pinned, layer, an
 export function screen(ctx, o) {
-  const an = o.an ?? {};
+  const an = o.an ?? {}, zoneBox = `<div style="display: flex; flex-direction: column; gap: 12px; ${ctx.ax ? '' : 'margin-top: auto;'}">${o.zone}</div>`;
   return { bg: tint(ctx), top: sessionHeader(ctx, { dom: DOM, marks: marksAt(4, o.now ?? 'now'), timer: o.timer === undefined ? { secs: 22, frac: 22 / 30 } : o.timer, points: o.points ?? 430, an: an.head }),
-    body: questionCard(ctx, { dom: DOM, at: 5, n: 8, text: Q.text, an: an.q }) + `<div style="display: flex; flex-direction: column; gap: 12px; ${ctx.ax ? '' : 'margin-top: auto;'}">${o.zone}</div>`,
+    body: questionCard(ctx, { dom: DOM, at: 5, n: 8, text: Q.text, an: an.q }) + (o.scroll ? zoneBox : ''), answers: o.scroll ? undefined : zoneBox,
     pinned: o.pinned === null ? `<div aria-hidden="true" style="height: 56px"></div>` : ann(ctx, an.pin, o.pinned ?? button(ctx, 'Check answer')), layer: o.layer };
 }
 export const explain = (ctx, verdictKind, an) => explanation(ctx, { verdict: verdictKind, head: { correct: 'Correct', incorrect: 'Incorrect', timeout: 'Time’s up' }[verdictKind], answerLine: verdictKind === 'correct' ? 'London, Rio de Janeiro, Tokyo, Paris' : ORDER_LINE, body: Q.why, source: Q.source, an });
@@ -50,6 +50,6 @@ export function actionsMenu(ctx, title, actions) {
 // Board 13: a component panel in place of a phone. cells: [caption, html]
 export function panel(ctx, cells, o = {}) {
   const cap = (t) => `<span data-furniture aria-hidden="true" style="font-family: 'Inter', sans-serif; font-size: 11px; line-height: 14px; font-weight: 700; color: ${ctx.c('text.secondary')}">${esc(t)}</span>`;
-  return `<div data-phone style="position: relative; width: 412px; box-sizing: border-box; background: ${tint(ctx)}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden"><main data-scroll data-scrolls="1" style="display: flex; flex-direction: column; gap: ${o.gap ?? 16}px; padding: 20px 16px">${cells.map(([c, h]) => `<div style="display: flex; flex-direction: column; gap: 6px">${c ? cap(c) : ''}${h}</div>`).join('')}</main></div>`;
+  return `<div data-phone style="position: relative; width: 412px; box-sizing: border-box; background: ${tint(ctx)}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden"><main data-scroll data-scrolls="1" style="display: flex; flex-direction: column; gap: ${o.gap ?? 16}px; padding: 24px 16px">${cells.map(([c, h]) => `<div style="display: flex; flex-direction: column; gap: 8px">${c ? cap(c) : ''}${h}</div>`).join('')}</main></div>`;
 }
 export const themed = (id, fn, ax) => ['L', 'D', 'HC'].map((v, i) => ({ id: `${id}${'abc'[i]}`, label: `${{ L: 'Light', D: 'Dark', HC: 'High contrast' }[v]}${ax ? ', largest text' : ''}`, v: ax ? 'AX' : v, screen: () => fn(ax ? axCtx(v) : mkCtx(v)) }));

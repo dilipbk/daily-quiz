@@ -3,8 +3,8 @@
  "n": 4,
  "title": "4 Today: next unlock",
  "w": 2244,
- "h": 5271,
- "frames": 8,
+ "h": 5312,
+ "frames": 10,
  "ids": [
   "4.1a",
   "4.1b",
@@ -12,8 +12,10 @@
   "4.1d",
   "4.2a",
   "4.2b",
+  "4.2c",
   "4.3a",
-  "4.3b"
+  "4.3b",
+  "4.3c"
  ],
  "reqs": "§9.1, DLY-04 (next unlock), DLY-02, STK-03, A11Y-01, A11Y-03, A11Y-07",
  "rows": [
@@ -33,7 +35,8 @@
    "title": "The last minute before 00:00",
    "ids": [
     "4.2a",
-    "4.2b"
+    "4.2b",
+    "4.2c"
    ],
    "machine": null
   },
@@ -42,11 +45,13 @@
    "title": "00:00 arrives while Today is open",
    "ids": [
     "4.3a",
-    "4.3b"
+    "4.3b",
+    "4.3c"
    ],
    "machine": null
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": []
 }

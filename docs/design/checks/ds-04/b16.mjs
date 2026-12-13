@@ -40,10 +40,10 @@ board({ n: 16, file: 'ds04-16-session-accessibility.dc.html', title: 'Session wi
         'Focus and announcements': 'On reveal: “Correct. Saturn.” or “Incorrect. The answer is Saturn.”, assertively, and focus moves to the verdict of the explanation. Time’s up: “Time’s up. The answer is Saturn.” A player who needs longer than the limit to hear the question has Extended time and Untimed (A11Y-08).',
         'Haptics and sound': AS8, 'Motion': AS8, 'Reduce Motion': AS8, 'Taps': '1 double-tap to answer.', 'Reach and targets': AS8, 'Copy forms': '“12 seconds left” / “1 second left”; “1 of 4”.',
         'Tokens and components': 'As board 8. The focus box is the system’s own (TalkBack, VoiceOver); the outline here is board furniture in focus.ring.' } },
-    { id: '16.5', title: 'Tablet, landscape, with a hardware keyboard: light', machine: M, frames: [{ id: '16.5a', v: 'L', label: 'Light · 1280 × 800 dp, shown at 67.5%', name: 'Tablet', screen: (ctx) => tablet(ctx, 0) }],
+    { id: '16.5', title: 'Tablet, landscape, with a hardware keyboard: light', machine: M, frames: [{ id: '16.5a', v: 'L', w: 864, label: 'Light · 1280 × 800 dp, shown at 67.5%', name: 'Tablet', screen: (ctx) => tablet(ctx, 0) }],
       desc: 'One frame to prove the §9.2 layout holds: the question zone on the left, the answer zone on the right (PM ruling, plan question 10). With a hardware keyboard attached, each answer shows its key, 1 to 4, and the focus ring is visible (A11Y-11). “Saturn” has been selected with the 2 key; Enter answers. The key hints appear only while a hardware keyboard is attached; phones show no letters or numbers (PM ruling, plan question 12).',
       notes: tabletNotes },
-    { id: '16.6', title: 'Tablet, landscape, with a hardware keyboard: dark', machine: M, frames: [{ id: '16.6a', v: 'D', label: 'Dark · 1280 × 800 dp, shown at 67.5%', name: 'Tablet', screen: (ctx) => tablet(ctx, 0) }],
+    { id: '16.6', title: 'Tablet, landscape, with a hardware keyboard: dark', machine: M, frames: [{ id: '16.6a', v: 'D', w: 864, label: 'Dark · 1280 × 800 dp, shown at 67.5%', name: 'Tablet', screen: (ctx) => tablet(ctx, 0) }],
       desc: 'The same frame in the dark theme. Its own row only because the frame is wider than a phone.',
       notes: Object.fromEntries(Object.keys(tabletNotes).map((k) => [k, k === 'Reading order' ? ['As 16.5.'] : 'As 16.5.'])) },
   ] });

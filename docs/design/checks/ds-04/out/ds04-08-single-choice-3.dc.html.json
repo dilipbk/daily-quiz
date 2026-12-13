@@ -3,7 +3,7 @@
  "n": 8,
  "title": "8 Session: single_choice, locked and revealing (part 3 of 5)",
  "w": 2244,
- "h": 5343,
+ "h": 5046,
  "frames": 14,
  "ids": [
   "8.8a",
@@ -79,5 +79,8 @@
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": [
+  "8.9d: question 229 of 561, answers 509 of 509"
+ ]
 }

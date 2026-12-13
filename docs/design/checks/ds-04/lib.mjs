@@ -32,6 +32,7 @@ export function mkCtx(v) { // v: L | D | HC | AX
   const cat = (dom, part) => prim(sem[`category.${dom}.${part}`]);
   return { v, name, ax: v === 'AX', hc: v === 'HC', dark: v === 'D', mark: v === 'L', c, cat };
 }
+const FLOAT = tokens.elevation.float; // dark and high contrast have none: the surface or the border is the lift
 const FAM = { display: "'Figtree', 'Inter', 'Noto Sans', system-ui, sans-serif", text: "'Inter', 'Noto Sans', system-ui, sans-serif", mono: "ui-monospace, 'Roboto Mono', monospace", native: "'Roboto', system-ui, sans-serif" };
 // Largest text: the bigger of AX5 and 200% per token; chrome caps at 1.6x (DS-03 decision 7).
 export function ty(ctx, tok, o = {}) {
@@ -134,10 +135,10 @@ export function dailyCard(ctx, state, o = {}) {
     actions = ann(ctx, an[1], btn(o.cta ?? 'Continue quiz', 'play')); artHtml = '';
   } else if (state === 'completed') {
     const marks = o.marks ?? ['c', 'c', 'i', 'c', 'c', 'c', 'i', 'c'], right = marks.filter((m) => m === 'c').length;
-    text = [`<h2 style="margin: 0; ${ty(ctx, 'display', { tnum: true })} overflow-wrap: anywhere">${right} of ${n} correct</h2>`, line(ctx, 'callout', 'Done for today', { w: 600 }), cells(ctx, marks, on, fill), line(ctx, 'callout', esc(o.streak ?? '12 days in a row'), { icon: 'flame' }), line(ctx, 'callout', esc(o.rank ?? 'Better than 72% of players today'), { icon: o.rankIcon ?? 'trophy' }), ...(o.sync ? [line(ctx, 'footnote', esc(o.sync), { icon: o.syncIcon ?? 'cloudUp' })] : []), ...(o.extra ?? [])];
+    text = [`<h2 style="margin: 0; ${ty(ctx, 'display', { tnum: true })} overflow-wrap: anywhere">${right} of ${n} correct</h2>`, line(ctx, 'callout', 'Done for today', { w: 600 }), cells(ctx, marks, on, fill), line(ctx, 'callout', esc(o.streak ?? '13 days in a row'), { icon: 'flame' }), line(ctx, 'callout', esc(o.rank ?? 'Better than 72% of players today'), { icon: o.rankIcon ?? 'trophy' }), ...(o.sync ? [line(ctx, 'footnote', esc(o.sync), { icon: o.syncIcon ?? 'cloudUp' })] : []), ...(o.extra ?? [])];
     actions = `<div style="display: flex; flex-direction: column; gap: 8px">${ann(ctx, an[1], btn('Share result', 'share'))}${ann(ctx, an[2], ter('Review answers'))}</div>`; artHtml = '';
   } else if (state === 'unlock') {
-    text = [line(ctx, 'callout', 'Next quiz in', { w: 600 }), `<h2 style="margin: 0; ${ty(ctx, 'title1', { tnum: true })} overflow-wrap: anywhere">${o.countdown ?? '7&nbsp;hr, 42&nbsp;min'}</h2>`, line(ctx, 'callout', `Today: <b style="font-variant-numeric: tabular-nums">${o.score ?? '6 of 8 correct'}</b> · ${esc(o.streak ?? '12 days in a row')}`)];
+    text = [line(ctx, 'callout', 'Next quiz in', { w: 600 }), `<h2 style="margin: 0; ${ty(ctx, 'title1', { tnum: true })} overflow-wrap: anywhere">${o.countdown ?? '7&nbsp;hr, 42&nbsp;min'}</h2>`, line(ctx, 'callout', `Today: <b style="font-variant-numeric: tabular-nums">${o.score ?? '6 of 8 correct'}</b> · ${esc(o.streak ?? '13 days in a row')}`)];
     actions = ann(ctx, an[1], ter('See today’s result')); artHtml = `<div aria-hidden="true" style="display: flex; flex: none">${mascot(56, on, fill, 'sleeping')}</div>`;
   } else if (state === 'error') {
     text = [`<h2 style="margin: 0; ${ty(ctx, 'title1')} overflow-wrap: anywhere">Today’s quiz</h2>`, line(ctx, 'callout', esc(o.message ?? 'We couldn’t load today’s quiz. Check your connection and try again.'))];
@@ -183,7 +184,7 @@ export function appBar(ctx, title, o = {}) {
 }
 export function streakChip(ctx, n, o = {}) { // StreakFlame inline (DS-03 12.1): lit = solid flame, otherwise outline
   const lit = o.lit !== false;
-  return `<button aria-label="${esc(o.aria ?? `Streak: ${n} days. ${lit ? 'Played today.' : 'Not played yet today.'}`)}" style="display: flex; align-items: center; height: 48px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 0 12px 0 8px; border: 1px solid ${ctx.c('border.strong')}; border-radius: 8px; color: ${ctx.c('text.primary')}; ${ty(ctx, 'footnote', { native: true, chrome: true, w: 500, tnum: true })}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.400 2.500c.6 3.200 2.300 4.600 3.800 6.400 1.400 1.700 2.300 3.500 2.300 5.600a6.500 6.500 0 0 1-13 0c0-1.900.8-3.600 2-4.900.2 1.500.8 2.500 1.800 3 .1-3.600 1-7.200 3.100-10.100z" fill="${lit ? ctx.c('streak') : 'none'}" stroke="${lit ? 'none' : ctx.c('text.secondary')}" stroke-width="1.8"/></svg>${n}</span></button>`;
+  return `<button aria-label="${esc(o.aria ?? `Streak: ${n} day${n === 1 ? '' : 's'}. ${lit ? 'Played today.' : 'Not played yet today.'}`)}" style="display: flex; align-items: center; height: 48px; padding: 0 4px; border: 0; background: transparent; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 0 12px 0 8px; border: 1px solid ${ctx.c('border.strong')}; border-radius: 8px; color: ${ctx.c('text.primary')}; ${ty(ctx, 'footnote', { native: true, chrome: true, w: 500, tnum: true })}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.400 2.500c.6 3.200 2.300 4.600 3.800 6.400 1.400 1.700 2.300 3.500 2.300 5.600a6.500 6.500 0 0 1-13 0c0-1.900.8-3.600 2-4.900.2 1.500.8 2.500 1.800 3 .1-3.600 1-7.200 3.100-10.100z" fill="${lit ? ctx.c('streak') : 'none'}" stroke="${lit ? 'none' : ctx.c('text.secondary')}" stroke-width="1.8"/></svg>${n}</span></button>`;
 }
 export const avatarBtn = (ctx, initials = 'QF') => `<button aria-label="Profile" style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer"><span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; box-sizing: border-box; border-radius: 18px; background: ${ctx.c('surface.sunken')}; border: 2px solid ${ctx.c('border.strong')}; color: ${ctx.c('text.primary')}; font-family: ${FAM.display}; font-size: 13px; font-weight: 700">${initials}</span></button>`;
 export function tabBar(ctx, active = 'Today') {
@@ -258,13 +259,15 @@ export function answerButton(ctx, label, state = 'idle', o = {}) {
   return `<button role="radio" aria-checked="${['locked', 'selected', 'correct', 'incorrect'].includes(state)}" ${['idle', 'pressed', 'selected'].includes(state) ? '' : 'aria-disabled="true" '}${sr ? `aria-description="${sr}" ` : ''}style="position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: ${o.minH ?? 88}px; box-sizing: border-box; padding: 12px 16px 12px 20px; border-radius: 16px; border: ${S[2]}; background: ${S[0]}; color: ${S[1]}; text-align: left; cursor: pointer; ${state === 'pressed' && !o.rm ? 'transform: scale(0.98);' : ''}">${veil}<span style="flex: 1; min-width: 0; ${ty(ctx, 'headline')} overflow-wrap: anywhere">${sub}${esc(label)}</span>${mark}</button>`;
 }
 export const answers = (ctx, list, o = {}) => ann(ctx, o.an, `<div role="radiogroup" aria-label="Answers" style="display: flex; flex-direction: column; gap: 12px">${list.map(([l, s, sub]) => answerButton(ctx, l, s, { minH: o.minH, sub })).join('')}</div>`, ctx.ax ? '' : 'margin-top: auto');
+// The source is one link, a 48 dp row of its own, so it clears "Read more" above and "Report a problem" below by the 8 dp gap (A11Y-07).
+export const sourceLink = (ctx, name) => `<a data-src href="#" aria-label="Source: ${esc(name)}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; text-decoration: none; ${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${icon('link', px(ctx, 16, true))}<span style="min-width: 0; overflow-wrap: anywhere">Source: <span style="color: ${ctx.c('text.primary')}; font-weight: 600; text-decoration: underline; text-underline-offset: 4px">${esc(name)}</span></span></a>`;
 // ExplanationPanel (DS-03 14.1): verdict, explanation, sources and Report a problem always on screen in `explaining`.
 export function explanation(ctx, o) {
   const ok = o.verdict === 'correct', col = ok ? ctx.c('success') : o.verdict === 'timeout' ? ctx.c('text.primary') : ctx.c('error');
   const head = `<p style="margin: 0; display: flex; align-items: center; gap: 8px; color: ${col}; ${ty(ctx, 'headline', { w: 700 })}">${icon(ok ? 'check' : o.verdict === 'timeout' ? 'clock' : 'x', px(ctx, 20, true), 3)}<span>${esc(o.head)}</span></p>`;
   const body = `<p style="margin: 0; ${ty(ctx, 'body')} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere; ${o.collapsed && !ctx.ax ? 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;' : ''}">${esc(o.body)}</p>`;
   const more = o.collapsed && !ctx.ax ? button(ctx, 'Read more', { variant: 'tertiary', start: true }) : '';
-  const src = `<p style="margin: 0; display: flex; align-items: flex-start; gap: 8px; ${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${icon('link', px(ctx, 16, true))}<span>Source: <a href="#" style="color: ${ctx.c('text.primary')}; font-weight: 600">${esc(o.source)}</a></span></p>`;
+  const src = sourceLink(ctx, o.source);
   return ann(ctx, o.an, `<section aria-label="Explanation" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: ${ctx.c('surface.raised')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''}">${head}${o.answerLine ? `<p style="margin: 0; ${ty(ctx, 'headline')} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere">${esc(o.answerLine)}</p>` : ''}${body}${more}${src}${button(ctx, 'Report a problem', { variant: 'tertiary', start: true, icon: 'flag' })}</section>`);
 }
 // OrderingRow (new in DS-04, design standards 5). state: idle | pressed | picked | selected | target | focus | locked | correct | incorrect | revealed | disabled
@@ -283,7 +286,7 @@ export function orderingRow(ctx, label, pos, state = 'idle', o = {}) {
   const num = `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: ${d}px; height: ${d}px; box-sizing: border-box; border-radius: 8px; border: 2px solid currentColor; ${ty(ctx, 'footnote', { w: 700, tnum: true, chrome: true })}">${pos}</span>`;
   const trail = state === 'correct' ? icon('check', px(ctx, 22, true), 3) : state === 'incorrect' ? icon('x', px(ctx, 22, true), 3) : state === 'revealed' ? `<span style="color: ${ctx.c('answer.revealed.mark')}; display: flex">${icon('check', px(ctx, 22, true), 3)}</span>` : state === 'selected' ? `<span style="${ty(ctx, 'caption', { w: 700 })}">Tap a place</span>` : movable ? `<span style="display: flex; color: ${ctx.c('answer.idle.mark')}">${icon('grip', px(ctx, 24, true), 3)}</span>` : '';
   const veil = state === 'pressed' ? `<span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 16px; background: ${ctx.c('text.primary')}; opacity: 0.12"></span>` : '';
-  const lift = state === 'picked' && !o.rm ? 'transform: scale(1.02) rotate(-1deg); box-shadow: 0 8px 20px rgba(0,0,0,0.25);' : '';
+  const lift = state === 'picked' && !o.rm ? `transform: scale(1.02) rotate(-1deg); ${FLOAT[ctx.name].startsWith('none') ? '' : `box-shadow: ${FLOAT[ctx.name]};`}` : '';
   const ring = state === 'focus' ? `outline: 3px solid ${ctx.c('focus.ring')}; outline-offset: 3px;` : '';
   if (state === 'target') return `<div aria-hidden="true" style="display: flex; align-items: center; justify-content: center; min-height: 64px; box-sizing: border-box; border-radius: 16px; border: ${S[2]}; color: ${S[1]}; ${ty(ctx, 'footnote', { w: 600 })}">${esc(label)}</div>`;
   const sr = { correct: 'Correct place', incorrect: `Incorrect place${o.right ? `, belongs at ${o.right}` : ''}`, revealed: 'Correct order', picked: 'Picked up', selected: 'Selected to move' }[state];
@@ -301,14 +304,19 @@ export function keyboard(ctx) { // stand-in for the system keyboard; never ships
 }
 
 // ---------- phone, frame, row, board ----------
-// s: { bg, top, body, pinned, bottom (tab bar or keyboard), layer (alert, sheet, overlay), bodyStyle }
+// s: { bg, top, body, answers, pinned, bottom (tab bar or keyboard), layer (alert, sheet, overlay), bodyStyle }
+// answers: the session's answer zone. At the largest text it is held on screen (spec §9.2): the question scrolls above it,
+// and a zone taller than its share (the question keeps 200 dp) scrolls on its own.
 export function phone(ctx, s) {
   const bg = s.bg ?? ctx.c('bg');
-  const fold = ctx.ax ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
-  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
+  const held = ctx.ax && s.answers;
+  const thumb = `<span aria-hidden="true" style="position: absolute; right: 4px; top: 12px; width: 4px; height: 64px; border-radius: 2px; background: ${ctx.c('text.secondary')}"></span>`;
+  const fold = ctx.ax && !held ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
+  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax && !held ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
 <div aria-hidden="true" style="flex: none; height: 24px"></div>
 ${s.top ?? ''}
-<main data-scroll style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; min-height: 0; ${s.bodyStyle ?? ''}">${s.body ?? ''}</main>
+<main data-scroll ${held ? 'data-scrolls="1" ' : ''}style="flex: ${held ? '1 0 200px; position: relative; overflow: hidden' : '1'}; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; min-height: 0; ${s.bodyStyle ?? ''}">${s.body ?? ''}${held ? thumb : s.answers ?? ''}</main>
+${held ? `<div data-answers style="flex: 0 1 auto; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px ${s.pinned ? 0 : 16}px; background: ${bg}">${s.answers}</div>` : ''}
 ${s.pinned ? `<div data-pinned style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: ${s.pinnedBg ?? bg}">${s.pinned}</div>` : ''}
 ${s.bottom ?? ''}
 <div aria-hidden="true" style="flex: none; display: flex; justify-content: center; align-items: center; height: 20px; background: ${s.barBg ?? bg}"><span style="width: 108px; height: 4px; border-radius: 2px; background: ${ctx.c('text.secondary')}; opacity: 0.6"></span></div>
@@ -319,18 +327,21 @@ const VNAME = { L: 'Light', D: 'Dark', HC: 'High contrast', AX: 'Largest text' }
 const note = (k, v) => `<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5A5866">${k}</dt><dd style="margin: 0; font-size: 13px; line-height: 18px">${Array.isArray(v) ? `<ol style="margin: 0; padding-left: 18px">${v.map((x) => `<li>${x}</li>`).join('')}</ol>` : v}</dd></div>`;
 // row: { id, title, desc, notes: {k: v}, variants: 'L D HC AX', screen(ctx) -> phone spec | html, proposed, frames: [{suffix,label,v,screen}] }
 function rowHtml(b, r) {
-  const frames = r.frames ?? r.variants.split(' ').map((v, i) => ({ id: `${r.id}${'abcdefgh'[i]}`, label: VNAME[v], v, screen: r.screen }));
-  const figs = frames.map((f) => { const ctx = mkCtx(f.v); const s = f.screen(ctx); return `<figure data-frame="${f.id}" data-v="${f.v}" style="margin: 0; display: flex; flex-direction: column; gap: 8px; flex: none; width: 412px"><figcaption style="display: flex; flex-direction: column; gap: 2px; font-family: ${FAM.text}; color: #17161C"><span style="font-size: 15px; line-height: 20px; font-weight: 700">${f.id} ${esc(f.name ?? b.short)} · ${f.label}</span></figcaption>${typeof s === 'string' ? s : phone(ctx, s)}</figure>`; }).join('');
-  return { n: frames.length, ids: frames.map((f) => f.id), html: `<section data-state="${esc(r.id + ' ' + r.title)}" style="display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 2px solid #17161C">
+  // Every row has a high-contrast frame (design standards 1.2): before the largest-text one, or a copy of a custom row's first frame.
+  const vs = r.frames ? [] : r.variants.split(' ');
+  if (!r.frames && !vs.includes('HC')) vs.splice(vs.includes('AX') ? vs.indexOf('AX') : vs.length, 0, 'HC');
+  let frames = r.frames ?? vs.map((v, i) => ({ id: `${r.id}${'abcdefgh'[i]}`, label: VNAME[v], v, screen: r.screen }));
+  if (!frames.some((f) => f.v === 'HC') && frames.some((f) => f.v === 'L')) frames = [...frames, { ...frames[0], id: `${r.id}${'abcdefgh'[frames.length]}`, v: 'HC', label: VNAME.HC }];
+  const figs = frames.map((f) => { const ctx = mkCtx(f.v); const s = f.screen(ctx); return `<figure data-frame="${f.id}" data-v="${f.v}" style="margin: 0; display: flex; flex-direction: column; gap: 8px; flex: none; width: ${f.w ?? 412}px"><figcaption style="display: flex; flex-direction: column; gap: 2px; font-family: ${FAM.text}; color: #17161C"><span style="font-size: 15px; line-height: 20px; font-weight: 700">${f.id} ${esc(f.name ?? b.short)} · ${f.label}</span></figcaption>${typeof s === 'string' ? s : phone(ctx, s)}</figure>`; }).join('');
+  return { n: frames.length, w: frames.reduce((x, f) => x + (f.w ?? 412) + 40, 0), ids: frames.map((f) => f.id), html: `<section data-state="${esc(r.id + ' ' + r.title)}" style="display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 2px solid #17161C">
 <div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-family: ${FAM.display}; font-size: 26px; line-height: 32px; font-weight: 800; color: #17161C">${r.id} ${esc(r.title)}</h2>${r.proposed ? tagProposed(r.proposed) : ''}<p style="margin: 0; font-family: ${FAM.text}; font-size: 15px; line-height: 22px; color: #3A3944; max-width: 1100px">${r.desc}</p></div>
 <div style="display: flex; gap: 40px; align-items: flex-start"><dl data-notes style="display: flex; flex-direction: column; gap: 10px; width: 340px; flex: none; margin: 0; font-family: ${FAM.text}; color: #17161C">${Object.entries(r.notes).map(([k, v]) => note(k, v)).join('')}</dl>${figs}</div>
 </section>` };
 }
-const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it.';
+const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. A largest-text frame of a question is drawn as the one screen: the answers are held at the bottom and the question scrolls above them (spec §9.2).';
 export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows }
   const rows = b.rows.map((r) => rowHtml(b, r));
-  const maxN = Math.max(...rows.map((r) => r.n));
-  const width = 48 * 2 + 340 + maxN * (412 + 40);
+  const width = 48 * 2 + 340 + Math.max(...rows.map((r) => r.w));
   const body = (h) => `<div data-board style="width: ${width}px; ${h ? `height: ${h}px;` : ''} box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 40px; background: #E9E6DF; color: #17161C; overflow: hidden">
 <div style="display: flex; flex-direction: column; gap: 10px; max-width: 1200px"><p style="margin: 0; font-family: ${FAM.text}; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5A5866">Octoday · DS-04 core loop · ${esc(b.reqs)}</p><h1 style="margin: 0; font-family: ${FAM.display}; font-size: 56px; line-height: 60px; font-weight: 800; color: #17161C">${b.n} ${esc(b.title)}</h1><p style="margin: 0; font-family: ${FAM.text}; font-size: 17px; line-height: 25px; color: #17161C">${b.intro}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 14px; line-height: 21px; color: #3A3944"><strong>States not drawn:</strong> ${b.notDrawn}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 13px; line-height: 19px; color: #5A5866">${LEGEND}</p></div>
 ${rows.map((r) => r.html).join('\n')}
@@ -366,13 +377,14 @@ return {};
   const probe = `${OUT}/_probe-${b.file}`;
   fs.writeFileSync(probe, page(0, `<script>
 addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {}
-const out = { h: Math.ceil(document.querySelector('[data-board]').getBoundingClientRect().height), issues: [], pinned: [] };
+const out = { h: Math.ceil(document.querySelector('[data-board]').getBoundingClientRect().height), issues: [], pinned: [], held: [] };
 for (const fig of document.querySelectorAll('figure[data-frame]')) { const id = fig.dataset.frame, ph = fig.querySelector('[data-phone]'), pr = ph.getBoundingClientRect();
   const main = ph.querySelector('[data-scroll]');
   if (fig.dataset.v !== 'AX' && main.scrollHeight > main.clientHeight + 1 && !main.dataset.scrolls) out.issues.push(id + ': content ' + (main.scrollHeight - main.clientHeight) + 'px taller than the screen');
   for (const el of ph.querySelectorAll('p,h1,h2,h3,span,button,a,label')) { if (el.closest('[data-ann],[data-fold],[aria-hidden=true]')) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     if (r.right > pr.right + 1 || r.left < pr.left - 1) out.issues.push(id + ': "' + el.textContent.trim().slice(0, 30) + '" outside the phone by ' + Math.round(Math.max(r.right - pr.right, pr.left - r.left)));
     if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible' && el.tagName !== 'MAIN') out.issues.push(id + ': "' + el.textContent.trim().slice(0, 30) + '" clipped'); }
+  const ans = ph.querySelector('[data-answers]'); if (ans) out.held.push(id + ': question ' + main.clientHeight + ' of ' + main.scrollHeight + ', answers ' + ans.clientHeight + ' of ' + ans.scrollHeight);
   const pin = ph.querySelector('[data-pinned]'); if (pin) out.pinned.push(id + ':' + Math.round(pin.getBoundingClientRect().top - pr.top) + '/' + Math.round(pr.height)); }
 const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = JSON.stringify(out); document.body.append(pre); });
 </script>`));
@@ -383,9 +395,10 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
   if (res.h > 8000) res.issues.push(`board is ${res.h}px tall: over the canvas's 8000 limit, split it`);
   fs.writeFileSync(`${OUT}/${b.file}`, page(res.h));
   const frames = rows.reduce((a, r) => a + r.n, 0);
-  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
+  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned, held: res.held }, null, 1));
   console.log(`${b.file}: ${width} × ${res.h}, ${frames} frames, ${res.issues.length} issues`);
   for (const i of res.issues.slice(0, 40)) console.log('  ! ' + i);
+  for (const i of res.held) console.log('  held ' + i);
   return res;
 }
 

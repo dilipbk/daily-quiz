@@ -3,8 +3,8 @@
  "n": 1,
  "title": "1 Today: daily available",
  "w": 2244,
- "h": 5250,
- "frames": 8,
+ "h": 5269,
+ "frames": 10,
  "ids": [
   "1.1a",
   "1.1b",
@@ -12,8 +12,10 @@
   "1.1d",
   "1.2a",
   "1.2b",
+  "1.2c",
   "1.3a",
-  "1.3b"
+  "1.3b",
+  "1.3c"
  ],
  "reqs": "§9.1, DLY-04 (available), DLY-01, DLY-02, XP-03, STK-01, A11Y-01, A11Y-03, A11Y-07",
  "rows": [
@@ -33,7 +35,8 @@
    "title": "A new player’s first Today (empty)",
    "ids": [
     "1.2a",
-    "1.2b"
+    "1.2b",
+    "1.2c"
    ],
    "machine": null
   },
@@ -42,11 +45,13 @@
    "title": "With the username card",
    "ids": [
     "1.3a",
-    "1.3b"
+    "1.3b",
+    "1.3c"
    ],
    "machine": null
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": []
 }

@@ -13,7 +13,7 @@ export function sess(ctx, i, o = {}) {
   const q = QUIZ[i];
   const s = screen(ctx, { q, i, marks: o.marks ?? marksAt(i), timer: timerOf(o), points: o.points ?? POINTS[i], mark: o.mark ?? false, pinned: o.pinned,
     zone: o.zone ?? answers(ctx, list(q, o.state), { an: o.mark ? 6 : 0, minH: o.minH }) });
-  if (o.body) s.body = o.body;
+  if (o.body) { s.body = o.body; s.answers = undefined; }
   return { ...s, top: (o.banner ?? '') + s.top + (o.under ?? ''), layer: o.layer };
 }
 // `explaining`, correct, as board 8 draws it; the timer stays where the answer stopped it.

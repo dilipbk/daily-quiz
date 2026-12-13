@@ -1,62 +1,39 @@
-# DS-04 handover (2026-12-13)
+# DS-04 handover (2026-12-13, after fix round 1)
 
-The session stopped at the context limit the brief set, after the first critique and before the fix round. DS-04 is **not done**: the critique has 15 open blockers. Delete this file in the commit that closes them.
+The fix round stopped at the context limit. DS-04 is **not done**. Delete this file in the commit that closes the critique.
 
 ## State
 
-- **Branch** `design/DS-04-core-loop-screens`. All 19 boards are built: 33 files, 376 frames, 0 probe issues. `pnpm exec node docs/design/checks/ds-04/states.mjs --check docs/design/ds-04-core-loop.md` exits 0.
-- **Canvas** `cc59c603-b2df-402a-a1de-7ba1e824dbed`, page "Core loop (DS-04)", version `1797165848-fa01`, shared `org`. These are **first-pass boards with open blockers**. Do not pass them to the owner.
-- **Record** `docs/design/ds-04-core-loop.md`: complete for the first pass. Its index, frame counts, state table and §7 go stale as soon as a board changes.
-- **Critique** `docs/design/ds-04-critique.md`: first pass, 15 blockers, 4 majors, 3 minors. The "Designer's answer" column is empty.
-- **Copy** `copy.tsv`: 286 keys.
-- No pull request is open. ADR 0115 is unused.
+- **Branch** `design/DS-04-core-loop-screens`. The generator is fixed for most findings and every board rebuilds: 34 files, 463 frames, 0 probe issues; `states.mjs --check docs/design/ds-04-core-loop.md` passes.
+- **Canvas** is still the first pass, version `1797165848-fa01`. Nothing from this round is published. A new file exists: `ds04-17-results-2b.dc.html`.
+- **Critique** `docs/design/ds-04-critique.md`: the answer column is filled. Open: 6, 7, 17 and minors 20 to 22. Fixed in part: 3, 4, 15, 19.
+- **Record** `docs/design/ds-04-core-loop.md`: only the §10.2 state table is current. The index (files, sizes, frame lists), frame counts, the high-contrast sentence and §7 are stale.
+- **No frame was looked at in this round.** Changes were checked by the probe and by measuring targets in headless Chrome only.
 
-## Findings: what to do with each
+## NEEDS GRILLING (for the PM)
 
-Checked against the spec in this session; the rest is my triage, not yet verified.
+1. **Answers at the largest text (finding 3).** Drawn: the answer zone is held at the bottom, takes what it needs up to 514 dp (the question keeps 200 dp), and scrolls inside itself past that. Short text answers fit. `image_choice` (1544 dp of tiles), `ordering` (725 dp) and long text answers (988 dp) do not.
+   - A. As drawn: two scrolling regions; the first answer is always on the first screen. Keeps DS-03 8.2. A player scrolls a 514 dp window under a clock.
+   - B. `image_choice` rows with a small picture (about 112 dp wide) beside the label: all four on the first screen. Changes DS-03 8.2; pictures are small for a low-vision player.
+   - C. One page that scrolls, with Untimed as the default at accessibility text sizes. Needs §9.2 amended.
+2. **Today at the largest text after the reorder (finding 1).** With “Your turn” above the card (§9.1), the daily card’s primary starts at 1092 dp on 1.1d and 1026 dp on 2.2d: rule 1.3 fails.
+   - A. At accessibility sizes “Your turn” collapses to its title row above the card. Keeps §9.1’s order; hides the challenge’s detail.
+   - B. At accessibility sizes the daily card goes first. Needs §9.1 amended for those sizes.
+   - C. Accept the scroll and change rule 1.3 for Today. The primary is one screen down for these players.
 
-| # | Finding | Action |
-|---|---|---|
-| 1 | Today draws the Global Daily card above "Your turn" | **Fix.** Spec §9.1 lists "Your turn" as item 2 and the daily card as item 3. The plan's sentence had the order wrong and no ruling covers it. Boards 1 to 5; `b01.mjs` intro and notes too. DS-03 10.1 still gives the daily card Today's one primary. |
-| 2 | Answer zone 45%, 24%, 44%, 49%; no A to D letters | **Answer.** PM ruling on plan question 12 (2026-12-13). Say the measured 45% plainly; the ruling said "about 50%". The critic notes the ruling is in no ADR or spec line: list that for the PM's fold-in. |
-| 3 | At largest text the answers leave the first screen (8.1d, 8.5c, 10.1d, 12.1d) | **Fix.** §9.2 pins the answers; DS-03 8.3 says the question "scrolls above the answers". Read DS-03 8.1 to 8.3 at accessibility sizes before choosing the layout. `image_choice` is one tile to a row at that size (DS-03 8.2), so four tiles cannot all pin: that part is a designer decision to flag. |
-| 4 | 4.1d: the primary starts at 1453 dp | **Fix.** Finding 1's reorder moves "Your turn" up; measure again after it. |
-| 5 | 17.10 has no largest-text frame | **Fix.** Add it. |
-| 6 | 17.20 is a dashed placeholder inside the phone | **Fix.** Draw DS-05 10.1's save-progress card. |
-| 7 | The daily left unfinished at 00:00 is only described | **Fix.** Draw the alert variant on board 15 and Today's card after 00:00, to owner ruling q14. |
-| 8 | Rows with correct, incorrect or category colour lack a high-contrast frame | **Fix.** Rule 1.2 is explicit; the plan's variant table gave fewer than it asks. Add `HC` to those rows. Rows with custom `frames:` need it by hand. |
-| 9 | 1.3: "Change name" and "Keep this name" touch | **Fix** in `b01.mjs` / `g-today.mjs`. |
-| 10 | Results: "Challenge a friend" 4 dp under its neighbours | **Fix** to 12 (DS-03 14.2). |
-| 11 | Source links are 16 dp high | **Fix** in `lib.mjs` `explanation()`: a 48 dp row that clears "Report a problem". |
-| 12 | "Streak: 1 days." | **Fix** in `lib.mjs` `streakChip()`. |
-| 13 | 3.2, 5.4: the note's banner text differs from the drawn one | **Fix** the notes. |
-| 14 | Shadow is not the `float` token; off-scale spacing on 17.1a, 17.16a, 13.1a, 19.4a | **Fix** with tokens. |
-| 15 | Motion notes on boards 1, 3, 4, 5 lack a trigger | **Fix** the notes. |
-| 16 to 19 | Majors: warning pulse differs (8.2, 12.5); "Check answer" in `locked` and `revealing` differs (11, 12); explanation card at top on 7 to 9, at bottom on 10 to 12; streak 12 after play on boards 3 and 4 against 13 on 17 and 19 | **Fix** to one behaviour each. Board 8 is the canonical session board. `dailyCard` completed defaults to "12 days in a row" in `lib.mjs`. |
+## Still to do, in order
 
-The record's §7 lists six contradictions between boards; several are the same as findings 16 to 19.
-
-## Order of work
-
-1. `lib.mjs` fixes first (11, 12, the streak default), by one session, because every board imports it.
-2. Board fixes by group. Groups share nothing but `lib.mjs`: today `b01` to `b06` and `g-today`; session frame `b07`, `b14` to `b16` and `g-frame`; choice `b08`, `b09` and `g-choice`; media `b10`, `b11` and `g-media`; ordering `b12`, `b13` and `g-ordering`; results `b17` and `g-results`; review `b18`, `b19` and `g-review`. `g-frame` imports from `g-choice`.
-3. Rebuild all: `for f in docs/design/checks/ds-04/b*.mjs; do pnpm exec node $f; done`, then `states.mjs`.
-4. Fill the critique's answer column: fixed with the frame id, or answered with the evidence.
-5. Republish (below), then a second critique of the changed boards by a fresh subagent on Fable, briefed as §1 of the critique file.
-6. Update the record, then `mattpocock-skills:code-review`, `mattpocock-skills:pr`, `superpowers:verification-before-completion`, `pnpm verify`, the pull request (`Closes #50`).
+1. Findings 6 (draw DS-05 10.1’s card in 17.20, default and largest text), 7 (the 00:00 alert on board 15 and Today’s in-progress card after 00:00, owner ruling q14), 17 (“Check answer” in `locked` and `revealing`, one behaviour on boards 11 and 12), the rest of 15 and 19, minors.
+2. Text that went stale: notes that cite a largest-text frame as “c” on rows 5.3, 6.1, 8.5, 12.11, 15.1; `copy.tsv`’s frames column; notes that say “nothing is pinned” (b08); board 3’s streak chip and notes (12 or 13); 1.3’s “8 dp apart” (measure it).
+3. Look at every changed board, above all: the held largest-text frames (8.1d, 8.5d, 8.9d, 9.1d, 10.1d, 10.6d, 12.1d, 12.7d, 12.8d, and those of boards 7, 11, 14 to 16 built on the same screens), the new high-contrast frames, 16.5 and 16.6 (now 864 wide figures), 17.10d, the explaining card on 7 to 9, Today 1 to 6. Also the rows the first session never looked at: 13.4 largest text, 17.5, 17.6, 17.11.
+4. Update the record (index, counts, §7, “For the PM’s fold-in”: the q12 ruling needs an ADR or a spec line).
+5. Publish (below), then the second critique by a fresh subagent on Fable, briefed as §1 of the critique file; record it as round 2.
+6. `mattpocock-skills:research` for the TalkBack custom-actions fact on board 12 (still from memory). `mattpocock-skills:code-review`, `pnpm verify`, `mattpocock-skills:pr`, the pull request (`Closes #50`), `superpowers:verification-before-completion`.
 
 ## Publishing
 
-Before each save: `get_artifact`; `shared_live` its `read` value (`org`); `artifact_title` "Daily quiz app design canvas"; `base_version` the live version. `publish_files`, mode left out.
+Before each save: `get_artifact`; `shared_live` its `read` value (`org`); `artifact_title` "Daily quiz app design canvas"; `base_version` the live version. Read the live `project/canvas.json`, save it as `out/canvas-base.json`, run `canvas.mjs`. `publish_files`, mode left out, DS-04's files only.
 
-The index: if the live version is still `1797165848-fa01`, the live `project/canvas.json` is this session's `out/canvas.json`, so it can serve as the base for `canvas.mjs`. If the version has moved, read `project/canvas.json` again. Confirm a saved base against the live file by sha256 from `list_files`; the live file before this ticket was written as Python `json.dumps` writes it. This session's publish rewrote the index minified: every byte changed, no other ticket's entry did.
+## Skills in this round
 
-## Not verified, and what was skipped
-
-- Rows no builder looked at: the three largest-text frames of 13.4; 8.5 after its text was lengthened; 17.5 and 17.6; the light and dark frames of 17.11 after its milestone mark changed.
-- After the `lib.mjs` fixes (answer gap 12, explanation clamp 2 lines, the header's label) every board was rebuilt with 0 probe issues, but only parts of 8-3, 10-2 and 12-2 were looked at again.
-- Target sizes on boards 10 and 11 are computed, not measured. Board 17's pinned position is calculated, not measured.
-- The TalkBack custom-actions fact on board 12 is from memory; `mattpocock-skills:research` was not run.
-- Skills: `design:accessibility-review`, `design:ux-copy`, `design:design-handoff` and `design:design-critique` are missing from the session. `design-taste-frontend` was not loaded. `impeccable:impeccable`, `frontend-design:frontend-design` and `expo:expo-native-ui` were loaded; impeccable's context step was not run. `mattpocock-skills:code-review`, `pr` and `superpowers:verification-before-completion` have not run. `pnpm verify` has not run.
-- The first publish called `get_artifact` at the start of the session, not directly before the save. The version was confirmed by `read_file` just before, and the save applied over `1797132521-8884`.
-- Critic exports (sources, PNGs, screen index) were in a session scratchpad and are gone with it; rebuild them from `out/`.
+None loaded: the round went to the generator. `impeccable:impeccable`, `frontend-design:frontend-design`, `design-taste-frontend`, `expo:expo-native-ui`, `mattpocock-skills:research`, `code-review`, `pr` and `superpowers:verification-before-completion` have not run. `design:*` skills are not installed. `pnpm verify` has not run.

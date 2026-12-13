@@ -3,8 +3,8 @@ import { screen, scrolling, dailyCard, sectionTitle, turn, daily5, goal, cont, a
 
 const done = RESULT.slice(0, 2);
 const plain = (ctx) => screen(ctx, {}, [ann(ctx, 4, dailyCard(ctx, 'progress', { done, an: [0, 5] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 6), goal(ctx, 7, 0)]);
-const dense = (ctx) => scrolling(ctx, {}, [ann(ctx, 4, dailyCard(ctx, 'progress', { done, an: [0, 5] })), sectionTitle(ctx, 'Your turn'), turn(ctx, 6), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 9)]);
-const denseEnd = (ctx) => scrolling(ctx, { an: 0 }, [`<div style="display: flex; flex-direction: column; gap: 12px; margin-top: -250px">${[dailyCard(ctx, 'progress', { done }), sectionTitle(ctx, 'Your turn'), turn(ctx, 1), sectionTitle(ctx, 'More for today'), daily5(ctx, 2), goal(ctx, 3, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 4)].join('')}</div>`]);
+const dense = (ctx) => scrolling(ctx, {}, [sectionTitle(ctx, 'Your turn'), turn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'progress', { done, an: [0, 6] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 9)]);
+const denseEnd = (ctx) => scrolling(ctx, { an: 0 }, [`<div style="display: flex; flex-direction: column; gap: 12px; margin-top: -250px">${[sectionTitle(ctx, 'Your turn'), turn(ctx, 1), dailyCard(ctx, 'progress', { done }), sectionTitle(ctx, 'More for today'), daily5(ctx, 2), goal(ctx, 3, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 4)].join('')}</div>`]);
 
 board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in progress', short: 'Today', reqs: '§9.1 (items 2, 3, 6), DLY-04 (in progress), §10.6, PLAY-07, A11Y-01, A11Y-03, A11Y-07',
   intro: 'The second DLY-04 card state. A Global Daily the player left keeps its answers and offers “Continue quiz” until the end of the daily’s date in the player’s own time zone (§10.6). “Continue quiz” is Today’s one primary. A session of any other source that was left shows once, in its own module at the end of Today (§9.1 item 6); the daily and a challenge are never repeated there.',
@@ -17,7 +17,7 @@ board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in
         'Role, label, state': 'The daily card is a group with two stops: its text as one item, then its button. The cells are hidden; their meaning is in the label (“2 correct, 0 incorrect”). The streak chip stays an outline flame: a daily that is not finished does not qualify (STK-01).',
         'Focus and announcements': 'Returning from the session, focus goes to the daily card and its new title is read: “In progress. Question 3 of 8.”',
         'Haptics and sound': 'Continue quiz: tap. Module cards: selection. No sound.',
-        'Motion': 'Coming back from the session the card’s content cross-fades from available to in progress (opacity, base). Press: scale 0.98 (instant, snappy) plus a 12% veil of the control’s own ink.',
+        'Motion': 'Trigger: Today is shown again after the session. The card’s content cross-fades from available to in progress (opacity, base). Press: scale 0.98 (instant, snappy) plus a 12% veil of the control’s own ink.',
         'Reduce Motion': 'One fade of 150 ms; press shows the veil alone.',
         'Taps': '1 to the pause overlay of the daily; 2 to the question (Resume quiz).',
         'Reach and targets': 'Continue quiz 332 × 56. Module cards 380 wide, at least 72 high, 8 dp apart. Streak and avatar 48 × 48.',
@@ -29,7 +29,7 @@ board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in
     { id: '2.2', title: 'The densest Today', variants: 'L D HC AX', screen: dense,
       desc: 'Every MVP module at once: the daily in progress, a challenge waiting, Daily 5, the goal ring and another session left unfinished. Today scrolls; at the default size the last module starts above the tab bar and its lower edge is cut by it, so the page reads as scrollable. The daily card keeps the one primary; every other card is one secondary target.',
       notes: {
-        'Reading order': ['“Today”, heading; the date', '“Streak: 12 days. Not played yet today.”, button', '“Profile”, button', 'The daily card’s text, one item', '“Continue quiz”, button', '“Your turn”, heading; “Play Sam’s challenge. History, 5 questions, ends in 2 days.”, button', '“More for today”, heading; “Play Daily 5…”, button', '“Daily goal. 0 of 50 XP today.”, button', '“Pick up where you left off”, heading; “Continue World capitals. Geography, question 4 of 10.”, button', 'Tabs'],
+        'Reading order': ['“Today”, heading; the date', '“Streak: 12 days. Not played yet today.”, button', '“Profile”, button', '“Your turn”, heading; “Play Sam’s challenge. History, 5 questions, ends in 2 days.”, button', 'The daily card’s text, one item', '“Continue quiz”, button', '“More for today”, heading; “Play Daily 5…”, button', '“Daily goal. 0 of 50 XP today.”, button', '“Pick up where you left off”, heading; “Continue World capitals. Geography, question 4 of 10.”, button', 'Tabs'],
         'Role, label, state': 'As 2.1. The Continue module is one button; its tag “In progress” is part of its label through the word “Continue”. It leaves Today when the session is finished or its expiresAt passes (§10.6).',
         'Focus and announcements': 'As 2.1.',
         'Haptics and sound': 'As 2.1.',
@@ -43,7 +43,7 @@ board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in
     { id: '2.3', title: 'The densest Today, scrolled to its end', variants: 'L D', screen: denseEnd,
       desc: 'The same screen as 2.2 after a scroll of 250 dp, to show the last module. The header stays; the daily card and its primary have scrolled partly out. The Continue module is the last thing on Today in the MVP (§9.1 item 6; item 7 is V1 and V2).',
       notes: {
-        'Reading order': ['“Your turn”, heading; “Play Sam’s challenge…”, button', '“More for today”, heading; “Play Daily 5…”, button', '“Daily goal. 0 of 50 XP today.”, button', '“Pick up where you left off”, heading; “Continue World capitals. Geography, question 4 of 10.”, button'],
+        'Reading order': ['“Your turn”, heading; “Play Sam’s challenge…”, button', 'The daily card and “Continue quiz”', '“More for today”, heading; “Play Daily 5…”, button', '“Daily goal. 0 of 50 XP today.”, button', '“Pick up where you left off”, heading; “Continue World capitals. Geography, question 4 of 10.”, button'],
         'Role, label, state': 'As 2.2. The order a screen reader meets is the order of 2.2, whatever is scrolled into view.',
         'Focus and announcements': 'As 2.1.',
         'Haptics and sound': 'As 2.1.',

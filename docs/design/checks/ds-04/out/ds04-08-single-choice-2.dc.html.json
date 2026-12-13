@@ -2,19 +2,22 @@
  "file": "ds04-08-single-choice-2.dc.html",
  "n": 8,
  "title": "8 Session: single_choice, presenting, with long text and pictures (part 2 of 5)",
- "w": 2244,
- "h": 7581,
- "frames": 9,
+ "w": 2696,
+ "h": 3917,
+ "frames": 12,
  "ids": [
   "8.5a",
   "8.5b",
   "8.5c",
+  "8.5d",
   "8.6a",
   "8.6b",
+  "8.6c",
   "8.7a",
   "8.7b",
   "8.7c",
-  "8.7d"
+  "8.7d",
+  "8.7e"
  ],
  "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
  "rows": [
@@ -24,7 +27,8 @@
    "ids": [
     "8.5a",
     "8.5b",
-    "8.5c"
+    "8.5c",
+    "8.5d"
    ],
    "machine": {
     "state": "presenting",
@@ -36,7 +40,8 @@
    "title": "presenting: a question with a picture",
    "ids": [
     "8.6a",
-    "8.6b"
+    "8.6b",
+    "8.6c"
    ],
    "machine": {
     "state": "presenting",
@@ -50,7 +55,8 @@
     "8.7a",
     "8.7b",
     "8.7c",
-    "8.7d"
+    "8.7d",
+    "8.7e"
    ],
    "machine": {
     "state": "presenting",
@@ -61,6 +67,10 @@
  "issues": [],
  "pinned": [
   "8.5a:479/915",
-  "8.5b:479/915"
+  "8.5b:479/915",
+  "8.5c:479/915"
+ ],
+ "held": [
+  "8.5d: question 224 of 3449, answers 514 of 988"
  ]
 }

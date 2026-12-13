@@ -3,8 +3,8 @@
  "n": 14,
  "title": "14 Pause",
  "w": 2244,
- "h": 4839,
- "frames": 10,
+ "h": 4858,
+ "frames": 13,
  "ids": [
   "14.1a",
   "14.1b",
@@ -12,10 +12,13 @@
   "14.1d",
   "14.2a",
   "14.2b",
+  "14.2c",
   "14.3a",
   "14.3b",
+  "14.3c",
   "14.4a",
-  "14.4b"
+  "14.4b",
+  "14.4c"
  ],
  "reqs": "§10.2 paused; §10.3, §10.6, DLY-04, PLAY-07, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-08",
  "rows": [
@@ -38,7 +41,8 @@
    "title": "paused: a restored session, opened by Continue quiz",
    "ids": [
     "14.2a",
-    "14.2b"
+    "14.2b",
+    "14.2c"
    ],
    "machine": {
     "state": "paused",
@@ -50,7 +54,8 @@
    "title": "paused: while the explanation was open",
    "ids": [
     "14.3a",
-    "14.3b"
+    "14.3b",
+    "14.3c"
    ],
    "machine": {
     "state": "paused",
@@ -62,7 +67,8 @@
    "title": "paused: with the Untimed setting",
    "ids": [
     "14.4a",
-    "14.4b"
+    "14.4b",
+    "14.4c"
    ],
    "machine": {
     "state": "paused",
@@ -78,9 +84,13 @@
   "14.1d:774/915",
   "14.2a:811/915",
   "14.2b:811/915",
+  "14.2c:811/915",
   "14.3a:811/915",
   "14.3b:811/915",
+  "14.3c:811/915",
   "14.4a:811/915",
-  "14.4b:811/915"
- ]
+  "14.4b:811/915",
+  "14.4c:811/915"
+ ],
+ "held": []
 }

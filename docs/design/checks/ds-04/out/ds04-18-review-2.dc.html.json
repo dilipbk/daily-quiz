@@ -3,8 +3,8 @@
  "n": 18,
  "title": "18 Review answers (part 2 of 2)",
  "w": 3148,
- "h": 4851,
- "frames": 13,
+ "h": 4870,
+ "frames": 15,
  "ids": [
   "18.3a",
   "18.3b",
@@ -17,8 +17,10 @@
   "18.4f",
   "18.5a",
   "18.5b",
+  "18.5c",
   "18.6a",
-  "18.6b"
+  "18.6b",
+  "18.6c"
  ],
  "reqs": "RES-03, RES-02, DLY-03, PLAY-02, PLAY-05, A11Y-01, A11Y-03, A11Y-05, A11Y-10",
  "rows": [
@@ -50,7 +52,8 @@
    "title": "The end of the list: play again for practice",
    "ids": [
     "18.5a",
-    "18.5b"
+    "18.5b",
+    "18.5c"
    ],
    "machine": null
   },
@@ -59,11 +62,13 @@
    "title": "Every answer correct",
    "ids": [
     "18.6a",
-    "18.6b"
+    "18.6b",
+    "18.6c"
    ],
    "machine": null
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": []
 }

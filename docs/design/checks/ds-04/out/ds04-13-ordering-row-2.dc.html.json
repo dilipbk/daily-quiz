@@ -3,8 +3,8 @@
  "n": 13,
  "title": "13 OrderingRow: lists, long text, Reduce Motion (part 2 of 2)",
  "w": 2244,
- "h": 5742,
- "frames": 14,
+ "h": 5783,
+ "frames": 15,
  "ids": [
   "13.5a",
   "13.5b",
@@ -19,7 +19,8 @@
   "13.7c",
   "13.7d",
   "13.8a",
-  "13.8b"
+  "13.8b",
+  "13.8c"
  ],
  "reqs": "QT (ordering, §7.4), §12.9 (new component), A11Y-01, A11Y-03, A11Y-05, A11Y-07, A11Y-09, A11Y-11, design standards 5",
  "rows": [
@@ -61,11 +62,13 @@
    "title": "Reduce Motion: pressed and picked up",
    "ids": [
     "13.8a",
-    "13.8b"
+    "13.8b",
+    "13.8c"
    ],
    "machine": null
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [],
+ "held": []
 }

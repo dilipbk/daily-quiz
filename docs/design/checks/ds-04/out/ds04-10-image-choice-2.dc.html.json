@@ -3,7 +3,7 @@
  "n": 10,
  "title": "10 image_choice: revealing and explaining (part 2 of 2)",
  "w": 2244,
- "h": 6344,
+ "h": 4962,
  "frames": 13,
  "ids": [
   "10.6a",
@@ -81,5 +81,8 @@
   "10.9a:811/915",
   "10.9b:811/915",
   "10.9c:811/915"
+ ],
+ "held": [
+  "10.6d: question 224 of 551, answers 514 of 1604"
  ]
 }

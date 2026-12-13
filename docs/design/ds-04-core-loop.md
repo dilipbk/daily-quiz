@@ -63,17 +63,17 @@ The done-when, "each state of spec §10.2 has an artboard", is proven by this ta
 <!-- states:start -->
 | §10.2 state | `single_choice` | `true_false` | `image_choice` | `type_answer` | `ordering` |
 |---|---|---|---|---|---|
-| `presenting` | 8.1a–d, 8.2a–c, 8.3a–b, 8.4a–b, 8.5a–c, 8.6a–b, 8.7a–d | 9.1a–d | 10.1a–d, 10.2a–b, 10.3a–d, 10.4a–b | 11.1a–d, 11.2a–b, 11.3a–b | 12.1a–d, 12.2a–b, 12.3a–b, 12.4a–b, 12.5a–b |
-| `locked` | 8.8a–d | 9.2a–b | 10.5a–b | 11.4a–b | 12.6a–b |
-| `revealing` | 8.9a–d, 8.10a–c, 8.11a–c | 9.3a–d, 9.4a–c, 9.5a–c | 10.6a–d, 10.7a–c, 10.8a–c | 11.5a–d, 11.6a–d, 11.7a–c, 11.8a–c | 12.7a–d, 12.8a–d, 12.9a–c, 12.10a–c |
-| `explaining` | 8.12a–d, 8.13a–c, 8.14a–b, 8.15a–b, 8.16a–b | 9.6a–b | 10.9a–c | 11.9a–c | 12.11a–c, 12.12a–d |
-| `loading` | 7.1a–b, 7.2a–d (every type) |||||
-| `error` | 7.3a–d, 7.4a–b (every type) |||||
-| `intro` | 7.5a–f, 7.6a–b (every type) |||||
-| `paused` | 14.1a–d, 14.2a–b, 14.3a–b, 14.4a–b (every type) |||||
-| `finishing` | 7.7a–d (every type) |||||
-| `abandoned` | 7.8a–b (every type) |||||
-| `reconnecting` | 7.9a–b (every type) |||||
+| `presenting` | 8.1a–d, 8.2a–c, 8.3a–c, 8.4a–c, 8.5a–d, 8.6a–c, 8.7a–e | 9.1a–d | 10.1a–d, 10.2a–c, 10.3a–e, 10.4a–c | 11.1a–d, 11.2a–c, 11.3a–c | 12.1a–d, 12.2a–c, 12.3a–c, 12.4a–c, 12.5a–c |
+| `locked` | 8.8a–d | 9.2a–c | 10.5a–c | 11.4a–c | 12.6a–c |
+| `revealing` | 8.9a–d, 8.10a–c, 8.11a–c | 9.3a–d, 9.4a–c, 9.5a–c | 10.6a–d, 10.7a–c, 10.8a–c | 11.5a–d, 11.6a–e, 11.7a–c, 11.8a–c | 12.7a–d, 12.8a–d, 12.9a–c, 12.10a–c |
+| `explaining` | 8.12a–d, 8.13a–c, 8.14a–c, 8.15a–c, 8.16a–c | 9.6a–c | 10.9a–c | 11.9a–c | 12.11a–d, 12.12a–e |
+| `loading` | 7.1a–c, 7.2a–e (every type) |||||
+| `error` | 7.3a–e, 7.4a–c (every type) |||||
+| `intro` | 7.5a–f, 7.6a–c (every type) |||||
+| `paused` | 14.1a–d, 14.2a–c, 14.3a–c, 14.4a–c (every type) |||||
+| `finishing` | 7.7a–e (every type) |||||
+| `abandoned` | 7.8a–c (every type) |||||
+| `reconnecting` | 7.9a–c (every type) |||||
 <!-- states:end -->
 
 `error` is not a §10.2 row (plan question 3); it is drawn on 7.3 and 7.4 and goes into §10.2 at the fold-in (§4.4).

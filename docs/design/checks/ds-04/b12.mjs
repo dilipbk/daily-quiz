@@ -17,7 +17,7 @@ const actions = (ctx) => screen(ctx, { timer: { secs: 15, frac: 15 / 30 }, zone:
 const warning = (ctx) => screen(ctx, { timer: { secs: 4, frac: 4 / 30, state: 'warning' }, zone: zone(ctx, idle(MOVED)) });
 const locked = (ctx) => screen(ctx, { timer: still, zone: zone(ctx, MOVED.map((l) => [l, 'locked'])), pinned: button(ctx, 'Check answer', { attrs: ' aria-disabled="true"' }) });
 const reveal = (kind, list, o = {}) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: verdict(ctx, kind, 1) + olist(ctx, list, { an: 2, label: o.label }), pinned: null });
-const explaining = (kind) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: explain(ctx, kind, 1), pinned: button(ctx, 'Next question'), an: { pin: 2 } });
+const explaining = (kind) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: explain(ctx, kind, 1), scroll: true, pinned: button(ctx, 'Next question'), an: { pin: 2 } });
 
 const as = (id, over = {}) => ({ 'Reading order': `As ${id}.`, 'Role, label, state': `As ${id}.`, 'Focus and announcements': `As ${id}.`, 'Haptics and sound': `As ${id}.`, 'Motion': `As ${id}.`, 'Reduce Motion': `As ${id}.`, 'Taps': `As ${id}.`, 'Reach and targets': `As ${id}.`, 'Tokens and components': `As ${id}.`, ...over });
 
@@ -82,8 +82,8 @@ const rows = [
       'Reading order': ['“Timer, 4 seconds left”, timer; the rest as 12.1'],
       'Focus and announcements': 'Focus stays where it is. A screen reader hears the timer’s value once a second; “5 seconds left” is announced once, politely.',
       'Haptics and sound': 'One light haptic and the tick sound per second in the last 3 s (§10.3); the tick is paired with the ring’s change (A11Y-13).',
-      'Motion': 'The ring’s stroke and colour change at once (no pulse).',
-      'Reduce Motion': 'The same: the change is not an animation.',
+      'Motion': 'As board 8, row 8.2: trigger, 5 s left. The ring’s stroke thickens and takes the warning colour, and the disc pulses once a second (scale and opacity, fast).',
+      'Reduce Motion': 'As 8.2: no pulse; the stroke, the colour and the seconds as text carry it.',
       'Tokens and components': 'TimerRing and TimerBar warning (9.1, 9.2): timer.warning, warning.fill, warning.onFill.',
     }) },
   { id: '12.6', title: 'locked: the order is being checked', variants: 'L D', machine: { state: 'locked', type: 'ordering' }, screen: locked,

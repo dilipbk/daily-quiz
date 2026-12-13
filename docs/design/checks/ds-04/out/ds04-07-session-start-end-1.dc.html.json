@@ -2,22 +2,26 @@
  "file": "ds04-07-session-start-end-1.dc.html",
  "n": 7,
  "title": "7 Session: start and end (part 1 of 2)",
- "w": 2244,
- "h": 4858,
- "frames": 12,
+ "w": 2696,
+ "h": 4877,
+ "frames": 16,
  "ids": [
   "7.1a",
   "7.1b",
+  "7.1c",
   "7.2a",
   "7.2b",
   "7.2c",
   "7.2d",
+  "7.2e",
   "7.3a",
   "7.3b",
   "7.3c",
   "7.3d",
+  "7.3e",
   "7.4a",
-  "7.4b"
+  "7.4b",
+  "7.4c"
  ],
  "reqs": "§10.2 loading, error; §9.2, §10.6, PLAY-07, OFF-06, A11Y-01, A11Y-02, A11Y-03, A11Y-04",
  "rows": [
@@ -26,7 +30,8 @@
    "title": "loading: a new or a restored session",
    "ids": [
     "7.1a",
-    "7.1b"
+    "7.1b",
+    "7.1c"
    ],
    "machine": {
     "state": "loading",
@@ -40,7 +45,8 @@
     "7.2a",
     "7.2b",
     "7.2c",
-    "7.2d"
+    "7.2d",
+    "7.2e"
    ],
    "machine": {
     "state": "loading",
@@ -54,7 +60,8 @@
     "7.3a",
     "7.3b",
     "7.3c",
-    "7.3d"
+    "7.3d",
+    "7.3e"
    ],
    "machine": {
     "state": "error",
@@ -66,7 +73,8 @@
    "title": "error: offline, and the quiz is not on the phone",
    "ids": [
     "7.4a",
-    "7.4b"
+    "7.4b",
+    "7.4c"
    ],
    "machine": {
     "state": "error",
@@ -80,7 +88,10 @@
   "7.3b:755/915",
   "7.3c:681/915",
   "7.3d:755/915",
+  "7.3e:755/915",
   "7.4a:755/915",
-  "7.4b:755/915"
- ]
+  "7.4b:755/915",
+  "7.4c:755/915"
+ ],
+ "held": []
 }

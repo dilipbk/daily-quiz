@@ -1,12 +1,13 @@
 // Group "choice" (boards 8 and 9): the session screen for the two text-choice types, composed from lib's session parts.
 import { sessionHeader, questionCard, answers, explanation, button, ann, line, ty } from './lib.mjs';
 
-// One session screen. o: q, i (0-based), marks, timer, points, zone (html under the question), pinned, media, mark (annotate), bodyStyle
+// One session screen. o: q, i (0-based), marks, timer, points, zone (the answers, or the explaining card when `pinned` is set), pinned, media, mark (annotate), bodyStyle
 export function screen(ctx, o) {
   const dom = o.q.dom, ground = ctx.c('question.ground', dom), a = (n) => (o.mark === false ? 0 : n);
   return { bg: ground, barBg: ground, pinnedBg: ground, bodyStyle: o.bodyStyle,
     top: sessionHeader(ctx, { dom, marks: o.marks, timer: o.timer, points: o.points, an: [a(1), a(2), a(3), a(4)] }),
-    body: questionCard(ctx, { dom, at: o.i + 1, n: 8, text: o.q.text, media: o.media, an: a(5) }) + (o.zone ?? ''),
+    body: questionCard(ctx, { dom, at: o.i + 1, n: 8, text: o.q.text, media: o.media, an: a(5) }) + (o.pinned && o.zone ? `<div style="display: flex; flex-direction: column; gap: 12px; ${ctx.ax ? '' : 'margin-top: auto;'}">${o.zone}</div>` : ''),
+    answers: o.pinned ? undefined : o.zone, // `explaining` has a pinned button: its card takes the answers' place and scrolls
     pinned: o.pinned };
 }
 // Tile states for a phase. pick: the chosen option, or null on a timeout.
@@ -20,7 +21,7 @@ export function explain(ctx, q, verdict, o = {}) {
   const head = { correct: 'Correct', incorrect: 'Incorrect', timeout: 'Time’s up' }[verdict];
   let html = explanation(ctx, { verdict, head, answerLine: verdict === 'correct' ? q.answer : `The answer is ${q.answer}.`, body: o.body ?? q.why, source: q.source, collapsed: o.collapsed, an: o.mark === false ? 0 : 6 });
   if (o.expanded && !ctx.ax) {
-    const at = html.lastIndexOf('<p style="margin: 0; display: flex; align-items: flex-start; gap: 8px;');
+    const at = html.lastIndexOf('<a data-src');
     if (at < 0) throw new Error('explanation: source row not found');
     html = html.slice(0, at) + button(ctx, 'Show less', { variant: 'tertiary', start: true }) + html.slice(at);
   }
