@@ -422,6 +422,11 @@ describe('the budget of every request', () => {
     ).json()) as GuestResponse;
     const signedIn = () => send(physics, { Authorization: `Bearer ${session.token}` });
     await expectExactQueries(db, (HANDLER_BUDGETS.listQuizzes ?? 0) + SIGNED_IN_EXTRA, signedIn);
+    // A slug outside the taxonomy is answered without a scan: the limiter's statement only.
+    for (const path of ['/quizzes?topic=no-such-topic', '/quizzes?domain=no-such-domain']) {
+      const unknown = await expectExactQueries(db, 1, () => send(path));
+      expect(await unknown.json(), path).toEqual({ items: [], nextCursor: null });
+    }
 
     // The second page's statement, as the handler sent it: the keyset walks the catalogue's index
     // and reads each quiz's newest publication by its key.

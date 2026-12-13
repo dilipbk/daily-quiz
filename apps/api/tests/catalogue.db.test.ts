@@ -288,6 +288,11 @@ describe('EXP-05: cursor pagination', () => {
       expect(response.status, cursor).toBe(400);
       expect(((await response.json()) as { code: string }).code).toBe('invalid_request');
     }
+    // A collection version above int4 would reach Postgres and fail there.
+    const version = Buffer.from('[3000000000,1]').toString('base64url');
+    const response = await get(`/collections/ordered?cursor=${version}`);
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { code: string }).code).toBe('invalid_request');
   });
 });
 

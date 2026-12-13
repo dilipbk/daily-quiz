@@ -158,7 +158,11 @@ async function itemPage<Item>(
 export const quizPage = (
   db: Db,
   query: PageQuery & { domain?: string | undefined; topic?: string | undefined },
-): Promise<QuizPage> => itemPage(db, 'quiz', query, (held) => toQuiz(held as StoredQuiz));
+): Promise<QuizPage> =>
+  (query.topic !== undefined && topic(query.topic) === undefined) ||
+  (query.domain !== undefined && !domains.domains.some(({ slug }) => slug === query.domain))
+    ? Promise.resolve({ items: [], nextCursor: null })
+    : itemPage(db, 'quiz', query, (held) => toQuiz(held as StoredQuiz));
 
 export const collectionPage = (db: Db, query: PageQuery): Promise<CollectionPage> =>
   itemPage(db, 'collection', query, (held) => toCollection(held as StoredCollection));
@@ -170,7 +174,7 @@ export async function quiz(db: Db, id: string): Promise<Quiz | undefined> {
 }
 
 /** The collection's version the walk began on, and the place of the last quiz it gave. */
-const COLLECTION_CURSOR = z.tuple([z.int().min(1), z.int().min(1)]);
+const COLLECTION_CURSOR = z.tuple([z.int().min(1).max(2_147_483_647), z.int().min(1)]);
 
 export async function collectionQuizPage(
   db: Db,
