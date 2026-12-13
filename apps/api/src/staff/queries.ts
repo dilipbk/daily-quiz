@@ -1,5 +1,5 @@
 import type { AuditAction, StaffRole } from '@repo/contracts/admin';
-import { and, desc, eq, gt, inArray, isNull, lt, min, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, max, min, sql } from 'drizzle-orm';
 import type { Executor, Tx } from '../db/client.ts';
 import { adminAuditLog, staff, staffSessions } from './tables.ts';
 
@@ -136,19 +136,21 @@ export function listAudit(
     .limit(filter.limit);
 }
 
-/** When a reviewer last approved or rejected, newest first. */
-export async function decisionTimes(
-  executor: Executor,
-  actor: string,
-  limit: number,
-): Promise<Date[]> {
+/** When a reviewer approved or rejected since they last signed in. */
+export async function decisionTimes(executor: Executor, actor: string): Promise<Date[]> {
+  const signedIn = executor
+    .select({ at: max(adminAuditLog.at) })
+    .from(adminAuditLog)
+    .where(and(eq(adminAuditLog.actor, actor), eq(adminAuditLog.action, 'sign_in')));
   const rows = await executor
     .select({ at: adminAuditLog.at })
     .from(adminAuditLog)
     .where(
-      and(eq(adminAuditLog.actor, actor), inArray(adminAuditLog.action, ['approve', 'reject'])),
-    )
-    .orderBy(desc(adminAuditLog.at))
-    .limit(limit);
+      and(
+        eq(adminAuditLog.actor, actor),
+        inArray(adminAuditLog.action, ['approve', 'reject']),
+        gt(adminAuditLog.at, signedIn),
+      ),
+    );
   return rows.map((row) => row.at);
 }
