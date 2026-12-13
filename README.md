@@ -39,6 +39,23 @@ Docker is needed for this section only; `pnpm verify` never uses it. From the re
 | `pnpm --filter @repo/api start`                           | The API on your machine, without Docker or a database, on `PORT` (3000 by default).                                                                                                                                                                                                                                                         |
 | `pnpm --filter @repo/api probe http://127.0.0.1:3000`     | Checks BE-01's done-when against a running API: `GET /config` parses with `contracts`, answers 304 to its ETag, and answers 429 with `Retry-After` over the limit. It spends the limit of the address it runs from (up to 700 requests; `--max-requests n` to change). Exits 1 if a check fails, and 64 on a usage error.                   |
 
+### The admin console
+
+The API serves the console at `/console` (ADR 0112). To review the example questions locally:
+
+```bash
+docker compose -f apps/api/compose.yaml up --build --detach
+export POSTGRES_HOST_PORT="$(docker compose -f apps/api/compose.yaml port postgres 5432 | cut -d: -f2)"
+export DATABASE_URL="postgresql://app_api:app-api-local-only@127.0.0.1:$POSTGRES_HOST_PORT/app?sslmode=disable"
+export ADMIN_DATABASE_URL="postgresql://app_admin:app-admin-local-only@127.0.0.1:$POSTGRES_HOST_PORT/app?sslmode=disable"
+pnpm --filter @repo/api content:import        # the files under content/ join the review queue
+pnpm --filter @repo/api staff add <handle> --role admin
+```
+
+Then sign in at http://127.0.0.1:3000/console. `A` approves, `E` edits and `R` rejects. `pnpm --filter @repo/api review-timing <handle>` prints the mean time between that reviewer's last 21 decisions.
+
+To work on the console itself, run `pnpm --filter @repo/admin dev` and open http://localhost:5173/console/. It proxies `/admin` to the API on port 3000, which must be started with `ADMIN_ORIGIN=http://localhost:5173`.
+
 The API reads its settings from the environment; [`.env.example`](.env.example) lists them. The image is described in ADR 0079 and the migration step in ADR 0080.
 
 ## Layout

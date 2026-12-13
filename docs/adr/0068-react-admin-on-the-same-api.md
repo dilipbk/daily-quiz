@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-11-14 |
+| **Amended** | 2026-12-13, CMS-01 (ADR 0112): the console calls the API through the contracts registry, not `hc`; its editor is the file as YAML, not forms keyed by `QuestionType`; the API serves it at `/console`. |
 | **Ticket** | `FND-03` |
 | **Requirements** | ADM-01 to ADM-04; roadmap §3.1 (Admin console); CMS-01, CMS-02 |
 

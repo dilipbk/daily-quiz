@@ -16,12 +16,12 @@ Cite a rule by its number (`CS-12`). Numbers are stable: add new rules at the en
 
 ## Contracts and package boundaries
 
-**CS-2** An endpoint is in the `packages/contracts` registry before the API or the app uses it. The only exceptions are `/health` and `/openapi.json`. Source: roadmap §2 rule 4, §7 (Architecture), ADRs 0023, 0079, 0085.
+**CS-2** An endpoint is in the `packages/contracts` registry before the API or the app uses it. The only exceptions are the four roadmap §7 lists: `/health`, `/openapi.json`, Better Auth's session route and `/console/*`. Source: roadmap §2 rule 4, §7 (Architecture), ADRs 0023, 0079, 0085, 0107, 0112.
 **CS-3** Grading, scoring, streak and XP logic live in shared packages (`quiz-engine`, `game-rules`) and nowhere else; the server's result is authoritative. Source: roadmap §7, ADR 0020.
 **CS-4** A question type is one registry module. No code outside it switches on a type, and the core names none. Source: ADR 0020.
 **CS-5** Schemas are embedded from their package, never restated. Source: ADR 0020 (Consequences), ADR 0023.
 **CS-6** Reading rules: what a client sends is a strict object; what the server answers is a plain object; nothing transforms or defaults on read; a timestamp has one spelling. Source: ADR 0023.
-**CS-7** The app calls the API only through the one registry-driven client, which parses every response; no per-feature `fetch`, and `hc` only in the admin console. Source: ADR 0041.
+**CS-7** The app calls the API only through the one registry-driven client, which parses every response; no per-feature `fetch`. The admin console has a registry-driven client of its own, which parses every response too. Source: ADRs 0041, 0112.
 **CS-8** Data that has not passed validation has its own type, and no cast crosses that boundary. Only a validated value builds an engine question. Source: CT-02 review (PR #16, items 1 and 2), ADR 0082.
 **CS-9** Missing input is refused, never read as the host's own: a missing time zone or locale. A default that matters (`maxTypos`, 0) is written in one place that cannot be bypassed. Source: ENG-03 review (`docs/plans/ENG-03.md`), ADRs 0005, 0082, `eslint.config.js` locale rules.
 **CS-10** A rule or ruling changes every place that states it: spec, ADR, contract comment, fixtures, roadmap. A superseded ADR is never edited to say something new; a new one supersedes it. Source: PR #18, `docs/adr/README.md` ("Changing one").
