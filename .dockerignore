@@ -7,9 +7,12 @@
 !.pnpmfile.cjs
 !packages/
 !apps/api/
+!apps/admin/
 
 **/node_modules
 **/tests
 **/*.test.ts
+**/*.test.tsx
+**/dist
 **/.env*
 apps/api/smoke

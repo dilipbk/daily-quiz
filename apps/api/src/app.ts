@@ -3,6 +3,7 @@ import { adminEndpoints } from '@repo/contracts/admin';
 import type { Endpoint } from '@repo/contracts';
 import { Hono } from 'hono';
 import { mountAuthRoutes } from './auth-routes.ts';
+import { mountConsole } from './console.ts';
 import { createConfigService, defaultConfigValues } from './config/index.ts';
 import { contentHandlers, type PublishDeps } from './content/index.ts';
 import type { ConfigValues } from './config/index.ts';
@@ -133,6 +134,7 @@ export function createApp({
       // nowhere else, and a player's token never on one (ADR 0111).
       { ...deps, resolvePrincipal: staff.principalOf },
     );
+    mountConsole(app);
   }
   if (identity) mountAuthRoutes(app, deps, identity.authHandler);
   // Outside the registry it describes, and after the middleware, so unlike `/health` it has a
