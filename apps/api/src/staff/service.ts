@@ -192,7 +192,7 @@ export function createStaffService({ db, origin, now, limitHandle, ready }: Staf
       return { items, nextCursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null };
     },
 
-    /** Who holds the cookie a request under `/admin/` carries: the pipeline's `ResolvePrincipal`. */
+    /** Who holds the cookie a request carries: the admin registry's `ResolvePrincipal`. */
     principalOf: async (request: Request): Promise<Principal | null> => {
       // A cookie rides along with a request another site makes, so a write must name this origin.
       if (

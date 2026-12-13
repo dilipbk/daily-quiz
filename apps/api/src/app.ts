@@ -121,20 +121,19 @@ export function createApp({
       limitHandle: (handle) =>
         checkRateLimit(limiterOf(base), 'admin.signIn', { kind: 'handle', id: handle }),
     });
-  // A staff session is read under /admin/ and nowhere else, and a player's nowhere under it.
-  const resolvePrincipal: ResolvePrincipal = (request) => {
-    const from = new URL(request.url).pathname.startsWith('/admin/') ? staff : identity;
-    return from?.principalOf(request) ?? Promise.resolve(null);
-  };
   const deps: AppDeps =
-    options.resolvePrincipal === undefined ? { ...base, resolvePrincipal } : base;
+    identity && options.resolvePrincipal === undefined
+      ? { ...base, resolvePrincipal: identity.principalOf }
+      : base;
   withPipeline(app, deps, endpoints, handlersOf({ config, identity }));
   if (staff !== undefined && adminDeps !== undefined) {
     mountEndpoints(
       app,
       adminEndpoints,
       { ...staffHandlers(staff), ...contentHandlers(adminDeps) },
-      deps,
+      // Each registry has its own resolver, so a staff session is read on an admin endpoint and
+      // nowhere else, and a player's token never on one (ADR 0111).
+      { ...deps, resolvePrincipal: staff.principalOf },
     );
   }
   if (identity) mountAuthRoutes(app, deps, identity.authHandler);
