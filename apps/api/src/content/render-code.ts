@@ -1,6 +1,6 @@
 import { codeTokenKinds } from '@repo/contracts';
 import type { CodeRendering, CodeTokenKind } from '@repo/contracts';
-import { createHighlighterCoreSync } from '@shikijs/core';
+import { codeToTokensBase, createShikiPrimitive } from '@shikijs/primitive';
 import { createJavaScriptRegexEngine } from '@shikijs/engine-javascript';
 import bash from '@shikijs/langs/bash';
 import c from '@shikijs/langs/c';
@@ -59,7 +59,8 @@ const colourOf = (kind: CodeTokenKind): string =>
   `#0000${codeTokenKinds.indexOf(kind).toString(16).padStart(2, '0')}`;
 const kindOf = new Map(codeTokenKinds.map((kind) => [colourOf(kind), kind]));
 
-const highlighter = createHighlighterCoreSync({
+// The primitive, not @shikijs/core: core also builds HTML, and brings its tree's packages.
+const highlighter = createShikiPrimitive({
   themes: [
     {
       name: 'kinds',
@@ -89,15 +90,17 @@ export function renderCode({
       `No grammar for the language "${language}". Use one of: ${[...languages].sort().join(', ')}.`,
     );
   }
-  const lines = highlighter
-    .codeToTokensBase(source, { lang: language, theme: 'kinds', tokenizeTimeLimit: 500 })
-    .map((line) =>
-      line
-        .filter((token) => token.content !== '')
-        .map((token) => ({
-          text: token.content,
-          kind: kindOf.get(token.color?.toLowerCase() ?? '') ?? 'plain',
-        })),
-    );
+  const lines = codeToTokensBase(highlighter, source, {
+    lang: language,
+    theme: 'kinds',
+    tokenizeTimeLimit: 500,
+  }).map((line) =>
+    line
+      .filter((token) => token.content !== '')
+      .map((token) => ({
+        text: token.content,
+        kind: kindOf.get(token.color?.toLowerCase() ?? '') ?? 'plain',
+      })),
+  );
   return { language, source, lines };
 }
