@@ -78,6 +78,9 @@ function openPool(url: string, recorder: Recorder): Pool {
   pool.on('connect', (client) => {
     instrument(client, recorder);
   });
+  // pool.end() answers before its idle sessions have closed, so the DROP ... WITH (FORCE) that
+  // follows can end one first. With no listener that error would fail the run.
+  pool.on('error', () => undefined);
   return pool;
 }
 
