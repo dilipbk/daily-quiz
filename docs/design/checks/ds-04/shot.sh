@@ -7,7 +7,7 @@ python3 - "$D" "$1" $4 $5 $6 $7 ${8:-1} <<'PY'
 import sys
 from PIL import Image
 d,name,x,y,w,h,s=sys.argv[1],sys.argv[2],*map(float,sys.argv[3:])
-im=Image.open(d+'/full-$1.png').crop((int(x),int(y),int(x+w),int(y+h)))
+im=Image.open(d+'/full-'+name+'.png').crop((int(x),int(y),int(x+w),int(y+h)))
 if s!=1: im=im.resize((int(w*s),int(h*s)))
 out=d+'/shot-'+name.split('.')[0]+f'-{int(y)}.png'; im.save(out); print(out)
 PY
