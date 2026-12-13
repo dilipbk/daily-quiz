@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TestMemoryRouter } from 'react-admin';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app.tsx';
@@ -14,11 +14,16 @@ function open(id = meridian) {
     </TestMemoryRouter>,
   );
 }
-const reviewing = (id: string) => screen.findByRole('heading', { level: 1, name: new RegExp(id) });
+const opened = (id: string) => screen.findByRole('heading', { level: 1, name: new RegExp(id) });
+/** Waits for the version, then past the half second its keys are ignored for. */
+async function reviewing(id: string) {
+  await opened(id);
+  act(() => vi.advanceTimersByTime(500));
+}
 const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-13T09:00:00Z') });
+  vi.useFakeTimers({ toFake: ['Date', 'performance'], now: new Date('2026-12-13T09:00:00Z') });
   localStorage.clear();
 });
 afterEach(() => {
@@ -90,6 +95,34 @@ describe('the review screen', () => {
         path: `/admin/content/question/${meridian}/versions/2/approve`,
       }),
     ]);
+  });
+
+  it.each([
+    ['a double-tap of A', () => press('a')],
+    [
+      'a double-click of Approve',
+      () => fireEvent.click(screen.getByRole('button', { name: /Approve/ })),
+    ],
+  ])('ADM-01: %s approves one version, never the next one unread', async (_, approve) => {
+    const api = fakeApi();
+    open();
+    await reviewing(meridian);
+    const enabled = () =>
+      waitFor(() => {
+        expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
+      });
+    await enabled();
+
+    approve();
+    await opened(blood);
+    await enabled();
+    approve();
+    expect(api.writes()).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(500));
+    approve();
+    await opened(galaxy);
+    expect(api.writes()).toHaveLength(2);
   });
 
   it('ADM-01: rejects on R with a reason, then returns to the queue when nothing waits', async () => {

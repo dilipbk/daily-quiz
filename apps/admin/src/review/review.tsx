@@ -127,6 +127,9 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
   const [refusal, setRefusal] = useState<string>();
   const [shortcuts, setShortcuts] = useStore('review.shortcuts', true);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The next version opens at once, so the second press of a double-tap would decide it unread.
+  const [openedAt] = useState(() => performance.now());
+  const settling = () => performance.now() - openedAt < 500;
   // A screen reader starts each item at its heading.
   useEffect(() => heading.current?.focus(), []);
 
@@ -175,7 +178,8 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
       const typing =
         event.target instanceof Element &&
         event.target.closest('input, textarea, select, [contenteditable]') !== null;
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing || settling())
+        return;
       const key = event.key.toLowerCase();
       if (key === 'a' && canApprove) approve();
       else if (key === 'e' && canEdit) setOpen('edit');
@@ -253,7 +257,9 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
           loading={busy}
           disabled={!canApprove}
           aria-keyshortcuts="A"
-          onClick={approve}
+          onClick={() => {
+            if (!settling()) approve();
+          }}
         >
           {translate('review.approve')}
         </Button>
