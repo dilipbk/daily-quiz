@@ -3,8 +3,8 @@
  "n": 1,
  "title": "1 Today: daily available",
  "w": 2244,
- "h": 4734,
- "frames": 10,
+ "h": 7362,
+ "frames": 11,
  "ids": [
   "1.1a",
   "1.1b",
@@ -15,7 +15,8 @@
   "1.2c",
   "1.3a",
   "1.3b",
-  "1.3c"
+  "1.3c",
+  "1.4a"
  ],
  "reqs": "§9.1, DLY-04 (available), DLY-01, DLY-02, XP-03, STK-01, A11Y-01, A11Y-03, A11Y-07",
  "rows": [
@@ -47,6 +48,14 @@
     "1.3a",
     "1.3b",
     "1.3c"
+   ],
+   "machine": null
+  },
+  {
+   "id": "1.4",
+   "title": "Largest text: “Your turn” opened",
+   "ids": [
+    "1.4a"
    ],
    "machine": null
   }

@@ -1,5 +1,5 @@
 import { board, phone, appBar, streakChip, avatarBtn, tabBar, dailyCard, moduleCard, goalRing, miniFan, DAILY5, ann, mascot, button, ty, line, icon, esc } from './lib.mjs';
-import { yourTurn } from './g-today.mjs';
+import { yourTurn, turnRow } from './g-today.mjs';
 
 const head = (ctx, o = {}) => appBar(ctx, 'Today', { sub: 'Sunday, December 13', an: 1, trail: ann(ctx, 2, streakChip(ctx, o.streak ?? 12, { lit: o.lit ?? false })) + ann(ctx, 3, avatarBtn(ctx)) });
 const sectionTitle = (ctx, t) => `<h2 style="margin: 8px 0 0; ${ty(ctx, 'headline', { w: 700 })} color: ${ctx.c('text.primary')}">${esc(t)}</h2>`;
@@ -10,6 +10,8 @@ const usernameCard = (ctx, n) => ann(ctx, n, `<section aria-label="Your name" st
 
 const returning = (ctx) => ({ top: head(ctx), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: [
   yourTurn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'available', { an: [0, 6] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0, 50)].join('') });
+const turnOpen = (ctx) => ({ top: head(ctx), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: [
+  turnRow(ctx, true), turn(ctx, 0), dailyCard(ctx, 'available'), sectionTitle(ctx, 'More for today'), daily5(ctx, 0), goal(ctx, 0, 0, 50)].join('') });
 const firstDay = (ctx) => ({ top: head(ctx, { streak: 0 }), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: [
   dailyCard(ctx, 'available'), sectionTitle(ctx, 'More for today'), daily5(ctx), goal(ctx, 0, 0, 20)].join('') });
 const withName = (ctx) => ({ top: head(ctx, { streak: 1, lit: true }), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: [
@@ -58,5 +60,18 @@ board({ n: 1, file: 'ds04-01-today-available.dc.html', title: 'Today: daily avai
         'Taps': '1 to the username screen; 1 to dismiss.',
         'Reach and targets': 'Both buttons: 48 high, start-aligned, 8 dp apart.',
         'Tokens and components': 'card.bg, card.title, card.meta, radius cutPaperM; Button tertiary (13.1); DailyGoalRing complete.',
+      } },
+    { id: '1.4', title: 'Largest text: “Your turn” opened', frames: [{ id: '1.4a', label: 'Largest text', v: 'AX', screen: turnOpen }],
+      desc: 'The row of 1.1d after one tap (ADR 0115): the challenge card opens in place under the row and the daily card moves down. A second tap on the row closes it. The row stays one line; the card under it is the card of 1.1 at the largest text, without its leading art.',
+      notes: {
+        'Reading order': ['Header, as 1.1', '“Your turn. 1 challenge.”, button, expanded', '“Play Sam’s challenge. History, 5 questions, ends in 2 days.”, button', 'The daily card and the modules below, as 1.1'],
+        'Role, label, state': 'The row is a button with the expanded state; the count is part of its label. The challenge card is one button, as 1.1.',
+        'Focus and announcements': 'Focus stays on the row; the platform announces “expanded”. The card is the next stop.',
+        'Haptics and sound': 'The row: selection. No sound.',
+        'Motion': 'Trigger: a tap on the row. The card fades in under the row and the modules below move down (opacity and transform, base, gentle); the chevron turns (transform, fast).',
+        'Reduce Motion': 'The card appears with a fade of 150 ms; nothing slides and the chevron changes at once.',
+        'Taps': '1 to open; then 1 to the challenge. The daily’s primary is one scroll away while the row is open.',
+        'Reach and targets': 'The row is 380 wide and at least 56 high; the card is 8 dp under it.',
+        'Tokens and components': 'As 1.1: text.primary, headline at 700, StatusTag for the count; ChallengeCard “your turn” (a stand-in; its states are DS-07’s).',
       } },
   ] });

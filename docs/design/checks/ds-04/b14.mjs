@@ -8,7 +8,7 @@ board({ n: 14, file: 'ds04-14-pause.dc.html', title: 'Pause', short: 'Pause', re
   intro: 'Every MVP session pauses when the app goes to the background (§10.3), and a restored session opens paused (§10.6). The pause cover hides the question and the answers, so time away is never time to think, and the pause time is logged for the daily and for challenges. The header stays: progress, the timer in its paused state, the points, and Leave quiz. The one primary is Resume quiz. A layout of existing parts (Mascot, Button), not a new component.',
   notDrawn: 'Loading, empty, error, offline and slow: n/a, the cover is drawn from the session already on the phone and needs no network; offline it looks the same. The Leave quiz confirmation over the cover: board 15. Tier A does not pause (V2).',
   rows: [
-    { id: '14.1', title: 'paused: back from the background, on a timed question', variants: 'L D HC AX', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { mark: true, timer: { secs: 12, frac: 0.6 }, line: 'You’re on question 3 of 8. The timer is stopped at 12 seconds.' }),
+    { id: '14.1', title: 'paused: back from the background, on a timed question', variants: 'L D HC', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { mark: true, timer: { secs: 12, frac: 0.6 }, line: 'You’re on question 3 of 8. The timer is stopped at 12 seconds.' }),
       desc: 'The app went to the background while question 3 was <code>presenting</code>; the cover is in place before the app is shown again, so the question is never seen while the clock is stopped. Resume quiz returns to the state the session was in (<code>RESUME</code>), with the same seconds left. Taps to the question: 1.',
       notes: { 'Reading order': ['“Leave quiz”, button', '“Question 3 of 8. 2 correct, 0 incorrect.”, image', '“Timer, Paused, 12 seconds left”, timer', '“271 points”', '“Quiz paused”, heading', '“You’re on question 3 of 8. The timer is stopped at 12 seconds.”', '“Resume quiz”, button'],
         'Role, label, state': 'The mascot is hidden. The question and the answers are not in the accessibility tree while the cover is up, so a screen reader cannot read them either.',
@@ -38,7 +38,7 @@ board({ n: 14, file: 'ds04-14-pause.dc.html', title: 'Pause', short: 'Pause', re
         'Taps': '1 to the explanation.',
         'Copy forms': 'As 14.1.',
         'Tokens and components': 'As 14.1.', ...SHARED } },
-    { id: '14.4', title: 'paused: with the Untimed setting', variants: 'L D', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { timer: null, line: 'You’re on question 3 of 8.' }),
+    { id: '14.4', title: 'paused: with the Untimed setting', variants: 'L D AX', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { timer: null, line: 'You’re on question 3 of 8.' }),
       desc: 'Untimed hides the clock (A11Y-08), so the header has no ring and no bar and the line says nothing about time. The cover still hides the question: the speed bonus is measured against the Standard limit under every setting (D13), so the pause must stop that count too.',
       notes: { 'Reading order': ['“Leave quiz”, button', '“Question 3 of 8. 2 correct, 0 incorrect.”, image', '“271 points”', '“Quiz paused”, heading', '“You’re on question 3 of 8.”', '“Resume quiz”, button'],
         'Role, label, state': 'As 14.1, without the timer.',

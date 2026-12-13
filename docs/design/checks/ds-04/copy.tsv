@@ -1,5 +1,5 @@
 key	string	forms	frames
-a11y.answer.position	{label}, {position} of {total}	e.g. “Saturn, 2 of 4”	16.4a 16.4b 16.5a 16.6a (screen reader)
+a11y.answer.position	{label}, {position} of {total}	e.g. “Saturn, 2 of 4”	16.4 16.5 16.6 (screen reader)
 a11y.back	Back	the platform’s own label	all 17.x
 a11y.goal.hint	Opens the goal choices		all
 a11y.goal.met	Daily goal. Goal met. {done} XP today. Goal: {goal} XP.		1.3
@@ -14,7 +14,7 @@ a11y.results.marks	Results: {list}	list of “correct” / “incorrect” throu
 a11y.results.reward.badge	New badge: {name}.	announcement	17.9, 17.11
 a11y.results.reward.level	Level {level}.	announcement	17.8
 a11y.results.reward.perfect	Perfect score. {correct} of {total}.	announcement	17.7, 17.12
-a11y.results.reward.streak	Streak milestone: {count} days. {body}	announcement; DS-03 12.1	17.11a, 17.11b
+a11y.results.reward.streak	Streak milestone: {count} days. {body}	announcement; DS-03 12.1	17.11a, 17.11b, 17.11e
 a11y.review.image	Flag of {name}	alt text comes from the question’s media (A11Y-10); after the answer it may name the picture	18.2
 a11y.review.item.heading	Question {n} of {total}, {category}. {result}. {question}	result: review.result.correct, review.result.incorrect or review.result.none	18.1–18.6
 a11y.review.order.row	{item}, {place} of {total}, {result}	result: "correct place" or "incorrect place, belongs at {right}"	18.3, 18.4
@@ -27,7 +27,7 @@ a11y.session.image.answerHeading	{verdict}. The answer is {label}. {alt}	the exp
 a11y.session.image.tile	{label}. {alt}	result prefix: "Correct, your answer. " / "Incorrect, your answer. " / "Correct answer. "	10.1–10.8
 a11y.session.image.tileFailed	{label}. Picture not loaded. {alt}		10.4
 a11y.session.image.tileLoading	{label}, picture loading		10.3
-a11y.session.media.loading	{alt} Loading.		8.7a, 8.7b
+a11y.session.media.loading	{alt} Loading.		8.7a, 8.7b, 8.7e
 a11y.session.ordering.action.down	Move down	accessibility action	12.4
 a11y.session.ordering.action.up	Move up	accessibility action	12.4
 a11y.session.ordering.announce.movedDown	{item}, moved down. Now {place} of {count}.		12.4
@@ -37,15 +37,15 @@ a11y.session.ordering.announce.selected	{item}, selected to move.		12.3
 a11y.session.ordering.list	Your order		12.1–12.8
 a11y.session.ordering.list.right	The right order		12.9, 12.10
 a11y.session.ordering.placeHint	Double tap to put {item} here.	hint on the other rows while one is selected	12.3
-a11y.session.ordering.result.correct	Correct. {list}.	label of the explanation's result heading	12.7, 12.12a
+a11y.session.ordering.result.correct	Correct. {list}.	label of the explanation's result heading	12.7, 12.12a, 12.12e
 a11y.session.ordering.result.incorrect	Incorrect. The order is {list}.		12.8, 12.9, 12.11
 a11y.session.ordering.result.timeout	Time’s up. The order is {list}.		12.10, 12.12c
 a11y.session.ordering.row	{item}, {place} of {count}	numbers through Intl.NumberFormat; no plural form (count is 3 to 6)	every row
 a11y.session.ordering.row.correct	Correct place	appended	12.7, 12.8, 13.3
 a11y.session.ordering.row.incorrect	Incorrect place, belongs at {place}	appended	12.8, 13.3
-a11y.session.ordering.row.picked	Picked up	appended to the row label	12.2, 13.1d
+a11y.session.ordering.row.picked	Picked up	appended to the row label	12.2, 13.1
 a11y.session.ordering.row.revealed	Correct order	appended	12.9, 12.10, 13.3
-a11y.session.ordering.row.selected	Selected to move	appended to the row label	12.3, 13.1e
+a11y.session.ordering.row.selected	Selected to move	appended to the row label	12.3, 13.1
 a11y.session.points	{points} points	one: “1 point”; other: “135 points”; number grouped by Intl (“1,240 points”)	all frames
 a11y.session.progress	Question {at} of {n}. {correct} correct, {incorrect} incorrect.	{correct}: “1 correct” / “2 correct” (same word in English; plural rules per locale); {incorrect} likewise	all frames (label of the progress segments)
 a11y.session.question	Question {at} of {n}. {category}. {text}		all frames (label of the question heading)
@@ -56,9 +56,9 @@ a11y.session.timer.extended	Extended time, {factor} times as long	{factor} forma
 a11y.session.timer.fiveLeft	5 seconds left	announced once, politely; '{n} seconds left' / '1 second left' is lib's timer label	16.3 16.4 notes; 12.5
 a11y.session.timer.label	Timer		all timed frames
 a11y.session.timer.left	{secs} seconds left	one: “1 second left”; other: “14 seconds left”	8.1, 8.2, 8.4, 8.6, 9.1
-a11y.session.timer.paused	Paused, {secs} seconds left	one: “Paused, 1 second left”; other: “Paused, 30 seconds left”	8.7a, 8.7b
+a11y.session.timer.paused	Paused, {secs} seconds left	one: “Paused, 1 second left”; other: “Paused, 30 seconds left”	8.7a, 8.7b, 8.7e
 a11y.session.timer.up	Time’s up		8.11, 8.14, 9.5
-a11y.session.type.announce.alias	Correct. The full answer is {answer}.		11.6a, 11.6b
+a11y.session.type.announce.alias	Correct. The full answer is {answer}.		11.6a, 11.6b, 11.6e
 a11y.session.type.announce.typo	Correct, with a typo. It’s spelled {answer}.		11.6c, 11.6d
 a11y.session.type.charsLeftAnnounce	{count} characters left	one: "1 character left"; other: "20 characters left"; announced at 20 and at 0 only	11.3
 a11y.share.image	Share image preview: {kind}, {date}, {right} of {total}, {streak}-day streak.	date long ("December 13, 2026"); streak one: "1-day streak"; no streak: the clause is left out	19.1, 19.2, 19.5, 19.6
@@ -74,20 +74,20 @@ a11y.today.daily5	Play Daily 5. {count} questions picked for you, about {minutes
 a11y.today.profile	Profile		all Today frames
 a11y.today.streak.notPlayed	Streak: {count} days. Not played yet today.	one: “Streak: 1 day.”; other: “Streak: 12 days.”; zero uses other (“0 days”)	1.1, 1.2, 2.x, 4.3, 5.x
 a11y.today.streak.played	Streak: {count} days. Played today.	one: “1 day”; other: “12 days”	1.3, 3.x, 4.1, 4.2
-a11y.today.turnRow	Your turn. {count} challenges.	one: “1 challenge”; other: “2 challenges”; the row’s state (collapsed, expanded) is the platform’s	1.1d 2.2d 6.1d
+a11y.today.turnRow	Your turn. {count} challenges.	one: “1 challenge”; other: “2 challenges”; the row’s state (collapsed, expanded) is the platform’s	1.1d 1.4a 2.2d 6.1d
 a11y.today.username.group	Your name		1.3
 badge.perfectDay.how	Every answer right in the Global Daily.		17.9
 badge.perfectDay.name	Perfect day	DS-03 12.5	17.9, 17.10
 badge.streak14.how	Play 14 days in a row.	“Play {count} days in a row.”	17.11c, 17.11d
 badge.streak14.name	14-day streak	“{count}-day streak”	17.11c, 17.11d
-exit.body.challenge	Your answers are saved. You can continue until this challenge ends in {count} days.	one: “ends in 1 day”; other: “ends in 2 days”; zero: “ends today”	15.2a 15.2b
-exit.body.daily	Your answers are saved. You can continue this quiz until midnight.	fixed wording; no formatted time	15.1a 15.1b 15.1c
+exit.body.challenge	Your answers are saved. You can continue until this challenge ends in {count} days.	one: “ends in 1 day”; other: “ends in 2 days”; zero: “ends today”	15.2
+exit.body.daily	Your answers are saved. You can continue this quiz until midnight.	fixed wording; no formatted time	15.1
 exit.body.dailyClosed	This quiz closed at midnight. If you leave now, you can’t continue it.	from 00:00 (owner ruling 2026-12-13, plan question 14); “Leave quiz” is destructive	15.4a to 15.4d
 exit.body.other	Your answers are saved. You can continue it from Today.	a quiz from Explore; note only, not drawn	15.2 note
-exit.body.practice	Your practice answers are saved. Practice doesn’t change today’s score or your streak.		15.3a 15.3b
-exit.keep	Keep playing		15.1a to 15.3b
-exit.leave	Leave quiz	the same words as session.leave (the header button, keyed by group choice)	15.1a to 15.3b
-exit.title	Leave quiz?		15.1a to 15.3b
+exit.body.practice	Your practice answers are saved. Practice doesn’t change today’s score or your streak.		15.3
+exit.keep	Keep playing		15.1 to 15.3
+exit.leave	Leave quiz	the same words as session.leave (the header button, keyed by group choice)	15.1 to 15.3
+exit.title	Leave quiz?		15.1 to 15.3
 goal.met	Goal met · {done} XP today		1.3
 goal.picker.body	XP from every quiz counts toward your goal.		6.1
 goal.picker.cancel	Cancel	native dialog button; the platform’s own word	6.1
@@ -99,12 +99,12 @@ goal.progress	{done} of {goal} XP today	Intl.NumberFormat; XP has no plural	all
 goal.title	Daily goal	also the dialog title	all; 6.1
 offline.banner	You’re offline. Today’s quizzes are on this phone.	largest text: “Offline”	3.2, 5.4
 offline.banner.nothing	You’re offline. Connect to get today’s quizzes.	largest text: “Offline”	5.5
-pause.line.explaining	You’ve answered question {at} of {total}. Its explanation is waiting for you.		14.3a 14.3b
-pause.line.restored	You’re on question {at} of {total}. Your answers are saved, and the timer is stopped at {count} seconds.	one: “1 second”; other: “12 seconds”	14.2a 14.2b
-pause.line.timed	You’re on question {at} of {total}. The timer is stopped at {count} seconds.	one: “…stopped at 1 second.”; other: “…stopped at 12 seconds.”	14.1a 14.1b 14.1c 14.1d
-pause.line.untimed	You’re on question {at} of {total}.		14.4a 14.4b; behind the alert on 15.1a to 15.3b
-pause.resume	Resume quiz		14.1a to 14.4b
-pause.title	Quiz paused		14.1a to 14.4b; behind the alert on 15.1a to 15.3b
+pause.line.explaining	You’ve answered question {at} of {total}. Its explanation is waiting for you.		14.3
+pause.line.restored	You’re on question {at} of {total}. Your answers are saved, and the timer is stopped at {count} seconds.	one: “1 second”; other: “12 seconds”	14.2
+pause.line.timed	You’re on question {at} of {total}. The timer is stopped at {count} seconds.	one: “…stopped at 1 second.”; other: “…stopped at 12 seconds.”	14.1
+pause.line.untimed	You’re on question {at} of {total}.		14.4; behind the alert on 15.1 to 15.3
+pause.resume	Resume quiz		14.1 to 14.4
+pause.title	Quiz paused		14.1 to 14.4; behind the alert on 15.1 to 15.3
 results.accuracy	{percent} correct	“75% correct”; percent through Intl.NumberFormat (de: “75 %”)	17.1–17.20
 results.action.backToToday	Back to Today	offline with nothing to play next (PM ruling q11)	17.19
 results.action.challenge	Challenge a friend		17.1–17.14, 17.16–17.20
@@ -120,8 +120,8 @@ results.reward.badge.body	New badge. {howEarned}	“New badge. Every answer righ
 results.reward.count	{index} of {total}	“1 of 3”	17.7–17.9, 17.11, 17.12
 results.reward.perfect.body	{correct} of {total} correct	“8 of 8 correct”	17.7, 17.12
 results.reward.perfect.title	Perfect score		17.7, 17.12
-results.reward.streak.body.14	Two weeks. You earned a streak freeze.	one line per milestone (3, 7, 14, 30, 50, 100, 365); the freeze sentence is its own key so it can drop when the player already holds 2	17.11a, 17.11b
-results.reward.streak.title	{count, plural, one {# day} other {# days}} in a row	“14 days in a row”; milestones are 3 and up, so the singular never shows here	17.11a, 17.11b
+results.reward.streak.body.14	Two weeks. You earned a streak freeze.	one line per milestone (3, 7, 14, 30, 50, 100, 365); the freeze sentence is its own key so it can drop when the player already holds 2	17.11a, 17.11b, 17.11e
+results.reward.streak.title	{count, plural, one {# day} other {# days}} in a row	“14 days in a row”; milestones are 3 and up, so the singular never shows here	17.11a, 17.11b, 17.11e
 results.row.badge	Badge earned		17.10
 results.row.practice	Practice		17.15
 results.row.rank	Your rank today	DS-03 13.6	17.1–17.13, 17.16–17.20
@@ -165,11 +165,11 @@ session.answer.false	False		9.1-9.6
 session.answer.true	True		9.1-9.6
 session.autoAdvance.on	Auto-advance is on. The next question starts in a moment.		8.16
 session.check	Check answer		11.1–11.8; 12.1–12.6
-session.close	Close		7.3a 7.3b 7.3c 7.3d 7.4a 7.4b
-session.error.body	Check your connection and try again.		7.3a 7.3b 7.3c 7.3d
-session.error.offline.body	It isn’t saved on this phone yet. Connect to the internet and try again.		7.4a 7.4b
-session.error.offline.title	This quiz needs a connection		7.4a 7.4b
-session.error.title	We couldn’t load this quiz		7.3a 7.3b 7.3c 7.3d
+session.close	Close		7.3 7.4
+session.error.body	Check your connection and try again.		7.3
+session.error.offline.body	It isn’t saved on this phone yet. Connect to the internet and try again.		7.4
+session.error.offline.title	This quiz needs a connection		7.4
+session.error.title	We couldn’t load this quiz		7.3
 session.explain.answerIs	The answer is {answer}.		8.13, 8.14
 session.explain.readMore	Read more		8.12a-c
 session.explain.report	Report a problem		8.12-8.16, 9.6
@@ -182,41 +182,41 @@ session.image.notLoaded	Picture not loaded		10.4
 session.image.optionLabel	Flag {n}	sample content, authored per question; not an app string	10.1–10.9
 session.image.reload	Reload pictures	"Reload picture" for one picture is DS-03 8.3's (question media)	10.4
 session.image.yourAnswerIs	Your answer: {label}	explaining after a correct answer (described, not drawn)	10.9
-session.intro.lead	{count} questions. The first one starts in	one: “1 question. It starts in”; other: “8 questions. The first one starts in”	7.5a to 7.5f 7.6a 7.6b
-session.intro.timer	Starts in {count} seconds	one: “Starts in 1 second”; other: “Starts in 3 seconds” (screen-reader label of the number)	7.5a to 7.5f 7.6a 7.6b
-session.intro.title	Today’s quiz	the quiz’s own title; “Today’s quiz” is today.daily.title of group today	7.5a to 7.5f 7.6a 7.6b
+session.intro.lead	{count} questions. The first one starts in	one: “1 question. It starts in”; other: “8 questions. The first one starts in”	7.5 7.6
+session.intro.timer	Starts in {count} seconds	one: “Starts in 1 second”; other: “Starts in 3 seconds” (screen-reader label of the number)	7.5 7.6
+session.intro.title	Today’s quiz	the quiz’s own title; “Today’s quiz” is today.daily.title of group today	7.5 7.6
 session.keys.hint	Press 1 to {count} to choose, Enter to answer, Esc to leave.	two options: “Press 1 or 2 to choose…”; other: “Press 1 to 4 to choose…”	16.5a 16.6a
-session.leave	Leave quiz		8.1a-8.16b, 9.1a-9.6b (a11y label of the close button)
-session.loading.label	Loading		7.1a 7.1b 7.2a 7.2b (screen-reader label)
-session.loading.slow	Loading…		7.2a 7.2b
+session.leave	Leave quiz		8.1-8.16, 9.1-9.6 (a11y label of the close button)
+session.loading.label	Loading		7.1 7.2a 7.2b 7.2e (screen-reader label)
+session.loading.slow	Loading…		7.2a 7.2b 7.2e
 session.loading.slower	Still loading. Check your connection.		7.2c 7.2d
 session.loading.slowerLabel	Still loading		7.2c 7.2d (screen-reader label)
 session.media.failed	We couldn’t load the picture.		8.7c, 8.7d
 session.media.failed.alt	It shows: {alt}	{alt} is the block’s authored alt text, lower-cased at its start by the author, not by code	8.7c, 8.7d
-session.media.loading	Still loading		8.7a, 8.7b; 10.3c, 10.3d
+session.media.loading	Still loading		8.7a, 8.7b, 8.7e; 10.3c, 10.3d
 session.media.reload	Reload picture		8.7c, 8.7d
 session.next	Next question		8.12-8.14, 8.16, 9.6
 session.offline.backOnline	Back online	announcement only	7.4 note
-session.offline.banner	You’re offline.	At the largest text size the banner reads “Offline” (lib offlineBanner)	7.4a 7.4b
+session.offline.banner	You’re offline.	At the largest text size the banner reads “Offline” (lib offlineBanner)	7.4
 session.ordering.answerLine	The order is {list}.	{list}: Intl.ListFormat, type 'unit', style 'short' (commas, no 'and')	12.11, 12.12c
-session.ordering.answerLine.correct	{list}	the right order alone, after a correct answer	12.12a
+session.ordering.answerLine.correct	{list}	the right order alone, after a correct answer	12.12a, 12.12e
 session.ordering.hint	Drag a row, or tap it and then tap its new place.		12.1–12.6
 session.ordering.hint.screenReader	Use the actions Move up and Move down to change the order.	screen reader running	12.1, 12.4
 session.ordering.hint.selected	Now tap the place for {item}.	{item}: the row's text	12.3
-session.ordering.row.tapAPlace	Tap a place		12.3, 13.1e, 13.2e
+session.ordering.row.tapAPlace	Tap a place		12.3, 13.1, 13.2
 session.question.counter	Question {at} of {n} · {category}	numbers by Intl; {category} from the taxonomy’s localized label	all frames
-session.reconnecting.banner	Connection lost. Reconnecting…	Tier A, V2; reference only	7.9a 7.9b
+session.reconnecting.banner	Connection lost. Reconnecting…	Tier A, V2; reference only	7.9
 session.result.correct	Correct	caption on the chosen tile and the typed-answer tile	8.9, 9.3 (caption on the chosen tile); 8.12, 8.15, 8.16, 9.6 (result heading); 10.6, 11.5, 11.6; 12.7
 session.result.correctAnswer	Correct answer	caption on the right tile when another was chosen or time ran out	8.10, 8.11, 9.4, 9.5 (caption on the right answer); 10.7, 10.8, 11.7, 11.8
 session.result.incorrect	Incorrect	caption on the chosen tile and the typed-answer tile	8.10, 9.4 (caption); 8.13 (result heading); 10.7, 11.7; 12.8, 12.9
 session.result.timeUp	Time’s up	no blame (owner ruling 2026-12-13, q8)	8.11, 8.14, 9.5 (status line and result heading); 10.8, 11.8; 12.10
 session.seeResults	See results		8.15
 session.timer.extended.mark	×{factor}	{factor} formatted by Intl: ×1.5, ×2	8.4
-session.tryAgain	Try again		7.2c 7.2d 7.3a 7.3b 7.3c 7.4a 7.4b
+session.tryAgain	Try again		7.2c 7.2d 7.3a 7.3b 7.3c 7.3e 7.4
 session.tryingAgain	Trying again		7.3d
 session.type.charsLeft	{count} characters left. An answer can be up to 256 characters.	one: "1 character left"; other: "20 characters left", "0 characters left"; the second sentence shows at 0 only	11.3
 session.type.fieldLabel	Your answer		11.1–11.4, 11.8
-session.type.fullAnswer	The full answer is {answer}.		11.6a, 11.6b
+session.type.fullAnswer	The full answer is {answer}.		11.6a, 11.6b, 11.6e
 session.type.notChecked	Not checked. Time ran out first.		11.8
 session.type.typoAccepted	Accepted with a typo. It’s spelled {answer}.		11.6c, 11.6d
 share.action	Share result	same string as the results’ secondary button	19.1, 19.2, 19.5
@@ -240,7 +240,7 @@ sync.backOnline	Back online. Your results are synced.		3.3
 sync.failed	Couldn’t sync yet. We’ll keep trying.	DS-03 13.6	17.18; 3.4
 sync.rank.held	Your rank shows when this result syncs.	DS-03 13.6	17.16, 17.18, 17.19; 3.2, 3.4
 sync.streak.updated	Your streak is {count} days. It was updated when this result synced.	one: “1 day”; other: “11 days”	3.5
-sync.tryNow	Try now	busy: “Try now, busy” (state, not a string)	17.18a, 17.18b; 3.4
+sync.tryNow	Try now	busy: “Try now, busy” (state, not a string)	17.18a, 17.18b, 17.18d; 3.4
 sync.tryingNow	Trying now	busy state	17.18c
 sync.waiting	Saved on this device. Syncs when you’re back online.	DS-03 14.2	17.16, 17.19; 3.2
 tabs.compete	Compete		tab bar
@@ -279,7 +279,7 @@ today.daily5.title	Daily 5		all
 today.dailyClosed	Yesterday’s quiz closed at midnight.	fixed wording; toast	2.4a to 2.4c
 today.date	Sunday, December 13	Intl.DateTimeFormat: weekday, month, day	all Today frames; 4.3 “Monday, December 14”
 today.loading.label	Loading	screen-reader label of the skeleton	5.1
-today.loading.slow	Loading…		5.2a, 5.2b
+today.loading.slow	Loading…		5.2a, 5.2b, 5.2e
 today.loading.slower	Still loading. Check your connection.	screen-reader label becomes “Still loading”	5.2c, 5.2d
 today.section.continue	Pick up where you left off		2.2, 2.3
 today.section.more	More for today		all
