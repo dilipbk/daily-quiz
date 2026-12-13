@@ -1,11 +1,12 @@
 // `pnpm --filter @repo/api seed [--players <n>] [--allow-host <host>]`: deterministic rows for
 // local work, written as the application's role through DATABASE_URL (D6, BE-02), so a seed
 // needs no grant the API lacks. A later ticket adds its seeder to SEEDERS.
-import { createDb, type Executor } from '../src/db/client.ts';
+import { createDb, type Db } from '../src/db/client.ts';
 import { errorLogFields } from '../src/db/errors.ts';
 import { createPools } from '../src/db/pool.ts';
 import { ConfigError, readDatabaseUrl } from '../src/env.ts';
 import { createLogger } from '../src/observability/log.ts';
+import { seedContent } from './content.ts';
 import { seedPlayers } from './players.ts';
 
 export interface SeedArgs {
@@ -83,12 +84,13 @@ interface Seeder {
   /** The table it fills, for the log line. */
   readonly table: string;
   /** Writes its rows and returns how many were new. */
-  run(executor: Executor, args: SeedArgs): Promise<number>;
+  run(db: Db, args: SeedArgs): Promise<number>;
 }
 
 /** Run in order: a table's seeder after those of the tables it references. */
 const SEEDERS: readonly Seeder[] = [
-  { table: 'players', run: (executor, args) => seedPlayers(executor, args.players) },
+  { table: 'players', run: (db, args) => seedPlayers(db, args.players) },
+  { table: 'content_versions', run: (db) => seedContent(db) },
 ];
 
 /**

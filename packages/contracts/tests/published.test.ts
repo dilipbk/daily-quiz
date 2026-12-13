@@ -275,6 +275,8 @@ describe('rendered math', () => {
 
   it('a size is a positive number of ex', () => {
     expect(accepts(mathRenderingSchema, { ...formula, widthEx: 0 })).toBe(false);
+    expect(accepts(mathRenderingSchema, { ...formula, speech: 'x squared' })).toBe(true);
+    expect(accepts(mathRenderingSchema, { ...formula, speech: '' })).toBe(false);
     expect(accepts(mathRenderingSchema, { ...formula, heightEx: Number.NaN })).toBe(false);
     expect(accepts(mathRenderingSchema, without(formula, 'widthEx'))).toBe(false);
   });

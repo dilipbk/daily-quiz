@@ -51,7 +51,7 @@ const difficulties = ['easy', 'medium', 'hard'] as const satisfies readonly Diff
 /** A person, by their handle; or an AI, by its model and the run that did the work. */
 export type Identity = { person: string } | { ai: { model: string; run: string } };
 
-const handleSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,38}$/, {
+export const handleSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,38}$/, {
   error:
     'Write the person as their handle: up to 39 lowercase letters, digits and hyphens, such as "example-drafter".',
 });

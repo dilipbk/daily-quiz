@@ -14,6 +14,10 @@ function readPackage(pkg) {
     delete pkg.peerDependenciesMeta.react;
     delete pkg.peerDependenciesMeta['react-dom'];
   }
+  // Shiki's tokenizer lists the types of the HTML tree it never builds here (ADR 0109).
+  if (['@shikijs/primitive', '@shikijs/types'].includes(pkg.name) && pkg.version === '4.6.1') {
+    delete pkg.dependencies['@types/hast'];
+  }
   return pkg;
 }
 

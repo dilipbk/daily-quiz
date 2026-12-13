@@ -149,7 +149,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 |---|---|---|---|
 | §7.11 | Settings groups | FE-20 | todo |
 | §10 | Session engine: states, timing, rhythm, scoring, persistence, preloading | ENG-02, FE-03 | todo |
-| §11.1–11.3 | Content model, versioning, rich blocks | ENG-01, BE-04 | todo |
+| §11.1–11.3 | Content model, versioning, rich blocks | ENG-01, BE-04 | built |
 | §11.5 | Ratings and the ~70% target | BE-18 | todo |
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |
 | §12 | Design system and components | DS-03, DS-11, DS-12, FE-02, FE-12 | todo |

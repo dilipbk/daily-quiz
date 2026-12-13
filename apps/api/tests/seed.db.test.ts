@@ -67,9 +67,11 @@ describe('the seed', () => {
     expect(second.code).toBe(0);
     expect(first.lines).toEqual([
       expect.objectContaining({ msg: 'seeded', table: 'players', added: 5 }),
+      expect.objectContaining({ msg: 'seeded', table: 'content_versions', added: 14 }),
     ]);
     expect(second.lines).toEqual([
       expect.objectContaining({ msg: 'seeded', table: 'players', added: 0 }),
+      expect.objectContaining({ msg: 'seeded', table: 'content_versions', added: 0 }),
     ]);
     expect(await playerIds()).toEqual(afterFirst);
   });

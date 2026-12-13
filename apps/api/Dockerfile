@@ -32,7 +32,12 @@ FROM pnpm AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 COPY packages packages
 COPY apps/api apps/api
-RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/api..."
+# MathJax's browser bundles and sources and the speech rules of other languages are never loaded
+# (ADR 0109): about 35 MB. The smoke renders a formula inside the image to prove it.
+RUN pnpm install --frozen-lockfile --ignore-scripts --prod --filter-prod "@repo/api..." \
+ && (cd node_modules/.pnpm/mathjax-full@*/node_modules/mathjax-full && rm -r es5 ts components) \
+ && find node_modules/.pnpm/speech-rule-engine@*/node_modules/speech-rule-engine/lib/mathmaps \
+      -name '*.json' ! -name en.json ! -name base.json -delete
 
 # debian:trixie-slim, digest checked 2026-11-23
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime
