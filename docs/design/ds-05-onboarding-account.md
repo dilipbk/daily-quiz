@@ -2,7 +2,7 @@
 
 Ticket DS-05, issue #51. UI designer, 2026-12-13. Built from DS-03's tokens and components, on the plan in [`docs/plans/DS-05.md`](../plans/DS-05.md) as approved and ruled on 2026-12-13.
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Onboarding and account (DS-05)**: 15 boards, 161 frames. The independent critique is in [ds-05-critique.md](ds-05-critique.md).
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Onboarding and account (DS-05)**: 15 boards, 164 frames. The independent critique is in [ds-05-critique.md](ds-05-critique.md).
 
 ## 1. How to read the boards
 
@@ -25,10 +25,10 @@ This is the screen index for DS-05's frames until `docs/design/screens.md` exist
 | 5 Celebration (`ds05-05-celebration.dc.html`) | 5.1 Full celebration: a Light, b Dark, c High contrast, d Largest text<br>5.2 Reduce Motion: a Light, b Dark<br>5.3 Waiting to sync: a Light, b Dark<br>5.4 Android 12 and earlier: a Light, b Dark | ONB-01 step 5, RES-01, RES-02, ONB-02 |
 | 6 Notification primer (`ds05-06-primer.dc.html`) | 6.1 Primer: a Light, b Dark, c High contrast, d Largest text<br>6.2 The system prompt (Android 13 and later): a Light, b Dark<br>6.3 Declined (the declined-notification path): a Light, b Dark, c Largest text<br>6.4 The re-offer, 30 days or more later: a Light, b Dark, c Largest text<br>6.5 The re-offer when the system permission is blocked: a Light, b Dark | ONB-01 step 6, NTF-01, NTF-03, NTF-04 |
 | 7 Save your progress (sign in) (`ds05-07-account.dc.html`) | 7.1 Onboarding, step 7: a Light, b Dark, c High contrast, d Largest text<br>7.2 From a prompt or Settings: a Light, b Dark<br>7.3 Google: choosing the account: a Light, b Dark<br>7.4 Google sign-in failed: a Light, b Dark<br>7.5 Offline: a Light, b Dark, c Largest text<br>7.6 From Welcome: a returning player: a Light, b Dark | ONB-01 step 7, ONB-02, ONB-03, ONB-04, ONB-05 |
-| 8 Sign in with email (`ds05-08-email.dc.html`) | 8.1 Entering the email: a Light, b Dark, c High contrast, d Largest text<br>8.2 Not an email address: a Light, b Dark<br>8.3 Link sent: a Light, b Dark, c Largest text<br>8.3s Sending, and sending failed: a Light, a Light, b Dark<br>8.4 Signing in from the link: a Light, b Dark<br>8.5 The link has expired or was used: a Light, b Dark | ONB-04, ONB-05, ONB-08, ADR 0110 |
+| 8 Sign in with email (`ds05-08-email.dc.html`) | 8.1 Entering the email: a Light, b Dark, c High contrast, d Largest text<br>8.2 Not an email address: a Light, b Dark<br>8.3 Link sent: a Light, b Dark, c Largest text<br>8.3s Sending, and sending failed: a Light, b Dark, a Light, b Dark<br>8.4 Signing in from the link: a Light, b Dark<br>8.5 The link has expired or was used: a Light, b Dark | ONB-04, ONB-05, ONB-08, ADR 0110 |
 | 9 Signed in, linked and restored (`ds05-09-linked-restored.dc.html`) | 9.1 Guest linked, progress kept: a Light, b Dark, c High contrast, d Largest text<br>9.2 The account already had progress: a Light, b Dark, c Largest text<br>9.3 Restoring on a new device: a Light, b Dark<br>9.4 Restore failed: a Light, b Dark<br>9.5 No account found (from Welcome): a Light, b Dark | ONB-05, ONB-08, ONB-02, ONB-06 |
 | 10 Save your progress prompt (`ds05-10-save-progress.dc.html`) | 10.1 The card on the results: a Light, b Dark, c High contrast, d Largest text<br>10.2 After "Skip for now": a Light, b Dark | ONB-03, ONB-02, RES-02 |
-| 11 Username (`ds05-11-username.dc.html`) | 11.1 The generated name: a Light, b Dark, c High contrast, d Largest text<br>11.2 Checking, then available: a Light, a Light, b Dark<br>11.4 Taken, with suggestions: a Light, b Dark, c Largest text<br>11.5 Not allowed by the filter: a Light, b Dark<br>11.6 The check or the save failed: a Light, a Light, b Dark<br>11.7 Offline: a Light, b Dark | ONB-07, ADR 0062, PRIV-07, SAFE-03 |
+| 11 Username (`ds05-11-username.dc.html`) | 11.1 The generated name: a Light, b Dark, c High contrast, d Largest text<br>11.2 Checking, then available: a Light, b Dark, a Light, b Dark<br>11.4 Taken, with suggestions: a Light, b Dark, c Largest text<br>11.5 Not allowed by the filter: a Light, b Dark<br>11.6 The check or the save failed: a Light, b Dark, a Light, b Dark<br>11.7 Offline: a Light, b Dark | ONB-07, ADR 0062, PRIV-07, SAFE-03 |
 | 12 Avatar builder (`ds05-12-avatar.dc.html`) | 12.1 Default: a Light, b Dark, c High contrast, d Largest text<br>12.2 Saving failed: a Light, b Dark<br>12.3 Choosing a part: a Light, b Dark, c Largest text | ONB-07, PRF-05 |
 | 13 Sign out (`ds05-13-sign-out.dc.html`) | 13.1 The sheet: a Light, b Dark, c High contrast, d Largest text<br>13.2 Signing out: a Light, b Dark | §7.11 Account, ONB-08, ADR 0106 |
 | 14 Delete account (`ds05-14-delete-account.dc.html`) | 14.1 What deleting does (signed in): a Light, b Dark, c High contrast, d Largest text<br>14.2 What deleting does (guest): a Light, b Dark<br>14.3 The confirmation alert: a Light, b Dark | ONB-09, PRIV-02, ADR 0106, BE-17 |
@@ -120,7 +120,7 @@ Final copy is on the boards. The keys below are proposals for DS-11's copy spec 
 | `account.email.sent.body` | We sent a link to {email}. Open it on this phone. The link works once; on another device it asks you to open it here. |
 | `account.email.resendIn` | You can send a new link in {seconds}. |
 | `account.email.expired.title` | This link has expired |
-| `account.linked.toast` | Signed in. Your streak and XP are saved. |
+| `account.linked.toast` | Signed in. Progress saved. |
 | `account.merged.body` | Your account already had a {days}-day streak and {xp} XP. Today's quiz and its {gained} XP were added to it. |
 | `account.restore.error.title` | We couldn't get your progress |
 | `account.noAccount.title` | No account uses this email yet |
