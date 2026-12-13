@@ -1,0 +1,64 @@
+{
+ "file": "ds04-08-single-choice-5.dc.html",
+ "n": 8,
+ "title": "8 Session: single_choice, explaining, at the end and with auto-advance (part 5 of 5)",
+ "w": 1340,
+ "h": 3832,
+ "frames": 6,
+ "ids": [
+  "8.14a",
+  "8.14b",
+  "8.15a",
+  "8.15b",
+  "8.16a",
+  "8.16b"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
+ "rows": [
+  {
+   "id": "8.14",
+   "title": "explaining: after time ran out",
+   "ids": [
+    "8.14a",
+    "8.14b"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.15",
+   "title": "explaining: the last question",
+   "ids": [
+    "8.15a",
+    "8.15b"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.16",
+   "title": "explaining: auto-advance on",
+   "ids": [
+    "8.16a",
+    "8.16b"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "single_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "8.14a:811/915",
+  "8.14b:811/915",
+  "8.15a:811/915",
+  "8.15b:811/915",
+  "8.16a:811/915",
+  "8.16b:811/915"
+ ]
+}

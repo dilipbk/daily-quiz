@@ -1,0 +1,93 @@
+{
+ "file": "ds04-10-image-choice-1.dc.html",
+ "n": 10,
+ "title": "10 image_choice: presenting and locked (part 1 of 2)",
+ "w": 2244,
+ "h": 7481,
+ "frames": 14,
+ "ids": [
+  "10.1a",
+  "10.1b",
+  "10.1c",
+  "10.1d",
+  "10.2a",
+  "10.2b",
+  "10.3a",
+  "10.3b",
+  "10.3c",
+  "10.3d",
+  "10.4a",
+  "10.4b",
+  "10.5a",
+  "10.5b"
+ ],
+ "reqs": "§7.4, §9.2, §10.2, §10.3, §10.4, QT-01, QT-05, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07, A11Y-10",
+ "rows": [
+  {
+   "id": "10.1",
+   "title": "Presenting: four pictures",
+   "ids": [
+    "10.1a",
+    "10.1b",
+    "10.1c",
+    "10.1d"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "image_choice"
+   }
+  },
+  {
+   "id": "10.2",
+   "title": "Presenting: three pictures",
+   "ids": [
+    "10.2a",
+    "10.2b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "image_choice"
+   }
+  },
+  {
+   "id": "10.3",
+   "title": "Presenting: pictures loading, then slow",
+   "ids": [
+    "10.3a",
+    "10.3b",
+    "10.3c",
+    "10.3d"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "image_choice"
+   }
+  },
+  {
+   "id": "10.4",
+   "title": "Presenting: one picture failed",
+   "ids": [
+    "10.4a",
+    "10.4b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "image_choice"
+   }
+  },
+  {
+   "id": "10.5",
+   "title": "Locked",
+   "ids": [
+    "10.5a",
+    "10.5b"
+   ],
+   "machine": {
+    "state": "locked",
+    "type": "image_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

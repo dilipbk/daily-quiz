@@ -1,0 +1,53 @@
+key	string	forms	frames
+results.title	Results		all 17.x
+a11y.back	Back	the platform’s own label	all 17.x
+results.kind.globalDaily	Global Daily		17.1–17.13, 17.16–17.20
+results.kind.daily5	Daily 5		17.14
+results.kind.practice	{kind}, practice	“Global Daily, practice”	17.15
+results.score	{correct} of {total}	“6 of 8”, “1 of 1”; numbers through Intl	17.1–17.20
+results.accuracy	{percent} correct	“75% correct”; percent through Intl.NumberFormat (de: “75 %”)	17.1–17.20
+a11y.results.heading	{kind}. {correct} of {total}. {percent} correct.	screen-reader heading	17.1–17.20
+a11y.results.marks	Results: {list}	list of “correct” / “incorrect” through Intl.ListFormat	17.1–17.20
+a11y.results.mark.correct	correct		17.1–17.20
+a11y.results.mark.incorrect	incorrect		17.1–17.20
+a11y.results.finished	Quiz finished.	announcement on arrival	17.1, 17.2
+results.row.time	Time		17.1–17.20
+results.row.time.value	{duration}	Intl.DurationFormat short: “1 min, 40 sec”, “58 sec”, “1 min, 1 sec”; spoken long: “1 minute, 40 seconds”, “1 second”	17.1–17.20
+results.row.xp	XP earned		17.1–17.14, 17.16–17.20
+results.row.xp.gain	+{xp} XP	“+22 XP”, “+1 XP”; spoken “plus 22 XP”	17.1–17.14, 17.16–17.20
+results.xp.level	Level {level}		17.1–17.14, 17.16–17.20, 17.8
+results.xp.toNext	{xp} of {range} XP to level {next}	“70 of 100 XP to level 6”, “1 of 20 XP to level 2”	17.1–17.14, 17.16–17.20
+results.xp.newLevel	New level	tag and reward line	17.8, 17.10
+results.row.streak	Streak		17.1–17.14, 17.16–17.20
+results.row.streak.value	{count, plural, one {# day} other {# days}}	“1 day”, “13 days”	17.1–17.14, 17.16–17.20
+results.row.rank	Your rank today	DS-03 13.6	17.1–17.13, 17.16–17.20
+results.row.rank.value	Better than {percent} of players today	“Better than 72% of players today”; DS-03 string	17.1, 17.10, 17.13, 17.17, 17.20
+sync.rank.held	Your rank shows when this result syncs.	DS-03 13.6	17.16, 17.18, 17.19
+results.row.badge	Badge earned		17.10
+results.row.practice	Practice		17.15
+results.practice.note	Practice doesn’t earn XP or change your streak.	daily replay (DLY-03)	17.15
+sync.waiting	Saved on this device. Syncs when you’re back online.	DS-03 14.2	17.16, 17.19
+sync.failed	Couldn’t sync yet. We’ll keep trying.	DS-03 13.6	17.18
+sync.tryNow	Try now		17.18a, 17.18b
+sync.tryingNow	Trying now	busy state	17.18c
+results.action.review	Review answers		17.1–17.20
+results.action.share	Share result		17.1–17.14, 17.16–17.20
+results.action.challenge	Challenge a friend		17.1–17.14, 17.16–17.20
+results.action.next	Next quiz	spec wording (RES-02; PM ruling q15)	17.1–17.18, 17.20
+results.action.backToToday	Back to Today	offline with nothing to play next (PM ruling q11)	17.19
+results.next.upNext	Up next: {title}, {count, plural, one {# question} other {# questions}}	“Up next: Daily 5, 5 questions”, “…, 1 question”	17.1–17.18, 17.20
+results.reward.count	{index} of {total}	“1 of 3”	17.7–17.9, 17.11, 17.12
+results.reward.perfect.title	Perfect score		17.7, 17.12
+results.reward.perfect.body	{correct} of {total} correct	“8 of 8 correct”	17.7, 17.12
+a11y.results.reward.perfect	Perfect score. {correct} of {total}.	announcement	17.7, 17.12
+results.reward.level.title	Level {level}		17.8
+a11y.results.reward.level	Level {level}.	announcement	17.8
+results.reward.streak.title	{count, plural, one {# day} other {# days}} in a row	“14 days in a row”; milestones are 3 and up, so the singular never shows here	17.11a, 17.11b
+results.reward.streak.body.14	Two weeks. You earned a streak freeze.	one line per milestone (3, 7, 14, 30, 50, 100, 365); the freeze sentence is its own key so it can drop when the player already holds 2	17.11a, 17.11b
+a11y.results.reward.streak	Streak milestone: {count} days. {body}	announcement; DS-03 12.1	17.11a, 17.11b
+results.reward.badge.body	New badge. {howEarned}	“New badge. Every answer right in the Global Daily.”	17.9, 17.11c, 17.11d
+a11y.results.reward.badge	New badge: {name}.	announcement	17.9, 17.11
+badge.perfectDay.name	Perfect day	DS-03 12.5	17.9, 17.10
+badge.perfectDay.how	Every answer right in the Global Daily.		17.9
+badge.streak14.name	14-day streak	“{count}-day streak”	17.11c, 17.11d
+badge.streak14.how	Play 14 days in a row.	“Play {count} days in a row.”	17.11c, 17.11d

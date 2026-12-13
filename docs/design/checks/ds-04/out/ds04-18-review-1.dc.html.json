@@ -1,0 +1,45 @@
+{
+ "file": "ds04-18-review-1.dc.html",
+ "n": 18,
+ "title": "18 Review answers (part 1 of 2)",
+ "w": 2244,
+ "h": 5100,
+ "frames": 8,
+ "ids": [
+  "18.1a",
+  "18.1b",
+  "18.1c",
+  "18.1d",
+  "18.2a",
+  "18.2b",
+  "18.2c",
+  "18.2d"
+ ],
+ "reqs": "RES-03, RES-02, DLY-03, PLAY-02, PLAY-05, A11Y-01, A11Y-03, A11Y-05, A11Y-10",
+ "rows": [
+  {
+   "id": "18.1",
+   "title": "Default: the top of the list",
+   "ids": [
+    "18.1a",
+    "18.1b",
+    "18.1c",
+    "18.1d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "18.2",
+   "title": "An incorrect answer with pictures, and an accepted spelling",
+   "ids": [
+    "18.2a",
+    "18.2b",
+    "18.2c",
+    "18.2d"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

@@ -1,0 +1,52 @@
+{
+ "file": "ds04-02-today-in-progress.dc.html",
+ "n": 2,
+ "title": "2 Today: daily in progress",
+ "w": 2244,
+ "h": 6172,
+ "frames": 8,
+ "ids": [
+  "2.1a",
+  "2.1b",
+  "2.2a",
+  "2.2b",
+  "2.2c",
+  "2.2d",
+  "2.3a",
+  "2.3b"
+ ],
+ "reqs": "§9.1 (items 2, 3, 6), DLY-04 (in progress), §10.6, PLAY-07, A11Y-01, A11Y-03, A11Y-07",
+ "rows": [
+  {
+   "id": "2.1",
+   "title": "Daily in progress",
+   "ids": [
+    "2.1a",
+    "2.1b"
+   ],
+   "machine": null
+  },
+  {
+   "id": "2.2",
+   "title": "The densest Today",
+   "ids": [
+    "2.2a",
+    "2.2b",
+    "2.2c",
+    "2.2d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "2.3",
+   "title": "The densest Today, scrolled to its end",
+   "ids": [
+    "2.3a",
+    "2.3b"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

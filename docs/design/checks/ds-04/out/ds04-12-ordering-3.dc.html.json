@@ -1,0 +1,76 @@
+{
+ "file": "ds04-12-ordering-3.dc.html",
+ "n": 12,
+ "title": "12 ordering: time ran out, and explaining (part 3 of 3)",
+ "w": 2244,
+ "h": 5212,
+ "frames": 10,
+ "ids": [
+  "12.10a",
+  "12.10b",
+  "12.10c",
+  "12.11a",
+  "12.11b",
+  "12.11c",
+  "12.12a",
+  "12.12b",
+  "12.12c",
+  "12.12d"
+ ],
+ "reqs": "§10.2 (presenting, locked, revealing, explaining), §7.4 QT ordering, §9.2, §10.3, §10.4, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07, A11Y-09",
+ "rows": [
+  {
+   "id": "12.10",
+   "title": "revealing: time ran out",
+   "ids": [
+    "12.10a",
+    "12.10b",
+    "12.10c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.11",
+   "title": "explaining: after an incorrect order",
+   "ids": [
+    "12.11a",
+    "12.11b",
+    "12.11c"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.12",
+   "title": "explaining: after a correct order, and after a timeout",
+   "ids": [
+    "12.12a",
+    "12.12b",
+    "12.12c",
+    "12.12d"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "ordering"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "12.10a:811/915",
+  "12.10b:811/915",
+  "12.10c:811/915",
+  "12.11a:811/915",
+  "12.11b:811/915",
+  "12.11c:2020/2230",
+  "12.12a:811/915",
+  "12.12b:811/915",
+  "12.12c:811/915",
+  "12.12d:811/915"
+ ]
+}

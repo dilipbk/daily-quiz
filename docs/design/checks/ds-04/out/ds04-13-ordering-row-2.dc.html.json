@@ -1,0 +1,71 @@
+{
+ "file": "ds04-13-ordering-row-2.dc.html",
+ "n": 13,
+ "title": "13 OrderingRow: lists, long text, Reduce Motion (part 2 of 2)",
+ "w": 2244,
+ "h": 5742,
+ "frames": 14,
+ "ids": [
+  "13.5a",
+  "13.5b",
+  "13.5c",
+  "13.5d",
+  "13.6a",
+  "13.6b",
+  "13.6c",
+  "13.6d",
+  "13.7a",
+  "13.7b",
+  "13.7c",
+  "13.7d",
+  "13.8a",
+  "13.8b"
+ ],
+ "reqs": "QT (ordering, §7.4), §12.9 (new component), A11Y-01, A11Y-03, A11Y-05, A11Y-07, A11Y-09, A11Y-11, design standards 5",
+ "rows": [
+  {
+   "id": "13.5",
+   "title": "Three rows: the shortest list",
+   "ids": [
+    "13.5a",
+    "13.5b",
+    "13.5c",
+    "13.5d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.6",
+   "title": "Six rows: the longest list",
+   "ids": [
+    "13.6a",
+    "13.6b",
+    "13.6c",
+    "13.6d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.7",
+   "title": "Long text",
+   "ids": [
+    "13.7a",
+    "13.7b",
+    "13.7c",
+    "13.7d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.8",
+   "title": "Reduce Motion: pressed and picked up",
+   "ids": [
+    "13.8a",
+    "13.8b"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

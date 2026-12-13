@@ -1,0 +1,77 @@
+{
+ "file": "ds04-08-single-choice-1.dc.html",
+ "n": 8,
+ "title": "8 Session: single_choice, presenting (part 1 of 5)",
+ "w": 2244,
+ "h": 5248,
+ "frames": 11,
+ "ids": [
+  "8.1a",
+  "8.1b",
+  "8.1c",
+  "8.1d",
+  "8.2a",
+  "8.2b",
+  "8.2c",
+  "8.3a",
+  "8.3b",
+  "8.4a",
+  "8.4b"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
+ "rows": [
+  {
+   "id": "8.1",
+   "title": "presenting: the clock running",
+   "ids": [
+    "8.1a",
+    "8.1b",
+    "8.1c",
+    "8.1d"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.2",
+   "title": "presenting: the last 5 seconds",
+   "ids": [
+    "8.2a",
+    "8.2b",
+    "8.2c"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.3",
+   "title": "presenting: Untimed",
+   "ids": [
+    "8.3a",
+    "8.3b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.4",
+   "title": "presenting: Extended time, ×1.5",
+   "ids": [
+    "8.4a",
+    "8.4b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

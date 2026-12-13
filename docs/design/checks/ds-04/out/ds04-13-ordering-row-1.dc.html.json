@@ -1,0 +1,67 @@
+{
+ "file": "ds04-13-ordering-row-1.dc.html",
+ "n": 13,
+ "title": "13 OrderingRow: states (part 1 of 2)",
+ "w": 1792,
+ "h": 4472,
+ "frames": 12,
+ "ids": [
+  "13.1a",
+  "13.1b",
+  "13.1c",
+  "13.2a",
+  "13.2b",
+  "13.2c",
+  "13.3a",
+  "13.3b",
+  "13.3c",
+  "13.4a",
+  "13.4b",
+  "13.4c"
+ ],
+ "reqs": "QT (ordering, §7.4), §12.9 (new component), A11Y-01, A11Y-03, A11Y-05, A11Y-07, A11Y-09, A11Y-11, design standards 5",
+ "rows": [
+  {
+   "id": "13.1",
+   "title": "States while the player can move rows",
+   "ids": [
+    "13.1a",
+    "13.1b",
+    "13.1c"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.2",
+   "title": "The same states at the largest text size",
+   "ids": [
+    "13.2a",
+    "13.2b",
+    "13.2c"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.3",
+   "title": "States after “Check answer”",
+   "ids": [
+    "13.3a",
+    "13.3b",
+    "13.3c"
+   ],
+   "machine": null
+  },
+  {
+   "id": "13.4",
+   "title": "After “Check answer”, at the largest text size",
+   "ids": [
+    "13.4a",
+    "13.4b",
+    "13.4c"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

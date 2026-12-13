@@ -1,0 +1,114 @@
+{
+ "file": "ds04-09-true-false.dc.html",
+ "n": 9,
+ "title": "9 Session: true_false",
+ "w": 2244,
+ "h": 7207,
+ "frames": 18,
+ "ids": [
+  "9.1a",
+  "9.1b",
+  "9.1c",
+  "9.1d",
+  "9.2a",
+  "9.2b",
+  "9.3a",
+  "9.3b",
+  "9.3c",
+  "9.3d",
+  "9.4a",
+  "9.4b",
+  "9.4c",
+  "9.5a",
+  "9.5b",
+  "9.5c",
+  "9.6a",
+  "9.6b"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "9.1",
+   "title": "presenting",
+   "ids": [
+    "9.1a",
+    "9.1b",
+    "9.1c",
+    "9.1d"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "true_false"
+   }
+  },
+  {
+   "id": "9.2",
+   "title": "locked",
+   "ids": [
+    "9.2a",
+    "9.2b"
+   ],
+   "machine": {
+    "state": "locked",
+    "type": "true_false"
+   }
+  },
+  {
+   "id": "9.3",
+   "title": "revealing: correct",
+   "ids": [
+    "9.3a",
+    "9.3b",
+    "9.3c",
+    "9.3d"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "true_false"
+   }
+  },
+  {
+   "id": "9.4",
+   "title": "revealing: incorrect",
+   "ids": [
+    "9.4a",
+    "9.4b",
+    "9.4c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "true_false"
+   }
+  },
+  {
+   "id": "9.5",
+   "title": "revealing: time ran out",
+   "ids": [
+    "9.5a",
+    "9.5b",
+    "9.5c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "true_false"
+   }
+  },
+  {
+   "id": "9.6",
+   "title": "explaining",
+   "ids": [
+    "9.6a",
+    "9.6b"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "true_false"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "9.6a:811/915",
+  "9.6b:811/915"
+ ]
+}

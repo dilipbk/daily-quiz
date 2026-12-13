@@ -1,0 +1,58 @@
+{
+ "file": "ds04-15-exit.dc.html",
+ "n": 15,
+ "title": "15 Exit: Leave quiz",
+ "w": 1792,
+ "h": 3776,
+ "frames": 7,
+ "ids": [
+  "15.1a",
+  "15.1b",
+  "15.1c",
+  "15.2a",
+  "15.2b",
+  "15.3a",
+  "15.3b"
+ ],
+ "reqs": "PLAY-07, §10.2 (QUIT_REQUESTED, abandoned), §10.3, §10.6, §9.2 (Esc), DLY-04, CHL-03, DLY-03, A11Y-01, A11Y-03, A11Y-11",
+ "rows": [
+  {
+   "id": "15.1",
+   "title": "Leaving the Global Daily",
+   "ids": [
+    "15.1a",
+    "15.1b",
+    "15.1c"
+   ],
+   "machine": null
+  },
+  {
+   "id": "15.2",
+   "title": "Leaving another session that can be resumed: a challenge",
+   "ids": [
+    "15.2a",
+    "15.2b"
+   ],
+   "machine": null
+  },
+  {
+   "id": "15.3",
+   "title": "Leaving a practice replay",
+   "ids": [
+    "15.3a",
+    "15.3b"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "15.1a:811/915",
+  "15.1b:811/915",
+  "15.1c:774/915",
+  "15.2a:811/915",
+  "15.2b:811/915",
+  "15.3a:811/915",
+  "15.3b:811/915"
+ ]
+}

@@ -1,0 +1,27 @@
+key	string	forms	frames
+session.image.optionLabel	Flag {n}	sample content, authored per question; not an app string	10.1–10.9
+session.image.reload	Reload pictures	"Reload picture" for one picture is DS-03 8.3's (question media)	10.4
+session.image.stillLoading	Still loading		10.3c, 10.3d
+session.image.notLoaded	Picture not loaded		10.4
+session.result.correct	Correct	caption on the chosen tile and the typed-answer tile	10.6, 11.5, 11.6
+session.result.incorrect	Incorrect	caption on the chosen tile and the typed-answer tile	10.7, 11.7
+session.result.correctAnswer	Correct answer	caption on the right tile when another was chosen or time ran out	10.7, 10.8, 11.7, 11.8
+session.result.timeUp	Time’s up	shared with board 8; no blame (owner ruling 2026-12-13, q8)	10.8, 11.8
+session.image.answerIs	The answer is {label}		10.9
+session.image.yourAnswerIs	Your answer: {label}	explaining after a correct answer (described, not drawn)	10.9
+session.type.fieldLabel	Your answer		11.1–11.4, 11.8
+session.type.check	Check answer		11.1–11.8
+session.type.charsLeft	{count} characters left. An answer can be up to 256 characters.	one: "1 character left"; other: "20 characters left", "0 characters left"; the second sentence shows at 0 only	11.3
+session.type.fullAnswer	The full answer is {answer}.		11.6a, 11.6b
+session.type.typoAccepted	Accepted with a typo. It’s spelled {answer}.		11.6c, 11.6d
+session.type.notChecked	Not checked. Time ran out first.		11.8
+a11y.session.image.tile	{label}. {alt}	result prefix: "Correct, your answer. " / "Incorrect, your answer. " / "Correct answer. "	10.1–10.8
+a11y.session.image.tileLoading	{label}, picture loading		10.3
+a11y.session.image.tileFailed	{label}. Picture not loaded. {alt}		10.4
+a11y.session.announce.correct	Correct. {answer}.	shared with board 8	10.6, 11.5
+a11y.session.announce.incorrect	Incorrect. The answer is {answer}.	shared with board 8	10.7, 11.7
+a11y.session.announce.timeUp	Time’s up. The answer is {answer}.	shared with board 8	10.8, 11.8
+a11y.session.type.announce.alias	Correct. The full answer is {answer}.		11.6a, 11.6b
+a11y.session.type.announce.typo	Correct, with a typo. It’s spelled {answer}.		11.6c, 11.6d
+a11y.session.type.charsLeftAnnounce	{count} characters left	one: "1 character left"; other: "20 characters left"; announced at 20 and at 0 only	11.3
+a11y.session.image.answerHeading	{verdict}. The answer is {label}. {alt}	the explaining heading for image_choice	10.9

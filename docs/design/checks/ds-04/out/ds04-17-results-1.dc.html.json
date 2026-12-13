@@ -1,0 +1,74 @@
+{
+ "file": "ds04-17-results-1.dc.html",
+ "n": 17,
+ "title": "17 Results sequence (part 1 of 4)",
+ "w": 2244,
+ "h": 6207,
+ "frames": 10,
+ "ids": [
+  "17.1a",
+  "17.1b",
+  "17.1c",
+  "17.1d",
+  "17.2a",
+  "17.2b",
+  "17.3a",
+  "17.3b",
+  "17.4a",
+  "17.4b"
+ ],
+ "reqs": "RES-01, RES-02, RES-05, §9.3, DLY-03, DLY-06, XP-01, XP-02, STK-01, STK-06, BDG-01, A11Y-02, A11Y-03, A11Y-04",
+ "rows": [
+  {
+   "id": "17.1",
+   "title": "Settled: the result of a Global Daily (RES-01 step 7, the actions)",
+   "ids": [
+    "17.1a",
+    "17.1b",
+    "17.1c",
+    "17.1d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "17.2",
+   "title": "Step 1: the celebration, scaled to the result",
+   "ids": [
+    "17.2a",
+    "17.2b"
+   ],
+   "machine": null
+  },
+  {
+   "id": "17.3",
+   "title": "Step 2: score and accuracy",
+   "ids": [
+    "17.3a",
+    "17.3b"
+   ],
+   "machine": null
+  },
+  {
+   "id": "17.4",
+   "title": "Step 3: the XP bar fills",
+   "ids": [
+    "17.4a",
+    "17.4b"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "17.1a:785/915",
+  "17.1b:785/915",
+  "17.1c:785/915",
+  "17.1d:1925/2196",
+  "17.2a:785/915",
+  "17.2b:785/915",
+  "17.3a:785/915",
+  "17.3b:785/915",
+  "17.4a:785/915",
+  "17.4b:785/915"
+ ]
+}

@@ -1,0 +1,30 @@
+key	string	forms	frames
+session.ordering.hint	Drag a row, or tap it and then tap its new place.		12.1–12.6
+session.ordering.hint.screenReader	Use the actions Move up and Move down to change the order.	screen reader running	12.1, 12.4
+session.ordering.hint.selected	Now tap the place for {item}.	{item}: the row's text	12.3
+session.ordering.row.tapAPlace	Tap a place		12.3, 13.1e, 13.2e
+session.ordering.check	Check answer	shared with type_answer (board 11): one key	12.1–12.6
+session.ordering.verdict.correct	Correct	same string as the explanation heading	12.7
+session.ordering.verdict.incorrect	Incorrect	same string as the explanation heading	12.8, 12.9
+session.ordering.verdict.timeout	Time’s up	same string as the timer's label	12.10
+session.ordering.answerLine	The order is {list}.	{list}: Intl.ListFormat, type 'unit', style 'short' (commas, no 'and')	12.11, 12.12c
+session.ordering.answerLine.correct	{list}	the right order alone, after a correct answer	12.12a
+a11y.session.ordering.list	Your order		12.1–12.8
+a11y.session.ordering.list.right	The right order		12.9, 12.10
+a11y.session.ordering.row	{item}, {place} of {count}	numbers through Intl.NumberFormat; no plural form (count is 3 to 6)	every row
+a11y.session.ordering.row.picked	Picked up	appended to the row label	12.2, 13.1d
+a11y.session.ordering.row.selected	Selected to move	appended to the row label	12.3, 13.1e
+a11y.session.ordering.row.correct	Correct place	appended	12.7, 12.8, 13.3
+a11y.session.ordering.row.incorrect	Incorrect place, belongs at {place}	appended	12.8, 13.3
+a11y.session.ordering.row.revealed	Correct order	appended	12.9, 12.10, 13.3
+a11y.session.ordering.action.up	Move up	accessibility action	12.4
+a11y.session.ordering.action.down	Move down	accessibility action	12.4
+a11y.session.ordering.placeHint	Double tap to put {item} here.	hint on the other rows while one is selected	12.3
+a11y.session.ordering.announce.selected	{item}, selected to move.		12.3
+a11y.session.ordering.announce.placed	{item}, now {place} of {count}.		12.3
+a11y.session.ordering.announce.movedUp	{item}, moved up. Now {place} of {count}.		12.4
+a11y.session.ordering.announce.movedDown	{item}, moved down. Now {place} of {count}.		12.4
+a11y.session.ordering.result.correct	Correct. {list}.	label of the explanation's result heading	12.7, 12.12a
+a11y.session.ordering.result.incorrect	Incorrect. The order is {list}.		12.8, 12.9, 12.11
+a11y.session.ordering.result.timeout	Time’s up. The order is {list}.		12.10, 12.12c
+a11y.session.timer.fiveLeft	5 seconds left	announced once, politely; '{n} seconds left' / '1 second left' is lib's timer label	12.5

@@ -1,0 +1,95 @@
+{
+ "file": "ds04-12-ordering-2.dc.html",
+ "n": 12,
+ "title": "12 ordering: locked and revealing (part 2 of 3)",
+ "w": 2244,
+ "h": 5788,
+ "frames": 13,
+ "ids": [
+  "12.6a",
+  "12.6b",
+  "12.7a",
+  "12.7b",
+  "12.7c",
+  "12.7d",
+  "12.8a",
+  "12.8b",
+  "12.8c",
+  "12.8d",
+  "12.9a",
+  "12.9b",
+  "12.9c"
+ ],
+ "reqs": "§10.2 (presenting, locked, revealing, explaining), §7.4 QT ordering, §9.2, §10.3, §10.4, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07, A11Y-09",
+ "rows": [
+  {
+   "id": "12.6",
+   "title": "locked: the order is being checked",
+   "ids": [
+    "12.6a",
+    "12.6b"
+   ],
+   "machine": {
+    "state": "locked",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.7",
+   "title": "revealing: correct",
+   "ids": [
+    "12.7a",
+    "12.7b",
+    "12.7c",
+    "12.7d"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.8",
+   "title": "revealing: incorrect, first each row is marked",
+   "ids": [
+    "12.8a",
+    "12.8b",
+    "12.8c",
+    "12.8d"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.9",
+   "title": "revealing: incorrect, then the right order is shown",
+   "ids": [
+    "12.9a",
+    "12.9b",
+    "12.9c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "ordering"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "12.6a:811/915",
+  "12.6b:811/915",
+  "12.7a:811/915",
+  "12.7b:811/915",
+  "12.7c:811/915",
+  "12.7d:1244/1348",
+  "12.8a:811/915",
+  "12.8b:811/915",
+  "12.8c:811/915",
+  "12.8d:1244/1348",
+  "12.9a:811/915",
+  "12.9b:811/915",
+  "12.9c:811/915"
+ ]
+}

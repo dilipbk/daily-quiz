@@ -1,0 +1,52 @@
+{
+ "file": "ds04-04-today-next-unlock.dc.html",
+ "n": 4,
+ "title": "4 Today: next unlock",
+ "w": 2244,
+ "h": 5271,
+ "frames": 8,
+ "ids": [
+  "4.1a",
+  "4.1b",
+  "4.1c",
+  "4.1d",
+  "4.2a",
+  "4.2b",
+  "4.3a",
+  "4.3b"
+ ],
+ "reqs": "§9.1, DLY-04 (next unlock), DLY-02, STK-03, A11Y-01, A11Y-03, A11Y-07",
+ "rows": [
+  {
+   "id": "4.1",
+   "title": "Default: the countdown, and the primary moves down",
+   "ids": [
+    "4.1a",
+    "4.1b",
+    "4.1c",
+    "4.1d"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.2",
+   "title": "The last minute before 00:00",
+   "ids": [
+    "4.2a",
+    "4.2b"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.3",
+   "title": "00:00 arrives while Today is open",
+   "ids": [
+    "4.3a",
+    "4.3b"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

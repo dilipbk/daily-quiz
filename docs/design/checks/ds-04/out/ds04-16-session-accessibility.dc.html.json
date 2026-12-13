@@ -1,0 +1,95 @@
+{
+ "file": "ds04-16-session-accessibility.dc.html",
+ "n": 16,
+ "title": "16 Session with accessibility settings",
+ "w": 1340,
+ "h": 6562,
+ "frames": 10,
+ "ids": [
+  "16.1a",
+  "16.1b",
+  "16.2a",
+  "16.2b",
+  "16.3a",
+  "16.3b",
+  "16.4a",
+  "16.4b",
+  "16.5a",
+  "16.6a"
+ ],
+ "reqs": "A11Y-12, A11Y-04, A11Y-01, A11Y-02, A11Y-11, A11Y-07, §9.2, §10.3, DS-03 8.4, 9.1, 9.2",
+ "rows": [
+  {
+   "id": "16.1",
+   "title": "Dyslexia-friendly font",
+   "ids": [
+    "16.1a",
+    "16.1b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  },
+  {
+   "id": "16.2",
+   "title": "Larger answer buttons",
+   "ids": [
+    "16.2a",
+    "16.2b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  },
+  {
+   "id": "16.3",
+   "title": "Reduce Motion: the timer in its last 5 seconds",
+   "ids": [
+    "16.3a",
+    "16.3b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  },
+  {
+   "id": "16.4",
+   "title": "A screen reader is running",
+   "ids": [
+    "16.4a",
+    "16.4b"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  },
+  {
+   "id": "16.5",
+   "title": "Tablet, landscape, with a hardware keyboard: light",
+   "ids": [
+    "16.5a"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  },
+  {
+   "id": "16.6",
+   "title": "Tablet, landscape, with a hardware keyboard: dark",
+   "ids": [
+    "16.6a"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "all"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

@@ -1,0 +1,83 @@
+{
+ "file": "ds04-08-single-choice-3.dc.html",
+ "n": 8,
+ "title": "8 Session: single_choice, locked and revealing (part 3 of 5)",
+ "w": 2244,
+ "h": 5343,
+ "frames": 14,
+ "ids": [
+  "8.8a",
+  "8.8b",
+  "8.8c",
+  "8.8d",
+  "8.9a",
+  "8.9b",
+  "8.9c",
+  "8.9d",
+  "8.10a",
+  "8.10b",
+  "8.10c",
+  "8.11a",
+  "8.11b",
+  "8.11c"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
+ "rows": [
+  {
+   "id": "8.8",
+   "title": "The tap, then locked",
+   "ids": [
+    "8.8a",
+    "8.8b",
+    "8.8c",
+    "8.8d"
+   ],
+   "machine": {
+    "state": "locked",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.9",
+   "title": "revealing: correct",
+   "ids": [
+    "8.9a",
+    "8.9b",
+    "8.9c",
+    "8.9d"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.10",
+   "title": "revealing: incorrect",
+   "ids": [
+    "8.10a",
+    "8.10b",
+    "8.10c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.11",
+   "title": "revealing: time ran out",
+   "ids": [
+    "8.11a",
+    "8.11b",
+    "8.11c"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "single_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

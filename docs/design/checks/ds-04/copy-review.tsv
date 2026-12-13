@@ -1,0 +1,47 @@
+key	string	forms	frames
+review.title	Review answers		18.1–18.6
+review.subtitle	{quiz} · {date}	quiz: "Today’s quiz", "Daily 5" or the quiz title; date by Intl.DateTimeFormat (weekday, month, day): "Sunday, December 13"	18.1–18.6
+a11y.nav.up	Navigate up	Android; the platform’s own string	18.1–18.6
+review.summary.score	{right} of {total} correct	"6 of 8 correct"; "1 of 1 correct"; "0 of 8 correct"	18.1, 18.6
+review.summary.incorrect	Questions {list} were incorrect.	one: "Question 3 was incorrect."; other: "Questions 3 and 7 were incorrect."; list by Intl.ListFormat ("2, 3 and 7")	18.1, 18.4
+review.summary.unanswered	Questions {list} had no answer.	one: "Question 7 had no answer."; other: "Questions 6 and 7 had no answer."	18.4
+review.summary.perfect	Every answer was correct.		18.6
+review.item.counter	Question {n} of {total} · {category}	"Question 1 of 8 · Science"; "Question 1 of 1"	18.1–18.6
+a11y.review.item.heading	Question {n} of {total}, {category}. {result}. {question}	result: review.result.correct, review.result.incorrect or review.result.none	18.1–18.6
+review.result.correct	Correct		18.1–18.6
+review.result.incorrect	Incorrect		18.2, 18.4
+review.result.timeout	Time’s up	shown on the panel; the heading reads review.result.none	18.4
+review.result.none	No answer		18.4
+review.answer.yours	Your answer		18.1–18.6
+review.answer.correct	Correct answer		18.2, 18.4
+review.answer.full	Full answer: {answer}	shown when an alias or a forgiven typo was accepted	18.2
+review.order.yours	Your order		18.3, 18.4
+review.order.belongs	Belongs at {place}	place is a number, 1 to 6	18.4
+a11y.review.order.row	{item}, {place} of {total}, {result}	result: "correct place" or "incorrect place, belongs at {right}"	18.3, 18.4
+a11y.review.image	Flag of {name}	alt text comes from the question’s media (A11Y-10); after the answer it may name the picture	18.2
+review.source	Source: {name}	one: "Source:"; several: "Sources" as a heading with one link each (DS-03 14.1)	18.1–18.6
+review.report	Report a problem	same string as the session’s ExplanationPanel	18.1–18.6
+review.practice.action	Play again for practice		18.5
+review.practice.note	Practice earns no XP and doesn’t change today’s score or streak.	for a non-daily quiz: "Practice earns half the XP." (PLAY-02), not drawn	18.5
+share.title	Share your result		19.1–19.5
+a11y.sheet.handle	Drag handle	Android; "Close" on iPhone	19.1–19.5
+a11y.share.image	Share image preview: {kind}, {date}, {right} of {total}, {streak}-day streak.	date long ("December 13, 2026"); streak one: "1-day streak"; no streak: the clause is left out	19.1, 19.2, 19.5, 19.6
+a11y.share.making	Making the share image		19.3
+share.image.brand	Octoday	not translated	19.6
+share.image.kind	Global Daily	also "Daily 5" and the category name ("Sports")	19.1, 19.2, 19.6
+share.image.date	{date}	Intl.DateTimeFormat medium: "Dec 13, 2026"	19.6
+share.image.score	{right} of {total}	"6 of 8"; "1 of 1"	19.6
+share.image.streak	{count}-day streak	one: "1-day streak"; other: "13-day streak"; zero: line left out	19.1, 19.6
+share.link	octoday.app	not translated; never breaks	19.1–19.6
+share.text.header	Octoday {kind}, {date}	date long: "December 13, 2026"	19.1–19.5
+share.text.result	{right} of {total}: {right} right, {wrong} wrong	"6 of 8: 6 right, 2 wrong"; "1 of 1: 1 right, 0 wrong"	19.1–19.5
+share.text.grid	■ (correct), ⊠ (incorrect)	U+25A0 and U+22A0, one per question; not translated	19.1–19.5
+share.text.streak	{count}-day streak	as share.image.streak	19.1–19.5
+a11y.share.text	Octoday {kind}, {date}: {right} of {total}, {right} right and {wrong} wrong, on a {count}-day streak. octoday.app.	the text preview read as one block	19.1–19.5
+share.note	Friends get the picture and this text. Neither shows a question or an answer.		19.1, 19.2, 19.5
+share.action	Share result	same string as the results’ secondary button	19.1, 19.2, 19.5
+share.failed.title	We couldn’t make the share image		19.3
+share.failed.body	You can still share your result as text.		19.3
+share.failed.action	Share as text		19.3
+share.system.title	Octoday {kind}, {date}	the title handed to the system share sheet	19.4
+share.offline.banner	You’re offline. Your result is saved on this phone.	stand-in for the results’ banner; board 17 owns the string	19.5
