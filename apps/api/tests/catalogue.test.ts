@@ -13,7 +13,7 @@ const question = (parts: Partial<Parameters<typeof cardOf>[0][number]> = {}) => 
   ...parts,
 });
 
-describe('a quiz card', () => {
+describe('ADR 0114: a quiz card', () => {
   it('counts its questions and sums their Standard limits (spec §10.3)', () => {
     const card = cardOf(
       [
@@ -60,7 +60,7 @@ describe('a quiz card', () => {
   });
 });
 
-describe('a cursor', () => {
+describe('EXP-05: a cursor', () => {
   const shape = z.tuple([z.iso.datetime({ precision: 6 }), z.string()]);
 
   it('round-trips what the last row held, and fits a URL', () => {
@@ -86,7 +86,7 @@ describe('a cursor', () => {
   });
 });
 
-describe('a tag', () => {
+describe('ADR 0114: a tag', () => {
   it('is the same for the same body and differs on any change', () => {
     const body = { items: [{ id: 'a', version: 1 }], nextCursor: null };
     expect(tagOf(body)).toBe(tagOf(structuredClone(body)));

@@ -301,19 +301,17 @@ export function livePublications(
 const newestOf = sql`(SELECT n.version, n.published FROM content_publications n
                        WHERE n.kind = i.kind AND n.id = i.id ORDER BY n.version DESC LIMIT 1)`;
 
-/** The serving rule: a quiz, published as `p`, is served only while none of its questions is retired. */
-const servable = sql`NOT EXISTS (
+/** The serving rule: a quiz, published as `p`, is live only while none of its questions is retired. */
+const noQuestionRetired = sql`NOT EXISTS (
     SELECT FROM jsonb_array_elements(p.published->'questionRefs') r
       JOIN content_items q ON q.kind = 'question' AND q.id = r->>'id'
      WHERE q.retired_at IS NOT NULL)`;
-
-const microseconds = sql`'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
 
 export interface LiveFilter {
   readonly id?: string;
   readonly domain?: string;
   readonly topic?: string;
-  /** The last row of the page before: its `createdAt` to the microsecond, and its id. */
+  /** The last row of the page before: its `created_at` in microseconds since 1970, and its id. */
   readonly after?: readonly [createdAt: string, id: string];
 }
 
@@ -335,16 +333,17 @@ export async function livePage(
 ): Promise<LiveRow[]> {
   const [createdAt, id] = filter.after ?? [null, null];
   const result = await executor.execute<LiveRow>(sql`
-    SELECT i.id, to_char(i.created_at AT TIME ZONE 'UTC', ${microseconds}) AS created_at,
+    SELECT i.id, (extract(epoch FROM i.created_at) * 1000000)::bigint::text AS created_at,
            p.published
       FROM content_items i CROSS JOIN LATERAL ${newestOf} p
      WHERE i.kind = ${kind} AND i.retired_at IS NULL
        AND (${filter.id ?? null}::text IS NULL OR i.id = ${filter.id ?? null})
        AND (${filter.domain ?? null}::text IS NULL OR p.published->>'domain' = ${filter.domain ?? null})
        AND (${filter.topic ?? null}::text IS NULL OR p.published->>'topic' = ${filter.topic ?? null})
-       AND ${kind === 'quiz' ? servable : sql`true`}
-       AND (${createdAt}::timestamptz IS NULL
-            OR (i.created_at, i.id) < (${createdAt}::timestamptz, ${id}))
+       AND ${kind === 'quiz' ? noQuestionRetired : sql`true`}
+       AND (${createdAt}::bigint IS NULL
+            OR (i.created_at, i.id)
+               < ('epoch'::timestamptz + ${createdAt}::bigint * interval '1 microsecond', ${id}))
      ORDER BY i.created_at DESC, i.id DESC
      LIMIT ${limit}`);
   return result.rows;
@@ -359,7 +358,7 @@ export interface CollectionQuizRow extends Record<string, unknown> {
 }
 
 /**
- * A collection that is not retired, at `version` or else its newest, and its servable quizzes
+ * A collection that is not retired, at `version` or else its newest, and its live quizzes
  * after place `after`, in its own order. One row with no quiz when it has none; no row when
  * there is no such collection.
  */
@@ -382,7 +381,7 @@ export async function collectionQuizzes(
           FROM jsonb_array_elements_text(c.published->'quizzes') WITH ORDINALITY e(id, ordinal)
           JOIN content_items i ON i.kind = 'quiz' AND i.id = e.id AND i.retired_at IS NULL
          CROSS JOIN LATERAL ${newestOf} p
-         WHERE e.ordinal > ${at.after} AND ${servable}
+         WHERE e.ordinal > ${at.after} AND ${noQuestionRetired}
          ORDER BY e.ordinal LIMIT ${limit}) q ON true
      ORDER BY q.ordinal`);
   return result.rows;

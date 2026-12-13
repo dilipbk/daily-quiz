@@ -5,7 +5,7 @@ import { imageAssetSchema } from '../published.ts';
 import { maxSessionQuestions } from '../questions.ts';
 
 // The catalogue (spec §19.3, EXP-02): the taxonomy, the quizzes and the collections a player can
-// browse (ADR 0114). Search arrives with BE-19.
+// browse (ADR 0114).
 
 const nameSchema = z.string().min(1).max(80);
 
@@ -48,7 +48,7 @@ export const quizSchema = z.object({
    */
   questionTypes: z.array(z.string().regex(/^[a-z][a-z0-9_]{0,31}$/)).max(32),
   /** The regions its questions are specific to, as ISO 3166-1 alpha-2 codes (L10N-06). */
-  regionTags: z.array(z.string().regex(/^[A-Z]{2}$/)).max(maxSessionQuestions),
+  regionTags: z.array(z.string().regex(/^[A-Z]{2}$/)).max(250),
 });
 
 export const quizPageSchema = pageOf(quizSchema);

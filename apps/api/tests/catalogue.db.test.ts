@@ -236,7 +236,7 @@ describe('EXP-02: domain to topic to quiz list', () => {
   });
 });
 
-describe('ETags', () => {
+describe('spec §19.2: ETags', () => {
   it('an answer revalidates with its tag, and a publish changes a list’s', async () => {
     const get = api();
     for (const path of [
@@ -279,7 +279,11 @@ describe('EXP-05: cursor pagination', () => {
 
   it('a cursor the server did not make is refused', async () => {
     const get = api();
-    for (const cursor of ['b2Zmc2V0', 'WzEsMl0', Buffer.from('["x","y"]').toString('base64url')]) {
+    const forged = ['[1,2]', '["x","y"]', '["1","a\\u0000"]', '["99999999999999999","a"]'];
+    for (const cursor of [
+      'b2Zmc2V0',
+      ...forged.map((text) => Buffer.from(text).toString('base64url')),
+    ]) {
       const response = await get(`/quizzes?cursor=${cursor}`);
       expect(response.status, cursor).toBe(400);
       expect(((await response.json()) as { code: string }).code).toBe('invalid_request');
@@ -424,7 +428,7 @@ describe('ADR 0114: a quiz is served only while none of its questions is retired
   });
 });
 
-describe('collections', () => {
+describe('ADR 0114: collections', () => {
   it('GET /collections lists the live ones, newest first, without a retired one', async () => {
     await collection('to-retire', ['physics-one']);
     await collection('kept', ['physics-one']);
@@ -460,6 +464,20 @@ describe('collections', () => {
     const response = await api()('/collections/emptied');
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ items: [], nextCursor: null });
+  });
+
+  it('a retired quiz in the middle leaves full pages and the right end', async () => {
+    const names = ['mid-a', 'mid-b', 'mid-c', 'mid-d'];
+    for (const id of names) await quiz(id, { topic: 'physics' });
+    await collection('holed', names);
+    await retire('quiz', 'mid-b');
+
+    // Exactly three are left: one page of three, with no next cursor.
+    const { pages } = await walk('/collections/holed', 3);
+    expect(pages.map((page) => page.items.map(({ id }) => id))).toEqual([
+      ['mid-a', 'mid-c', 'mid-d'],
+    ]);
+    expect((await walk('/collections/holed', 2)).ids).toEqual(['mid-a', 'mid-c', 'mid-d']);
   });
 
   it('a retired collection and an unknown one are 404, with a cursor or without', async () => {

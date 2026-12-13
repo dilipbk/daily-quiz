@@ -1,5 +1,4 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
 import type { GuestResponse } from '@repo/contracts';
 import { eq } from 'drizzle-orm';
 import { Client } from 'pg';
@@ -449,8 +448,6 @@ describe('the budget of every request', () => {
     });
     expectIndexUsed(plan, 'content_items_kind_created_at_id_idx');
     expectIndexUsed(plan, 'content_publications_pkey');
-    // BE13_PLAN=<file> saves the plan, for the evidence in docs/plans/BE-13-evidence.
-    if (process.env.BE13_PLAN) writeFileSync(process.env.BE13_PLAN, JSON.stringify(plan, null, 1));
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {

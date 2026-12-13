@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mvpRegistry, standardLimitMs } from '@repo/quiz-engine';
 import type { TimingConfig } from '@repo/quiz-engine';
 import { taxonomy } from '@repo/content-tools';
+import type { Difficulty } from '@repo/content-tools';
 import type {
   Collection,
   CollectionPage,
@@ -11,6 +12,7 @@ import type {
   QuizPage,
   Topic,
 } from '@repo/contracts';
+import { idSchema } from '@repo/contracts';
 import * as z from 'zod';
 import type { Db } from '../db/client.ts';
 import { ApiError } from '../http/problem.ts';
@@ -20,13 +22,14 @@ import type { StoredCollection, StoredQuiz } from './service.ts';
 // The catalogue's rules (ADR 0114): what a quiz's card holds, how a list is walked, and the tag
 // an answer is revalidated with.
 
-const difficulties = ['easy', 'medium', 'hard'] as const;
+/** Easiest first: a quiz's difficulty is the mean of its questions' places here. */
+export const difficulties = ['easy', 'medium', 'hard'] as const satisfies readonly Difficulty[];
 
 /** What a quiz's card is computed from: one entry for each question, in play order. */
 export interface CardQuestion {
   readonly type: string;
   readonly hasMediaOrMath: boolean;
-  readonly difficulty: (typeof difficulties)[number];
+  readonly difficulty: Difficulty;
   readonly regionTags: readonly string[];
 }
 
@@ -34,7 +37,7 @@ export interface CardQuestion {
 export interface QuizCard {
   readonly questionCount: number;
   readonly estimatedSeconds: number;
-  readonly difficulty: (typeof difficulties)[number];
+  readonly difficulty: Difficulty;
   readonly questionTypes: readonly string[];
   readonly regionTags: readonly string[];
 }
@@ -46,7 +49,7 @@ export function cardOf(questions: readonly CardQuestion[], timing: TimingConfig)
     return standardLimitMs(timeClass, question.hasMediaOrMath, timing);
   };
   const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
-  // The mean on easy 1, medium 2, hard 3; Math.round sends a half up, to the harder.
+  // Math.round sends a half up, to the harder.
   const mean =
     sum(questions.map(({ difficulty }) => difficulties.indexOf(difficulty))) / questions.length;
   return {
@@ -129,21 +132,24 @@ const toCollection = (collection: StoredCollection): Collection => ({
   description: collection.description ?? null,
 });
 
-/** The item's creation time to the microsecond, and its id: both immutable. */
-const ITEM_CURSOR = z.tuple([z.iso.datetime({ precision: 6 }), z.string().max(64)]);
+/**
+ * The item's creation time in microseconds since 1970, and its id: both immutable. Digits, so
+ * no cursor can name an instant Postgres refuses.
+ */
+const ITEM_CURSOR = z.tuple([z.string().regex(/^\d{1,16}$/), idSchema]);
 
 async function itemPage<Item>(
   db: Db,
   kind: 'quiz' | 'collection',
   { cursor, limit = DEFAULT_LIMIT, ...filter }: PageQuery & queries.LiveFilter,
-  toItem: (published: never) => Item,
+  toItem: (published: unknown) => Item,
 ): Promise<{ items: Item[]; nextCursor: string | null }> {
   const after = decodeCursor(ITEM_CURSOR, cursor);
   const rows = await queries.livePage(db, kind, { ...filter, after }, limit + 1);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: page.map((row) => toItem(row.published as never)),
+    items: page.map((row) => toItem(row.published)),
     nextCursor:
       rows.length > limit && last !== undefined ? encodeCursor([last.created_at, last.id]) : null,
   };
@@ -152,24 +158,15 @@ async function itemPage<Item>(
 export const quizPage = (
   db: Db,
   query: PageQuery & { domain?: string | undefined; topic?: string | undefined },
-): Promise<QuizPage> => itemPage(db, 'quiz', query, toQuiz);
+): Promise<QuizPage> => itemPage(db, 'quiz', query, (held) => toQuiz(held as StoredQuiz));
 
 export const collectionPage = (db: Db, query: PageQuery): Promise<CollectionPage> =>
-  itemPage(db, 'collection', query, toCollection);
+  itemPage(db, 'collection', query, (held) => toCollection(held as StoredCollection));
 
 /** The quiz as it is live, or nothing when it or one of its questions is retired. */
 export async function quiz(db: Db, id: string): Promise<Quiz | undefined> {
   const [row] = await queries.livePage(db, 'quiz', { id }, 1);
   return row && toQuiz(row.published as StoredQuiz);
-}
-
-/**
- * The questions a new session of the quiz plays, in order, each to be served at its live version;
- * nothing when the quiz is not served (ADR 0114). For the ticket that starts quiz sessions.
- */
-export async function quizQuestionIds(db: Db, id: string): Promise<string[] | undefined> {
-  const [row] = await queries.livePage(db, 'quiz', { id }, 1);
-  return row && (row.published as StoredQuiz).questionRefs.map((ref) => ref.id);
 }
 
 /** The collection's version the walk began on, and the place of the last quiz it gave. */
