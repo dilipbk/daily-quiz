@@ -72,7 +72,7 @@ describe('authProvider', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('reports a sign-out the server did not make, so the page never looks signed out', async () => {
+  it('ADM-01: reports a sign-out the server did not make, so the page never looks signed out', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(() =>

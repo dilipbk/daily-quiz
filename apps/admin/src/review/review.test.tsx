@@ -18,8 +18,12 @@ const opened = (id: string) => screen.findByRole('heading', { level: 1, name: ne
 /** Waits for the version, then past the half second its keys are ignored for. */
 async function reviewing(id: string) {
   await opened(id);
-  act(() => vi.advanceTimersByTime(500));
+  await act(() => vi.advanceTimersByTime(500));
 }
+const approvable = () =>
+  waitFor(() => {
+    expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
+  });
 const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
 
 beforeEach(() => {
@@ -107,19 +111,15 @@ describe('the review screen', () => {
     const api = fakeApi();
     open();
     await reviewing(meridian);
-    const enabled = () =>
-      waitFor(() => {
-        expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
-      });
-    await enabled();
+    await approvable();
 
     approve();
     await opened(blood);
-    await enabled();
+    await approvable();
     approve();
     expect(api.writes()).toHaveLength(1);
 
-    act(() => vi.advanceTimersByTime(500));
+    await act(() => vi.advanceTimersByTime(500));
     approve();
     await opened(galaxy);
     expect(api.writes()).toHaveLength(2);
@@ -171,6 +171,33 @@ describe('the review screen', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
     });
+
+    press('a');
+    await waitFor(() => {
+      expect(api.writes()).toHaveLength(1);
+    });
+    expect(await screen.findByText(blood)).toBeDefined();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+
+  it('ADM-01: returns to the queue from a waiting version that is not on the page read', async () => {
+    const page = files.slice(0, 2).map((file) => ({
+      kind: 'question',
+      id: file.id,
+      version: 2,
+      createdAt: '2026-12-13T08:00:00.000Z',
+      domain: file.domain,
+      questionType: file.question.type,
+      difficulty: file.difficulty,
+    }));
+    const api = fakeApi(({ path }) =>
+      path === '/admin/review-queue'
+        ? Response.json({ items: page, nextCursor: null, waiting: 3 })
+        : undefined,
+    );
+    open(galaxy);
+    await reviewing(galaxy);
+    await approvable();
 
     press('a');
     await waitFor(() => {

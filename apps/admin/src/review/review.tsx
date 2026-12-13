@@ -116,6 +116,7 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
   });
   // The one after this in the queue, so an older item left undecided is not offered again. Past
   // the page's end, or for a waiting version not on it, that is unknown: the queue opens instead.
+  // A version no longer waiting offers the oldest that is (index -1 + 1).
   const waiting = queue.data ?? [];
   const at = waiting.findIndex((item) => item.id === version.id);
   const next = at === -1 && version.status === 'in_review' ? undefined : waiting[at + 1];
