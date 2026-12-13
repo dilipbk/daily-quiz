@@ -1,12 +1,25 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The API serves the build at /console (ADR 0112). `pnpm dev` proxies /admin to a local API and
-// sends the API's own origin, so the API's ADMIN_ORIGIN check passes with no setting changed. The
-// staff cookie is SameSite=Strict, so another site still cannot write through this proxy.
+// The API serves the build at /console (ADR 0112). `pnpm dev` proxies /admin to a local API.
 const api = 'http://127.0.0.1:3000';
 export default defineConfig({
   base: '/console/',
   plugins: [react()],
-  server: { proxy: { '/admin': { target: api, headers: { origin: api } } } },
+  server: {
+    proxy: {
+      '/admin': {
+        target: api,
+        // This page's own writes carry the API's origin, so ADMIN_ORIGIN stays as it is. Any other
+        // page's keep theirs and are refused: another localhost port is same-site for the cookie.
+        configure: (proxy) => {
+          proxy.on('proxyReq', (outgoing, incoming) => {
+            if (incoming.headers.origin === `http://${incoming.headers.host ?? ''}`) {
+              outgoing.setHeader('origin', api);
+            }
+          });
+        },
+      },
+    },
+  },
 });

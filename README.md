@@ -58,7 +58,7 @@ To time a review: sign in, review 21 questions in one sitting, then run `pnpm --
 
 An API started without Docker (`pnpm --filter @repo/api start`) serves `/console` only after `pnpm --filter @repo/admin build`: it serves `apps/admin/dist`, and nothing at `/console` while that is missing.
 
-To work on the console itself, run `pnpm --filter @repo/admin dev` beside the API and open http://localhost:5173/console/. Vite reloads on each change. It proxies `/admin` to the API on port 3000 with the API's own origin, so the API keeps `ADMIN_ORIGIN=http://127.0.0.1:3000` and http://127.0.0.1:3000/console keeps working.
+To work on the console itself, run `pnpm --filter @repo/admin dev` beside the API and open http://localhost:5173/console/. Vite reloads on each change. It proxies `/admin` to the API on port 3000 and gives the dev page's own requests the API's origin, so the API keeps `ADMIN_ORIGIN=http://127.0.0.1:3000` and http://127.0.0.1:3000/console keeps working. A request from any other page keeps its origin and is refused.
 
 The API reads its settings from the environment; [`.env.example`](.env.example) lists them. The image is described in ADR 0079 and the migration step in ADR 0080.
 
