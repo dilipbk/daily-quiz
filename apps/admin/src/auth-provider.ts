@@ -9,7 +9,9 @@ export const authProvider: AuthProvider = {
   },
   // A session that has already ended answers 401, which is signed out all the same.
   logout: async () => {
-    await call(adminSignOut).catch(() => undefined);
+    await call(adminSignOut).catch((error: unknown) => {
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
+    });
   },
   checkAuth: async () => {
     await call(adminWhoAmI);
