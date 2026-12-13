@@ -201,12 +201,12 @@ describe('GET /config (ADM-04, ADR 0088)', () => {
     });
   });
 
-  it('minAppVersion forces nobody (0.0.0)', async () => {
+  it('minAppVersion forces nobody (0.0.0), and Explore is off until FE-14 turns it on', async () => {
     const config = await configOf(await configApp().request('/config'));
 
     expect(config.minAppVersion).toStrictEqual({ ios: '0.0.0', android: '0.0.0' });
     expect(config.updateUrl).toStrictEqual({});
-    expect(config.flags).toStrictEqual({});
+    expect(config.flags).toStrictEqual({ explore: false });
   });
 
   it('the body holds nothing about daily sets (ADR 0024, S13)', async () => {

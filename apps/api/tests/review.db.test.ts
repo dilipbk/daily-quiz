@@ -87,7 +87,7 @@ describe('GET /admin/review-queue', () => {
     expect(all.items.filter((item) => item.kind === 'question').map((item) => item.id)).toEqual(
       [...questions].sort(),
     );
-    expect(all.items[0]).toEqual({
+    expect(all.items.find((item) => item.kind === 'question')).toEqual({
       kind: 'question',
       id: expect.any(String) as unknown,
       version: 1,
@@ -111,7 +111,11 @@ describe('GET /admin/review-queue', () => {
 
     const quizzes = await queue('?kind=quiz');
     expect(quizzes.items.every((item) => item.kind === 'quiz')).toBe(true);
-    expect(quizzes.waiting).toBe(all.waiting - questions.length);
+    const collections = await queue('?kind=collection');
+    expect(collections.items).toMatchObject([
+      { kind: 'collection', id: 'example-starter-quizzes', domain: null },
+    ]);
+    expect(quizzes.waiting).toBe(all.waiting - questions.length - collections.waiting);
   });
 
   it('refuses a cursor it did not make', async () => {
@@ -175,6 +179,26 @@ describe('approve', () => {
     });
     expect((await queue()).items.map((item) => item.id)).not.toContain(id);
     expect(await actionsOn(id)).toEqual([{ actor: 'rita', action: 'approve', version: 1 }]);
+  });
+
+  it('ADR 0114: a collection is read and decided like any version, and refused while its quiz waits', async () => {
+    const path = '/admin/content/collection/example-starter-quizzes/versions/1';
+
+    const read = await api.send('GET', path, { cookie: rita });
+    expect(await read.json()).toMatchObject({
+      kind: 'collection',
+      status: 'in_review',
+      level: 'ready',
+      issues: [],
+      file: { slug: 'example-starter-quizzes', quizzes: ['example-science-warm-up'] },
+    });
+
+    const response = await api.send('POST', `${path}/approve`, { cookie: rita });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      code: 'content_refused',
+      detail: expect.stringContaining('example-science-warm-up') as unknown,
+    });
   });
 
   it('a body cannot name the reviewer: an unknown field is refused', async () => {

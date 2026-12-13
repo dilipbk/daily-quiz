@@ -157,7 +157,17 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getMe: 4,
   updateMe: 9,
   putDevice: 4,
+  // The catalogue (ADR 0114): the taxonomy is code, and each list or detail is one select.
+  getDomains: 1,
+  getTopic: 1,
+  listQuizzes: 2,
+  getQuiz: 2,
+  listCollections: 2,
+  getCollection: 2,
 };
+
+/** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
+const SIGNED_IN_EXTRA = 2;
 
 /** A guest call for a device that has its player: the limit, the lookup, the session. */
 const GUEST_RENEWAL_BUDGET = 3;
@@ -227,6 +237,7 @@ describe('the budget of every request', () => {
         limitDevice: () => Promise.resolve(),
         ready: () => true,
       }),
+      db: drizzle,
     });
 
     expect(Object.keys(handlers).filter((name) => !(name in HANDLER_BUDGETS))).toEqual([]);
@@ -346,6 +357,102 @@ describe('the budget of every request', () => {
     for (const index of ['players_pkey', 'auth_users_player_id_key', 'profiles_pkey']) {
       expectIndexUsed(byPlayer, index);
     }
+  });
+
+  it('the catalogue keeps its budgets at a full page of 50 on 100,000 items, and walks its index', async () => {
+    const owner = new Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    try {
+      // 10,000 quizzes of three questions, one in ten on physics; 90,000 questions; 60 collections.
+      await owner.query(`
+        INSERT INTO staff (handle, role) VALUES ('seed', 'reviewer');
+        INSERT INTO content_items (kind, id, created_at)
+          SELECT CASE WHEN n <= 10000 THEN 'quiz' ELSE 'question' END, 'seed-' || n,
+                 now() - n * interval '1 second'
+            FROM generate_series(1, 100000) n;
+        INSERT INTO content_items (kind, id)
+          SELECT 'collection', 'seed-c-' || n FROM generate_series(1, 60) n;
+        INSERT INTO content_versions (kind, id, version, file, file_hash)
+          SELECT kind, id, 1, '{}', md5(id) FROM content_items;
+        INSERT INTO content_publications (kind, id, version, published, reviewer)
+          SELECT kind, id, 1, CASE kind
+            WHEN 'quiz' THEN jsonb_build_object(
+              'id', id, 'version', 1, 'title', 'Quiz ' || id, 'locale', 'en', 'domain', 'science',
+              'topic', CASE WHEN id LIKE '%7' THEN 'physics' ELSE 'space' END,
+              'questionRefs', (SELECT jsonb_agg(jsonb_build_object('id', 'seed-' || (10000 + q), 'version', 1))
+                                 FROM generate_series(1, 3) q),
+              'card', '{"questionCount":3,"estimatedSeconds":60,"difficulty":"medium","questionTypes":["true_false"],"regionTags":[]}'::jsonb)
+            WHEN 'collection' THEN jsonb_build_object(
+              'slug', id, 'version', 1, 'title', 'Collection ' || id,
+              'quizzes', (SELECT jsonb_agg('seed-' || q) FROM generate_series(1, 60) q))
+            ELSE '{}' END, 'seed'
+            FROM content_items;
+        ANALYZE content_items, content_versions, content_publications;`);
+    } finally {
+      await owner.end();
+    }
+    const send = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x36)));
+    const physics = '/quizzes?domain=science&topic=physics&limit=50';
+    const calls: Readonly<Record<string, readonly [path: string, items: number | undefined]>> = {
+      getDomains: ['/domains', undefined],
+      getTopic: ['/topics/physics', undefined],
+      listQuizzes: [physics, 50],
+      getQuiz: ['/quizzes/seed-7', undefined],
+      listCollections: ['/collections?limit=50', 50],
+      getCollection: ['/collections/seed-c-1?limit=50', 50],
+    };
+    let etag = '';
+    for (const [name, [path, items]] of Object.entries(calls)) {
+      const response = await expectExactQueries(db, HANDLER_BUDGETS[name] ?? 0, () => send(path));
+      expect(response.status, name).toBe(200);
+      const body = (await response.json()) as { items?: unknown[]; nextCursor?: string };
+      expect(body.items?.length, name).toBe(items);
+      if (items !== undefined) expect(body.nextCursor, name).toEqual(expect.any(String));
+      etag = response.headers.get('etag') ?? '';
+      measured.add(name);
+    }
+    // A 304 is the same read, and a signed-in caller adds only the reading of the session.
+    const collection = () => send('/collections/seed-c-1?limit=50', { 'If-None-Match': etag });
+    expect(
+      (await expectExactQueries(db, HANDLER_BUDGETS.getCollection ?? 0, collection)).status,
+    ).toBe(304);
+    const pair = { deviceId: randomUUID(), deviceSecret: randomBytes(32).toString('base64url') };
+    const { session } = (await (
+      await send('/auth/guest', {}, 'POST', pair)
+    ).json()) as GuestResponse;
+    const signedIn = () => send(physics, { Authorization: `Bearer ${session.token}` });
+    await expectExactQueries(db, (HANDLER_BUDGETS.listQuizzes ?? 0) + SIGNED_IN_EXTRA, signedIn);
+    // A slug outside the taxonomy is answered without a scan: the limiter's statement only.
+    for (const path of ['/quizzes?topic=no-such-topic', '/quizzes?domain=no-such-domain']) {
+      const unknown = await expectExactQueries(db, 1, () => send(path));
+      expect(await unknown.json(), path).toEqual({ items: [], nextCursor: null });
+    }
+
+    // The second page's statement, as the handler sent it: the keyset walks the catalogue's index
+    // and reads each quiz's newest publication by its key.
+    const first = (await (await send(physics)).json()) as { nextCursor: string };
+    const [createdAt, id] = JSON.parse(
+      Buffer.from(first.nextCursor, 'base64url').toString(),
+    ) as string[];
+    const { queries } = await countQueries(db, () => send(`${physics}&cursor=${first.nextCursor}`));
+    const plan = await explainOf(db, {
+      sql: queries.statements[1] ?? '',
+      params: [
+        'quiz',
+        null,
+        null,
+        'science',
+        'science',
+        'physics',
+        'physics',
+        createdAt,
+        createdAt,
+        id,
+        51,
+      ],
+    });
+    expectIndexUsed(plan, 'content_items_kind_created_at_id_idx');
+    expectIndexUsed(plan, 'content_publications_pkey');
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {

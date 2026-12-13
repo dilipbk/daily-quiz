@@ -7,6 +7,8 @@ import { playerQuestionItemSchema, toPlayerQuestionItem } from '../questions.ts'
 import { gameRulesSchema } from '../rules.ts';
 import { configFixture, gameRulesFixture } from './config.ts';
 import {
+  collectionPageFixture,
+  collectionQuizPageFixture,
   domainsFixture,
   emptyQuizPageFixture,
   lastQuizPageFixture,
@@ -14,6 +16,7 @@ import {
   quizPageFixture,
   quizParamsFixture,
   quizzesQueryFixture,
+  topicFixture,
   warmUpQuizFixture,
 } from './content.ts';
 import { globalDailySetFixture, globalSetParamsFixture } from './dailies.ts';
@@ -101,6 +104,15 @@ export const fixtures: readonly Fixture[] = [
   of(endpoints.getQuiz, 'params', quizParamsFixture),
   of(endpoints.getQuiz, 'response', quizFixture),
   of(endpoints.getQuiz, 'response', warmUpQuizFixture, 'no-cover'),
+  of(endpoints.getTopic, 'params', { topicSlug: topicFixture.slug }),
+  of(endpoints.getTopic, 'response', topicFixture),
+  of(endpoints.listCollections, 'query', { limit: 20 }),
+  of(endpoints.listCollections, 'response', collectionPageFixture),
+  of(endpoints.getCollection, 'params', {
+    collectionSlug: collectionQuizPageFixture.collection.slug,
+  }),
+  of(endpoints.getCollection, 'query', { limit: 20 }),
+  of(endpoints.getCollection, 'response', collectionQuizPageFixture),
 
   of(endpoints.getGlobalDailySet, 'params', globalSetParamsFixture),
   of(endpoints.getGlobalDailySet, 'response', globalDailySetFixture),

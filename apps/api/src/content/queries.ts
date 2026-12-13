@@ -8,7 +8,7 @@ import {
   mediaAssets,
 } from './tables.ts';
 
-export type Kind = 'question' | 'quiz';
+export type Kind = 'question' | 'quiz' | 'collection';
 
 interface VersionRow {
   readonly kind: Kind;
@@ -250,17 +250,24 @@ export async function findPublication(
   return row?.published;
 }
 
-/** The newest publication of each item named that is not retired. */
+/**
+ * The newest publication of each item named that is not retired, with the two labels of its
+ * version's file that a quiz's card is computed from.
+ */
 export function livePublications(
   executor: Executor,
   kind: Kind,
   ids: readonly string[],
-): Promise<{ id: string; version: number; published: unknown }[]> {
+): Promise<
+  { id: string; version: number; published: unknown; difficulty: unknown; regionTags: unknown }[]
+> {
   return executor
     .selectDistinctOn([contentPublications.id], {
       id: contentPublications.id,
       version: contentPublications.version,
       published: contentPublications.published,
+      difficulty: sql`${contentVersions.file}->'difficulty'`,
+      regionTags: sql`${contentVersions.file}->'regionTags'`,
     })
     .from(contentPublications)
     .innerJoin(
@@ -268,6 +275,14 @@ export function livePublications(
       and(
         eq(contentItems.kind, contentPublications.kind),
         eq(contentItems.id, contentPublications.id),
+      ),
+    )
+    .innerJoin(
+      contentVersions,
+      and(
+        eq(contentVersions.kind, contentPublications.kind),
+        eq(contentVersions.id, contentPublications.id),
+        eq(contentVersions.version, contentPublications.version),
       ),
     )
     .where(
@@ -278,6 +293,98 @@ export function livePublications(
       ),
     )
     .orderBy(contentPublications.id, desc(contentPublications.version));
+}
+
+// The catalogue (ADR 0114). A row is an item that is not retired, with its newest publication.
+
+/** The newest publication of the item `i`. */
+const newestOf = sql`(SELECT n.version, n.published FROM content_publications n
+                       WHERE n.kind = i.kind AND n.id = i.id ORDER BY n.version DESC LIMIT 1)`;
+
+/** The serving rule: a quiz, published as `p`, is live only while none of its questions is retired. */
+const noQuestionRetired = sql`NOT EXISTS (
+    SELECT FROM jsonb_array_elements(p.published->'questionRefs') r
+      JOIN content_items q ON q.kind = 'question' AND q.id = r->>'id'
+     WHERE q.retired_at IS NOT NULL)`;
+
+export interface LiveFilter {
+  readonly id?: string;
+  readonly domain?: string;
+  readonly topic?: string;
+  /** The last row of the page before: its `created_at` in microseconds since 1970, and its id. */
+  readonly after?: readonly [createdAt: string, id: string];
+}
+
+export interface LiveRow extends Record<string, unknown> {
+  readonly id: string;
+  readonly created_at: string;
+  readonly published: unknown;
+}
+
+/**
+ * Live quizzes or collections, newest item first. Both sort keys are immutable, so a publish
+ * between two pages moves no row (ADR 0114).
+ */
+export async function livePage(
+  executor: Executor,
+  kind: 'quiz' | 'collection',
+  filter: LiveFilter,
+  limit: number,
+): Promise<LiveRow[]> {
+  const [createdAt, id] = filter.after ?? [null, null];
+  const result = await executor.execute<LiveRow>(sql`
+    SELECT i.id, (extract(epoch FROM i.created_at) * 1000000)::bigint::text AS created_at,
+           p.published
+      FROM content_items i CROSS JOIN LATERAL ${newestOf} p
+     WHERE i.kind = ${kind} AND i.retired_at IS NULL
+       AND (${filter.id ?? null}::text IS NULL OR i.id = ${filter.id ?? null})
+       AND (${filter.domain ?? null}::text IS NULL OR p.published->>'domain' = ${filter.domain ?? null})
+       AND (${filter.topic ?? null}::text IS NULL OR p.published->>'topic' = ${filter.topic ?? null})
+       AND ${kind === 'quiz' ? noQuestionRetired : sql`true`}
+       AND (${createdAt}::bigint IS NULL
+            OR (i.created_at, i.id)
+               < ('epoch'::timestamptz + ${createdAt}::bigint * interval '1 microsecond', ${id}))
+     ORDER BY i.created_at DESC, i.id DESC
+     LIMIT ${limit}`);
+  return result.rows;
+}
+
+export interface CollectionQuizRow extends Record<string, unknown> {
+  readonly version: number;
+  readonly collection: unknown;
+  /** The quiz's place in the collection, from 1, and its publication; both null for no quiz. */
+  readonly ordinal: number | null;
+  readonly quiz: unknown;
+}
+
+/**
+ * A collection that is not retired, at `version` or else its newest, and its live quizzes
+ * after place `after`, in its own order. One row with no quiz when it has none; no row when
+ * there is no such collection.
+ */
+export async function collectionQuizzes(
+  executor: Executor,
+  slug: string,
+  at: { version?: number; after: number },
+  limit: number,
+): Promise<CollectionQuizRow[]> {
+  const result = await executor.execute<CollectionQuizRow>(sql`
+    WITH c AS (
+      SELECT n.version, n.published
+        FROM content_items i JOIN content_publications n ON n.kind = i.kind AND n.id = i.id
+       WHERE i.kind = 'collection' AND i.id = ${slug} AND i.retired_at IS NULL
+         AND (${at.version ?? null}::int IS NULL OR n.version = ${at.version ?? null})
+       ORDER BY n.version DESC LIMIT 1)
+    SELECT c.version, c.published AS collection, q.ordinal::int AS ordinal, q.published AS quiz
+      FROM c LEFT JOIN LATERAL (
+        SELECT e.ordinal, p.published
+          FROM jsonb_array_elements_text(c.published->'quizzes') WITH ORDINALITY e(id, ordinal)
+          JOIN content_items i ON i.kind = 'quiz' AND i.id = e.id AND i.retired_at IS NULL
+         CROSS JOIN LATERAL ${newestOf} p
+         WHERE e.ordinal > ${at.after} AND ${noQuestionRetired}
+         ORDER BY e.ordinal LIMIT ${limit}) q ON true
+     ORDER BY q.ordinal`);
+  return result.rows;
 }
 
 /** False when the item was retired already. Nothing clears the column (spec §11.2). */

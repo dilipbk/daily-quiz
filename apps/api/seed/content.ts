@@ -1,12 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { loadContentFolder } from '@repo/content-tools/node';
 import { parseLocalDate } from '@repo/game-rules';
-import {
-  importBank,
-  memoryMediaStore,
-  publishQuestion,
-  publishQuiz,
-} from '../src/content/index.ts';
+import { approveVersion, importBank, memoryMediaStore } from '../src/content/index.ts';
 import { sql } from 'drizzle-orm';
 import type { Db } from '../src/db/client.ts';
 
@@ -26,16 +21,11 @@ export async function seedContent(db: Db, adminDb: Db): Promise<number> {
     sql`INSERT INTO staff (handle, role) VALUES ('seed', 'reviewer') ON CONFLICT DO NOTHING`,
   );
   const deps = { db: adminDb, media: memoryMediaStore(), mediaBaseUrl: 'https://media.invalid' };
-  // Questions first: a quiz pins the versions its questions are published at.
+  // In this order: a quiz pins its questions' versions, and a collection names published quizzes.
   // shortcut: a version left unpublished by a failed run stays so, reset the database if one fails.
-  for (const kind of ['question', 'quiz'] as const) {
+  for (const kind of ['question', 'quiz', 'collection'] as const) {
     for (const { id, version } of added.filter((item) => item.kind === kind)) {
-      await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, {
-        id,
-        version,
-        reviewer: 'seed',
-        today,
-      });
+      await approveVersion(deps, kind, { id, version, reviewer: 'seed', today });
     }
   }
   return added.length;

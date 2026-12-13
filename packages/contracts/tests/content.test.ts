@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectionQuizPageSchema,
   domainsSchema,
+  getCollection,
   getDomains,
   getQuiz,
+  getTopic,
+  listCollections,
   listQuizzes,
+  pageQuerySchema,
   quizPageSchema,
   quizSchema,
   quizzesQuerySchema,
+  topicSchema,
 } from '../src/areas/content.ts';
 import {
+  collectionQuizPageFixture,
   domainsFixture,
   emptyQuizPageFixture,
   lastQuizPageFixture,
@@ -90,8 +97,37 @@ describe('a quiz', () => {
     expect(accepts(quizSchema, withANewType)).toBe(true);
   });
 
+  it('region tags are ISO 3166-1 alpha-2 codes in upper case (L10N-06)', () => {
+    expect(accepts(quizSchema, withValue(quizFixture, 'regionTags', ['GB', 'NO']))).toBe(true);
+    for (const tag of ['gb', 'GBR', 'UK1']) {
+      expect(accepts(quizSchema, withValue(quizFixture, 'regionTags', [tag])), tag).toBe(false);
+    }
+  });
+
   it('a quiz has at least one question and a difficulty of easy, medium or hard', () => {
     expect(accepts(quizSchema, withValue(quizFixture, 'questionCount', 0))).toBe(false);
     expect(accepts(quizSchema, withValue(quizFixture, 'difficulty', 'brutal'))).toBe(false);
+  });
+});
+
+describe('topics and collections', () => {
+  it('a topic names its domain, and an unknown one is not found', () => {
+    expect(getTopic).toMatchObject({ path: '/topics/:topicSlug', access: 'public' });
+    expect(getTopic.errors).toEqual(['not_found']);
+    expect(accepts(topicSchema, { slug: 'chemistry', name: 'Chemistry' })).toBe(false);
+  });
+
+  it('collections and a collection page with a cursor and a limit, like every list', () => {
+    for (const endpoint of [listCollections, getCollection]) {
+      expect(endpoint).toMatchObject({ access: 'public', caching: 'etag' });
+      expect(endpoint.query).toBe(pageQuerySchema);
+    }
+    expect(accepts(pageQuerySchema, { limit: '51' })).toBe(false);
+    expect(accepts(pageQuerySchema, { domain: 'science' })).toBe(false);
+  });
+
+  it('a collection page names its collection beside its quizzes', () => {
+    const { items, nextCursor } = collectionQuizPageFixture;
+    expect(accepts(collectionQuizPageSchema, { items, nextCursor })).toBe(false);
   });
 });

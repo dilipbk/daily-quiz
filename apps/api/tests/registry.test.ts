@@ -74,8 +74,8 @@ describe('the registry on the real app', () => {
   it('every public endpoint but config.get answers 404, no handler exists yet', async () => {
     const app = createApp({ commit: 'abc1234' });
 
-    expect(open).toHaveLength(6);
-    expect(unbuilt).toHaveLength(5);
+    expect(open).toHaveLength(9);
+    expect(unbuilt).toHaveLength(8);
     for (const endpoint of unbuilt) {
       const response = await send(app, endpoint);
 

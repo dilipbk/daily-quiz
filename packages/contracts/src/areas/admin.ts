@@ -31,7 +31,7 @@ export const staffSessionSchema = z.object({
   expiresAt: isoTimestampSchema,
 });
 
-export const contentKindSchema = z.enum(['question', 'quiz']);
+export const contentKindSchema = z.enum(['question', 'quiz', 'collection']);
 
 const itemParamsSchema = z.strictObject({ kind: contentKindSchema, id: slugSchema });
 const versionParamsSchema = z.strictObject({

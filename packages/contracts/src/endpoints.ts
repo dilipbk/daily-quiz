@@ -7,7 +7,15 @@ import {
 } from '@repo/quiz-engine';
 import type * as z from 'zod';
 import { configSchema, getConfig } from './areas/config.ts';
-import { getDomains, getQuiz, listQuizzes, quizSchema } from './areas/content.ts';
+import {
+  getCollection,
+  getDomains,
+  getQuiz,
+  getTopic,
+  listCollections,
+  listQuizzes,
+  quizSchema,
+} from './areas/content.ts';
 import { getGlobalDailySet } from './areas/dailies.ts';
 import { authGuest, getMe, playerSchema, putDevice, updateMe } from './areas/identity.ts';
 import { getProgress, progressSchema } from './areas/progress.ts';
@@ -41,8 +49,11 @@ export const endpoints = {
   updateMe,
   putDevice,
   getDomains,
+  getTopic,
   listQuizzes,
   getQuiz,
+  listCollections,
+  getCollection,
   getGlobalDailySet,
   createSession,
   completeSession,

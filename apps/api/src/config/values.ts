@@ -14,8 +14,8 @@ export const defaultConfigValues: ConfigValues = {
   // The app is at 0.0.0, so this forces nobody to update.
   minAppVersion: { ios: '0.0.0', android: '0.0.0' },
   updateUrl: {},
-  // No flagged feature exists yet; each feature ticket adds its own (roadmap §7).
-  flags: {},
+  // Each feature adds its own (roadmap §7). `explore` is off until the app has the tab (ADR 0114).
+  flags: { explore: false },
   // The packages' own defaults: the spec's values.
   tunables: {
     scoring: specScoringConfig,
