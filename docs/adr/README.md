@@ -56,6 +56,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0108–0109 | BE-04 (in use) |
 | 0110 | DS-05 (in use) |
 | 0111–0112 | CMS-01 (in use) |
+| 0114 | BE-13 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -200,3 +201,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0111 | Staff sign in with a handle and a password, and act through a database role of their own |
 | 0112 | The admin console as built: served by the API at `/console`, a registry client and a YAML editor |
+
+## Catalogue (BE-13)
+
+| ADR | Decision |
+|---|---|
+| 0114 | The catalogue serves live publications: a card stored at publish, a keyset on the item's creation, and the serving rule |
