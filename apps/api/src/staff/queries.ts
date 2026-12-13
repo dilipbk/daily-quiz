@@ -1,6 +1,6 @@
 import type { AuditAction, StaffRole } from '@repo/contracts/admin';
-import { and, count, desc, eq, gt, isNull, lt, min, sql } from 'drizzle-orm';
-import type { Executor } from '../db/client.ts';
+import { and, desc, eq, gt, inArray, isNull, lt, min, sql } from 'drizzle-orm';
+import type { Executor, Tx } from '../db/client.ts';
 import { adminAuditLog, staff, staffSessions } from './tables.ts';
 
 export function findStaff(executor: Executor, handle: string) {
@@ -85,15 +85,26 @@ export async function insertAudit(executor: Executor, record: AuditRecord): Prom
   await executor.insert(adminAuditLog).values(record);
 }
 
-/** How many passwords were refused for a handle since `since`, and when the first of them was. */
-export async function refusedSignIns(executor: Executor, handle: string, since: Date) {
-  const [row] = await executor
-    .select({ count: count(), first: min(adminAuditLog.at) })
+/**
+ * A handle's sign-in attempts since `since` that did not succeed, and when the first attempt was.
+ * It holds a lock on the handle to the end of the transaction, so parallel attempts count in turn.
+ */
+export async function lockAndCountAttempts(tx: Tx, handle: string, since: Date) {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`staff-sign-in:${handle}`}, 0))`,
+  );
+  const attempts = sql<number>`count(*) FILTER (WHERE ${adminAuditLog.action} = 'sign_in_attempt')`;
+  const [row] = await tx
+    .select({
+      // A success is stored with its attempt's time, so the two leave the window together.
+      count: sql<number>`(${attempts} - count(*) FILTER (WHERE ${adminAuditLog.action} = 'sign_in'))::int`,
+      first: min(adminAuditLog.at),
+    })
     .from(adminAuditLog)
     .where(
       and(
         eq(adminAuditLog.actor, handle),
-        eq(adminAuditLog.action, 'sign_in_refused'),
+        inArray(adminAuditLog.action, ['sign_in_attempt', 'sign_in']),
         gt(adminAuditLog.at, since),
       ),
     );

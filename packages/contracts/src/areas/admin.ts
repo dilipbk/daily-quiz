@@ -128,6 +128,7 @@ export const contentEditResultSchema = z.object({
 });
 
 export const auditActions = [
+  'sign_in_attempt',
   'sign_in',
   'sign_in_refused',
   'sign_out',

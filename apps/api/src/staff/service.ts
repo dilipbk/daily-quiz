@@ -14,9 +14,9 @@ export const SESSION_MS = 12 * 60 * 60 * 1000;
 export const MIN_PASSWORD_LENGTH = 12;
 const COOKIE = 'staff_session';
 const NOT_READY_RETRY_SECONDS = 30;
-/** Ten refused passwords in ten minutes lock a handle until the first of them is that old. */
-const MAX_REFUSALS = 10;
-const REFUSALS_MS = 10 * 60_000;
+/** Ten attempts that did not succeed, in ten minutes, lock a handle until the first is that old. */
+const MAX_ATTEMPTS = 10;
+const ATTEMPTS_MS = 10 * 60_000;
 
 /** Why the staff command did not do what it was asked, in words its user can act on. */
 export class StaffRefusal extends Error {
@@ -133,12 +133,18 @@ export function createStaffService({ db, origin, now, ready }: StaffDeps) {
     signIn: async (handle: string, password: string) => {
       // Checked before the password, so a locked handle refuses the right one too: guessing stops,
       // and a guesser can hold a handle locked (ADR 0111).
+      // The attempt is counted and stored under a lock on the handle, and committed before the
+      // slow hash, so a burst of guesses cannot all pass the count.
       const at = new Date(now());
-      const refused = await queries.refusedSignIns(db, handle, new Date(now() - REFUSALS_MS));
-      if (refused.count >= MAX_REFUSALS && refused.first !== null) {
-        const seconds = Math.ceil((refused.first.getTime() + REFUSALS_MS - now()) / 1000);
-        throw new ApiError('rate_limited', { retryAfterSeconds: Math.max(seconds, 1) });
-      }
+      await inTransaction(db, async (tx) => {
+        const since = new Date(at.getTime() - ATTEMPTS_MS);
+        const made = await queries.lockAndCountAttempts(tx, handle, since);
+        if (made.count >= MAX_ATTEMPTS && made.first !== null) {
+          const seconds = Math.ceil((made.first.getTime() + ATTEMPTS_MS - at.getTime()) / 1000);
+          throw new ApiError('rate_limited', { retryAfterSeconds: Math.max(seconds, 1) });
+        }
+        await queries.insertAudit(tx, { at, actor: handle, action: 'sign_in_attempt' });
+      });
       const member = await queries.findStaff(db, handle);
       const usable = member?.disabledAt === null ? member.passwordHash : null;
       const matches = await passwordMatches(
@@ -157,7 +163,7 @@ export function createStaffService({ db, origin, now, ready }: StaffDeps) {
           handle,
           expiresAt: new Date(expiresAtMs),
         });
-        await queries.insertAudit(tx, { actor: handle, action: 'sign_in' });
+        await queries.insertAudit(tx, { at, actor: handle, action: 'sign_in' });
       });
       return {
         session: sessionOf({ handle, role: member.role, expiresAtMs }),

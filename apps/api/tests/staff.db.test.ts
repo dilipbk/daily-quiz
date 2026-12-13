@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkApplicationRole } from '../src/db/role-check.ts';
 import { runStaff } from '../scripts/staff.ts';
 import { PASSWORD, adminApi, auditRows, signedIn, staffMember } from './admin-support.ts';
-import { useTestDatabase } from './db/harness.ts';
+import { inParallel, useTestDatabase } from './db/harness.ts';
 import { NOW, problemIn } from './support.ts';
 
 // Staff sign-in, roles and the audit log (CMS-01, ADR 0111). A staff session is a cookie the
@@ -176,6 +176,23 @@ describe('staff sign-in', () => {
     expect(locked.headers.get('set-cookie')).toBeNull();
     api.advance(10 * 60_000);
     expect((await attempt(PASSWORD)).status).toBe(200);
+  });
+
+  it('fourteen wrong passwords at once for one handle: ten are checked, four are locked out', async () => {
+    await staffMember(db, 'peggy');
+    const api = adminApi(db);
+
+    const responses = await inParallel(14, () =>
+      api.send('POST', '/admin/session', { body: { handle: 'peggy', password: 'wrong' } }),
+    );
+
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(4);
+    const refused = (await auditRows(db)).filter(
+      (row) => row.actor === 'peggy' && row.action === 'sign_in_refused',
+    );
+    expect(refused).toHaveLength(10);
   });
 
   it('no password, token or hash reaches the audit log or a log line', async () => {

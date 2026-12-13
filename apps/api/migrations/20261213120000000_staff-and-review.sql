@@ -55,7 +55,7 @@ CREATE TABLE admin_audit_log (
   at timestamptz NOT NULL DEFAULT now(),
   actor text NOT NULL,
   action text NOT NULL CONSTRAINT admin_audit_log_action_check CHECK (action IN (
-    'sign_in', 'sign_in_refused', 'sign_out', 'approve', 'reject', 'edit', 'retire',
+    'sign_in_attempt', 'sign_in', 'sign_in_refused', 'sign_out', 'approve', 'reject', 'edit', 'retire',
     'staff_add', 'staff_disable', 'staff_password')),
   kind text,
   item_id text,
@@ -63,7 +63,7 @@ CREATE TABLE admin_audit_log (
   detail jsonb
 );
 
--- Sign-in counts a handle's refused passwords.
+-- Sign-in counts a handle's attempts.
 CREATE INDEX admin_audit_log_actor_at_idx ON admin_audit_log (actor, at);
 
 GRANT SELECT, INSERT ON admin_audit_log TO app_admin_runtime;

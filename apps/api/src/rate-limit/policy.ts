@@ -36,7 +36,7 @@ const guestLimits: Readonly<Record<'address' | 'device', Limit>> = {
 
 const STAFF_SIGN_IN = 'admin.signIn';
 
-// A few staff, so the address limit is low. The staff module counts a handle's refused passwords.
+// A few staff, so the address limit is low. The staff module counts a handle's attempts.
 const staffLimit: Limit = { bucket: STAFF_SIGN_IN, max: 30, windowMs: TEN_MINUTES_MS };
 
 /** True for an endpoint counted by address even when its caller is signed in (ADR 0106). */
