@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `DS-05` (issue #51) |
 | **Requirements** | ONB-04, ONB-06, ONB-07, §12.1, §12.9; design standards 1.10, 1.11 and §5; DS-03 open point 12 |

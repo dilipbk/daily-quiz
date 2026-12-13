@@ -769,7 +769,7 @@ Science · Math & Logic · Technology · Food & Cooking · History · Geography 
 
 | Native (platform look and behavior) | Branded (identical on both platforms) |
 |---|---|
-| Tab bar (NativeTabs; Liquid Glass on iOS 26), navigation headers, sheets, menus, pickers, switches, sliders, alerts, search bar, via `@expo/ui` and Expo Router | Quiz session, answer buttons, cards, Today modules, results and celebrations, badges, league table, share cards, mascot, empty states |
+| Tab bar (NativeTabs; Liquid Glass on iOS 26), navigation headers, sheets, menus, pickers, switches, sliders, alerts, search bar, text fields (ADR 0110), via `@expo/ui` and Expo Router | Quiz session, answer buttons, cards, Today modules, results and celebrations, badges, league table, share cards, mascot, empty states |
 
 On iOS 26+, `expo-glass-effect` may be used for branded floating elements. Other platforms fall back to solid surfaces.
 
@@ -916,7 +916,7 @@ Final values are tuned in P0.
 | `KnowledgeMap` | n/a | V2 |
 | `LobbyCountdown`, `LiveStandings` | n/a | V2 |
 
-**Native components** (`@expo/ui` and Expo Router): BottomSheet, Menu, Picker, Switch, Slider, header search bar, tabs.
+**Native components** (`@expo/ui` and Expo Router): BottomSheet, Menu, Picker, Switch, Slider, header search bar, tabs, and the platform text field (ADR 0110).
 
 **Gallery:** every component is shown in a development-only gallery route in the app, in **every state × light, dark and high contrast × default and largest text size** (ADR 0043). The route is left out of production builds. It replaces Storybook, which is revisited at V1.
 
@@ -1526,6 +1526,7 @@ Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's ruling
 | Owner's ruling, 2026-12-13 | A returning player signs in from the welcome screen and skips steps 2 to 7 once an existing account is restored | ONB-01 |
 | PM's ruling, 2026-12-13 | A sign-in that finds no existing account continues at the age screen and keeps nothing about the identity it used | ONB-01 |
 | PM's ruling, 2026-12-13 | When the first challenge sent brings both the save-progress card and the reminder re-offer, the card wins and the re-offer waits | NTF-01 |
+| ADR 0110, accepted at DS-05's fold-in | The platform text field counts as a native component; on Android it is `@expo/ui`'s outlined field | §12.1, §12.9 |
 | Owner's ruling, 2026-12-13 | The primer's re-offer moments are named; the primer is skipped on Android 12 and earlier, where the first results lead to step 7; a new player's reminder time is their first quiz's time of day outside quiet hours | ONB-01, NTF-01 |
 
 ### Version 1.3
