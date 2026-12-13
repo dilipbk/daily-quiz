@@ -131,7 +131,10 @@ describe('a failed seed', () => {
       process.execPath,
       [fileURLToPath(new URL('../seed/run.ts', import.meta.url))],
       {
-        env: { DATABASE_URL: 'postgres://u:pw@localhost:1/db' },
+        env: {
+          DATABASE_URL: 'postgres://u:pw@localhost:1/db',
+          ADMIN_DATABASE_URL: 'postgres://u:pw@localhost:1/db',
+        },
         encoding: 'utf8',
         timeout: 30_000,
       },

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./admin": "./src/areas/admin.ts",
     "./fixtures": "./src/fixtures/index.ts",
     "./openapi": "./src/openapi.ts"
   },

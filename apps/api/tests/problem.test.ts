@@ -237,7 +237,11 @@ describe('problem details', () => {
     });
     const unauthorized = errorCodes.filter((code) => errorCatalog[code].status === 401);
 
-    expect(unauthorized).toEqual(['unauthenticated', 'device_credential_invalid']);
+    expect(unauthorized).toEqual([
+      'unauthenticated',
+      'device_credential_invalid',
+      'staff_credentials_invalid',
+    ]);
     for (const code of unauthorized) {
       const response = await app.request(`/private/${code}`);
 

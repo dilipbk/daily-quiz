@@ -11,6 +11,8 @@ import { TEMPLATE_DATABASE } from './server.ts';
 export interface TestDatabase {
   /** Connects as app_api, as the API does. */
   readonly appUrl: string;
+  /** Connects as app_admin, as the admin endpoints and the staff command do. */
+  readonly staffUrl: string;
   /** Connects as app_owner: for migrations and catalog reads only. */
   readonly ownerUrl: string;
   /** The Postgres container's id, for running a tool its image ships (`pg_dump`). */
@@ -23,6 +25,8 @@ export interface TestDatabase {
   readonly adminUrl: string;
   /** A pool connected as app_api, closed after the file's tests. Its statements are counted. */
   readonly pool: Pool;
+  /** A pool connected as app_admin, the admin endpoints' role. Counted and closed the same way. */
+  readonly staffPool: Pool;
   /**
    * Another pool as app_api to the same database, for tests that need a second one. Closed after
    * the file's tests. Its statements are counted with the first pool's.
@@ -126,21 +130,24 @@ export function useTestDatabase(): TestDatabase {
   const pools: Pool[] = [];
   const recorder: Recorder = { statements: undefined };
   let pool: Pool | undefined;
+  let staffPool: Pool | undefined;
 
-  const createPool = (): Pool => {
-    const created = openPool(appUrl, recorder);
+  const open = (url: string): Pool => {
+    const created = openPool(url, recorder);
     pools.push(created);
     return created;
   };
+  const createPool = (): Pool => open(appUrl);
 
   beforeAll(async () => {
     await clone(server.adminUrl, name);
     pool = createPool();
+    staffPool = open(withDatabase(server.staffUrl, name));
   });
 
   afterAll(async () => {
     // Settled, not all: one pool that fails to end must not leave the database behind.
-    await Promise.allSettled(pools.map((open) => open.end()));
+    await Promise.allSettled(pools.map((opened) => opened.end()));
     await asAdmin(server.adminUrl, (client) =>
       client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`),
     );
@@ -148,12 +155,18 @@ export function useTestDatabase(): TestDatabase {
 
   const db: TestDatabase = {
     appUrl,
+    staffUrl: withDatabase(server.staffUrl, name),
     ownerUrl: withDatabase(server.ownerUrl, name),
     containerId: server.containerId,
     adminUrl: withDatabase(server.adminUrl, name),
     get pool(): Pool {
       if (pool === undefined) throw new Error('The test database is ready only inside a test.');
       return pool;
+    },
+    get staffPool(): Pool {
+      if (staffPool === undefined)
+        throw new Error('The test database is ready only inside a test.');
+      return staffPool;
     },
     createPool,
   };

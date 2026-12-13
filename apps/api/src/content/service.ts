@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   buildEngineQuestion,
   handleSchema,
+  levelOf,
   quizFileSchema,
   readYaml,
   validateBank,
   typeMap,
   validateQuestion,
 } from '@repo/content-tools';
-import type { BankFile, Level, QuizFile } from '@repo/content-tools';
+import type { BankFile, Issue, Level, QuestionFile, QuizFile } from '@repo/content-tools';
 import { blockSchema } from '@repo/content-blocks';
 import type { Block } from '@repo/content-blocks';
 import * as z from 'zod';
@@ -21,11 +23,15 @@ import {
   unrenderedBlocks,
 } from '@repo/contracts';
 import type { ImageAsset, Renderings } from '@repo/contracts';
+import type { ContentVersion, Rejection, ReviewQueue } from '@repo/contracts/admin';
+import { maxPageSize } from '@repo/contracts';
 import type { LocalDate } from '@repo/game-rules';
 import { inTransaction } from '../db/client.ts';
-import type { Db } from '../db/client.ts';
+import type { Db, Executor } from '../db/client.ts';
 import * as queries from './queries.ts';
 import type { Kind } from './queries.ts';
+import { ApiError } from '../http/problem.ts';
+import { recordAudit } from '../staff/index.ts';
 import { ContentRefusal } from './refusal.ts';
 
 export interface ImportReport {
@@ -54,12 +60,19 @@ function read(source: BankFile, today: LocalDate): { kind: Kind; id: string; fil
     return { kind: 'quiz', id: quiz.data.id, file: quiz.data };
   }
   const { file } = validateQuestion(value, { today });
-  if (file === undefined) throw refusal;
+  const built = file && asStored(file);
+  if (built === undefined) throw refusal;
+  return { kind: 'question', id: built.id, file: built };
+}
+
+/** A checked question file with its key as built, or nothing when the build does not parse. */
+function asStored(file: QuestionFile) {
   // The key as built carries maxTypos, which the engine would otherwise default (ADR 0096).
   const question = publishedQuestionSchema.safeParse(buildEngineQuestion(file));
-  if (!question.success) throw refusal;
-  return { kind: 'question', id: file.id, file: { ...file, question: question.data } };
+  return question.success ? { ...file, question: question.data } : undefined;
 }
+
+const hashOf = (file: unknown): string => createHash('sha256').update(stable(file)).digest('hex');
 
 /**
  * Stores every ready question and quiz of a content folder as a new version, where it is new or
@@ -89,10 +102,7 @@ export async function importBank(
   const ready = stored
     .filter(({ level }) => level === 'ready')
     .map(({ file }) => read(file, today))
-    .map((row) => ({
-      ...row,
-      fileHash: createHash('sha256').update(stable(row.file)).digest('hex'),
-    }));
+    .map((row) => ({ ...row, fileHash: hashOf(row.file) }));
 
   const added = await inTransaction(db, async (tx) => {
     await queries.lockImport(tx);
@@ -125,9 +135,19 @@ export interface PublishDeps {
 export interface PublishInput {
   readonly id: string;
   readonly version: number;
-  /** The handle of the person who approved it: never the file's drafter or checker. */
+  /** The handle of the member of staff who approved it: never the file's drafter or checker. */
   readonly reviewer: string;
+  /** The day of the approval, for the file's check-by date (EG-53). */
+  readonly today: LocalDate;
 }
+
+interface Decision {
+  reviewer: string;
+  at: string;
+}
+
+/** A publication as stored, and who approved it when. */
+type Published<T> = Decision & { stored: T };
 
 /** A question as stored once published: a session question less what a set freezes (ADR 0024 S3). */
 const storedQuestionSchema = sessionQuestionSchema.omit({
@@ -174,22 +194,53 @@ async function toPublish(
   db: Db,
   kind: Kind,
   { id, version, reviewer }: PublishInput,
-): Promise<{ published: unknown } | { file: unknown }> {
-  const held = await queries.findVersion(db, kind, id, version);
-  if (held === undefined) {
-    throw new ContentRefusal(`There is no version ${String(version)} of the ${kind} "${id}".`);
-  }
-  if (held.published !== null) return { published: held.published };
-  if (held.retired) throw new ContentRefusal(`The ${kind} "${id}" is retired.`);
+): Promise<Published<unknown> | { file: unknown }> {
+  const held = await found(db, kind, id, version);
+  const published = publishedOf(held);
+  if (published !== undefined) return published;
+  refuseDecided(held, kind, id, version);
   if (!handleSchema.safeParse(reviewer).success)
     throw new ContentRefusal('Name the reviewer by their handle.');
   return { file: held.file };
 }
 
+function publishedOf(held: queries.FoundVersion): Published<unknown> | undefined {
+  return held.publishedBy === null || held.publishedAt === null
+    ? undefined
+    : { stored: held.published, reviewer: held.publishedBy, at: held.publishedAt.toISOString() };
+}
+
+async function found(executor: Executor, kind: Kind, id: string, version: number) {
+  const held = await queries.findVersion(executor, kind, id, version);
+  if (held === undefined) {
+    throw new ContentRefusal(
+      `There is no version ${String(version)} of the ${kind} "${id}".`,
+      'not_found',
+    );
+  }
+  return held;
+}
+
+/** Only an item's newest version, neither retired nor rejected, is open to a decision. */
+function refuseDecided(held: queries.FoundVersion, kind: Kind, id: string, version: number): void {
+  const closed =
+    held.retiredAt !== null
+      ? `The ${kind} "${id}" is retired.`
+      : held.rejectedAt !== null
+        ? `Version ${String(version)} of the ${kind} "${id}" was rejected.`
+        : held.newest > version
+          ? `Version ${String(version)} of the ${kind} "${id}" was replaced by version ${String(held.newest)}.`
+          : undefined;
+  if (closed !== undefined) throw new ContentRefusal(closed, 'conflict');
+}
+
 /** A reviewer is a second person: never the one who drafted or checked the file (EG-02). */
 function refuseAuthor(reviewer: string, authors: readonly Author[]): void {
   if (authors.some((author) => author?.person === reviewer)) {
-    throw new ContentRefusal(`"${reviewer}" drafted or checked this file, so can't review it.`);
+    throw new ContentRefusal(
+      `"${reviewer}" drafted or checked this file, so can't review it.`,
+      'author',
+    );
   }
 }
 
@@ -250,6 +301,21 @@ async function mediaOf(deps: PublishDeps, blocks: readonly Block[]): Promise<Ima
   return media;
 }
 
+/** Every block a player sees before answering: the prompt's, then the payload's. */
+function shownBlocks(file: z.infer<typeof questionVersionSchema>): Block[] {
+  const { blockLists, mediaPaths } = typeMap[file.question.type];
+  const inPayload = (path: readonly (string | number)[]): unknown =>
+    path.reduce<unknown>(
+      (held, key) => (held as Record<string, unknown>)[key],
+      file.question.payload,
+    );
+  return [
+    ...file.prompt,
+    ...blockLists(file.question).flatMap((path) => z.array(blockSchema).parse(inPayload(path))),
+    ...mediaPaths(file.question).map((path) => blockSchema.parse(inPayload(path))),
+  ];
+}
+
 /**
  * Renders a version's math, code and images and stores the result as its publication. A version
  * already published answers with what is stored, so a retry is safe and nothing published changes.
@@ -257,9 +323,9 @@ async function mediaOf(deps: PublishDeps, blocks: readonly Block[]): Promise<Ima
 export async function publishQuestion(
   deps: PublishDeps,
   input: PublishInput,
-): Promise<StoredQuestion> {
+): Promise<Published<StoredQuestion>> {
   const found = await toPublish(deps.db, 'question', input);
-  if ('published' in found) return storedQuestionSchema.parse(found.published);
+  if ('stored' in found) return { ...found, stored: storedQuestionSchema.parse(found.stored) };
   const version = questionVersionSchema.safeParse(found.file);
   if (!version.success) {
     throw new ContentRefusal(
@@ -268,17 +334,12 @@ export async function publishQuestion(
   }
   const file = version.data;
   refuseAuthor(input.reviewer, [file.drafter, file.factCheck?.checker]);
-  const { blockLists, mediaPaths } = typeMap[file.question.type];
-  const inPayload = (path: readonly (string | number)[]): unknown =>
-    path.reduce<unknown>(
-      (held, key) => (held as Record<string, unknown>)[key],
-      file.question.payload,
-    );
-  const shown = [
-    ...file.prompt,
-    ...blockLists(file.question).flatMap((path) => z.array(blockSchema).parse(inPayload(path))),
-    ...mediaPaths(file.question).map((path) => blockSchema.parse(inPayload(path))),
-  ];
+  // Only the date: a file with an image is a draft to the other rules, and it publishes here.
+  const overdue = validateQuestion(found.file, { today: input.today }).issues.filter(
+    (issue) => issue.code === 'time.check_by',
+  );
+  if (overdue.length > 0) throw new ContentRefusal(told(overdue));
+  const shown = shownBlocks(file);
   // Every formula and listing before any image: an image uploads, and those refuse without one.
   const drawn = await drawingsOf(shown);
   const explained = await drawingsOf(file.explanation);
@@ -308,13 +369,17 @@ export async function publishQuestion(
   ) {
     throw new ContentRefusal(`The question "${input.id}" has a block with no rendering.`);
   }
-  return storedQuestionSchema.parse(await store(deps.db, 'question', input, parsed.data));
+  const published = await store(deps.db, 'question', input, parsed.data);
+  return { ...published, stored: storedQuestionSchema.parse(published.stored) };
 }
 
 /** Publishes a quiz with each of its questions pinned to that question's newest publication. */
-export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promise<StoredQuiz> {
+export async function publishQuiz(
+  deps: PublishDeps,
+  input: PublishInput,
+): Promise<Published<StoredQuiz>> {
   const found = await toPublish(deps.db, 'quiz', input);
-  if ('published' in found) return storedQuiz(found.published);
+  if ('stored' in found) return { ...found, stored: storedQuiz(found.stored) };
   const file = quizFileSchema.safeParse(found.file);
   if (!file.success) {
     throw new ContentRefusal(
@@ -340,18 +405,266 @@ export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promi
     );
   }
   const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs };
-  return storedQuiz(await store(deps.db, 'quiz', input, quiz));
+  const published = await store(deps.db, 'quiz', input, quiz);
+  return { ...published, stored: storedQuiz(published.stored) };
 }
 
-/** Appends the publication, and answers with the stored one: a racing publish may have won. */
-async function store(
+/**
+ * Appends the publication and its audit row together, and answers with the stored publication: a
+ * racing publish may have won, and then nothing is added. The item is locked first, so a
+ * rejection or an edit that landed while this version rendered refuses it (ADR 0111).
+ */
+function store(
   db: Db,
   kind: Kind,
   input: PublishInput,
   published: unknown,
-): Promise<unknown> {
-  await queries.insertPublication(db, { kind, ...input, published });
-  return queries.findPublication(db, kind, input.id, input.version);
+): Promise<Published<unknown>> {
+  const { id, version, reviewer } = input;
+  return inTransaction(db, async (tx) => {
+    await queries.lockItem(tx, kind, id);
+    const held = await found(tx, kind, id, version);
+    const before = publishedOf(held);
+    if (before !== undefined) return before;
+    refuseDecided(held, kind, id, version);
+    const at = await queries.insertPublication(tx, { kind, id, version, reviewer, published });
+    await recordAudit(tx, { actor: reviewer, action: 'approve', kind, itemId: id, version });
+    return { stored: published, reviewer, at: at.toISOString() };
+  });
+}
+
+/** Approves a version, which publishes it, and answers who approved it and when. */
+export async function approveVersion(
+  deps: PublishDeps,
+  kind: Kind,
+  input: PublishInput,
+): Promise<Decision> {
+  const { reviewer, at } = await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, input);
+  return { reviewer, at };
+}
+
+/** Turns a version down. Safe to repeat: the first rejection stands. */
+export function rejectVersion(
+  db: Db,
+  kind: Kind,
+  input: Omit<PublishInput, 'today'> & Rejection,
+): Promise<Decision> {
+  const { id, version, reviewer, reason, note } = input;
+  return inTransaction(db, async (tx) => {
+    await queries.lockItem(tx, kind, id);
+    const held = await found(tx, kind, id, version);
+    if (held.rejectedBy !== null && held.rejectedAt !== null) {
+      return { reviewer: held.rejectedBy, at: held.rejectedAt.toISOString() };
+    }
+    if (held.published !== null) {
+      throw new ContentRefusal(
+        `Version ${String(version)} of the ${kind} "${id}" is published.`,
+        'conflict',
+      );
+    }
+    refuseDecided(held, kind, id, version);
+    const at = await queries.insertRejection(tx, { kind, id, version, reviewer, reason, note });
+    await recordAudit(tx, {
+      actor: reviewer,
+      action: 'reject',
+      kind,
+      itemId: id,
+      version,
+      detail: { reason },
+    });
+    return { reviewer, at: at.toISOString() };
+  });
+}
+
+const told = (issues: readonly Issue[]): string =>
+  issues
+    .filter((issue) => issue.severity !== 'warning')
+    .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+    .join('\n');
+
+/**
+ * Stores a reviewer's edit of a question as the item's next version, if the file is still ready
+ * for review (ADR 0082) and differs from the newest version. A11Y-10 is enforced here: an image
+ * with no alt text, or a clip with no transcript, is an error of the file.
+ */
+export async function editVersion(
+  db: Db,
+  input: {
+    kind: Kind;
+    id: string;
+    file: unknown;
+    baseVersion: number;
+    editor: string;
+    today: LocalDate;
+  },
+): Promise<{ version: number; added: boolean }> {
+  const { kind, id, baseVersion, editor } = input;
+  if (kind !== 'question') {
+    throw new ContentRefusal('A quiz is edited as a file and imported again.');
+  }
+  const { file, issues } = validateQuestion(input.file, { today: input.today });
+  if (file === undefined || levelOf(issues) !== 'ready') {
+    throw new ContentRefusal(`The file is not ready for review.\n${told(issues)}`);
+  }
+  const stored = asStored(file);
+  if (stored === undefined || file.id !== id) {
+    throw new ContentRefusal(`The file must keep the id "${id}" and build a question.`);
+  }
+  const fileHash = hashOf(stored);
+  return inTransaction(db, async (tx) => {
+    const item = await queries.lockItem(tx, kind, id);
+    const newest = await queries.newestVersion(tx, kind, id);
+    if (item === undefined || newest === undefined) {
+      throw new ContentRefusal(`There is no ${kind} "${id}".`, 'not_found');
+    }
+    if (item.retiredAt !== null) {
+      throw new ContentRefusal(`The ${kind} "${id}" is retired.`, 'conflict');
+    }
+    if (newest.fileHash === fileHash) return { version: newest.version, added: false };
+    if (newest.version !== baseVersion) {
+      throw new ContentRefusal(
+        `Version ${String(baseVersion)} of the ${kind} "${id}" is no longer its newest: version ${String(newest.version)} is. Edit that one.`,
+        'conflict',
+      );
+    }
+    // Who may not approve is read from the file, so an edit cannot change it (EG-02).
+    const before = newest.file as Partial<typeof stored>;
+    if (
+      !isDeepStrictEqual(stored.drafter, before.drafter) ||
+      !isDeepStrictEqual(stored.factCheck, before.factCheck)
+    ) {
+      throw new ContentRefusal("An edit must keep the file's drafter and fact-check record.");
+    }
+    const version = newest.version + 1;
+    await queries.insertEditedVersion(tx, {
+      kind,
+      id,
+      version,
+      file: stored,
+      fileHash,
+      editedBy: editor,
+    });
+    await recordAudit(tx, { actor: editor, action: 'edit', kind, itemId: id, version });
+    return { version, added: true };
+  });
+}
+
+const QUEUE_CURSOR = z.tuple([
+  z.iso.datetime({ precision: 6 }),
+  z.enum(['question', 'quiz']),
+  z.string(),
+]);
+
+/** One page of the versions waiting for review, oldest first, and how many wait in all. */
+export async function reviewQueue(
+  db: Db,
+  filter: { kind?: Kind; domain?: string; cursor?: string; limit?: number },
+): Promise<ReviewQueue> {
+  const limit = filter.limit ?? maxPageSize;
+  let after: z.infer<typeof QUEUE_CURSOR> | undefined;
+  if (filter.cursor !== undefined) {
+    try {
+      after = QUEUE_CURSOR.parse(JSON.parse(Buffer.from(filter.cursor, 'base64url').toString()));
+    } catch {
+      throw new ApiError('invalid_request');
+    }
+  }
+  const rows = await queries.reviewQueue(db, { ...filter, after }, limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map((row) => ({
+      kind: row.kind,
+      id: row.id,
+      version: row.version,
+      createdAt: new Date(row.created_at).toISOString(),
+      domain: row.domain,
+      questionType: row.question_type,
+      difficulty: row.difficulty,
+    })),
+    nextCursor:
+      rows.length > limit && last !== undefined
+        ? Buffer.from(JSON.stringify([last.created_at, last.kind, last.id])).toString('base64url')
+        : null,
+    waiting: await queries.countWaiting(db, filter),
+  };
+}
+
+/** How a version's math and code will be drawn, or why they can't be. No image is fetched. */
+async function preview(
+  kind: Kind,
+  file: unknown,
+): Promise<Pick<ContentVersion, 'renderings' | 'renderRefusal'>> {
+  if (kind === 'quiz')
+    return { renderings: { math: [], code: [], media: [] }, renderRefusal: null };
+  const parsed = questionVersionSchema.safeParse(file);
+  if (!parsed.success) return { renderings: null, renderRefusal: z.prettifyError(parsed.error) };
+  try {
+    const drawn = await drawingsOf([...shownBlocks(parsed.data), ...parsed.data.explanation]);
+    return { renderings: { ...drawn, media: [] }, renderRefusal: null };
+  } catch (error) {
+    if (!(error instanceof ContentRefusal)) throw error;
+    return { renderings: null, renderRefusal: error.message };
+  }
+}
+
+/** One version as a reviewer reads it: the file, what the checks say today, and its decisions. */
+export async function reviewVersion(
+  db: Db,
+  kind: Kind,
+  id: string,
+  version: number,
+  today: LocalDate,
+): Promise<ContentVersion> {
+  const held = await found(db, kind, id, version);
+  const quiz = kind === 'quiz' ? quizFileSchema.safeParse(held.file) : undefined;
+  const issues =
+    quiz === undefined
+      ? validateQuestion(held.file, { today }).issues
+      : (quiz.error?.issues ?? []).map((issue) => ({
+          path: issue.path as (string | number)[],
+          code: 'schema.invalid',
+          severity: 'error' as const,
+          message: issue.message,
+        }));
+  return {
+    kind,
+    id,
+    version,
+    newestVersion: held.newest,
+    createdAt: held.createdAt.toISOString(),
+    editedBy: held.editedBy,
+    status:
+      held.retiredAt !== null
+        ? 'retired'
+        : held.published !== null
+          ? 'published'
+          : held.rejectedAt !== null
+            ? 'rejected'
+            : held.newest > version
+              ? 'superseded'
+              : 'in_review',
+    file: held.file as Record<string, unknown>,
+    level: levelOf(issues as Issue[]),
+    issues: issues
+      .slice(0, 200)
+      .map(({ path, code, severity, message }) => ({ path, code, severity, message })),
+    ...(await preview(kind, held.file)),
+    publication:
+      held.publishedBy !== null && held.publishedAt !== null
+        ? { reviewer: held.publishedBy, at: held.publishedAt.toISOString() }
+        : null,
+    rejection:
+      held.rejectedBy !== null && held.rejectedAt !== null
+        ? {
+            reviewer: held.rejectedBy,
+            at: held.rejectedAt.toISOString(),
+            reason: held.rejectionReason as Rejection['reason'],
+            note: held.rejectionNote,
+          }
+        : null,
+    retiredAt: held.retiredAt?.toISOString() ?? null,
+  };
 }
 
 // A publication is validated before it is stored and never updated, so a read doesn't parse it again.
@@ -371,9 +684,17 @@ export const liveQuestion = async (db: Db, id: string) =>
 export const liveQuiz = async (db: Db, id: string) =>
   (await queries.livePublications(db, 'quiz', [id]))[0]?.published as StoredQuiz | undefined;
 
-/** A retired item is never served again and stays readable by version (spec §11.2). */
-export async function retireItem(db: Db, kind: Kind, id: string): Promise<void> {
-  if (!(await queries.setRetired(db, kind, id))) {
-    throw new ContentRefusal(`There is no ${kind} "${id}".`);
-  }
+/**
+ * A retired item is never served again and stays readable by version (spec §11.2). Nothing
+ * un-retires one. Safe to repeat: only the first call is recorded.
+ */
+export function retireItem(db: Db, kind: Kind, id: string, actor: string): Promise<void> {
+  return inTransaction(db, async (tx) => {
+    if (!(await queries.lockItem(tx, kind, id))) {
+      throw new ContentRefusal(`There is no ${kind} "${id}".`, 'not_found');
+    }
+    if (await queries.setRetired(tx, kind, id)) {
+      await recordAudit(tx, { actor, action: 'retire', kind, itemId: id });
+    }
+  });
 }

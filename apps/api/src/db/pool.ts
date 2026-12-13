@@ -65,7 +65,7 @@ const LIMITER_SESSION = {
   query_timeout: LIMITER_QUERY_TIMEOUT_MS,
 } as const satisfies PoolConfig;
 
-type PoolName = 'main' | 'limiter';
+type PoolName = 'main' | 'limiter' | 'admin';
 
 function createPool(
   databaseUrl: string,
@@ -110,4 +110,15 @@ export function createPools(databaseUrl: string, logger: Logger): Pools {
       await Promise.all([main.end(), limiter.end()]);
     },
   };
+}
+
+/** A few staff share it, and a publish holds a connection only for its one short transaction. */
+const ADMIN_MAX_CONNECTIONS = 4;
+
+/** The admin endpoints' pool, as the admin role (ADR 0111), with the main pool's session. */
+export function createAdminPool(adminDatabaseUrl: string, logger: Logger): Pool {
+  return createPool(adminDatabaseUrl, 'admin', logger, {
+    ...MAIN_SESSION,
+    max: ADMIN_MAX_CONNECTIONS,
+  });
 }

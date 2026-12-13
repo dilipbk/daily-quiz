@@ -14,7 +14,15 @@ export const accessLevels = ['public', 'player', 'admin'] as const;
 export type Access = (typeof accessLevels)[number];
 
 /** The part of the API an endpoint belongs to (spec §19.3). */
-export const areas = ['config', 'identity', 'content', 'dailies', 'sessions', 'progress'] as const;
+export const areas = [
+  'config',
+  'identity',
+  'content',
+  'dailies',
+  'sessions',
+  'progress',
+  'admin',
+] as const;
 export type Area = (typeof areas)[number];
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

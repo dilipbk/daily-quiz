@@ -133,6 +133,7 @@ export type RoleCheckAnswer = 'ok' | 'unreachable';
 export async function checkApplicationRole(
   pool: Pool,
   timeoutMs: number,
+  variable: 'DATABASE_URL' | 'ADMIN_DATABASE_URL' = 'DATABASE_URL',
 ): Promise<RoleCheckAnswer> {
   let client: PoolClient | undefined;
   let released = false;
@@ -154,7 +155,7 @@ export async function checkApplicationRole(
     release();
     if (result.rows[0]?.can_change_schema !== false) {
       throw new ConfigError(
-        'DATABASE_URL connects as a role that can change the schema. The API must connect as a role that holds only what migrations grant it (D2).',
+        `${variable} connects as a role that can change the schema. The API must connect as a role that holds only what migrations grant it (D2).`,
       );
     }
     return 'ok';
@@ -187,6 +188,8 @@ export interface RoleCheckSchedule {
   readonly stop: (code: number) => void;
   /** True once the API's stop has begun, by a signal or by `stop`. */
   readonly stopping: () => boolean;
+  /** What the log lines call the role. Left out, `database role`. */
+  readonly label?: string;
 }
 
 /**
@@ -199,22 +202,22 @@ export interface RoleCheckSchedule {
  * that is coming back must not end machines that are serving.
  */
 export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<void> {
-  const { check, logger, after, stop, stopping } = schedule;
+  const { check, logger, after, stop, stopping, label = 'database role' } = schedule;
   let answer: RoleCheckAnswer | 'not ready';
   try {
     answer = await check();
   } catch (error) {
     if (!isNotReady(error)) throw error;
     answer = 'not ready';
-    logger.info('database role: not checked, database not ready', {
+    logger.info(`${label}: not checked, database not ready`, {
       sqlstate: dbErrorFields(error)?.sqlstate,
     });
   }
   if (answer === 'ok') {
-    logger.info('database role: checked');
+    logger.info(`${label}: checked`);
     return;
   }
-  if (answer === 'unreachable') logger.info('database role: not checked, database unreachable');
+  if (answer === 'unreachable') logger.info(`${label}: not checked, database unreachable`);
   const later = (): void => {
     if (!stopping()) after(ROLE_RECHECK_MS, retry);
   };
@@ -223,7 +226,7 @@ export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<voi
     check()
       .then(
         (answer) => {
-          if (answer === 'ok') logger.info('database role: checked');
+          if (answer === 'ok') logger.info(`${label}: checked`);
           else later();
         },
         (error: unknown) => {
@@ -238,7 +241,7 @@ export async function checkRoleAtStart(schedule: RoleCheckSchedule): Promise<voi
             return;
           }
           later();
-          logger.warn('database role: check failed, will try again', {
+          logger.warn(`${label}: check failed, will try again`, {
             sqlstate: dbErrorFields(error)?.sqlstate,
           });
         },

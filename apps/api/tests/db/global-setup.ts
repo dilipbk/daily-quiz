@@ -67,6 +67,7 @@ export default async function setup(project: SetupProject): Promise<() => Promis
     const adminUrl = urlFor(host, port, container.getUsername(), container.getPassword());
     const ownerPassword = throwaway();
     const appPassword = throwaway();
+    const staffPassword = throwaway();
 
     // Twice, so its idempotence is executed on every run and not only read.
     const bootstrapSql = readFileSync(bootstrap, 'utf8');
@@ -77,6 +78,7 @@ export default async function setup(project: SetupProject): Promise<() => Promis
     await run(
       adminUrl,
       `ALTER ROLE app_api PASSWORD '${appPassword}'`,
+      `ALTER ROLE app_admin PASSWORD '${staffPassword}'`,
       `CREATE ROLE app_owner LOGIN PASSWORD '${ownerPassword}'`,
       `CREATE DATABASE ${TEMPLATE_DATABASE} OWNER app_owner`,
     );
@@ -102,6 +104,7 @@ export default async function setup(project: SetupProject): Promise<() => Promis
       adminUrl,
       ownerUrl,
       appUrl: urlFor(host, port, 'app_api', appPassword),
+      staffUrl: urlFor(host, port, 'app_admin', staffPassword),
       containerId: container.getId(),
     });
   } catch (error) {

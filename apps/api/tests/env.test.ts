@@ -3,7 +3,9 @@ import {
   ConfigError,
   readClientIpHeader,
   readCommit,
+  readAdmin,
   readDatabaseUrl,
+  readMediaBaseUrl,
   readMigrationUrl,
   readPort,
   readAuthSecret,
@@ -363,4 +365,59 @@ describe('SENTRY_DSN and SENTRY_ENVIRONMENT', () => {
       expect(message).not.toContain('o0.ingest');
     },
   );
+});
+
+describe('ADMIN_DATABASE_URL and ADMIN_ORIGIN (ADR 0111)', () => {
+  const url = 'postgresql://app_admin:pw@db.example.com/app';
+
+  it('the admin console is off when ADMIN_DATABASE_URL is unset or empty', () => {
+    expect(readAdmin({})).toBeUndefined();
+    expect(readAdmin({ ADMIN_DATABASE_URL: '', ADMIN_ORIGIN: 'https://api.example.com' })).toBe(
+      undefined,
+    );
+  });
+
+  it('reads the pair', () => {
+    expect(readAdmin({ ADMIN_DATABASE_URL: url, ADMIN_ORIGIN: 'http://127.0.0.1:3000' })).toEqual({
+      databaseUrl: url,
+      origin: 'http://127.0.0.1:3000',
+    });
+  });
+
+  it.each([
+    undefined,
+    '',
+    'api.example.com',
+    'https://api.example.com/',
+    'https://api.example.com/admin',
+    'ftp://api.example.com',
+    'http://api.example.com',
+  ])('refuses ADMIN_ORIGIN %j: it must be an origin exactly, as a browser sends one', (origin) => {
+    const refusal = refusalOf(() => readAdmin({ ADMIN_DATABASE_URL: url, ADMIN_ORIGIN: origin }));
+    expect(refusal).toContain('ADMIN_ORIGIN');
+  });
+
+  it('holds ADMIN_DATABASE_URL to DATABASE_URL’s rules and never prints it', () => {
+    const refusal = refusalOf(() =>
+      readAdmin({
+        ADMIN_DATABASE_URL: `${url}?options=-c%20role%3Dapp_owner`,
+        ADMIN_ORIGIN: 'https://api.example.com',
+      }),
+    );
+    expect(refusal).toContain('ADMIN_DATABASE_URL must not set options');
+    expect(refusal).not.toContain('pw');
+  });
+});
+
+describe('MEDIA_BASE_URL', () => {
+  it('is an https address with no trailing slash', () => {
+    expect(readMediaBaseUrl({ MEDIA_BASE_URL: 'https://media.example.com' })).toBe(
+      'https://media.example.com',
+    );
+    for (const value of [undefined, 'http://media.example.com', 'https://media.example.com/']) {
+      expect(refusalOf(() => readMediaBaseUrl({ MEDIA_BASE_URL: value }))).toContain(
+        'MEDIA_BASE_URL',
+      );
+    }
+  });
 });

@@ -14,18 +14,24 @@ Compose publishes Postgres on loopback only, at a port Docker picks (`docker com
 export DATABASE_URL="$(docker compose -f apps/api/compose.yaml config --format json \
   | node -e 'const url = new URL(JSON.parse(require("fs").readFileSync(0, "utf8")).services.api.environment.DATABASE_URL); url.host = process.argv[1]; console.log(url.href)' \
     "$(docker compose -f apps/api/compose.yaml port postgres 5432)")"
+export ADMIN_DATABASE_URL="$(node -e 'const url = new URL(process.argv[1]); url.username = "app_admin"; url.password = "app-admin-local-only"; console.log(url.href)' "$DATABASE_URL")"
 pnpm --filter @repo/api seed
+pnpm --filter @repo/api staff add <your-handle> --role admin
 ```
+
+The seed publishes the example content as the admin role (ADR 0111), so it needs both URLs. Against a Postgres on the default port, the two values in `.env.example` work as they are once the passwords are set. `staff add` asks for a password of 12 characters or more and makes the first member of staff, who can then sign in at `POST /admin/session`.
 
 ## What an environment ends up with
 
-| Thing                 | What it is                                                                  | Who uses it                                 |
-| --------------------- | --------------------------------------------------------------------------- | ------------------------------------------- |
-| The owner role        | The database's owner. On Neon, the role the project was created with.       | `migrate`, through `MIGRATION_DATABASE_URL` |
-| `app_runtime`         | A role nobody logs in as. Migrations grant table rights to it.              | Nobody directly                             |
-| `app_api`             | A login role, a member of `app_runtime`. It cannot change the schema.       | The API, through `DATABASE_URL`             |
-| `RATE_LIMIT_HASH_KEY` | 32 random bytes. The limiter hashes every key with it before it writes one. | The API, the same value on every machine    |
-| `AUTH_SECRET`         | 32 random bytes. Sessions are signed with it.                               | The API, the same value on every machine    |
+| Thing                 | What it is                                                                  | Who uses it                                                                       |
+| --------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The owner role        | The database's owner. On Neon, the role the project was created with.       | `migrate`, through `MIGRATION_DATABASE_URL`                                       |
+| `app_runtime`         | A role nobody logs in as. Migrations grant table rights to it.              | Nobody directly                                                                   |
+| `app_api`             | A login role, a member of `app_runtime`. It cannot change the schema.       | The API, through `DATABASE_URL`                                                   |
+| `app_admin_runtime`   | A role nobody logs in as. It holds what only staff may do: publish, retire. | Nobody directly                                                                   |
+| `app_admin`           | A login role, a member of `app_admin_runtime`. It cannot change the schema. | The admin endpoints, the seed and the staff command, through `ADMIN_DATABASE_URL` |
+| `RATE_LIMIT_HASH_KEY` | 32 random bytes. The limiter hashes every key with it before it writes one. | The API, the same value on every machine                                          |
+| `AUTH_SECRET`         | 32 random bytes. Sessions are signed with it.                               | The API, the same value on every machine                                          |
 
 ## Steps, in order
 
@@ -58,6 +64,7 @@ pnpm --filter @repo/api seed
    - `DATABASE_URL`: `app_api`'s connection string, also on the direct endpoint. The API sets its timeouts and time zone when it connects, which the pooler does not pass on. Whether the pooled endpoint can be made to work is FND-07b's to test, not to assume.
    - `RATE_LIMIT_HASH_KEY`: make one with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`.
    - `AUTH_SECRET`: another, made the same way.
+   - `ADMIN_DATABASE_URL`: `app_admin`'s connection string, on the direct endpoint, after `\password app_admin` as in step 2. `ADMIN_ORIGIN`: the origin the API is reached at, such as `https://api.example.com`. Leave both unset and the admin console is off (ADR 0111).
 
 5. **Deploy.** The release runs `migrate` as the owner before any machine starts. The migrations grant `app_runtime` its rights, so step 1 must come first: without the roles the first migration fails, and nothing is half-applied.
 
@@ -72,4 +79,6 @@ pnpm --filter @repo/api seed
 - **Rotate `AUTH_SECRET`:** set the new value and deploy. Nobody is signed out: a session is found by its token, and the secret only signs it in transit.
 - **End every session:** `DELETE FROM auth_sessions`, as the owner. Each device starts a new one from its secret on its next request. A dump holds no session row, so a restore does the same.
 - **A Neon branch for a pull request:** a branch made from a protected branch gets new role passwords, so read its connection strings from Neon each time and never reuse the parent's.
+- **Staff (ADR 0111):** `pnpm --filter @repo/api staff add <handle> --role reviewer|admin`, `staff password <handle>` and `staff disable <handle>`, with `ADMIN_DATABASE_URL` set. Each asks for the password on the terminal, ends that member's open sessions and is written to `admin_audit_log`. A handle is never deleted: a publication names it for good.
+- **An environment made before CMS-01:** run `bootstrap.sql` again (step 1) before deploying, or the migration that grants `app_admin_runtime` its rights fails and nothing is applied.
 - **A new table:** its migration grants `app_runtime` what the table's data-map entry lists. No step here changes.
