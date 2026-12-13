@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `CMS-01` (issue #46), pull request 1 of 2 |
 | **Requirements** | ADM-01, SAFE-07, A11Y-10, DLY-08; roadmap §7 (Security and privacy; Data, queries and concurrency); ADRs 0057, 0068, 0082, 0085, 0091, 0092, 0106, 0108; `docs/plans/CMS-01.md` D1, D2, D3, D7 to D10 |

@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-12-10 |
+| **Amended** | 2026-12-13, CMS-01 (pull request 159, ADR 0111): a second pair of roles, `app_admin` and `app_admin_runtime`, on `ADMIN_DATABASE_URL`, for the admin endpoints |
 | **Ticket** | `BE-02` |
 | **Requirements** | Spec §19.5, PRIV-08; roadmap §7 (Data, queries and concurrency; Security and privacy); ADRs 0024, 0053, 0054, 0055, 0057, 0080, 0091 |
 
