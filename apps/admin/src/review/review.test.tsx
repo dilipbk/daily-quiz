@@ -350,7 +350,7 @@ describe('the editor', () => {
     expect(await screen.findByText('Chelsea')).toBeDefined();
   });
 
-  it('ADM-01: tells the reviewer of a newer version on a 409 and loads it', async () => {
+  it('ADM-01: keeps the edit on a 409 for a newer version, and offers to open it', async () => {
     const api = fakeApi(({ method, path }) =>
       method === 'POST' && path.endsWith('/versions')
         ? Response.json(
@@ -366,14 +366,31 @@ describe('the editor', () => {
         : undefined,
     );
     open();
-    const { text, save } = await edit();
+    const { editor, text, save } = await edit();
     api.supersede(meridian);
 
     fireEvent.change(text, { target: { value: text.value.replace('Kensington', 'Chelsea') } });
     fireEvent.click(save);
 
-    expect(await screen.findByText(/A newer version exists/)).toBeDefined();
+    const refusal = await within(editor).findByRole('alert');
+    expect(refusal.textContent).toContain('Version 2 is no longer its newest.');
+    expect(text.value).toContain('Chelsea');
+    fireEvent.click(within(refusal).getByRole('button', { name: 'Open version 3' }));
     await screen.findByRole('heading', { level: 1, name: new RegExp(`${meridian}.*version 3`) });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('A11Y-10: announces the number of issues, not the whole list', async () => {
+    fakeApi();
+    open();
+    const { editor, text } = await edit();
+    expect(
+      within(editor).getByRole('list', { name: 'Issues' }).getAttribute('aria-live'),
+    ).toBeNull();
+
+    fireEvent.change(text, { target: { value: text.value.replace(/^factCheck:[\s\S]*$/m, '') } });
+    const count = within(editor).getByText(/^\d+ issues?$/);
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(count.textContent).not.toBe('0 issues');
   });
 });
