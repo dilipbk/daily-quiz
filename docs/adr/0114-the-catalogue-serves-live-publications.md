@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `BE-13` (issue #81) |
 | **Requirements** | EXP-02, EXP-05, L10N-06; spec §11.2, §19.2, §19.3; roadmap §7 (Data, queries and concurrency; Caching); ADRs 0023, 0085, 0088, 0091, 0108, 0111; `docs/plans/BE-13.md` D1 to D9 |
