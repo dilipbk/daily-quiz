@@ -164,6 +164,22 @@ describe('the review screen', () => {
     await reviewing(galaxy);
   });
 
+  it('ADM-01: returns to the queue after the last item, not to an older one left undecided', async () => {
+    const api = fakeApi();
+    open(galaxy);
+    await reviewing(galaxy);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
+    });
+
+    press('a');
+    await waitFor(() => {
+      expect(api.writes()).toHaveLength(1);
+    });
+    expect(await screen.findByText(blood)).toBeDefined();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+
   it('offers the next waiting version on one that is no longer in review', async () => {
     fakeApi();
     render(

@@ -114,11 +114,11 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
     filter: listParams?.filter ?? {},
     meta: { beside: version.id },
   });
-  // The one after this in the queue, so an older item left undecided is not offered again.
+  // The one after this in the queue, so an older item left undecided is not offered again. Past
+  // the page's end, or for a waiting version not on it, that is unknown: the queue opens instead.
   const waiting = queue.data ?? [];
-  const next =
-    waiting[waiting.findIndex((item) => item.id === version.id) + 1] ??
-    waiting.find((item) => item.id !== version.id);
+  const at = waiting.findIndex((item) => item.id === version.id);
+  const next = at === -1 && version.status === 'in_review' ? undefined : waiting[at + 1];
   // Read ahead, so the next item is on screen as soon as this one is decided.
   useGetOne('review-queue', { id: next?.id ?? '' }, { enabled: next !== undefined });
 
