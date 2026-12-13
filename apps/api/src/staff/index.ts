@@ -5,6 +5,7 @@ export {
   addStaff,
   changeStaff,
   createStaffService,
+  decisionTimes,
   recordAudit,
   type AuditRecord,
   type StaffDeps,
