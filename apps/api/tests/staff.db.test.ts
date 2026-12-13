@@ -205,13 +205,10 @@ describe('staff sign-in', () => {
     for (let i = 0; i < 10; i += 1) await attempt('wrong');
     expect((await attempt(PASSWORD)).status).toBe(429);
 
-    api.advance(1000);
-    await changeStaff(
-      createDb(db.staffPool),
-      'queenie',
-      { password: 'a new and longer password' },
-      new Date(NOW + 1000),
-    );
+    await changeStaff(createDb(db.staffPool), 'queenie', { password: 'a new and longer password' });
+    // The reset is stamped by the database's real clock, which is past the tests' fixed one: the
+    // API's clock moves a minute beyond it, so the next attempt falls after the reset.
+    api.advance(Date.now() - NOW + 60_000);
 
     expect((await attempt('a new and longer password')).status).toBe(200);
   });

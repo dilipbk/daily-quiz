@@ -124,29 +124,30 @@ export async function lockItem(tx: Tx, kind: Kind, id: string) {
   return row;
 }
 
-/** False when the version already has a publication. */
 /** When the publication was stored. */
 export async function insertPublication(
   executor: Executor,
   row: { kind: Kind; id: string; version: number; published: unknown; reviewer: string },
-): Promise<Date | undefined> {
+): Promise<Date> {
   const [stored] = await executor
     .insert(contentPublications)
     .values(row)
     .returning({ at: contentPublications.publishedAt });
-  return stored?.at;
+  if (stored === undefined) throw new Error('The publication insert returned no row.');
+  return stored.at;
 }
 
 /** When the rejection was stored. */
 export async function insertRejection(
   executor: Executor,
   row: typeof contentRejections.$inferInsert,
-): Promise<Date | undefined> {
+): Promise<Date> {
   const [stored] = await executor
     .insert(contentRejections)
     .values(row)
     .returning({ at: contentRejections.rejectedAt });
-  return stored?.at;
+  if (stored === undefined) throw new Error('The rejection insert returned no row.');
+  return stored.at;
 }
 
 /** A reviewer's edit, as the next version of an item that exists. */

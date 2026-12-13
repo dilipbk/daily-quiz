@@ -137,8 +137,8 @@ export interface PublishInput {
   readonly version: number;
   /** The handle of the member of staff who approved it: never the file's drafter or checker. */
   readonly reviewer: string;
-  /** The day of the approval, for the file's check-by date (EG-53). The seed leaves it out. */
-  readonly today?: LocalDate;
+  /** The day of the approval, for the file's check-by date (EG-53). */
+  readonly today: LocalDate;
 }
 
 interface Decision {
@@ -334,12 +334,11 @@ export async function publishQuestion(
   }
   const file = version.data;
   refuseAuthor(input.reviewer, [file.drafter, file.factCheck?.checker]);
-  if (input.today !== undefined) {
-    const { issues } = validateQuestion(found.file, { today: input.today });
-    if (levelOf(issues) !== 'ready') {
-      throw new ContentRefusal(`The file is not ready to publish.\n${told(issues)}`);
-    }
-  }
+  // Only the date: a file with an image is a draft to the other rules, and it publishes here.
+  const overdue = validateQuestion(found.file, { today: input.today }).issues.filter(
+    (issue) => issue.code === 'time.check_by',
+  );
+  if (overdue.length > 0) throw new ContentRefusal(told(overdue));
   const shown = shownBlocks(file);
   // Every formula and listing before any image: an image uploads, and those refuse without one.
   const drawn = await drawingsOf(shown);
@@ -430,7 +429,7 @@ function store(
     refuseDecided(held, kind, id, version);
     const at = await queries.insertPublication(tx, { kind, id, version, reviewer, published });
     await recordAudit(tx, { actor: reviewer, action: 'approve', kind, itemId: id, version });
-    return { stored: published, reviewer, at: (at ?? new Date()).toISOString() };
+    return { stored: published, reviewer, at: at.toISOString() };
   });
 }
 
@@ -448,7 +447,7 @@ export async function approveVersion(
 export function rejectVersion(
   db: Db,
   kind: Kind,
-  input: PublishInput & Rejection,
+  input: Omit<PublishInput, 'today'> & Rejection,
 ): Promise<Decision> {
   const { id, version, reviewer, reason, note } = input;
   return inTransaction(db, async (tx) => {
@@ -473,7 +472,7 @@ export function rejectVersion(
       version,
       detail: { reason },
     });
-    return { reviewer, at: (at ?? new Date()).toISOString() };
+    return { reviewer, at: at.toISOString() };
   });
 }
 

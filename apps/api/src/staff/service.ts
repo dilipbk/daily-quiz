@@ -73,7 +73,6 @@ function checkPassword(password: string): void {
 export async function addStaff(
   db: Db,
   member: { handle: string; role: StaffRole; password: string },
-  at = new Date(),
 ): Promise<void> {
   checkPassword(member.password);
   const passwordHash = await hashPassword(member.password);
@@ -82,7 +81,6 @@ export async function addStaff(
       throw new StaffRefusal(`"${member.handle}" is already a member of staff.`);
     }
     await queries.insertAudit(tx, {
-      at,
       actor: 'cli',
       action: 'staff_add',
       detail: { handle: member.handle, role: member.role },
@@ -95,7 +93,6 @@ export async function changeStaff(
   db: Db,
   handle: string,
   change: { password: string } | { disabled: true },
-  at = new Date(),
 ): Promise<void> {
   if ('password' in change) checkPassword(change.password);
   const update =
@@ -106,7 +103,6 @@ export async function changeStaff(
     }
     await queries.deleteSessionsOf(tx, handle);
     await queries.insertAudit(tx, {
-      at,
       actor: 'cli',
       action: 'disabled' in change ? 'staff_disable' : 'staff_password',
       detail: { handle },

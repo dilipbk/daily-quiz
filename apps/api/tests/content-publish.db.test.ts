@@ -96,7 +96,7 @@ beforeAll(async () => {
 describe('spec §11.2: publishing a version never changes a session already played', () => {
   it('keeps version 1 as published through a new version, its publication and a retirement', async () => {
     const id = 'example-red-planet';
-    const first = (await publishQuestion(deps(), { id, version: 1, reviewer })).stored;
+    const first = (await publishQuestion(deps(), { id, version: 1, reviewer, today })).stored;
     expect(
       sessionQuestionSchema.parse({ ...first, difficultyMultiplier: 1, standardLimitMs: 20_000 }),
     ).toMatchObject({ id, version: 1 });
@@ -111,12 +111,12 @@ describe('spec §11.2: publishing a version never changes a session already play
     await importBank(createDb(db.pool), { ...bank, files: changed }, today);
     expect(JSON.stringify(await publishedQuestion(deps().db, id, 1))).toBe(played);
 
-    await publishQuestion(deps(), { id, version: 2, reviewer });
+    await publishQuestion(deps(), { id, version: 2, reviewer, today });
     expect(JSON.stringify(await publishedQuestion(deps().db, id, 1))).toBe(played);
     expect(await liveQuestion(deps().db, id)).toMatchObject({ version: 2 });
 
     await store('retired-one');
-    await publishQuestion(deps(), { id: 'retired-one', version: 1, reviewer });
+    await publishQuestion(deps(), { id: 'retired-one', version: 1, reviewer, today });
     await retireItem(deps().db, 'question', 'retired-one', 'example-reviewer');
     expect(await liveQuestion(deps().db, 'retired-one')).toBeUndefined();
     expect(await publishedQuestion(deps().db, 'retired-one', 1)).toMatchObject({ version: 1 });
@@ -136,11 +136,11 @@ describe('spec §11.2: publishing a version never changes a session already play
   it('answers a repeated or racing publish with the one stored publication (roadmap §7)', async () => {
     await store('raced');
     const answers = await inParallel(5, () =>
-      publishQuestion(deps(), { id: 'raced', version: 1, reviewer }),
+      publishQuestion(deps(), { id: 'raced', version: 1, reviewer, today }),
     );
     expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
     const again = await expectAtMostQueries(db, 1, () =>
-      publishQuestion(deps(), { id: 'raced', version: 1, reviewer: 'someone-else' }),
+      publishQuestion(deps(), { id: 'raced', version: 1, reviewer: 'someone-else', today }),
     );
     expect(again).toEqual(answers[0]);
   });
@@ -150,7 +150,7 @@ describe('spec §11.2: publishing a version never changes a session already play
     // One read before rendering; then the lock, the read again, the publication and its audit
     // row inside one transaction (ADR 0111).
     await expectAtMostQueries(db, 7, () =>
-      publishQuestion(deps(), { id: 'budgeted', version: 1, reviewer }),
+      publishQuestion(deps(), { id: 'budgeted', version: 1, reviewer, today }),
     );
   });
 });
@@ -171,14 +171,14 @@ describe('EG-02, ADR 0096: what a publish refuses', () => {
     ],
     ['a version that was never imported', { id: 'example-home-galaxy', version: 9, reviewer }],
   ])('%s', async (_, input) => {
-    await expect(publishQuestion(deps(), input)).rejects.toThrow(ContentRefusal);
+    await expect(publishQuestion(deps(), { ...input, today })).rejects.toThrow(ContentRefusal);
   });
 
   it('a version of a retired question', async () => {
     await store('never-again');
     await retireItem(deps().db, 'question', 'never-again', 'example-reviewer');
     await expect(
-      publishQuestion(deps(), { id: 'never-again', version: 1, reviewer }),
+      publishQuestion(deps(), { id: 'never-again', version: 1, reviewer, today }),
     ).rejects.toThrow(/retired/);
   });
 
@@ -187,7 +187,7 @@ describe('EG-02, ADR 0096: what a publish refuses', () => {
       question: { type: 'type_answer', payload: { format: 'text' }, key: { accepted: ['Mars'] } },
     });
     await expect(
-      publishQuestion(deps(), { id: 'typed-no-tolerance', version: 1, reviewer }),
+      publishQuestion(deps(), { id: 'typed-no-tolerance', version: 1, reviewer, today }),
     ).rejects.toThrow(ContentRefusal);
   });
 
@@ -196,12 +196,12 @@ describe('EG-02, ADR 0096: what a publish refuses', () => {
     await store('heard', {
       prompt: [{ type: 'audio', assetId: 'a-clip', transcript: 'A bird sings.' }],
     });
-    await expect(publishQuestion(deps(), { id: 'cobol', version: 1, reviewer })).rejects.toThrow(
-      /cobol/,
-    );
-    await expect(publishQuestion(deps(), { id: 'heard', version: 1, reviewer })).rejects.toThrow(
-      /audio/,
-    );
+    await expect(
+      publishQuestion(deps(), { id: 'cobol', version: 1, reviewer, today }),
+    ).rejects.toThrow(/cobol/);
+    await expect(
+      publishQuestion(deps(), { id: 'heard', version: 1, reviewer, today }),
+    ).rejects.toThrow(/audio/);
   });
 });
 
@@ -213,8 +213,9 @@ describe('spec §11.3: rendering at publish', () => {
     ];
     const explanation = [{ type: 'math', latex: '1 + 1 = 2' }];
     await store('rendered', { prompt, explanation });
-    const published = (await publishQuestion(deps(), { id: 'rendered', version: 1, reviewer }))
-      .stored;
+    const published = (
+      await publishQuestion(deps(), { id: 'rendered', version: 1, reviewer, today })
+    ).stored;
     expect(published.prompt).toEqual(prompt);
     expect(published.explanation.blocks).toEqual(explanation);
     expect(unrenderedBlocks(published.prompt, published.renderings)).toEqual([]);
@@ -229,16 +230,16 @@ describe('spec §11.3: rendering at publish', () => {
 describe('spec §11.2: a published quiz pins its questions', () => {
   it('refuses a quiz with a question that is not published', async () => {
     await expect(
-      publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer }),
+      publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer, today }),
     ).rejects.toThrow(/example-home-galaxy/);
   });
 
   it('pins each question to its newest publication, and keeps the pin', async () => {
     for (const id of quizQuestions.slice(1)) {
-      await publishQuestion(deps(), { id, version: 1, reviewer });
+      await publishQuestion(deps(), { id, version: 1, reviewer, today });
     }
     const quiz = (
-      await publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer })
+      await publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer, today })
     ).stored;
     expect(quiz.questionRefs).toEqual(
       quizQuestions.map((id) => ({ id, version: id === 'example-red-planet' ? 2 : 1 })),
@@ -246,7 +247,7 @@ describe('spec §11.2: a published quiz pins its questions', () => {
     expect(await liveQuiz(deps().db, 'example-science-warm-up')).toEqual(quiz);
 
     await store('example-home-galaxy', {}, 2);
-    await publishQuestion(deps(), { id: 'example-home-galaxy', version: 2, reviewer });
+    await publishQuestion(deps(), { id: 'example-home-galaxy', version: 2, reviewer, today });
     expect(await publishedQuiz(deps().db, 'example-science-warm-up', 1)).toEqual(quiz);
   });
 });
@@ -255,8 +256,9 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   it('publishes a picture as six variants under the limit, and renders it once', async () => {
     await media.put('originals/a-photo', await picture(24), 'image/png');
     await store('pictured', imageChoice(['a-photo', 'a-photo']));
-    const published = (await publishQuestion(deps(), { id: 'pictured', version: 1, reviewer }))
-      .stored;
+    const published = (
+      await publishQuestion(deps(), { id: 'pictured', version: 1, reviewer, today })
+    ).stored;
     const [asset] = published.renderings.media;
     expect(imageAssetSchema.parse(asset)).toMatchObject({
       assetId: 'a-photo',
@@ -280,8 +282,9 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
 
     const before = media.keys().length;
     await store('pictured-again', imageChoice(['a-photo', 'a-photo']));
-    const again = (await publishQuestion(deps(), { id: 'pictured-again', version: 1, reviewer }))
-      .stored;
+    const again = (
+      await publishQuestion(deps(), { id: 'pictured-again', version: 1, reviewer, today })
+    ).stored;
     expect(again.renderings.media).toEqual(published.renderings.media);
     expect(media.keys().length).toBe(before);
   });
@@ -289,11 +292,13 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   it('keeps a publication on the files it was published with when the original changes', async () => {
     await media.put('originals/redrawn', await picture(24), 'image/png');
     await store('redrawn', imageChoice(['redrawn', 'redrawn']));
-    const first = (await publishQuestion(deps(), { id: 'redrawn', version: 1, reviewer })).stored;
+    const first = (await publishQuestion(deps(), { id: 'redrawn', version: 1, reviewer, today }))
+      .stored;
     const played = JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1));
     await media.put('originals/redrawn', await picture(12), 'image/png');
     await store('redrawn', imageChoice(['redrawn', 'redrawn']), 2);
-    const second = (await publishQuestion(deps(), { id: 'redrawn', version: 2, reviewer })).stored;
+    const second = (await publishQuestion(deps(), { id: 'redrawn', version: 2, reviewer, today }))
+      .stored;
     expect(JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1))).toBe(played);
     expect(second.renderings.media).not.toEqual(first.renderings.media);
   });
@@ -303,7 +308,7 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
     await store('too-heavy', imageChoice(['noise', 'noise']));
     const [assets, keys] = [await rows('media_assets'), media.keys().length];
     await expect(
-      publishQuestion(deps(), { id: 'too-heavy', version: 1, reviewer }),
+      publishQuestion(deps(), { id: 'too-heavy', version: 1, reviewer, today }),
     ).rejects.toThrow(/150,000 bytes/);
     expect(await rows('media_assets')).toBe(assets);
     expect(media.keys().length).toBe(keys);
@@ -331,8 +336,8 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   ])('refuses a picture %s', async (_, assetId, original, message) => {
     if (original) await media.put(`originals/${assetId}`, await original(), 'image/png');
     await store(assetId, imageChoice([assetId, 'a-photo']));
-    await expect(publishQuestion(deps(), { id: assetId, version: 1, reviewer })).rejects.toThrow(
-      message,
-    );
+    await expect(
+      publishQuestion(deps(), { id: assetId, version: 1, reviewer, today }),
+    ).rejects.toThrow(message);
   });
 });

@@ -106,10 +106,11 @@ export async function lockAndCountAttempts(tx: Tx, handle: string, since: Date) 
         eq(adminAuditLog.actor, handle),
         inArray(adminAuditLog.action, ['sign_in_attempt', 'sign_in']),
         gt(adminAuditLog.at, since),
-        // The staff command starts the count afresh: `staff password` is how a lock is lifted.
+        // `staff password` lifts a lock: attempts before it no longer count. Its row's time is the
+        // database's, so a command run on a machine with a fast clock forgives nothing to come.
         sql`${adminAuditLog.at} >= coalesce((
           SELECT max(reset.at) FROM admin_audit_log reset
-          WHERE reset.actor = 'cli' AND reset.action IN ('staff_add', 'staff_password')
+          WHERE reset.actor = 'cli' AND reset.action = 'staff_password'
             AND reset.detail ->> 'handle' = ${handle}), '-infinity')`,
       ),
     );

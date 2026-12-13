@@ -34,6 +34,7 @@ export async function seedContent(db: Db, adminDb: Db): Promise<number> {
         id,
         version,
         reviewer: 'seed',
+        today,
       });
     }
   }

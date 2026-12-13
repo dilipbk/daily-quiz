@@ -69,7 +69,7 @@ export async function staffMember(
   handle: string,
   role: StaffRole = 'reviewer',
 ): Promise<void> {
-  await addStaff(createDb(db.staffPool), { handle, role, password: PASSWORD }, new Date(NOW));
+  await addStaff(createDb(db.staffPool), { handle, role, password: PASSWORD });
 }
 
 /** Signs `handle` in and returns the cookie a browser would send back. */
