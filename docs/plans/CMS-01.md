@@ -114,7 +114,7 @@ The refusal's message goes in the problem's `detail` (2,000 characters at most),
 | `admin.version` | `GET /admin/content/:kind/:id/versions/:version` | any | The file, its level and issues, math and code as they will be drawn, its publication or rejection, the item's other versions |
 | `admin.approve` | `POST …/versions/:version/approve` | any | |
 | `admin.reject` | `POST …/versions/:version/reject` | any | `{ reason, note? }` |
-| `admin.edit` | `POST /admin/content/:kind/:id/versions` | any | `{ file }`; 201 with the new version, or 200 when nothing changed |
+| `admin.edit` | `POST /admin/content/:kind/:id/versions` | any | `{ file, baseVersion }`; 200 with the item's newest version and `added`: false when nothing changed; 409 when `baseVersion` is no longer the newest |
 | `admin.retire` | `POST /admin/content/:kind/:id/retire` | admin | |
 | `admin.auditLog` | `GET /admin/audit-log` | admin | Cursor on `id`; filters `actor`, `action` |
 

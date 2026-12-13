@@ -107,9 +107,13 @@ export function readAdmin(env: NodeJS.ProcessEnv): AdminSettings | undefined {
   if (env.ADMIN_DATABASE_URL === undefined || env.ADMIN_DATABASE_URL === '') return undefined;
   const origin = env.ADMIN_ORIGIN ?? '';
   const parsed = URL.parse(origin);
-  if (parsed?.origin !== origin || !/^https?:$/.test(parsed.protocol)) {
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(parsed?.hostname ?? '');
+  if (
+    parsed?.origin !== origin ||
+    !(parsed.protocol === 'https:' || (parsed.protocol === 'http:' && loopback))
+  ) {
     throw new ConfigError(
-      'ADMIN_ORIGIN must be the origin the API is reached at, such as https://api.example.com, when ADMIN_DATABASE_URL is set.',
+      'ADMIN_ORIGIN must be the https origin the API is reached at, such as https://api.example.com, when ADMIN_DATABASE_URL is set. Only a loopback host may use http.',
     );
   }
   return { databaseUrl: readAdminDatabaseUrl(env), origin };

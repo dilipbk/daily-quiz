@@ -112,8 +112,13 @@ async function api(): Promise<void> {
     if (adminPool !== undefined) {
       await checkRoleAtStart({
         ...schedule,
+        label: 'admin database role',
         check: async () => {
-          const answer = await checkApplicationRole(adminPool, ROLE_CHECK_TIMEOUT_MS);
+          const answer = await checkApplicationRole(
+            adminPool,
+            ROLE_CHECK_TIMEOUT_MS,
+            'ADMIN_DATABASE_URL',
+          );
           adminRoleChecked = answer === 'ok';
           return answer;
         },

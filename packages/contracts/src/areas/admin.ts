@@ -118,7 +118,11 @@ export const contentVersionSchema = z.object({
   retiredAt: isoTimestampSchema.nullable(),
 });
 
-export const contentEditSchema = z.strictObject({ file: z.record(z.string(), z.unknown()) });
+export const contentEditSchema = z.strictObject({
+  file: z.record(z.string(), z.unknown()),
+  /** The version the edit was made from: it must still be the item's newest. */
+  baseVersion: z.int().min(1),
+});
 
 export const contentEditResultSchema = z.object({
   /** The item's newest version after the edit. */

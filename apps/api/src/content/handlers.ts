@@ -51,12 +51,13 @@ export function contentHandlers(deps: PublishDeps): ContentHandlers {
       answering(async () => ({
         body: await reviewVersion(deps.db, kind, id, Number(version), todayAt(nowMs)),
       })),
-    adminApprove: ({ principal, params: { kind, id, version } }) =>
+    adminApprove: ({ principal, params: { kind, id, version }, nowMs }) =>
       answering(async () => ({
         body: await approveVersion(deps, kind, {
           id,
           version: Number(version),
           reviewer: staffOf(principal).handle,
+          today: todayAt(nowMs),
         }),
       })),
     adminReject: ({ principal, params: { kind, id, version }, body }) =>
@@ -73,7 +74,7 @@ export function contentHandlers(deps: PublishDeps): ContentHandlers {
         body: await editVersion(deps.db, {
           kind,
           id,
-          file: body.file,
+          ...body,
           editor: staffOf(principal).handle,
           today: todayAt(nowMs),
         }),

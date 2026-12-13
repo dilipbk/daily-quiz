@@ -6,7 +6,14 @@ import { Client } from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { importBank, liveQuestion } from '../src/content/index.ts';
 import { createDb } from '../src/db/client.ts';
-import { adminApi, auditRows, signedIn, staffMember, type AdminApi } from './admin-support.ts';
+import {
+  PASSWORD,
+  adminApi,
+  auditRows,
+  signedIn,
+  staffMember,
+  type AdminApi,
+} from './admin-support.ts';
 import { expectAtMostQueries, inParallel, useTestDatabase } from './db/harness.ts';
 import { problemIn } from './support.ts';
 
@@ -59,6 +66,7 @@ beforeAll(async () => {
     ['sam', 'reviewer'],
     ['ada', 'admin'],
     ['example-drafter', 'reviewer'],
+    ['example-checker', 'reviewer'],
   ] as const) {
     await staffMember(db, handle, role);
   }
@@ -181,16 +189,19 @@ describe('approve', () => {
     expect((await versionOf(id)).status).toBe('in_review');
   });
 
-  it('EG-02: refuses the person who drafted the file', async () => {
-    const id = questions[2] ?? '';
-    const drafter = await signedIn(api, 'example-drafter');
+  it.each(['example-drafter', 'example-checker'])(
+    'EG-02: refuses %s, who is named in the file',
+    async (who) => {
+      const id = questions[2] ?? '';
+      const cookie = await signedIn(api, who);
 
-    const response = await api.send('POST', `${versionPath(id)}/approve`, { cookie: drafter });
+      const response = await api.send('POST', `${versionPath(id)}/approve`, { cookie });
 
-    expect(response.status).toBe(409);
-    expect((await problemIn(response)).code).toBe('reviewer_is_author');
-    expect(await actionsOn(id)).toEqual([]);
-  });
+      expect(response.status).toBe(409);
+      expect((await problemIn(response)).code).toBe('reviewer_is_author');
+      expect(await actionsOn(id)).toEqual([]);
+    },
+  );
 
   it('two reviewers approving at once make one publication and one audit row', async () => {
     const id = questions[2] ?? '';
@@ -205,19 +216,41 @@ describe('approve', () => {
     expect(await actionsOn(id)).toHaveLength(1);
   });
 
-  it('the publication and its audit row are stored together or not at all', async () => {
+  it('an action and its audit row are stored together or not at all', async () => {
     const id = questions[3] ?? '';
+    const { file } = await versionOf(id);
+    const changed = {
+      ...file,
+      explanation: [
+        ...(file.explanation as unknown[]),
+        { type: 'paragraph', children: [{ type: 'text', text: 'Never stored.' }] },
+      ],
+    };
     await asOwner(
-      `ALTER TABLE admin_audit_log ADD CONSTRAINT forced_failure CHECK (action <> 'approve') NOT VALID`,
+      `ALTER TABLE admin_audit_log ADD CONSTRAINT forced_failure
+       CHECK (action NOT IN ('approve', 'reject', 'edit', 'retire')) NOT VALID`,
     );
     try {
-      const response = await api.send('POST', `${versionPath(id)}/approve`, { cookie: rita });
-      expect(response.status).toBe(500);
+      const calls: [string, string, unknown?][] = [
+        [rita, `${versionPath(id)}/approve`],
+        [rita, `${versionPath(id)}/reject`, { reason: 'other' }],
+        [rita, `/admin/content/question/${id}/versions`, { file: changed, baseVersion: 1 }],
+        [ada, `/admin/content/question/${id}/retire`],
+      ];
+      for (const [cookie, path, body] of calls) {
+        expect((await api.send('POST', path, { cookie, body })).status).toBe(500);
+      }
     } finally {
       await asOwner(`ALTER TABLE admin_audit_log DROP CONSTRAINT forced_failure`);
     }
 
-    expect((await versionOf(id)).status).toBe('in_review');
+    expect(await versionOf(id)).toMatchObject({
+      status: 'in_review',
+      newestVersion: 1,
+      publication: null,
+      rejection: null,
+      retiredAt: null,
+    });
   });
 });
 
@@ -266,6 +299,7 @@ describe('reject', () => {
 describe('edit', () => {
   const edited = async (id: string, change: (file: Record<string, unknown>) => unknown) => ({
     file: change((await versionOf(id)).file),
+    baseVersion: 1,
   });
   const note = (text: string) => ({ type: 'paragraph', children: [{ type: 'text', text }] });
   const withBlock = (block: unknown) => (file: Record<string, unknown>) => ({
@@ -338,6 +372,42 @@ describe('edit', () => {
     expect((await versionOf(id)).newestVersion).toBe(1);
   });
 
+  it('SAFE-07: refuses an edit made from a version that is no longer the newest', async () => {
+    const id = questions[6] ?? '';
+    const stale = await edited(id, withBlock(note('Written without seeing version 2.')));
+
+    const response = await api.send('POST', `/admin/content/question/${id}/versions`, {
+      cookie: rita,
+      body: stale,
+    });
+
+    expect(response.status).toBe(409);
+    expect((await problemIn(response)).code).toBe('content_conflict');
+    expect((await versionOf(id)).newestVersion).toBe(2);
+  });
+
+  it('EG-53: refuses to approve a version whose check-by date has come', async () => {
+    const id = questions[6] ?? '';
+    const { file } = await versionOf(id, 2);
+    const dated = await api.send('POST', `/admin/content/question/${id}/versions`, {
+      cookie: sam,
+      body: { file: { ...file, checkBy: '2026-12-20' }, baseVersion: 2 },
+    });
+    expect(await dated.json()).toEqual({ version: 3, added: true });
+    const later = adminApi(db);
+    later.advance(30 * 24 * 60 * 60 * 1000);
+
+    const response = await later.send('POST', `${versionPath(id, 3)}/approve`, {
+      cookie: await signedIn(later, 'rita'),
+    });
+
+    expect(response.status).toBe(422);
+    const problem = await problemIn(response);
+    expect(problem.code).toBe('content_refused');
+    expect(problem.detail).toContain('checkBy');
+    expect((await versionOf(id, 3)).publication).toBeNull();
+  });
+
   it('EG-02: refuses an edit that changes who drafted or checked the file', async () => {
     const id = questions[7] ?? '';
     const send = async (change: (file: Record<string, unknown>) => unknown) => {
@@ -405,6 +475,7 @@ describe('retire', () => {
             { type: 'paragraph', children: [{ type: 'text', text: 'Too late.' }] },
           ],
         },
+        baseVersion: 1,
       },
     });
     expect((await problemIn(edit)).code).toBe('content_conflict');
@@ -448,7 +519,7 @@ describe('every admin endpoint', () => {
     ['GET', versionPath('x')],
     ['POST', `${versionPath('x')}/approve`],
     ['POST', `${versionPath('x')}/reject`, { reason: 'other' }],
-    ['POST', '/admin/content/question/x/versions', { file: {} }],
+    ['POST', '/admin/content/question/x/versions', { file: {}, baseVersion: 1 }],
     ['POST', '/admin/content/question/x/retire'],
     ['GET', '/admin/audit-log'],
   ];
@@ -468,7 +539,9 @@ describe('every admin endpoint', () => {
     await budget(2, 'GET', versionPath(id));
     await budget(2, 'GET', '/admin/audit-log');
     const { file } = await versionOf(id);
-    await budget(8, 'POST', `/admin/content/question/${id}/versions`, { file });
+    await budget(8, 'POST', `/admin/content/question/${id}/versions`, { file, baseVersion: 1 });
+    // The cookie's session, the counted attempt in its transaction, the member, the session.
+    await budget(11, 'POST', '/admin/session', { handle: 'ada', password: PASSWORD });
     // The session, the read before rendering, six in the transaction, the answer's read.
     expect((await budget(9, 'POST', `${versionPath(id)}/approve`)).status).toBe(200);
     await budget(7, 'POST', `${versionPath(id)}/reject`, { reason: 'other' });

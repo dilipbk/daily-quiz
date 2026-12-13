@@ -19,7 +19,7 @@ pnpm --filter @repo/api seed
 pnpm --filter @repo/api staff add <your-handle> --role admin
 ```
 
-The seed publishes the example content as the admin role (ADR 0111), so it needs both URLs. `staff add` asks for a password of 12 characters or more and makes the first member of staff, who can then sign in at `POST /admin/session`.
+The seed publishes the example content as the admin role (ADR 0111), so it needs both URLs. Against a Postgres on the default port, the two values in `.env.example` work as they are once the passwords are set. `staff add` asks for a password of 12 characters or more and makes the first member of staff, who can then sign in at `POST /admin/session`.
 
 ## What an environment ends up with
 

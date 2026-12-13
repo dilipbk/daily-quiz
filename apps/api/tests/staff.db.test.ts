@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkApplicationRole } from '../src/db/role-check.ts';
 import { runStaff } from '../scripts/staff.ts';
-import { PASSWORD, adminApi, auditRows, signedIn, staffMember } from './admin-support.ts';
+import { createDb } from '../src/db/client.ts';
+import { changeStaff } from '../src/staff/index.ts';
+import { ORIGIN, PASSWORD, adminApi, auditRows, signedIn, staffMember } from './admin-support.ts';
 import { inParallel, useTestDatabase } from './db/harness.ts';
 import { NOW, problemIn } from './support.ts';
 
@@ -189,10 +191,53 @@ describe('staff sign-in', () => {
     const statuses = responses.map((response) => response.status);
     expect(statuses.filter((status) => status === 401)).toHaveLength(10);
     expect(statuses.filter((status) => status === 429)).toHaveLength(4);
-    const refused = (await auditRows(db)).filter(
-      (row) => row.actor === 'peggy' && row.action === 'sign_in_refused',
+    const rows = (await auditRows(db)).filter((row) => row.actor === 'peggy');
+    expect(rows.filter((row) => row.action === 'sign_in_attempt')).toHaveLength(10);
+    // A locked-out try is recorded too, and never counted as an attempt.
+    expect(rows.filter((row) => row.action === 'sign_in_refused')).toHaveLength(14);
+  });
+
+  it('`staff password` lifts the lock: attempts before it no longer count', async () => {
+    await staffMember(db, 'queenie');
+    const api = adminApi(db);
+    const attempt = (password: string) =>
+      api.send('POST', '/admin/session', { body: { handle: 'queenie', password } });
+    for (let i = 0; i < 10; i += 1) await attempt('wrong');
+    expect((await attempt(PASSWORD)).status).toBe(429);
+
+    api.advance(1000);
+    await changeStaff(
+      createDb(db.staffPool),
+      'queenie',
+      { password: 'a new and longer password' },
+      new Date(NOW + 1000),
     );
-    expect(refused).toHaveLength(10);
+
+    expect((await attempt('a new and longer password')).status).toBe(200);
+  });
+
+  it('the thirty-first sign-in from one address in ten minutes is refused, whatever the handle', async () => {
+    const api = adminApi(db);
+    const attempt = (i: number) =>
+      api.send('POST', '/admin/session', {
+        body: { handle: `nobody-${String(i)}`, password: 'wrong' },
+      });
+
+    for (let i = 0; i < 30; i += 1) expect((await attempt(i)).status).toBe(401);
+
+    expect((await attempt(30)).status).toBe(429);
+  });
+
+  it('sign-in waits for the admin role to be checked', async () => {
+    await staffMember(db, 'rosa');
+    const api = adminApi(db, ORIGIN, false);
+
+    const response = await api.send('POST', '/admin/session', {
+      body: { handle: 'rosa', password: PASSWORD },
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('set-cookie')).toBeNull();
   });
 
   it('no password, token or hash reaches the audit log or a log line', async () => {

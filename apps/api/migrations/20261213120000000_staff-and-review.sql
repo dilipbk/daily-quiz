@@ -74,7 +74,7 @@ SELECT DISTINCT reviewer, 'reviewer' FROM content_publications
 ON CONFLICT (handle) DO NOTHING;
 
 -- A named reviewer is a member of staff (DLY-08, SAFE-07), and so is whoever edited a version.
--- The next migration validates both keys, in a transaction of its own.
+-- The next migration validates both keys: validating in this one is what the lint refuses.
 ALTER TABLE content_publications
   ADD CONSTRAINT content_publications_reviewer_fkey
   FOREIGN KEY (reviewer) REFERENCES staff (handle) NOT VALID;

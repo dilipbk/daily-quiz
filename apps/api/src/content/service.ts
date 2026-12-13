@@ -137,7 +137,17 @@ export interface PublishInput {
   readonly version: number;
   /** The handle of the member of staff who approved it: never the file's drafter or checker. */
   readonly reviewer: string;
+  /** The day of the approval, for the file's check-by date (EG-53). The seed leaves it out. */
+  readonly today?: LocalDate;
 }
+
+interface Decision {
+  reviewer: string;
+  at: string;
+}
+
+/** A publication as stored, and who approved it when. */
+type Published<T> = Decision & { stored: T };
 
 /** A question as stored once published: a session question less what a set freezes (ADR 0024 S3). */
 const storedQuestionSchema = sessionQuestionSchema.omit({
@@ -184,13 +194,20 @@ async function toPublish(
   db: Db,
   kind: Kind,
   { id, version, reviewer }: PublishInput,
-): Promise<{ published: unknown } | { file: unknown }> {
+): Promise<Published<unknown> | { file: unknown }> {
   const held = await found(db, kind, id, version);
-  if (held.published !== null) return { published: held.published };
+  const published = publishedOf(held);
+  if (published !== undefined) return published;
   refuseDecided(held, kind, id, version);
   if (!handleSchema.safeParse(reviewer).success)
     throw new ContentRefusal('Name the reviewer by their handle.');
   return { file: held.file };
+}
+
+function publishedOf(held: queries.FoundVersion): Published<unknown> | undefined {
+  return held.publishedBy === null || held.publishedAt === null
+    ? undefined
+    : { stored: held.published, reviewer: held.publishedBy, at: held.publishedAt.toISOString() };
 }
 
 async function found(executor: Executor, kind: Kind, id: string, version: number) {
@@ -306,9 +323,9 @@ function shownBlocks(file: z.infer<typeof questionVersionSchema>): Block[] {
 export async function publishQuestion(
   deps: PublishDeps,
   input: PublishInput,
-): Promise<StoredQuestion> {
+): Promise<Published<StoredQuestion>> {
   const found = await toPublish(deps.db, 'question', input);
-  if ('published' in found) return storedQuestionSchema.parse(found.published);
+  if ('stored' in found) return { ...found, stored: storedQuestionSchema.parse(found.stored) };
   const version = questionVersionSchema.safeParse(found.file);
   if (!version.success) {
     throw new ContentRefusal(
@@ -317,6 +334,12 @@ export async function publishQuestion(
   }
   const file = version.data;
   refuseAuthor(input.reviewer, [file.drafter, file.factCheck?.checker]);
+  if (input.today !== undefined) {
+    const { issues } = validateQuestion(found.file, { today: input.today });
+    if (levelOf(issues) !== 'ready') {
+      throw new ContentRefusal(`The file is not ready to publish.\n${told(issues)}`);
+    }
+  }
   const shown = shownBlocks(file);
   // Every formula and listing before any image: an image uploads, and those refuse without one.
   const drawn = await drawingsOf(shown);
@@ -347,13 +370,17 @@ export async function publishQuestion(
   ) {
     throw new ContentRefusal(`The question "${input.id}" has a block with no rendering.`);
   }
-  return storedQuestionSchema.parse(await store(deps.db, 'question', input, parsed.data));
+  const published = await store(deps.db, 'question', input, parsed.data);
+  return { ...published, stored: storedQuestionSchema.parse(published.stored) };
 }
 
 /** Publishes a quiz with each of its questions pinned to that question's newest publication. */
-export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promise<StoredQuiz> {
+export async function publishQuiz(
+  deps: PublishDeps,
+  input: PublishInput,
+): Promise<Published<StoredQuiz>> {
   const found = await toPublish(deps.db, 'quiz', input);
-  if ('published' in found) return storedQuiz(found.published);
+  if ('stored' in found) return { ...found, stored: storedQuiz(found.stored) };
   const file = quizFileSchema.safeParse(found.file);
   if (!file.success) {
     throw new ContentRefusal(
@@ -379,7 +406,8 @@ export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promi
     );
   }
   const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs };
-  return storedQuiz(await store(deps.db, 'quiz', input, quiz));
+  const published = await store(deps.db, 'quiz', input, quiz);
+  return { ...published, stored: storedQuiz(published.stored) };
 }
 
 /**
@@ -387,22 +415,23 @@ export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promi
  * racing publish may have won, and then nothing is added. The item is locked first, so a
  * rejection or an edit that landed while this version rendered refuses it (ADR 0111).
  */
-function store(db: Db, kind: Kind, input: PublishInput, published: unknown): Promise<unknown> {
+function store(
+  db: Db,
+  kind: Kind,
+  input: PublishInput,
+  published: unknown,
+): Promise<Published<unknown>> {
   const { id, version, reviewer } = input;
   return inTransaction(db, async (tx) => {
     await queries.lockItem(tx, kind, id);
     const held = await found(tx, kind, id, version);
-    if (held.published !== null) return held.published;
+    const before = publishedOf(held);
+    if (before !== undefined) return before;
     refuseDecided(held, kind, id, version);
-    await queries.insertPublication(tx, { kind, id, version, reviewer, published });
+    const at = await queries.insertPublication(tx, { kind, id, version, reviewer, published });
     await recordAudit(tx, { actor: reviewer, action: 'approve', kind, itemId: id, version });
-    return published;
+    return { stored: published, reviewer, at: (at ?? new Date()).toISOString() };
   });
-}
-
-interface Decision {
-  reviewer: string;
-  at: string;
 }
 
 /** Approves a version, which publishes it, and answers who approved it and when. */
@@ -411,12 +440,8 @@ export async function approveVersion(
   kind: Kind,
   input: PublishInput,
 ): Promise<Decision> {
-  await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, input);
-  const held = await found(deps.db, kind, input.id, input.version);
-  if (held.publishedBy === null || held.publishedAt === null) {
-    throw new Error('A version just published has no publication.');
-  }
-  return { reviewer: held.publishedBy, at: held.publishedAt.toISOString() };
+  const { reviewer, at } = await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, input);
+  return { reviewer, at };
 }
 
 /** Turns a version down. Safe to repeat: the first rejection stands. */
@@ -439,7 +464,7 @@ export function rejectVersion(
       );
     }
     refuseDecided(held, kind, id, version);
-    await queries.insertRejection(tx, { kind, id, version, reviewer, reason, note });
+    const at = await queries.insertRejection(tx, { kind, id, version, reviewer, reason, note });
     await recordAudit(tx, {
       actor: reviewer,
       action: 'reject',
@@ -448,8 +473,7 @@ export function rejectVersion(
       version,
       detail: { reason },
     });
-    const stored = await found(tx, kind, id, version);
-    return { reviewer, at: (stored.rejectedAt ?? new Date()).toISOString() };
+    return { reviewer, at: (at ?? new Date()).toISOString() };
   });
 }
 
@@ -466,9 +490,16 @@ const told = (issues: readonly Issue[]): string =>
  */
 export async function editVersion(
   db: Db,
-  input: { kind: Kind; id: string; file: unknown; editor: string; today: LocalDate },
+  input: {
+    kind: Kind;
+    id: string;
+    file: unknown;
+    baseVersion: number;
+    editor: string;
+    today: LocalDate;
+  },
 ): Promise<{ version: number; added: boolean }> {
-  const { kind, id, editor } = input;
+  const { kind, id, baseVersion, editor } = input;
   if (kind !== 'question') {
     throw new ContentRefusal('A quiz is edited as a file and imported again.');
   }
@@ -491,6 +522,12 @@ export async function editVersion(
       throw new ContentRefusal(`The ${kind} "${id}" is retired.`, 'conflict');
     }
     if (newest.fileHash === fileHash) return { version: newest.version, added: false };
+    if (newest.version !== baseVersion) {
+      throw new ContentRefusal(
+        `Version ${String(baseVersion)} of the ${kind} "${id}" is no longer its newest: version ${String(newest.version)} is. Edit that one.`,
+        'conflict',
+      );
+    }
     // Who may not approve is read from the file, so an edit cannot change it (EG-02).
     const before = newest.file as Partial<typeof stored>;
     if (

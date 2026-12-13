@@ -96,7 +96,7 @@ beforeAll(async () => {
 describe('spec §11.2: publishing a version never changes a session already played', () => {
   it('keeps version 1 as published through a new version, its publication and a retirement', async () => {
     const id = 'example-red-planet';
-    const first = await publishQuestion(deps(), { id, version: 1, reviewer });
+    const first = (await publishQuestion(deps(), { id, version: 1, reviewer })).stored;
     expect(
       sessionQuestionSchema.parse({ ...first, difficultyMultiplier: 1, standardLimitMs: 20_000 }),
     ).toMatchObject({ id, version: 1 });
@@ -213,7 +213,8 @@ describe('spec §11.3: rendering at publish', () => {
     ];
     const explanation = [{ type: 'math', latex: '1 + 1 = 2' }];
     await store('rendered', { prompt, explanation });
-    const published = await publishQuestion(deps(), { id: 'rendered', version: 1, reviewer });
+    const published = (await publishQuestion(deps(), { id: 'rendered', version: 1, reviewer }))
+      .stored;
     expect(published.prompt).toEqual(prompt);
     expect(published.explanation.blocks).toEqual(explanation);
     expect(unrenderedBlocks(published.prompt, published.renderings)).toEqual([]);
@@ -236,7 +237,9 @@ describe('spec §11.2: a published quiz pins its questions', () => {
     for (const id of quizQuestions.slice(1)) {
       await publishQuestion(deps(), { id, version: 1, reviewer });
     }
-    const quiz = await publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer });
+    const quiz = (
+      await publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer })
+    ).stored;
     expect(quiz.questionRefs).toEqual(
       quizQuestions.map((id) => ({ id, version: id === 'example-red-planet' ? 2 : 1 })),
     );
@@ -252,7 +255,8 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   it('publishes a picture as six variants under the limit, and renders it once', async () => {
     await media.put('originals/a-photo', await picture(24), 'image/png');
     await store('pictured', imageChoice(['a-photo', 'a-photo']));
-    const published = await publishQuestion(deps(), { id: 'pictured', version: 1, reviewer });
+    const published = (await publishQuestion(deps(), { id: 'pictured', version: 1, reviewer }))
+      .stored;
     const [asset] = published.renderings.media;
     expect(imageAssetSchema.parse(asset)).toMatchObject({
       assetId: 'a-photo',
@@ -276,7 +280,8 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
 
     const before = media.keys().length;
     await store('pictured-again', imageChoice(['a-photo', 'a-photo']));
-    const again = await publishQuestion(deps(), { id: 'pictured-again', version: 1, reviewer });
+    const again = (await publishQuestion(deps(), { id: 'pictured-again', version: 1, reviewer }))
+      .stored;
     expect(again.renderings.media).toEqual(published.renderings.media);
     expect(media.keys().length).toBe(before);
   });
@@ -284,11 +289,11 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   it('keeps a publication on the files it was published with when the original changes', async () => {
     await media.put('originals/redrawn', await picture(24), 'image/png');
     await store('redrawn', imageChoice(['redrawn', 'redrawn']));
-    const first = await publishQuestion(deps(), { id: 'redrawn', version: 1, reviewer });
+    const first = (await publishQuestion(deps(), { id: 'redrawn', version: 1, reviewer })).stored;
     const played = JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1));
     await media.put('originals/redrawn', await picture(12), 'image/png');
     await store('redrawn', imageChoice(['redrawn', 'redrawn']), 2);
-    const second = await publishQuestion(deps(), { id: 'redrawn', version: 2, reviewer });
+    const second = (await publishQuestion(deps(), { id: 'redrawn', version: 2, reviewer })).stored;
     expect(JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1))).toBe(played);
     expect(second.renderings.media).not.toEqual(first.renderings.media);
   });

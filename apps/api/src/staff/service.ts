@@ -73,6 +73,7 @@ function checkPassword(password: string): void {
 export async function addStaff(
   db: Db,
   member: { handle: string; role: StaffRole; password: string },
+  at = new Date(),
 ): Promise<void> {
   checkPassword(member.password);
   const passwordHash = await hashPassword(member.password);
@@ -81,6 +82,7 @@ export async function addStaff(
       throw new StaffRefusal(`"${member.handle}" is already a member of staff.`);
     }
     await queries.insertAudit(tx, {
+      at,
       actor: 'cli',
       action: 'staff_add',
       detail: { handle: member.handle, role: member.role },
@@ -93,6 +95,7 @@ export async function changeStaff(
   db: Db,
   handle: string,
   change: { password: string } | { disabled: true },
+  at = new Date(),
 ): Promise<void> {
   if ('password' in change) checkPassword(change.password);
   const update =
@@ -103,6 +106,7 @@ export async function changeStaff(
     }
     await queries.deleteSessionsOf(tx, handle);
     await queries.insertAudit(tx, {
+      at,
       actor: 'cli',
       action: 'disabled' in change ? 'staff_disable' : 'staff_password',
       detail: { handle },
@@ -136,15 +140,19 @@ export function createStaffService({ db, origin, now, ready }: StaffDeps) {
       // The attempt is counted and stored under a lock on the handle, and committed before the
       // slow hash, so a burst of guesses cannot all pass the count.
       const at = new Date(now());
-      await inTransaction(db, async (tx) => {
+      const lockedForMs = await inTransaction(db, async (tx) => {
         const since = new Date(at.getTime() - ATTEMPTS_MS);
         const made = await queries.lockAndCountAttempts(tx, handle, since);
         if (made.count >= MAX_ATTEMPTS && made.first !== null) {
-          const seconds = Math.ceil((made.first.getTime() + ATTEMPTS_MS - at.getTime()) / 1000);
-          throw new ApiError('rate_limited', { retryAfterSeconds: Math.max(seconds, 1) });
+          return made.first.getTime() + ATTEMPTS_MS - at.getTime();
         }
         await queries.insertAudit(tx, { at, actor: handle, action: 'sign_in_attempt' });
+        return 0;
       });
+      if (lockedForMs > 0) {
+        await queries.insertAudit(db, { at, actor: handle, action: 'sign_in_refused' });
+        throw new ApiError('rate_limited', { retryAfterSeconds: Math.ceil(lockedForMs / 1000) });
+      }
       const member = await queries.findStaff(db, handle);
       const usable = member?.disabledAt === null ? member.passwordHash : null;
       const matches = await passwordMatches(

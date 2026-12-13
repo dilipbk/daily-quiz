@@ -20,7 +20,7 @@ export interface Sent {
   readonly bearer?: string;
 }
 
-export function adminApi(db: TestDatabase, origin = ORIGIN) {
+export function adminApi(db: TestDatabase, origin = ORIGIN, adminReady = true) {
   const logger = recordingLogger();
   let now = NOW;
   const app = createApp({
@@ -35,7 +35,7 @@ export function adminApi(db: TestDatabase, origin = ORIGIN) {
     admin: {
       db: createDb(db.staffPool),
       origin,
-      ready: () => true,
+      ready: () => adminReady,
       media: memoryMediaStore(),
       mediaBaseUrl: 'https://media.example.com',
     },
@@ -69,7 +69,7 @@ export async function staffMember(
   handle: string,
   role: StaffRole = 'reviewer',
 ): Promise<void> {
-  await addStaff(createDb(db.staffPool), { handle, role, password: PASSWORD });
+  await addStaff(createDb(db.staffPool), { handle, role, password: PASSWORD }, new Date(NOW));
 }
 
 /** Signs `handle` in and returns the cookie a browser would send back. */

@@ -391,6 +391,7 @@ describe('ADMIN_DATABASE_URL and ADMIN_ORIGIN (ADR 0111)', () => {
     'https://api.example.com/',
     'https://api.example.com/admin',
     'ftp://api.example.com',
+    'http://api.example.com',
   ])('refuses ADMIN_ORIGIN %j: it must be an origin exactly, as a browser sends one', (origin) => {
     const refusal = refusalOf(() => readAdmin({ ADMIN_DATABASE_URL: url, ADMIN_ORIGIN: origin }));
     expect(refusal).toContain('ADMIN_ORIGIN');
