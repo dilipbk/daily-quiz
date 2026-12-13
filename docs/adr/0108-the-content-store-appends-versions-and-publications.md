@@ -17,7 +17,7 @@ Spec §11.2 says a session points at the exact version it played, and BE-04's do
 2. **A question and a quiz share the tables**, told apart by `kind`. They import, version and publish the same way. BE-05 and BE-13 add `daily` and `collection` by widening one `CHECK`.
 3. **The key is the file's id, as text. This departs from ADR 0092's `uuid` convention.** The id is permanent (TX-10), never holds its answer (`id.contains_answer`), fits `contracts`' `idSchema` and is what a session, a quiz and a URL name. A `uuid` beside it would be a key nothing reads.
 4. **Taxonomy has no table. This departs from BE-02's D1.** Domains, topics and tags stay the data in `@repo/content-tools`, which `content:validate` checks every file against. BE-13 adds a table if a catalogue query needs a join.
-5. **Status is derived.** A `draft` never enters the store. A version with no publication is in review, the newest publication of an item is what is live, and `retired_at` retires it: `liveQuestion` then answers nothing, and `publishedQuestion(id, version)` still answers. `suspended` arrives with the ticket that suspends.
+5. **Status is derived.** A `draft` never enters the store. A version with no publication is in review, the publication of an item's highest published version is what is live, so publishing an older version afterwards changes nothing a player is served, and `retired_at` retires it: `liveQuestion` then answers nothing, and `publishedQuestion(id, version)` still answers. `suspended` arrives with the ticket that suspends.
 6. **The data map classes the three appended tables `state`, not `ledger`.** A ledger must have a unique key besides its primary key, and here the primary key is the natural key. The grants are what make them append-only, and a test asserts the refusal.
 7. **Import (`content:import`, a script).**
    - Any `invalid` file, or a stray, refuses the folder: nothing is stored.
@@ -28,7 +28,8 @@ Spec §11.2 says a session points at the exact version it played, and BE-04's do
 8. **Publish is a function with no route.** `publishQuestion` and `publishQuiz` take the reviewer's handle, who may not be the file's drafter or checker. Their callers are the tests and the local seed; CMS-01 mounts them behind `admin` access with its audit log. A production command here would be a way round review (ADR 0082: building is not approval). So BE-04 has no route that takes a body.
 9. **A publish is one insert and safe to repeat.** Rendering and uploads happen first, outside any transaction. The insert is `ON CONFLICT DO NOTHING`, and the answer is the stored row, so a retry or a race gets the first publication back.
 10. **A published quiz pins each question** to the version that was live when the quiz was published, and refuses a question with no live publication.
-11. **A refusal is a `ContentRefusal`,** an error whose message an author or a reviewer can act on. It isn't an `ApiError`: no registry endpoint or code exists for content yet, and CMS-01 maps it when it adds them.
+11. **The module holds more files than ADR 0091's six.** `render-math.ts`, `render-code.ts`, `render-image.ts`, `media-store.ts` and `refusal.ts` sit beside `service.ts`, which alone imports them, and `service.ts` imports `@repo/content-tools` and `@repo/content-blocks`. Each renderer wraps one library, and Drizzle still appears only in `queries.ts` and `tables.ts`.
+12. **A refusal is a `ContentRefusal`,** an error whose message an author or a reviewer can act on. It isn't an `ApiError`: no registry endpoint or code exists for content yet, and CMS-01 maps it when it adds them.
 
 ## Alternatives considered
 
@@ -48,4 +49,6 @@ Spec §11.2 says a session points at the exact version it played, and BE-04's do
 - BE-05 builds a snapshot from `publishedQuestion` plus the two fields a set freezes, and adds the `daily` kind. BE-13 reads `content_publications` for its lists and adds whatever index they need.
 - CMS-01 reads `content_versions.file` for its queue, mounts the publish functions and maps `ContentRefusal` to problem codes.
 - A file removed from the folder stays in the store until someone retires it.
+- A published quiz keeps the question versions it pinned. It doesn't pick up a corrected question, and it still names a question retired since. Whether serving a quiz follows the live version or skips a retired question is for the ticket that serves quizzes (BE-05, BE-13) and needs the PM's ruling against spec §11.2.
+- A publication holds what a device draws. A question's topic, tags, editorial difficulty, region tags and minimum age stay in `content_versions.file`, and the ticket that needs one adds its reader.
 - Revisit the shared tables if questions and quizzes come to need different columns, and the text key if an id must ever be renamed.

@@ -85,7 +85,7 @@ beforeAll(async () => {
   await importBank(createDb(db.pool), await bankAt(), today);
 });
 
-describe('BE-04 done-when: publishing a version never changes a session already played', () => {
+describe('spec §11.2: publishing a version never changes a session already played', () => {
   it('keeps version 1 as published through a new version, its publication and a retirement', async () => {
     const id = 'example-red-planet';
     const first = await publishQuestion(deps(), { id, version: 1, reviewer });
@@ -145,7 +145,7 @@ describe('BE-04 done-when: publishing a version never changes a session already 
   });
 });
 
-describe('BE-04 what a publish refuses', () => {
+describe('EG-02, ADR 0096: what a publish refuses', () => {
   it.each([
     [
       'a reviewer who drafted the file',
@@ -190,7 +190,7 @@ describe('BE-04 what a publish refuses', () => {
   });
 });
 
-describe('BE-04 rendering at publish (spec §11.3)', () => {
+describe('spec §11.3: rendering at publish', () => {
   it('renders math and code beside the blocks, which stay as authored', async () => {
     const prompt = [
       paragraph('What does this print?'),
@@ -210,7 +210,7 @@ describe('BE-04 rendering at publish (spec §11.3)', () => {
   });
 });
 
-describe('BE-04 quizzes (spec §11.2)', () => {
+describe('spec §11.2: a published quiz pins its questions', () => {
   it('refuses a quiz with a question that is not published', async () => {
     await expect(
       publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer }),
@@ -233,7 +233,7 @@ describe('BE-04 quizzes (spec §11.2)', () => {
   });
 });
 
-describe("BE-04 done-when: an image over 150 KB can't be published (spec §15.2, ADR 0059)", () => {
+describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () => {
   it('publishes a picture as six variants under the limit, and renders it once', async () => {
     await media.put('originals/a-photo', await picture(24), 'image/png');
     await store('pictured', imageChoice(['a-photo', 'a-photo']));

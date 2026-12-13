@@ -87,7 +87,7 @@ export const mathRenderingSchema = z.object({
   svg: svgSchema,
   widthEx: exSchema,
   heightEx: exSchema,
-  /** What a screen reader says for the formula. Absent on a rendering made before speech existed. */
+  /** What a screen reader says for the formula. A device reads the LaTeX when it is absent. */
   speech: z.string().min(1).max(2000).optional(),
 });
 

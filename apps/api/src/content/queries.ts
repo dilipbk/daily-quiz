@@ -4,7 +4,7 @@ import { contentItems, contentPublications, contentVersions, mediaAssets } from 
 
 export type Kind = 'question' | 'quiz';
 
-export interface VersionRow {
+interface VersionRow {
   readonly kind: Kind;
   readonly id: string;
   readonly version: number;
@@ -54,7 +54,7 @@ export async function insertVersions(
   }
 }
 
-export interface StoredVersion {
+interface StoredVersion {
   readonly file: unknown;
   readonly retired: boolean;
   /** The publication of this version, when it has one. */

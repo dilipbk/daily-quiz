@@ -10,7 +10,7 @@ const FORMATS = { avif: { quality: 50 }, webp: { quality: 75 } } as const;
 /** Spec §15.2's 150 KB, read as the smaller of its two meanings. */
 const MAX_VARIANT_BYTES = 150_000;
 
-export interface ImageFile {
+interface ImageFile {
   readonly key: string;
   readonly data: Buffer;
   readonly contentType: string;

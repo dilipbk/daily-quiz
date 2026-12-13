@@ -1,5 +1,6 @@
 // Settings come from the environment (roadmap §2 rule 6). A value the process can't use stops it
 // at once, with a message that names the variable and never prints the value (SEC-01).
+import type { R2Settings } from './content/index.ts';
 
 export class ConfigError extends Error {
   override name = 'ConfigError';
@@ -181,12 +182,7 @@ export function readSentry(env: NodeJS.ProcessEnv): SentrySettings | null {
 }
 
 /** The media bucket's settings (ADR 0109). Every one is required by a command that reaches R2. */
-export function readR2(env: NodeJS.ProcessEnv): {
-  endpoint: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-} {
+export function readR2(env: NodeJS.ProcessEnv): R2Settings {
   const read = (name: string): string => {
     const value = env[name];
     if (value === undefined || value === '') throw new ConfigError(`${name} is not set.`);

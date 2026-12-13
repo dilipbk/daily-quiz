@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 afterAll(() => void server.close());
 
-describe('r2MediaStore', () => {
+describe('ADR 0109: r2MediaStore', () => {
   it('writes an object under the bucket, signed for R2, and reads it back', async () => {
     await store.put('images/a/1.avif', new Uint8Array([1, 2, 3]), 'image/avif');
     const sent = objects.get('/media/images/a/1.avif');

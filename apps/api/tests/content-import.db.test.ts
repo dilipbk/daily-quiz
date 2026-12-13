@@ -37,7 +37,7 @@ const count = async (): Promise<number> =>
   (await db.pool.query<{ n: number }>('SELECT count(*)::int AS n FROM content_versions')).rows[0]
     ?.n ?? 0;
 
-describe('BE-04 done-when: an import refuses a file whose level is below ready', () => {
+describe('ADR 0082: an import refuses a file whose level is below ready', () => {
   it('stores nothing when a file is invalid', async () => {
     const broken = edited(redPlanet, (text) => text.replace('domain: science', 'domain: nowhere'));
     await expect(importBank(createDb(db.pool), broken, today)).rejects.toThrow(ContentRefusal);
@@ -61,7 +61,7 @@ describe('BE-04 done-when: an import refuses a file whose level is below ready',
   });
 });
 
-describe('BE-04 versioning (spec §11.2)', () => {
+describe('spec §11.2: an edit is a new version', () => {
   it('adds nothing for a bank that has not changed, in a fixed number of statements', async () => {
     const report = await expectAtMostQueries(db, 4, () =>
       importBank(createDb(db.pool), bank, today),
@@ -97,7 +97,7 @@ describe('BE-04 versioning (spec §11.2)', () => {
   });
 });
 
-describe('content:import', () => {
+describe('ADR 0108: content:import', () => {
   it('prints what it refused and a count, and exits 0', async () => {
     const { runImport } = await import('../scripts/import.ts');
     const lines: string[] = [];

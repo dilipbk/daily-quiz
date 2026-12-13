@@ -30,7 +30,7 @@ export {
   neighbourIndex,
 } from './rules/neighbours.ts';
 export type { IndexedCandidate, NeighbourCandidate, NeighbourIndex } from './rules/neighbours.ts';
-export { questionFileSchema } from './schemas.ts';
+export { handleSchema, questionFileSchema } from './schemas.ts';
 export type { AsWrittenQuestion, QuestionFile } from './schemas.ts';
 export { collectionFileSchema, dailyFileSchema, quizFileSchema } from './set-schemas.ts';
 export type { CollectionFile, DailyFile, QuizFile } from './set-schemas.ts';

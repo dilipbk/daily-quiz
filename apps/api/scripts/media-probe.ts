@@ -13,6 +13,10 @@ try {
   process.exitCode = ok ? 0 : 1;
 } catch (error) {
   // A ConfigError names a setting; any other failure prints its name alone (CS-26).
-  console.log(error instanceof ConfigError ? error.message : `failed: ${(error as Error).name}`);
+  console.log(
+    error instanceof ConfigError
+      ? error.message
+      : `failed: ${error instanceof Error ? error.name : 'unknown'}`,
+  );
   process.exitCode = 1;
 }

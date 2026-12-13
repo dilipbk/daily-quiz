@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   buildEngineQuestion,
+  handleSchema,
   quizFileSchema,
   readYaml,
   validateBank,
@@ -8,12 +9,17 @@ import {
   validateQuestion,
 } from '@repo/content-tools';
 import type { BankFile, Level, QuizFile } from '@repo/content-tools';
+import { blockSchema } from '@repo/content-blocks';
 import type { Block } from '@repo/content-blocks';
-import type { QuestionType } from '@repo/quiz-engine';
 import * as z from 'zod';
 import type { MediaStore } from './media-store.ts';
 import type { ContentFolder } from '@repo/content-tools/node';
-import { publishedQuestionSchema, sessionQuestionSchema, unrenderedBlocks } from '@repo/contracts';
+import {
+  imageAssetSchema,
+  publishedQuestionSchema,
+  sessionQuestionSchema,
+  unrenderedBlocks,
+} from '@repo/contracts';
 import type { ImageAsset, Renderings } from '@repo/contracts';
 import type { LocalDate } from '@repo/game-rules';
 import { inTransaction } from '../db/client.ts';
@@ -40,18 +46,19 @@ const stable = (value: unknown): string =>
 
 /** A ready file as the row its next version would be, less the version. */
 function read(source: BankFile, today: LocalDate): { kind: Kind; id: string; file: unknown } {
+  const refusal = new ContentRefusal(`${source.path} is ready in the bank but can't be stored.`);
   const { value } = readYaml(source.text);
   if (source.kind === 'quiz') {
-    const file = quizFileSchema.parse(value);
-    return { kind: 'quiz', id: file.id, file };
+    const quiz = quizFileSchema.safeParse(value);
+    if (!quiz.success) throw refusal;
+    return { kind: 'quiz', id: quiz.data.id, file: quiz.data };
   }
-  const { file, issues } = validateQuestion(value, { today });
-  if (file === undefined || issues.some((issue) => issue.severity === 'error')) {
-    throw new ContentRefusal(`${source.path} is ready in the bank but does not validate alone.`);
-  }
+  const { file } = validateQuestion(value, { today });
+  if (file === undefined) throw refusal;
   // The key as built carries maxTypos, which the engine would otherwise default (ADR 0096).
-  const question = publishedQuestionSchema.parse(buildEngineQuestion(file));
-  return { kind: 'question', id: file.id, file: { ...file, question } };
+  const question = publishedQuestionSchema.safeParse(buildEngineQuestion(file));
+  if (!question.success) throw refusal;
+  return { kind: 'question', id: file.id, file: { ...file, question: question.data } };
 }
 
 /**
@@ -74,7 +81,7 @@ export async function importBank(
       `Nothing was imported. Run content:validate and fix: ${invalid.join(', ')}`,
     );
   }
-  // Daily sets and collections are checked with the bank and stored by the tickets that serve them.
+  // Daily sets and collections are validated with the bank and not stored.
   const levels = new Map(report.files.map((file) => [file.path, file.level]));
   const stored = folder.files
     .filter((file) => file.kind === 'question' || file.kind === 'quiz')
@@ -108,8 +115,6 @@ export async function importBank(
   };
 }
 
-// Publishing
-
 export interface PublishDeps {
   readonly db: Db;
   readonly media: MediaStore;
@@ -131,33 +136,27 @@ const storedQuestionSchema = sessionQuestionSchema.omit({
 });
 export type StoredQuestion = z.infer<typeof storedQuestionSchema>;
 
-export interface StoredQuiz {
-  readonly id: string;
+export type StoredQuiz = Omit<QuizFile, 'questions' | 'drafter'> & {
   readonly version: number;
-  readonly locale: string;
-  readonly title: string;
-  readonly description?: string;
-  readonly domain: string;
-  readonly topic?: string;
   /** Each question at the version that was live when the quiz was published (spec §11.2). */
   readonly questionRefs: readonly { readonly id: string; readonly version: number }[];
-}
+};
 
-type Identity = { person: string } | { ai: unknown } | undefined;
+const authorSchema = z.looseObject({ person: z.string().optional() }).optional();
+type Author = z.infer<typeof authorSchema>;
 
-/** The fields of a stored question file that publishing reads. */
-interface QuestionParts {
-  readonly locale: string;
-  readonly domain: string;
-  readonly drafter: Identity;
-  readonly factCheck?: { readonly checker: Identity };
-  readonly prompt: Block[];
-  readonly explanation: Block[];
-  readonly sources: unknown;
-  readonly question: { type: QuestionType; payload: unknown; key: unknown };
-}
+/** The fields of a stored question version that publishing reads. */
+const questionVersionSchema = z.looseObject({
+  locale: z.string(),
+  domain: z.string(),
+  drafter: authorSchema,
+  factCheck: z.looseObject({ checker: authorSchema }).optional(),
+  prompt: z.array(blockSchema),
+  explanation: z.array(blockSchema),
+  sources: z.unknown(),
+  question: publishedQuestionSchema,
+});
 
-const HANDLE = /^[a-z0-9][a-z0-9-]{0,38}$/;
 const sha256Of = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 const uniqueBy = <T>(items: readonly T[], key: (item: T) => string): T[] => [
   ...new Map(items.map((item) => [key(item), item])).values(),
@@ -175,13 +174,14 @@ async function toPublish(
   }
   if (held.published !== null) return { published: held.published };
   if (held.retired) throw new ContentRefusal(`The ${kind} "${id}" is retired.`);
-  if (!HANDLE.test(reviewer)) throw new ContentRefusal('Name the reviewer by their handle.');
+  if (!handleSchema.safeParse(reviewer).success)
+    throw new ContentRefusal('Name the reviewer by their handle.');
   return { file: held.file };
 }
 
 /** A reviewer is a second person: never the one who drafted or checked the file (EG-02). */
-function refuseAuthor(reviewer: string, authors: readonly Identity[]): void {
-  if (authors.some((author) => author && 'person' in author && author.person === reviewer)) {
+function refuseAuthor(reviewer: string, authors: readonly Author[]): void {
+  if (authors.some((author) => author?.person === reviewer)) {
     throw new ContentRefusal(`"${reviewer}" drafted or checked this file, so can't review it.`);
   }
 }
@@ -193,7 +193,7 @@ async function imageAsset(deps: PublishDeps, assetId: string): Promise<ImageAsse
   }
   const sha256 = sha256Of(original);
   const held = await queries.findMediaAsset(deps.db, assetId, sha256);
-  if (held !== undefined) return held as ImageAsset;
+  if (held !== undefined) return imageAssetSchema.parse(held);
   const { renderImage } = await import('./render-image.ts');
   const { asset, files } = await renderImage({
     assetId,
@@ -223,9 +223,8 @@ async function renderingsOf(deps: PublishDeps, blocks: readonly Block[]): Promis
     blocks.filter((block) => block.type === 'image'),
     (block) => block.assetId,
   );
-  const media: ImageAsset[] = [];
-  for (const { assetId } of images) media.push(await imageAsset(deps, assetId));
-  return {
+  // Images last: they upload, and a formula or a listing refused first uploads nothing.
+  const rendered = {
     math:
       math.length === 0
         ? []
@@ -236,8 +235,10 @@ async function renderingsOf(deps: PublishDeps, blocks: readonly Block[]): Promis
       code.length === 0
         ? []
         : await import('./render-code.ts').then(({ renderCode }) => code.map(renderCode)),
-    media,
   };
+  const media: ImageAsset[] = [];
+  for (const { assetId } of images) media.push(await imageAsset(deps, assetId));
+  return { ...rendered, media };
 }
 
 /**
@@ -249,8 +250,14 @@ export async function publishQuestion(
   input: PublishInput,
 ): Promise<StoredQuestion> {
   const found = await toPublish(deps.db, 'question', input);
-  if ('published' in found) return found.published as StoredQuestion;
-  const file = found.file as QuestionParts;
+  if ('published' in found) return storedQuestionSchema.parse(found.published);
+  const version = questionVersionSchema.safeParse(found.file);
+  if (!version.success) {
+    throw new ContentRefusal(
+      `The question "${input.id}" can't be published: ${z.prettifyError(version.error)}`,
+    );
+  }
+  const file = version.data;
   refuseAuthor(input.reviewer, [file.drafter, file.factCheck?.checker]);
   const { blockLists, mediaPaths } = typeMap[file.question.type];
   const inPayload = (path: readonly (string | number)[]): unknown =>
@@ -260,8 +267,8 @@ export async function publishQuestion(
     );
   const shown = [
     ...file.prompt,
-    ...blockLists(file.question).flatMap((path) => inPayload(path) as Block[]),
-    ...mediaPaths(file.question).map((path) => inPayload(path) as Block),
+    ...blockLists(file.question).flatMap((path) => z.array(blockSchema).parse(inPayload(path))),
+    ...mediaPaths(file.question).map((path) => blockSchema.parse(inPayload(path))),
   ];
   const parsed = storedQuestionSchema.safeParse({
     id: input.id,
@@ -289,14 +296,14 @@ export async function publishQuestion(
   ) {
     throw new ContentRefusal(`The question "${input.id}" has a block with no rendering.`);
   }
-  return (await store(deps.db, 'question', input, parsed.data)) as StoredQuestion;
+  return storedQuestionSchema.parse(await store(deps.db, 'question', input, parsed.data));
 }
 
 /** Publishes a quiz with each of its questions pinned to that question's newest publication. */
 export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promise<StoredQuiz> {
   const found = await toPublish(deps.db, 'quiz', input);
   if ('published' in found) return found.published as StoredQuiz;
-  const { questions, drafter, ...shown } = found.file as QuizFile;
+  const { questions, drafter, ...shown } = quizFileSchema.parse(found.file);
   refuseAuthor(input.reviewer, [drafter]);
   const live = new Map(
     (await queries.livePublications(deps.db, 'question', questions)).map((row) => [
@@ -329,6 +336,8 @@ async function store(
   return queries.findPublication(db, kind, input.id, input.version);
 }
 
+// A publication is validated before it is stored and never updated, so a read doesn't parse it again.
+
 /** The version a session played, retired or not. */
 export const publishedQuestion = (db: Db, id: string, version: number) =>
   queries.findPublication(db, 'question', id, version) as Promise<StoredQuestion | undefined>;
@@ -336,7 +345,7 @@ export const publishedQuestion = (db: Db, id: string, version: number) =>
 export const publishedQuiz = (db: Db, id: string, version: number) =>
   queries.findPublication(db, 'quiz', id, version) as Promise<StoredQuiz | undefined>;
 
-/** The newest publication, which is what a new session is given. Nothing once retired. */
+/** The highest version published, which is what a new session is given. Nothing once retired. */
 export const liveQuestion = async (db: Db, id: string) =>
   (await queries.livePublications(db, 'question', [id]))[0]?.published as
     StoredQuestion | undefined;
