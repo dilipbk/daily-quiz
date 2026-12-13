@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.4 |
-| **Date** | 2026-12-11 |
-| **Status** | Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Version** | 1.5 |
+| **Date** | 2026-12-13 |
+| **Status** | Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz is untimed, its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -288,7 +288,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** | MVP |
+| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, untimed) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today, and the primer waits for their first completed quiz (NTF-01). A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06). | MVP |
 | ONB-02 | **Guest mode:** every core feature works without an account. Progress is stored on a server-side guest account. | MVP |
 | ONB-03 | Account prompts appear at moments of value (second streak day, first challenge, first badge), framed as "Save your progress". | MVP |
 | ONB-04 | Sign-in options: Google and email (magic link); Sign in with Apple arrives with iOS. Passkeys arrive in V1. | MVP |
@@ -357,7 +357,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | RES-01 | The results sequence runs in this order: 1. celebration (scaled to performance; reduced under Reduce Motion) 2. score and accuracy 3. XP bar fill 4. streak update 5. league change (V1) 6. badges earned 7. actions. | MVP |
-| RES-02 | Actions: **Next quiz** (primary, to keep momentum), Review answers, Share, Challenge a friend. | MVP |
+| RES-02 | Actions: **Next quiz** (primary, to keep momentum), Review answers, Share, Challenge a friend. The first quiz of onboarding is the one exception: its only primary action leads to the notification primer (ONB-01). | MVP |
 | RES-03 | The review shows every question with the user's answer, the correct answer, the explanation, sources and a Report option. | MVP |
 | RES-04 | The store review prompt appears only after positive moments (7-day streak, perfect score) and respects platform limits. | V1 |
 | RES-05 | If results are waiting to sync, show a subtle pending indicator, on the results and on Today's daily card (OFF-03). Never block the user. | MVP |
@@ -401,7 +401,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. | MVP |
+| NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. The relevant moments are a streak milestone (STK-06), the first challenge sent, and a streak freeze that has just saved the streak. Android 12 and earlier have no permission prompt, so the primer is skipped there. | MVP |
 | NTF-02 | Android channels (iOS categories arrive with iOS): Streak reminders, Challenges, Friends, Events, and Product news (off by default). Each can be switched on or off in Settings. | MVP |
 | NTF-03 | **Streak reminder:** a *local* notification at the user's typical play time, sent only if they haven't played that day. Max 1 per day, and cancelled once they play. | MVP |
 | NTF-04 | Quiet hours default to 22:00–08:00 local time and can be changed by the user. | MVP |
@@ -1513,6 +1513,18 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.5
+
+Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's rulings of that day on DS-05's plan (`docs/plans/DS-05.md` §8), which answer questions 4, 6, 21 and 22 of the experience map. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-13 | The first quiz of onboarding is untimed | ONB-01 |
+| PM's ruling, 2026-12-13 | The first quiz's results lead to the notification primer; RES-02's Next quiz is not offered there | ONB-01, RES-02 |
+| Owner's ruling, 2026-12-13 | A player who leaves the first quiz goes to Today, and the primer waits for a completed quiz | ONB-01 |
+| Owner's ruling, 2026-12-13 | A returning player signs in from the welcome screen and skips steps 2 to 7 once an existing account is restored; a sign-in that finds none continues at the age screen | ONB-01 |
+| Owner's ruling, 2026-12-13 | The primer's re-offer moments are named; the primer is skipped on Android 12 and earlier | NTF-01 |
 
 ### Version 1.3
 
