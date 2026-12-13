@@ -1,12 +1,19 @@
 # CMS-01 Review queue and question editor: implementation plan
 
-**Ticket:** CMS-01 (roadmap §6, Phase 0; GitHub issue #46) · **Status:** PLAN FOR APPROVAL · **Owner:** fullstack engineer · **Size:** L, confirmed: a new app, a new database role, new tables and grants, sign-in, roles and three write paths.
+**Ticket:** CMS-01 (roadmap §6, Phase 0; GitHub issue #46) · **Status:** APPROVED by the owner on 2026-12-13, with the rulings below · **Owner:** fullstack engineer · **Size:** L, confirmed: a new app, a new database role, new tables and grants, sign-in, roles and three write paths.
 
 **Spec and references:** ADM-01, SAFE-07, A11Y-10, DLY-08; spec §11.1–11.3, §11.6 · roadmap §3.1 (admin console), §3.3 A7, §4, §7, row CMS-01 · ADRs 0020, 0041, 0068, 0082, 0085, 0090, 0091, 0092, 0101, 0102, 0106 to 0109 · `docs/plans/BE-03.md`, `docs/plans/BE-04.md` · `docs/research/CMS-01-react-admin-and-better-auth.md` · CS-38 to CS-40.
 
 **Branch:** `feat/CMS-01-review-queue`, cut from `main` at `c89cfb1`. **ADR numbers:** 0111 and 0112.
 
 ---
+
+## Rulings (2026-12-13)
+
+- **Owner.** D1 yes: a handle and a password in our own tables, no second factor, made by `staff add`; Google sign-in with a second factor replaces it after BE-16 (proposed ticket 1). D3 yes: a reviewer may approve a version they edited. D5 yes: the API serves the console at `/console/*`, the fourth exception to roadmap §7's first line. ADM-01: create-by-import plus edit is enough for the MVP's minimal tool. D7: local compose runs `bootstrap.sql` and sets `ADMIN_DATABASE_URL`; hosted environments get both in FND-07b's brief, and `apps/api/db/README.md` documents them.
+- **PM, D6 changed.** No token in `sessionStorage`. Sign-in sets the staff session as a cookie: `HttpOnly`, `SameSite=Strict`, `Path=/admin`, 12 hours, and `Secure` when the API is served over https. The resolver reads it for `/admin/*` paths only, and a state-changing `/admin/*` request must carry an `Origin` equal to the API's own (`ADMIN_ORIGIN`). `POST /admin/session` answers handle, role and expiry, never the token. Sign-out clears the cookie and deletes the row.
+- **PM, two pull requests.** PR 1 is §5's steps 1 to 5 with ADR 0111 and the glossary terms, on this branch, "Part of #46". PR 2 (the console, its mount, the Dockerfile, the smoke, ADR 0112, the timing script) follows on `feat/CMS-01-console` and closes #46.
+- **Changes during the build of PR 1.** The admin endpoints are a registry of their own, `adminEndpoints`, so the app's client and fake server never carry them. The data map's gate still reads the application role only: an admin-only table's entry lists no grant, and `staff.db.test.ts` holds the admin role's grants. `admin_audit_log` has no `request_id`: a handler is not given one, and the request's log line names the endpoint and the time.
 
 ## 1. What gets built, in one paragraph
 
@@ -54,7 +61,7 @@ Alternative: per-type forms now. Proposed ticket 2.
 
 ### D6. The console calls the API through the registry, not `hc`
 
-`mountEndpoints` registers routes in a loop, so `hc` would infer no types here (research note, D). A small fetch client in `apps/admin` reads `endpoints` from `@repo/contracts`, sends the bearer token and parses each response with the endpoint's schema. This amends ADR 0068 and roadmap §3.3 A7 ("`hc` only for the admin console"); ADR 0112 records it. The token is kept in `sessionStorage`: a bearer needs no CSRF defence, and D5's policy is the defence against script injection. `security-review` checks this choice.
+`mountEndpoints` registers routes in a loop, so `hc` would infer no types here (research note, D). A small fetch client in `apps/admin` reads `adminEndpoints` from `@repo/contracts` and parses each response with the endpoint's schema. This amends ADR 0068 and roadmap §3.3 A7 ("`hc` only for the admin console"); ADR 0112 records it. The session is a cookie the page's script cannot read, and an `Origin` check guards every write (the PM's ruling above). `security-review` checks it.
 
 ### D7. A second database role, and the application role loses publish and retire (owner runs `bootstrap.sql` again)
 
@@ -100,7 +107,7 @@ The refusal's message goes in the problem's `detail` (2,000 characters at most),
 
 | Id | Method and path | Role | Notes |
 |---|---|---|---|
-| `admin.signIn` | `POST /admin/session` | public | `{ handle, password }` → token, expiry, handle, role |
+| `admin.signIn` | `POST /admin/session` | public | `{ handle, password }` → handle, role, expiry; sets the cookie |
 | `admin.whoAmI` | `GET /admin/session` | any | For React Admin's `checkAuth` and `getIdentity` |
 | `admin.signOut` | `DELETE /admin/session` | any | 204 |
 | `admin.queue` | `GET /admin/review-queue` | any | Cursor on `(created_at, kind, id)`; filters `kind`, `domain`; answers the count left |
@@ -153,6 +160,7 @@ Steps 1 to 5 are the API and step 6 the console. If the PM wants two pull reques
 - **Named reviewer (DLY-08, SAFE-07):** `app_api` is refused `INSERT` on `content_publications` and `UPDATE (retired_at)` (SQLSTATE 42501); a publication naming a handle not in `staff` is refused by the key; a body carrying `reviewer` is refused; the publication's reviewer is the session's handle; the drafter and the checker are refused.
 - **Audit log:** one row for each action in D9, in the same transaction (a forced failure after the publication leaves neither); the role is refused `UPDATE` and `DELETE` on it; no password or token in any row or log line.
 - **Parallel duplicates (§7):** two approves of one version give one publication and one audit row; approve against reject gives exactly one outcome; two identical edits add one version; an approve of a version just superseded is refused.
+- **Cookie and origin:** sign-in's answer holds no token and sets `HttpOnly; SameSite=Strict; Path=/admin`; a write with no `Origin`, or another site's, is refused before its body is read; a staff cookie on a player's path is nobody's; sign-out clears the cookie and deletes the row.
 - **Sign-in:** a wrong password and an unknown handle answer the same and take the same time class; the handle limit counts refusals only; a session dies at 12 hours on the app's clock.
 - **A11Y-10:** an edit with an image that has no alt text, or an audio clip with no transcript, is refused by the server (`content_refused`, the issue's path in `detail`); in the console the same file disables Save and lists the issue.
 - **Query budgets:** one asserted for each endpoint, in `query-budget.db.test.ts`.
