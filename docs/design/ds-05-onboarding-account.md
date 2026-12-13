@@ -85,7 +85,7 @@ Final copy is on the boards. The keys below are proposals for DS-11's copy spec 
 | `onboarding.age.incomplete` | Enter all four digits of the year. |
 | `onboarding.age.invalid` | Check the year. Enter the year you were born, like 1998. |
 | `onboarding.age.refused.title` | Octoday isn't for you yet |
-| `onboarding.age.refused.body` | Octoday is for people aged 13 and over. Nothing about you has left this phone. |
+| `onboarding.age.refused.body` | Octoday is for people aged 13 and over. |
 | `onboarding.age.refused.privacy` | Read our privacy policy |
 | `onboarding.interests.title` | Pick at least 3 topics |
 | `onboarding.interests.body` | Your first quiz comes from these. You can change them any time. |
@@ -96,7 +96,7 @@ Final copy is on the boards. The keys below are proposals for DS-11's copy spec 
 | `onboarding.firstQuiz.offline.title` | Your first quiz needs a connection |
 | `onboarding.firstQuiz.offline.body` | It starts as soon as you're back online. Your topics are saved. |
 | `onboarding.firstQuiz.leave.title` | Leave your first quiz? |
-| `onboarding.firstQuiz.leave.body` | Your answers so far are saved. You can finish it from Today. |
+| `onboarding.firstQuiz.leave.body` | You can play from Today. |
 | `onboarding.celebration.done` | Your first quiz is done. |
 | `onboarding.celebration.streak` | Day 1. Your streak starts today. |
 | `onboarding.celebration.next` | Set up reminders |

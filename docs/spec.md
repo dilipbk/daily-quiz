@@ -288,7 +288,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, untimed) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today, and the primer waits for their first completed quiz (NTF-01). A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06). | MVP |
+| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, untimed) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today with no primer and no account step; the primer waits for their first completed quiz (NTF-01). On Android 12 and earlier, where the primer is skipped (NTF-01), the first quiz's results lead to step 7 instead. A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06). | MVP |
 | ONB-02 | **Guest mode:** every core feature works without an account. Progress is stored on a server-side guest account. | MVP |
 | ONB-03 | Account prompts appear at moments of value (second streak day, first challenge, first badge), framed as "Save your progress". | MVP |
 | ONB-04 | Sign-in options: Google and email (magic link); Sign in with Apple arrives with iOS. Passkeys arrive in V1. | MVP |
@@ -401,7 +401,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. The relevant moments are a streak milestone (STK-06), the first challenge sent, and a streak freeze that has just saved the streak. Android 12 and earlier have no permission prompt, so the primer is skipped there. | MVP |
+| NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. The relevant moments are a streak milestone (STK-06), the first challenge sent, and a streak freeze that has just saved the streak. Android 12 and earlier have no permission prompt, so the primer is skipped there. A new player's reminder time is the time of day of their first quiz, moved outside quiet hours, and the primer shows it. | MVP |
 | NTF-02 | Android channels (iOS categories arrive with iOS): Streak reminders, Challenges, Friends, Events, and Product news (off by default). Each can be switched on or off in Settings. | MVP |
 | NTF-03 | **Streak reminder:** a *local* notification at the user's typical play time, sent only if they haven't played that day. Max 1 per day, and cancelled once they play. | MVP |
 | NTF-04 | Quiet hours default to 22:00–08:00 local time and can be changed by the user. | MVP |
@@ -1522,9 +1522,10 @@ Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's ruling
 |---|---|---|
 | Owner's ruling, 2026-12-13 | The first quiz of onboarding is untimed | ONB-01 |
 | PM's ruling, 2026-12-13 | The first quiz's results lead to the notification primer; RES-02's Next quiz is not offered there | ONB-01, RES-02 |
-| Owner's ruling, 2026-12-13 | A player who leaves the first quiz goes to Today, and the primer waits for a completed quiz | ONB-01 |
-| Owner's ruling, 2026-12-13 | A returning player signs in from the welcome screen and skips steps 2 to 7 once an existing account is restored; a sign-in that finds none continues at the age screen | ONB-01 |
-| Owner's ruling, 2026-12-13 | The primer's re-offer moments are named; the primer is skipped on Android 12 and earlier | NTF-01 |
+| Owner's ruling, 2026-12-13 | A player who leaves the first quiz goes to Today with no primer and no account step, and the primer waits for a completed quiz | ONB-01 |
+| Owner's ruling, 2026-12-13 | A returning player signs in from the welcome screen and skips steps 2 to 7 once an existing account is restored | ONB-01 |
+| Added with that ruling to keep ONB-06, for the PM to confirm | A sign-in that finds no existing account continues at the age screen | ONB-01 |
+| Owner's ruling, 2026-12-13 | The primer's re-offer moments are named; the primer is skipped on Android 12 and earlier, where the first results lead to step 7; a new player's reminder time is their first quiz's time of day outside quiet hours | ONB-01, NTF-01 |
 
 ### Version 1.3
 

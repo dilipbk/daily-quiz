@@ -25,6 +25,6 @@ Onboarding and accounts need typed text in three places: the birth year (ONB-06)
 ## Consequences
 
 - §12.9's list of native components gains a line for the text field at the PM's fold-in. DS-05 draws it on Android only (Material outlined field); the iPhone look comes with the iOS phase.
-- Its label sits above the field, never only as placeholder text, and an error is written below it in words (design standards 4.3).
+- Its label sits above the field, never only as placeholder text, and an error is written below it in words that say what to change (design standards 4.3).
 - `type_answer` (§7.4) can use the same field when DS-04 draws it.
 - Revisit if the prototype sessions (ADR 0078) show players missing the field, or if a branded surface ever needs typed text.
