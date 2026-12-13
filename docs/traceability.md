@@ -88,7 +88,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | SAFE-07 | Accuracy pipeline and auto-suspension | CT-02, BE-14, CMS-01 | todo |
 | WEB-01 | Share pages with Open Graph image | WB-01 | todo |
 | WEB-03 | Landing and legal pages | WB-02 | todo |
-| ADM-01 | Question bank CMS, minimal | CMS-01 | todo |
+| ADM-01 | Question bank CMS, minimal | CMS-01 | built |
 | ADM-02 | Daily-set scheduler with 14-day preview | CMS-02 | todo |
 | ADM-03 | Moderation queue for reports | CMS-02 | todo |
 | ADM-04 | Remote config and feature flags | BE-01, CMS-02 | todo |
@@ -106,7 +106,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-07 | Touch target sizes | DS-03, FE-02 | todo |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
 | A11Y-09 | Alternatives to drag | FE-04 | todo |
-| A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | todo |
+| A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | built |
 | A11Y-11 | Hardware keyboard | FE-04 | todo |
 | A11Y-12 | Dyslexia font, high contrast, larger buttons | DS-03, FE-20 | todo |
 | A11Y-13 | Sound never essential alone | FE-03 | todo |

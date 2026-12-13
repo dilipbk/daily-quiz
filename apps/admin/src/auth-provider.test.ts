@@ -72,6 +72,21 @@ describe('authProvider', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('ADM-01: reports a sign-out the server did not make, so the page never looks signed out', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() =>
+        Promise.resolve(
+          Response.json(
+            { type: '/problems/internal', title: 'Down', status: 503 },
+            { status: 503 },
+          ),
+        ),
+      ),
+    );
+    await expect(authProvider.logout({})).rejects.toMatchObject({ status: 503 });
+  });
+
   it('signs out even when the session has already ended', async () => {
     signedOut();
     await expect(authProvider.logout({})).resolves.toBeUndefined();

@@ -12,7 +12,7 @@ import {
   TextField,
 } from '@mui/material';
 import { useId, useMemo, useState } from 'react';
-import { useNotify, useRedirect, useRefresh, useTranslate } from 'react-admin';
+import { useNotify, useRedirect, useTranslate } from 'react-admin';
 import { stringify } from 'yaml';
 import { ApiError, call } from '../api.ts';
 import { recordId } from '../data-provider.ts';
@@ -44,11 +44,11 @@ export function Editor({ version, onClose }: { version: VersionRecord; onClose: 
   const translate = useTranslate();
   const notify = useNotify();
   const redirect = useRedirect();
-  const refresh = useRefresh();
   const written = useMemo(() => stringify(version.file, { lineWidth: 0 }), [version.file]);
   const [text, setText] = useState(written);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string>();
+  const [newest, setNewest] = useState<number>();
   const checked = useMemo(() => checkFile(text), [text]);
   const titleId = useId();
   const issuesId = useId();
@@ -62,6 +62,7 @@ export function Editor({ version, onClose }: { version: VersionRecord; onClose: 
     if (checked.value === undefined) return;
     setBusy(true);
     setRefusal(undefined);
+    setNewest(undefined);
     try {
       const saved = await call(adminEdit, {
         params,
@@ -70,19 +71,14 @@ export function Editor({ version, onClose }: { version: VersionRecord; onClose: 
       notify(saved.added ? 'review.saved' : 'review.unchanged', { type: 'success' });
       show(saved.version);
     } catch (error) {
-      // A conflict is a newer version, or an item retired meanwhile: only the first is reloaded.
-      const newest =
-        error instanceof ApiError && error.code === 'content_conflict'
-          ? await call(adminGetVersion, { params: { ...params, version: version.version } }).then(
-              (held) => held.newestVersion,
-              () => version.version,
-            )
-          : version.version;
-      if (newest > version.version) {
-        notify('review.newer', { type: 'warning' });
-        refresh();
-        show(newest);
-        return;
+      // A conflict is a newer version, or an item retired meanwhile: only the first can be opened.
+      if (error instanceof ApiError && error.code === 'content_conflict') {
+        const held = await call(adminGetVersion, {
+          params: { ...params, version: version.version },
+        }).catch(() => undefined);
+        if (held !== undefined && held.newestVersion > version.version) {
+          setNewest(held.newestVersion);
+        }
       }
       setRefusal(error instanceof Error ? error.message : String(error));
       setBusy(false);
@@ -122,12 +118,10 @@ export function Editor({ version, onClose }: { version: VersionRecord; onClose: 
                 },
               }}
             />
-            <Box
-              component="ul"
-              id={issuesId}
-              aria-label={translate('review.issues')}
-              aria-live="polite"
-            >
+            <div aria-live="polite">
+              {translate('review.issue_count', { smart_count: checked.issues.length })}
+            </div>
+            <Box component="ul" id={issuesId} aria-label={translate('review.issues')}>
               {checked.issues.slice(0, 50).map((issue, at) => (
                 <li key={at}>
                   {translate('review.issue_at', {
@@ -145,7 +139,21 @@ export function Editor({ version, onClose }: { version: VersionRecord; onClose: 
           </Box>
         </Box>
         {refusal !== undefined && (
-          <Alert severity="error" sx={{ whiteSpace: 'pre-wrap' }}>
+          <Alert
+            severity="error"
+            sx={{ whiteSpace: 'pre-wrap' }}
+            action={
+              newest !== undefined && (
+                <Button
+                  onClick={() => {
+                    show(newest);
+                  }}
+                >
+                  {translate('review.open_newest', { version: newest })}
+                </Button>
+              )
+            }
+          >
             {refusal}
           </Alert>
         )}

@@ -78,6 +78,7 @@ const messages = {
     severities: { error: 'Error', pending: 'Pending', warning: 'Warning' },
     results: { pass: 'Pass', fix: 'Fix', fail: 'Fail' },
     issues: 'Issues',
+    issue_count: '%{smart_count} issue |||| %{smart_count} issues',
     issue: '%{path} %{severity}: %{message}',
     issue_at: '%{line}:%{column} %{severity}: %{message}',
     prompt: 'Prompt',

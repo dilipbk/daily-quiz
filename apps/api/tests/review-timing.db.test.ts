@@ -15,24 +15,28 @@ describe('review-timing', () => {
     expect(meanGapSeconds([at(0)])).toBeUndefined();
   });
 
-  it('ADM-01: reads a reviewer’s last 21 approvals and rejections from the audit log', async () => {
+  it('ADM-01: reads the reviewer’s approvals and rejections since their last sign-in', async () => {
     const log = createDb(db.staffPool);
-    // 25 decisions 40 s apart, after a slow start the last 21 leave out; other rows don't count.
+    // An earlier sitting, then a sign-in and six decisions 40 s apart. Other rows don't count.
     await recordAudit(log, { actor: 'rita', action: 'approve', at: at(-5000) });
-    for (let n = 0; n < 25; n += 1) {
+    await recordAudit(log, { actor: 'rita', action: 'sign_in', at: at(-4000) });
+    await recordAudit(log, { actor: 'rita', action: 'reject', at: at(-3000) });
+    await recordAudit(log, { actor: 'rita', action: 'sign_in', at: at(-10) });
+    for (let n = 0; n < 6; n += 1) {
       await recordAudit(log, {
         actor: 'rita',
-        action: n % 5 === 0 ? 'reject' : 'approve',
+        action: n === 2 ? 'reject' : 'approve',
         at: at(n * 40),
       });
     }
     await recordAudit(log, { actor: 'rita', action: 'edit', at: at(2000) });
+    await recordAudit(log, { actor: 'sam', action: 'sign_in', at: at(100) });
     await recordAudit(log, { actor: 'sam', action: 'approve', at: at(3000) });
 
     const lines: string[] = [];
     const env = { ADMIN_DATABASE_URL: db.staffUrl };
     expect(await runReviewTiming(['rita'], env, (line) => lines.push(line))).toBe(0);
-    expect(lines).toEqual(['rita: 21 decisions, 40.0 s apart on average']);
+    expect(lines).toEqual(['rita: 6 decisions since the last sign-in, 40.0 s apart on average']);
   });
 
   it('refuses a missing handle, and a reviewer with fewer than two decisions', async () => {
@@ -42,7 +46,7 @@ describe('review-timing', () => {
     expect(await runReviewTiming(['nobody'], env, (line) => lines.push(line))).toBe(1);
     expect(lines).toEqual([
       'usage: review-timing <handle>',
-      'nobody has fewer than two decisions in the audit log.',
+      'nobody has fewer than two decisions since the last sign-in.',
     ]);
   });
 });

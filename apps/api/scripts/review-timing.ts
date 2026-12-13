@@ -1,5 +1,5 @@
-// `pnpm --filter @repo/api review-timing <handle>`: the mean time between a reviewer's last 21
-// approvals and rejections, which is 20 reviews, read from the audit log.
+// `pnpm --filter @repo/api review-timing <handle>`: the mean time between a reviewer's approvals
+// and rejections since they last signed in, read from the audit log. 21 decisions time 20 reviews.
 import { pathToFileURL } from 'node:url';
 import { staffHandleSchema } from '@repo/contracts/admin';
 import { createDb } from '../src/db/client.ts';
@@ -36,14 +36,14 @@ export async function runReviewTiming(
   }
   const pool = createAdminPool(databaseUrl, createLogger(print, Date.now));
   try {
-    const decisions = await decisionTimes(createDb(pool), handle.data, 21);
+    const decisions = await decisionTimes(createDb(pool), handle.data);
     const mean = meanGapSeconds(decisions);
     if (mean === undefined) {
-      print(`${handle.data} has fewer than two decisions in the audit log.`);
+      print(`${handle.data} has fewer than two decisions since the last sign-in.`);
       return 1;
     }
     print(
-      `${handle.data}: ${String(decisions.length)} decisions, ${mean.toFixed(1)} s apart on average`,
+      `${handle.data}: ${String(decisions.length)} decisions since the last sign-in, ${mean.toFixed(1)} s apart on average`,
     );
     return 0;
   } finally {

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TestMemoryRouter } from 'react-admin';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app.tsx';
@@ -14,11 +14,20 @@ function open(id = meridian) {
     </TestMemoryRouter>,
   );
 }
-const reviewing = (id: string) => screen.findByRole('heading', { level: 1, name: new RegExp(id) });
+const opened = (id: string) => screen.findByRole('heading', { level: 1, name: new RegExp(id) });
+/** Waits for the version, then past the half second its keys are ignored for. */
+async function reviewing(id: string) {
+  await opened(id);
+  await act(() => vi.advanceTimersByTime(500));
+}
+const approvable = () =>
+  waitFor(() => {
+    expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
+  });
 const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-13T09:00:00Z') });
+  vi.useFakeTimers({ toFake: ['Date', 'performance'], now: new Date('2026-12-13T09:00:00Z') });
   localStorage.clear();
 });
 afterEach(() => {
@@ -92,6 +101,30 @@ describe('the review screen', () => {
     ]);
   });
 
+  it.each([
+    ['a double-tap of A', () => press('a')],
+    [
+      'a double-click of Approve',
+      () => fireEvent.click(screen.getByRole('button', { name: /Approve/ })),
+    ],
+  ])('ADM-01: %s approves one version, never the next one unread', async (_, approve) => {
+    const api = fakeApi();
+    open();
+    await reviewing(meridian);
+    await approvable();
+
+    approve();
+    await opened(blood);
+    await approvable();
+    approve();
+    expect(api.writes()).toHaveLength(1);
+
+    await act(() => vi.advanceTimersByTime(500));
+    approve();
+    await opened(galaxy);
+    expect(api.writes()).toHaveLength(2);
+  });
+
   it('ADM-01: rejects on R with a reason, then returns to the queue when nothing waits', async () => {
     const api = fakeApi();
     open();
@@ -129,6 +162,49 @@ describe('the review screen', () => {
 
     press('a');
     await reviewing(galaxy);
+  });
+
+  it('ADM-01: returns to the queue after the last item, not to an older one left undecided', async () => {
+    const api = fakeApi();
+    open(galaxy);
+    await reviewing(galaxy);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Approve/ })).toHaveProperty('disabled', false);
+    });
+
+    press('a');
+    await waitFor(() => {
+      expect(api.writes()).toHaveLength(1);
+    });
+    expect(await screen.findByText(blood)).toBeDefined();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+
+  it('ADM-01: returns to the queue from a waiting version that is not on the page read', async () => {
+    const page = files.slice(0, 2).map((file) => ({
+      kind: 'question',
+      id: file.id,
+      version: 2,
+      createdAt: '2026-12-13T08:00:00.000Z',
+      domain: file.domain,
+      questionType: file.question.type,
+      difficulty: file.difficulty,
+    }));
+    const api = fakeApi(({ path }) =>
+      path === '/admin/review-queue'
+        ? Response.json({ items: page, nextCursor: null, waiting: 3 })
+        : undefined,
+    );
+    open(galaxy);
+    await reviewing(galaxy);
+    await approvable();
+
+    press('a');
+    await waitFor(() => {
+      expect(api.writes()).toHaveLength(1);
+    });
+    expect(await screen.findByText(blood)).toBeDefined();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
   it('offers the next waiting version on one that is no longer in review', async () => {
@@ -301,7 +377,7 @@ describe('the editor', () => {
     expect(await screen.findByText('Chelsea')).toBeDefined();
   });
 
-  it('ADM-01: tells the reviewer of a newer version on a 409 and loads it', async () => {
+  it('ADM-01: keeps the edit on a 409 for a newer version, and offers to open it', async () => {
     const api = fakeApi(({ method, path }) =>
       method === 'POST' && path.endsWith('/versions')
         ? Response.json(
@@ -317,14 +393,31 @@ describe('the editor', () => {
         : undefined,
     );
     open();
-    const { text, save } = await edit();
+    const { editor, text, save } = await edit();
     api.supersede(meridian);
 
     fireEvent.change(text, { target: { value: text.value.replace('Kensington', 'Chelsea') } });
     fireEvent.click(save);
 
-    expect(await screen.findByText(/A newer version exists/)).toBeDefined();
+    const refusal = await within(editor).findByRole('alert');
+    expect(refusal.textContent).toContain('Version 2 is no longer its newest.');
+    expect(text.value).toContain('Chelsea');
+    fireEvent.click(within(refusal).getByRole('button', { name: 'Open version 3' }));
     await screen.findByRole('heading', { level: 1, name: new RegExp(`${meridian}.*version 3`) });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('A11Y-10: announces the number of issues, not the whole list', async () => {
+    fakeApi();
+    open();
+    const { editor, text } = await edit();
+    expect(
+      within(editor).getByRole('list', { name: 'Issues' }).getAttribute('aria-live'),
+    ).toBeNull();
+
+    fireEvent.change(text, { target: { value: text.value.replace(/^factCheck:[\s\S]*$/m, '') } });
+    const count = within(editor).getByText(/^\d+ issues?$/);
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(count.textContent).not.toBe('0 issues');
   });
 });

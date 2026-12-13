@@ -114,11 +114,12 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
     filter: listParams?.filter ?? {},
     meta: { beside: version.id },
   });
-  // The one after this in the queue, so an older item left undecided is not offered again.
+  // The one after this in the queue, so an older item left undecided is not offered again. Past
+  // the page's end, or for a waiting version not on it, that is unknown: the queue opens instead.
+  // A version no longer waiting offers the oldest that is (index -1 + 1).
   const waiting = queue.data ?? [];
-  const next =
-    waiting[waiting.findIndex((item) => item.id === version.id) + 1] ??
-    waiting.find((item) => item.id !== version.id);
+  const at = waiting.findIndex((item) => item.id === version.id);
+  const next = at === -1 && version.status === 'in_review' ? undefined : waiting[at + 1];
   // Read ahead, so the next item is on screen as soon as this one is decided.
   useGetOne('review-queue', { id: next?.id ?? '' }, { enabled: next !== undefined });
 
@@ -127,6 +128,9 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
   const [refusal, setRefusal] = useState<string>();
   const [shortcuts, setShortcuts] = useStore('review.shortcuts', true);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The next version opens at once, so the second press of a double-tap would decide it unread.
+  const [openedAt] = useState(() => performance.now());
+  const settling = () => performance.now() - openedAt < 500;
   // A screen reader starts each item at its heading.
   useEffect(() => heading.current?.focus(), []);
 
@@ -175,7 +179,8 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
       const typing =
         event.target instanceof Element &&
         event.target.closest('input, textarea, select, [contenteditable]') !== null;
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing || settling())
+        return;
       const key = event.key.toLowerCase();
       if (key === 'a' && canApprove) approve();
       else if (key === 'e' && canEdit) setOpen('edit');
@@ -253,7 +258,9 @@ function ReviewVersion({ version }: { version: VersionRecord }) {
           loading={busy}
           disabled={!canApprove}
           aria-keyshortcuts="A"
-          onClick={approve}
+          onClick={() => {
+            if (!settling()) approve();
+          }}
         >
           {translate('review.approve')}
         </Button>
