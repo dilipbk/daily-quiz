@@ -3,9 +3,9 @@ import { screen, choices, timesUp, explain, next, notes } from './g-choice.mjs';
 
 const Q = QUIZ[1], I = 1, T = 'true_false', RUN = { secs: 14, frac: 0.7, state: 'running' }, UP = { secs: 0, state: 'up' };
 const play = (phase, pick) => (ctx) => { const done = phase === 'revealing', ok = pick === Q.answer;
-  return screen(ctx, { q: Q, i: I, marks: marksAt(I, done ? (ok ? 'c' : 'i') : 'now'), timer: done && !pick ? UP : RUN, points: done && ok ? 280 : 135,
+  return screen(ctx, { q: Q, i: I, marks: marksAt(I, done ? (ok ? 'c' : 'i') : 'now'), timer: done && !pick ? UP : RUN,
     zone: (done && !pick ? timesUp(ctx) : '') + choices(ctx, Q, pick, phase).replace(done && !pick ? 'margin-top: auto' : '\0', '') }); };
-const explaining = (ctx) => screen(ctx, { q: Q, i: I, marks: marksAt(I, 'c'), timer: RUN, points: 280, zone: explain(ctx, Q, 'correct'), pinned: next(ctx) });
+const explaining = (ctx) => screen(ctx, { q: Q, i: I, marks: marksAt(I, 'c'), timer: RUN, zone: explain(ctx, Q, 'correct'), pinned: next(ctx) });
 
 board({ n: 9, file: 'ds04-09-true-false.dc.html', title: 'Session: true_false', short: 'true_false',
   reqs: '§9.2, §10.2, §10.3, §10.4, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07',
@@ -36,14 +36,14 @@ board({ n: 9, file: 'ds04-09-true-false.dc.html', title: 'Session: true_false', 
     { id: '9.3', title: 'revealing: correct', variants: 'L D HC AX', machine: { state: 'revealing', type: T }, screen: play('revealing', 'True'),
       desc: 'About 600 ms. “True” takes the correct colour, a tick and the word “Correct”. The segment fills and the points count up to 280: 100 base, 35 for 14 of 20 seconds left, and 10 for the second correct answer in a row (§10.5). The combo is in the number only; nothing announces it.',
       notes: notes({
-        'Reading order': ['The header (“Question 2 of 8. 2 correct, 0 incorrect.”; “280 points”)', 'The statement', '“Correct, your answer. True.”; “False”, dimmed'],
+        'Reading order': ['The header (“Question 2 of 8. 2 correct, 0 incorrect.”; “271 points”)', 'The statement', '“Correct, your answer. True.”; “False”, dimmed'],
         'Role, label, state': 'Both tiles are disabled and keep their result in their labels.',
         'Focus and announcements': 'Announced once: “Correct. True.” Focus then moves to the result heading of the explanation.',
         'Haptics and sound': '<b>correct</b> haptic and sound, once, paired with the tick and the word.',
         'Motion': 'The result fill fades in (opacity, fast); the tick scales from 0.6 to 1 (transform, snappy); the points count up (slow).',
         'Reduce Motion': 'Fills and marks fade in over 150 ms; nothing scales; the points change at once.',
         'Taps': '0.',
-        'Copy forms': '“280 points”; “2 correct, 0 incorrect”.',
+        'Copy forms': '“271 points”; “2 correct, 0 incorrect”.',
         'Tokens and components': 'answer.correct.*, progress.correct.*, answer.disabled.*.' }) },
     { id: '9.4', title: 'revealing: incorrect', variants: 'L D HC', machine: { state: 'revealing', type: T }, screen: play('revealing', 'False'),
       desc: '“False” takes the incorrect colour, a cross and “Incorrect”; “True” is marked “Correct answer” at the same moment. With two answers the right one is never in doubt, but it is still marked, so the screen reads the same as every other type.',
@@ -70,7 +70,7 @@ board({ n: 9, file: 'ds04-09-true-false.dc.html', title: 'Session: true_false', 
     { id: '9.6', title: 'explaining', variants: 'L D', machine: { state: 'explaining', type: T }, screen: explaining,
       desc: 'As board 8.12: the explanation card replaces the two answers and Next question is pinned. The card says which word was right and why. Its incorrect, timed-out, long and last-question forms are board 8’s (8.13 to 8.15).',
       notes: notes({
-        'Reading order': ['The header (“2 correct, 0 incorrect”; “280 points”)', 'The statement', '“Correct. True.”, heading: focus lands here. The explanation; “Source: Museum of London”, link; “Report a problem”, button', '“Next question”, button'],
+        'Reading order': ['The header (“2 correct, 0 incorrect”; “271 points”)', 'The statement', '“Correct. True.”, heading: focus lands here. The explanation; “Source: Museum of London”, link; “Report a problem”, button', '“Next question”, button'],
         'Role, label, state': 'As board 8.12.',
         'Focus and announcements': 'Focus moves to the result heading; the result is not announced a second time.',
         'Haptics and sound': 'Next question: <b>tap</b>. The source and Report a problem: <b>selection</b>.',

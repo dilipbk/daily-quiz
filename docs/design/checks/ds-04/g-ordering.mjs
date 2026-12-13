@@ -34,10 +34,10 @@ export function verdict(ctx, kind, an) {
   const [ic, word, col] = { correct: ['check', 'Correct', ctx.c('success')], incorrect: ['x', 'Incorrect', ctx.c('error')], timeout: ['clock', 'Time’s up', ctx.c('text.primary')] }[kind];
   return ann(ctx, an, `<p role="status" style="margin: 0; display: flex; align-items: center; gap: 8px; color: ${col}; ${ty(ctx, 'headline', { w: 700 })}">${icon(ic, px(ctx, 20, true), 3)}<span>${word}</span></p>`);
 }
-// One session screen for question 5. o: timer, now (mark of this question), points, zone (html under the question), scroll (the zone is the explaining card), pinned, layer, an
+// One session screen for question 5. o: timer, now (mark of this question), zone (html under the question), scroll (the zone is the explaining card), pinned, layer, an
 export function screen(ctx, o) {
   const an = o.an ?? {}, zoneBox = `<div style="display: flex; flex-direction: column; gap: 12px; ${ctx.ax ? '' : 'margin-top: auto;'}">${o.zone}</div>`;
-  return { bg: tint(ctx), top: sessionHeader(ctx, { dom: DOM, marks: marksAt(4, o.now ?? 'now'), timer: o.timer === undefined ? { secs: 22, frac: 22 / 30 } : o.timer, points: o.points ?? 430, an: an.head }),
+  return { bg: tint(ctx), top: sessionHeader(ctx, { dom: DOM, marks: marksAt(4, o.now ?? 'now'), timer: o.timer === undefined ? { secs: 22, frac: 22 / 30 } : o.timer, an: an.head }),
     body: questionCard(ctx, { dom: DOM, at: 5, n: 8, text: Q.text, an: an.q }) + (o.scroll ? zoneBox : ''), answers: o.scroll ? undefined : zoneBox,
     pinned: o.pinned === null ? `<div aria-hidden="true" style="height: 56px"></div>` : ann(ctx, an.pin, o.pinned ?? button(ctx, 'Check answer')), layer: o.layer };
 }

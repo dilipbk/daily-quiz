@@ -11,7 +11,7 @@ const three = (ctx) => sess(ctx, Q, { timer: { secs: 22, frac: 0.73 }, zone: zon
 const loading = (pic) => (ctx) => sess(ctx, Q, { timer: { secs: 30, frac: 1, state: 'paused' }, zone: zone(ctx, imageGrid(ctx, idle.map(([i, s]) => [i, s, { pic }]), { an: 6 })) });
 const failed = (ctx) => sess(ctx, Q, { timer: { secs: 30, frac: 1 }, zone: zone(ctx, imageGrid(ctx, [[0, 'idle'], [1, 'idle'], [2, 'idle', { pic: 'failed' }], [3, 'idle']], { an: 6 }) + pin(ctx, 7, 'Reload pictures', { variant: 'tertiary', start: true, icon: 'reload' })) });
 const locked = (ctx) => sess(ctx, Q, { timer: { secs: 14, frac: 0.47 }, zone: zone(ctx, imageGrid(ctx, [[0, 'locked'], [1, 'idle'], [2, 'idle'], [3, 'idle']], { an: 6 })) });
-const correct = (ctx) => sess(ctx, Q, { han: HAN, qan: 5, mark: 'c', points: 415, timer: { secs: 14, frac: 0.47 }, zone: zone(ctx, imageGrid(ctx, [[0, 'correct', { cap: 'Correct' }], rest(1), rest(2), rest(3)], { an: 6 })) });
+const correct = (ctx) => sess(ctx, Q, { han: HAN, qan: 5, mark: 'c', timer: { secs: 14, frac: 0.47 }, zone: zone(ctx, imageGrid(ctx, [[0, 'correct', { cap: 'Correct' }], rest(1), rest(2), rest(3)], { an: 6 })) });
 const incorrect = (ctx) => sess(ctx, Q, { mark: 'i', timer: { secs: 14, frac: 0.47 }, zone: zone(ctx, imageGrid(ctx, [[0, 'revealed', { cap: 'Correct answer' }], [1, 'incorrect', { cap: 'Incorrect' }], rest(2), rest(3)], { an: 6 })) });
 const timedOut = (ctx) => sess(ctx, Q, { mark: 'i', timer: { secs: 0, state: 'up' }, zone: zone(ctx, statusLine(ctx, 'Time’s up', 'clock') + imageGrid(ctx, [[0, 'revealed', { cap: 'Correct answer' }], rest(1), rest(2), rest(3)], { an: 6 })) });
 // In `explaining` the pictures leave with the answers, so the right picture stays beside its label.
@@ -29,7 +29,7 @@ board({ ...base, file: 'ds04-10-image-choice-1.dc.html', title: 'image_choice: p
     { id: '10.1', title: 'Presenting: four pictures', variants: 'L D HC AX', screen: presenting, machine: { state: 'presenting', type: 'image_choice' },
       desc: 'The whole tile is the target. The label is always shown under the picture, so a tile is still an answer when its picture is not there. Measured at the default size: the answer zone is 372 of 915 dp, in the lower half; each tile is 184 × 180. At the largest size the tiles stack, the question scrolls with them, and nothing is pinned because a choice has no primary. On a 390 × 844 iPhone the grid keeps its place at the bottom; tiles are 173 wide.',
       notes: {
-        'Reading order': ['“Leave quiz”, button', '“Question 3 of 8. 2 correct, 0 incorrect.”, image', '“Timer, 22 seconds left”, timer', '“265 points”', '“Question 3 of 8. Geography. Which of these is the flag of Japan?”, heading; focus lands here', 'Answers, a group of 4: “Flag 1. A red disc in the centre of a white field.”, then Flag 2, Flag 3, Flag 4, each one item'],
+        'Reading order': ['“Leave quiz”, button', '“Question 3 of 8. 2 correct, 0 incorrect.”, image', '“Timer, 22 seconds left”, timer', '“271 points”', '“Question 3 of 8. Geography. Which of these is the flag of Japan?”, heading; focus lands here', 'Answers, a group of 4: “Flag 1. A red disc in the centre of a white field.”, then Flag 2, Flag 3, Flag 4, each one item'],
         'Role, label, state': 'Each tile is one button: its label, then the picture’s alt text. The picture, the ring mark and the category icon are not separate stops. No tile is selected before the tap. The timer’s value is read once a second only while a screen reader runs (§10.3).',
         'Focus and announcements': 'When the question arrives, focus moves to the question heading (A11Y-02). Nothing else is announced.',
         'Haptics and sound': 'Tile: selection within 100 ms of the tap. Last 3 s: tick, once a second, with the tick sound; the ring and bar turn to the warning colour and thicken as well (A11Y-13).',
@@ -37,7 +37,7 @@ board({ ...base, file: 'ds04-10-image-choice-1.dc.html', title: 'image_choice: p
         'Reduce Motion': 'The question fades in over 150 ms and does not move. Press: the veil alone. The timer shows its seconds as text and the bar steps once a second (A11Y-04; board 16).',
         'Taps': '1 tap answers. 0 taps to see every option: all four pictures are on screen at the default size.',
         'Reach and targets': 'Tiles 184 × 180 at the default size, 12 apart; 380 wide at the largest size. Leave quiz 48 × 48.',
-        'Copy forms': '“22 seconds left” / “1 second left”; “2 correct” / “1 correct”; “265 points” / “1 point”. All through Intl plural rules (L10N-09).',
+        'Copy forms': '“22 seconds left” / “1 second left”; “2 correct” / “1 correct”; “271 points” / “1 point”. All through Intl plural rules (L10N-09).',
         'Tokens and components': 'Session header (9.4): ProgressSegments, TimerRing, TimerBar. QuestionView (8.3): question.card.bg, question.card.text, question.ground (Geography), radius cutPaper. AnswerButton image (8.2): answer.idle.bg, answer.idle.text, answer.idle.mark; radius lg, picture md; padding 8, 8, 12; label headline.',
       } },
     { id: '10.2', title: 'Presenting: three pictures', variants: 'L D', screen: three, machine: { state: 'presenting', type: 'image_choice' },

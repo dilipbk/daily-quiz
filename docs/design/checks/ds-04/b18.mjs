@@ -35,7 +35,7 @@ const picture = { id: '18.2', title: 'An incorrect answer with pictures, and an 
     'Role, label, state': 'Incorrect is an outline-free red row with a cross and the word; the correct answer is the revealed row with a ringed tick: shape and words, not colour alone (A11Y-05). Each picture is an image labelled “Flag of Japan”; in the session, before the answer, the same picture has a label that does not give the answer away.',
     'Focus and announcements': 'As 18.1.',
     ...SAME,
-    'Reach and targets': 'As 18.1. Picture rows are 64 high at the default size; the picture is 60 × 40 and grows to 84 × 56 at the largest text.',
+    'Reach and targets': 'As 18.1. Picture rows are 64 high at the default size; the picture is 60 × 40 and takes its own line at 168 × 112 at the largest text, so it grows with the words (2.8×).',
     'Tokens and components': 'As 18.1, with AnswerButton image (8.2) in its incorrect and revealed states at list size: answer.incorrect.*, answer.revealed.*.',
   } };
 const order = { id: '18.3', title: 'An ordering answer', variants: 'L D HC',

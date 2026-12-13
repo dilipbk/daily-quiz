@@ -1,5 +1,5 @@
 import { board } from './lib.mjs';
-import { cover, POINTS } from './g-frame.mjs';
+import { cover } from './g-frame.mjs';
 
 const I = 2; // paused on question 3 of 8
 const SHARED = { 'Haptics and sound': 'Resume quiz: tap. Leave quiz: selection. No sound, and no tick while paused.', 'Reach and targets': 'Resume quiz 380 × 56, pinned; its top sits at 823 of 915 dp, in the thumb’s reach. On a 390 × 844 iPhone it is pinned the same way, above the home indicator. Leave quiz 48 × 48.' };
@@ -28,7 +28,7 @@ board({ n: 14, file: 'ds04-14-pause.dc.html', title: 'Pause', short: 'Pause', re
         'Taps': '1 from here; 2 from Today.',
         'Copy forms': 'As 14.1.',
         'Tokens and components': 'As 14.1.', ...SHARED } },
-    { id: '14.3', title: 'paused: while the explanation was open', variants: 'L D', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { marks: ['c', 'c', 'i', 'up', 'up', 'up', 'up', 'up'], points: POINTS[3], timer: { secs: 7, frac: 0.25 }, line: 'You’ve answered question 3 of 8. Its explanation is waiting for you.' }),
+    { id: '14.3', title: 'paused: while the explanation was open', variants: 'L D', machine: { state: 'paused', type: 'all' }, screen: (ctx) => cover(ctx, I, { marks: ['c', 'c', 'i', 'up', 'up', 'up', 'up', 'up'], timer: { secs: 7, frac: 0.25 }, line: 'You’ve answered question 3 of 8. Its explanation is waiting for you.' }),
       desc: 'The same cover in every state, so pausing always looks the same. Here the session was <code>explaining</code>: no clock is running, the ring shows where the answer stopped it, and Resume quiz returns to the explanation with Next question under it.',
       notes: { 'Reading order': ['The header: “Question 3 of 8. 2 correct, 1 incorrect.”; “Timer, Paused, 7 seconds left”; “271 points”', '“Quiz paused”, heading', '“You’ve answered question 3 of 8. Its explanation is waiting for you.”', '“Resume quiz”, button'],
         'Role, label, state': 'As 14.1.',

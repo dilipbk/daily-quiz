@@ -7,11 +7,11 @@ const PIC = { ...Q, text: 'Which planet is this?' };
 const LONG = { ...Q, text: 'In 1610 Galileo saw two faint shapes beside Saturn and took them for large moons. Two years later they had vanished, and later still they came back. In 1655 Christiaan Huygens, with a better telescope, worked out what they were: a thin, flat ring that circles the planet without touching it and seems to disappear when Earth passes through its plane. He first published the finding as an anagram, to protect his claim while he checked it. Which of these did Huygens also discover in that same year?', options: ['Titan, Saturn’s largest moon', 'Jupiter’s Great Red Spot', 'The two moons of Mars', 'The planet Uranus'], answer: 'Titan, Saturn’s largest moon' };
 const WHY_LONG = `${Q.why} Most of them are small, irregular bodies only a few kilometres across, found in sky surveys since 2019. Titan, the largest, is bigger than the planet Mercury and is the only moon with a thick atmosphere.`;
 
-const present = (o = {}) => (ctx) => screen(ctx, { q: o.q ?? Q, i: 0, marks: marksAt(0), timer: 'timer' in o ? o.timer : RUN, points: 0, media: o.media && o.media(ctx, 'science'), mark: o.mark,
+const present = (o = {}) => (ctx) => screen(ctx, { q: o.q ?? Q, i: 0, marks: marksAt(0), timer: 'timer' in o ? o.timer : RUN, media: o.media && o.media(ctx, 'science'), mark: o.mark,
   ...(o.long ? { bodyStyle: ctx.ax ? '' : SCROLLS, zone: ctx.ax ? choices(ctx, o.q, null, 'presenting') : scrollThumb(ctx), pinned: ctx.ax ? '' : choices(ctx, o.q, null, 'presenting') } : { zone: choices(ctx, o.q ?? Q, o.pick, o.phase ?? 'presenting', { mark: o.mark }) }) });
-const reveal = (pick) => (ctx) => screen(ctx, { q: Q, i: 0, marks: marksAt(0, pick === Q.answer ? 'c' : 'i'), timer: pick ? RUN : UP, points: pick === Q.answer ? 135 : 0, zone: (pick ? '' : timesUp(ctx)) + choices(ctx, Q, pick, 'revealing').replace(pick ? '' : 'margin-top: auto', '') });
+const reveal = (pick) => (ctx) => screen(ctx, { q: Q, i: 0, marks: marksAt(0, pick === Q.answer ? 'c' : 'i'), timer: pick ? RUN : UP, zone: (pick ? '' : timesUp(ctx)) + choices(ctx, Q, pick, 'revealing').replace(pick ? '' : 'margin-top: auto', '') });
 const explaining = (verdict, o = {}) => (ctx) => { const q = o.q ?? Q, i = o.i ?? 0, ok = verdict === 'correct';
-  return screen(ctx, { q, i, marks: marksAt(i, ok ? 'c' : 'i'), timer: verdict === 'timeout' ? UP : RUN, points: o.points ?? (ok ? 135 : 0), zone: explain(ctx, q, verdict, o) + (o.auto ? line(ctx, 'footnote', 'Auto-advance is on. The next question starts in a moment.', { color: ctx.c('text.secondary'), icon: 'clock' }) : ''), pinned: next(ctx, o.cta) }); };
+  return screen(ctx, { q, i, marks: marksAt(i, ok ? 'c' : 'i'), timer: verdict === 'timeout' ? UP : RUN, zone: explain(ctx, q, verdict, o) + (o.auto ? line(ctx, 'footnote', 'Auto-advance is on. The next question starts in a moment.', { color: ctx.c('text.secondary'), icon: 'clock' }) : ''), pinned: next(ctx, o.cta) }); };
 
 const HEAD = ['“Leave quiz”, button', '“Question 1 of 8. 0 correct, 0 incorrect.”, image', '“Timer, 14 seconds left”, timer', '“0 points”, text'];
 const TOK = 'Session header (9.4): ProgressSegments (9.3), TimerRing (9.1), TimerBar (9.2). QuestionView (8.3): question.card.bg and .text, radius cutPaper, on question.ground. AnswerButton text (8.1): answer.*, radius lg, size.answerSessionAndroid (88). Type title2 or title3, headline, footnote.';
@@ -171,7 +171,7 @@ const rows = [
       'Taps': '1 (Next question).',
       'Reach and targets': 'As 8.12.',
       'Tokens and components': 'As 8.12, with text.primary for the result line.' }) },
-  { id: '8.15', title: 'explaining: the last question', variants: 'L D', machine: { state: 'explaining', type: T }, screen: explaining('correct', { q: LAST, i: 7, points: 905, cta: 'See results' }),
+  { id: '8.15', title: 'explaining: the last question', variants: 'L D', machine: { state: 'explaining', type: T }, screen: explaining('correct', { q: LAST, i: 7, cta: 'See results' }),
     desc: 'On question 8 of 8 the primary reads <b>See results</b>. It leads to <code>finishing</code> and the results (boards 7 and 17). The progress segments show the whole quiz: 6 correct, 2 incorrect.',
     notes: notes({
       'Reading order': ['“Leave quiz”, button', '“Question 8 of 8. 6 correct, 2 incorrect.”, image', '“Timer, 14 seconds left”, timer (stopped)', '“905 points”, text', '“Question 8 of 8. Geography. Which is the longest river in Africa?”, heading', '“Correct. Nile.”, heading; the explanation; the source link; “Report a problem”', '“See results”, button'],

@@ -55,8 +55,8 @@ board({ n: 5, file: 'ds04-05-today-conditions.dc.html', title: 'Today: condition
         'Copy forms': LEGEND_FORMS,
         'Tokens and components': 'DailyCard error (10.1) with ErrorState’s words (13.9): category.science.fill and onFill, Mascot sad (64), Button on paper.',
       } },
-    { id: '5.4', title: 'Offline, with today’s quizzes on the phone', variants: 'L D', screen: offline,
-      desc: 'The device is offline and the dailies were prefetched (DLY-07, OFF-01). The banner says so under the header and pushes the content down; it blocks nothing (OFF-06). Both dailies play in full offline and their results wait in the outbox (board 3, row 3.2). “Your turn” collapses: a challenge needs the network to open.',
+    { id: '5.4', title: 'Offline, with today’s quizzes on the phone', variants: 'L D AX', screen: offline,
+      desc: 'The device is offline and the dailies were prefetched (DLY-07, OFF-01). The banner says so under the header and pushes the content down; it blocks nothing (OFF-06). At the largest text size it wraps and grows with the text (5.4d). Both dailies play in full offline and their results wait in the outbox (board 3, row 3.2). “Your turn” collapses: a challenge needs the network to open.',
       notes: {
         'Reading order': ['Header, as 5.1', '“You’re offline. Today’s quizzes are on this phone.”, status, one stop', '“Today’s quiz. Science and 4 more subjects. 8 questions, about 2 minutes.”, one item', '“Play today’s quiz”, button', '“More for today”, heading; “Play Daily 5…”, button', '“Daily goal. 0 of 50 XP today.”, button', 'Tabs'],
         'Role, label, state': 'The banner is a status and a focus stop, not a control; it cannot be dismissed while offline (13.5). At accessibility sizes it holds one word, “Offline”.',

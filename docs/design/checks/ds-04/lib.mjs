@@ -201,6 +201,12 @@ export function sheet(ctx, title, body) { // Material bottom sheet (DS-03 16.3):
 
 // ---------- session parts (DS-03 boards 8, 9, 14) ----------
 // marks: array of 'c' | 'i' | 'now' | 'up'. timer: { secs, state: running | warning | paused | up, ext } or null for Untimed.
+// The session score from the progress marks (spec §10.5; sample values): base, the combo, and the speed bonus, which Relaxed play never earns.
+const BASE = [100, 90, 100, 100, 110, 100, 110, 150], SPEED = [35, 36, 24, 31, 26, 26, 30, 61];
+export function score(marks, relaxed) {
+  let run = 0;
+  return marks.reduce((sum, m, i) => { run = m === 'c' ? run + 1 : m === 'i' ? 0 : run; return m === 'c' ? sum + BASE[i] + Math.min(10 * (run - 1), 50) + (relaxed ? 0 : SPEED[i]) : sum; }, 0);
+}
 export function sessionHeader(ctx, o) {
   const dom = o.dom ?? 'science', fg = ctx.c('text.primary');
   const seg = (m) => m === 'c' ? `<span style="flex: 1; display: flex; align-items: center; justify-content: center; height: ${px(ctx, 16, true)}px; box-sizing: border-box; border-radius: 8px; background: ${ctx.c('progress.correct.bg')}; color: ${ctx.c('progress.correct.mark')}">${icon('check', px(ctx, 10, true), 4)}</span>`
@@ -210,9 +216,10 @@ export function sessionHeader(ctx, o) {
   const n = o.marks.length, at = o.marks.indexOf('now') + 1 || o.marks.filter((m) => m !== 'up').length, nc = o.marks.filter((m) => m === 'c').length, ni = o.marks.filter((m) => m === 'i').length;
   const segs = ann(ctx, o.an?.[1], `<div role="img" aria-label="Question ${at} of ${n}. ${nc} correct, ${ni} incorrect." style="display: flex; gap: 4px">${o.marks.map(seg).join('')}</div>`, 'flex: 1; min-width: 0');
   const leave = ann(ctx, o.an?.[0], `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${fg}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`);
-  const timer = ctx.ax ? null : o.timer; // accessibility text sizes default to Relaxed: no timer (ADR 0115)
+  const relaxed = ctx.ax && !o.standard; // accessibility text sizes default to Relaxed: no timer, no speed bonus (ADR 0115)
+  const timer = relaxed ? null : o.timer, points = score(o.marks, relaxed);
   const ring = timer ? ann(ctx, o.an?.[2], timerRing(ctx, timer)) : '';
-  const pts = ann(ctx, o.an?.[3], `<span aria-label="${o.points} points" style="display: flex; align-items: center; gap: 4px; color: ${fg}; ${ty(ctx, 'callout', { w: 700, tnum: true })}"><svg width="${px(ctx, 16, true)}" height="${px(ctx, 16, true)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.star}" fill="currentColor"/></svg>${o.points.toLocaleString('en-US')}</span>`);
+  const pts = ann(ctx, o.an?.[3], `<span aria-label="${points} points" style="display: flex; align-items: center; gap: 4px; color: ${fg}; ${ty(ctx, 'callout', { w: 700, tnum: true })}"><svg width="${px(ctx, 16, true)}" height="${px(ctx, 16, true)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.star}" fill="currentColor"/></svg>${points.toLocaleString('en-US')}</span>`);
   const bar = timer ? timerBar(ctx, timer) : '';
   // Largest text: two rows (DS-03 9.4): Leave quiz, ring and points; then the segments full width.
   const rows = ctx.ax ? `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 0 4px">${leave}<span style="flex: 1"></span>${ring}${pts}</div><div style="display: flex; padding: 8px 16px">${segs}</div>` : `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 4px">${leave}${segs}${ring}${pts}</div>`;
@@ -283,6 +290,7 @@ export function orderingRow(ctx, label, pos, state = 'idle', o = {}) {
     incorrect: [ctx.c('answer.incorrect.bg'), ctx.c('answer.incorrect.text'), '0'],
     revealed: [ctx.c('answer.revealed.bg'), ctx.c('answer.revealed.text'), `3px solid ${ctx.c('answer.revealed.border')}`],
     disabled: [ctx.c('answer.disabled.bg'), ctx.c('answer.disabled.text'), `2px dashed ${ctx.c('border.strong')}`] }[state];
+  const under = ctx.ax && ['correct', 'incorrect', 'revealed'].includes(state); // largest text: the mark sits under the number and the text keeps the width
   const d = px(ctx, 28, true), movable = ['idle', 'pressed', 'picked', 'selected', 'focus'].includes(state);
   const num = `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: ${d}px; height: ${d}px; box-sizing: border-box; border-radius: 8px; border: 2px solid currentColor; ${ty(ctx, 'footnote', { w: 700, tnum: true, chrome: true })}">${pos}</span>`;
   const trail = state === 'correct' ? icon('check', px(ctx, 22, true), 3) : state === 'incorrect' ? icon('x', px(ctx, 22, true), 3) : state === 'revealed' ? `<span style="color: ${ctx.c('answer.revealed.mark')}; display: flex">${icon('check', px(ctx, 22, true), 3)}</span>` : state === 'selected' ? `<span style="${ty(ctx, 'caption', { w: 700 })}">Tap a place</span>` : movable ? `<span style="display: flex; color: ${ctx.c('answer.idle.mark')}">${icon('grip', px(ctx, 24, true), 3)}</span>` : '';
@@ -291,7 +299,7 @@ export function orderingRow(ctx, label, pos, state = 'idle', o = {}) {
   const ring = state === 'focus' ? `outline: 3px solid ${ctx.c('focus.ring')}; outline-offset: 3px;` : '';
   if (state === 'target') return `<div aria-hidden="true" style="display: flex; align-items: center; justify-content: center; min-height: 64px; box-sizing: border-box; border-radius: 16px; border: ${S[2]}; color: ${S[1]}; ${ty(ctx, 'footnote', { w: 600 })}">${esc(label)}</div>`;
   const sr = { correct: 'Correct place', incorrect: `Incorrect place${o.right ? `, belongs at ${o.right}` : ''}`, revealed: 'Correct order', picked: 'Picked up', selected: 'Selected to move' }[state];
-  return `<div role="listitem" aria-label="${esc(label)}, ${pos} of ${o.of ?? 4}${sr ? `, ${sr}` : ''}" ${movable ? 'tabindex="0" ' : ''}style="position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 8px 16px 8px 12px; border-radius: 16px; border: ${S[2]}; background: ${S[0]}; color: ${S[1]}; ${lift}${ring}">${veil}${num}<span style="flex: 1; min-width: 0; ${ty(ctx, 'headline')} overflow-wrap: anywhere">${esc(label)}${o.sub ? `<span style="display: block; ${ty(ctx, 'footnote', { w: 600 })}">${esc(o.sub)}</span>` : ''}</span>${trail}</div>`;
+  return `<div role="listitem" aria-label="${esc(label)}, ${pos} of ${o.of ?? 4}${sr ? `, ${sr}` : ''}" ${movable ? 'tabindex="0" ' : ''}style="position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 8px 16px 8px 12px; border-radius: 16px; border: ${S[2]}; background: ${S[0]}; color: ${S[1]}; ${lift}${ring}">${veil}${under ? `<span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px">${num}${trail}</span>` : num}<span style="flex: 1; min-width: 0; ${ty(ctx, 'headline')} overflow-wrap: anywhere">${esc(label)}${o.sub ? `<span style="display: block; ${ty(ctx, 'footnote', { w: 600 })}">${esc(o.sub)}</span>` : ''}</span>${under ? '' : trail}</div>`;
 }
 // Platform text field (ADR 0110): Material outlined, label above, supporting or error text below.
 export function textField(ctx, o) {
@@ -305,12 +313,12 @@ export function keyboard(ctx) { // stand-in for the system keyboard; never ships
 }
 
 // ---------- phone, frame, row, board ----------
-// s: { bg, top, body, answers, pinned, bottom (tab bar or keyboard), layer (alert, sheet, overlay), bodyStyle }
+// s: { bg, top, body, answers, pinned, bottom (tab bar or keyboard), layer (alert, sheet, overlay), bodyStyle, oneScreen (a largest-text frame cut at 915 dp) }
 // answers: the session's answer zone. At the largest text the question screen is one page that scrolls (ADR 0115).
 export function phone(ctx, s) {
   const bg = s.bg ?? ctx.c('bg');
-  const fold = ctx.ax ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
-  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
+  const fold = ctx.ax && !s.oneScreen ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
+  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax && !s.oneScreen ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
 <div aria-hidden="true" style="flex: none; height: 24px"></div>
 ${s.top ?? ''}
 <main data-scroll style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; min-height: 0; ${s.bodyStyle ?? ''}">${s.body ?? ''}${s.answers ?? ''}</main>
@@ -335,7 +343,7 @@ function rowHtml(b, r) {
 <div style="display: flex; gap: 40px; align-items: flex-start"><dl data-notes style="display: flex; flex-direction: column; gap: 10px; width: 340px; flex: none; margin: 0; font-family: ${FAM.text}; color: #17161C">${Object.entries(r.notes).map(([k, v]) => note(k, v)).join('')}</dl>${figs}</div>
 </section>` };
 }
-const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the quiz is Relaxed by default, so no timer is drawn (ADR 0115).';
+const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the quiz is Relaxed by default, so no timer is drawn and the points carry no speed bonus (ADR 0115, §10.5).';
 export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows }
   const rows = b.rows.map((r) => rowHtml(b, r));
   const width = 48 * 2 + 340 + Math.max(...rows.map((r) => r.w));

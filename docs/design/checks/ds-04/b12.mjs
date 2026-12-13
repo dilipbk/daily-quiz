@@ -16,8 +16,8 @@ const selected = (ctx) => screen(ctx, { timer: { secs: 15, frac: 15 / 30 }, zone
 const actions = (ctx) => screen(ctx, { timer: { secs: 15, frac: 15 / 30 }, zone: zone(ctx, [['London', 'idle'], ['Rio de Janeiro', 'idle'], ['Paris', 'focus'], ['Tokyo', 'idle']]), layer: actionsMenu(ctx, 'Paris, 3 of 4', ['Move up', 'Move down']) });
 const warning = (ctx) => screen(ctx, { timer: { secs: 4, frac: 4 / 30, state: 'warning' }, zone: zone(ctx, idle(MOVED)) });
 const locked = (ctx) => screen(ctx, { timer: still, zone: zone(ctx, MOVED.map((l) => [l, 'locked'])), pinned: button(ctx, 'Check answer', { disabled: true }) });
-const reveal = (kind, list, o = {}) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: verdict(ctx, kind, 1) + olist(ctx, list, { an: 2, label: o.label }), pinned: button(ctx, 'Check answer', { disabled: true }) });
-const explaining = (kind) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: explain(ctx, kind, 1), scroll: true, pinned: button(ctx, 'Next question'), an: { pin: 2 } });
+const reveal = (kind, list, o = {}) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', zone: verdict(ctx, kind, 1) + olist(ctx, list, { an: 2, label: o.label }), pinned: button(ctx, 'Check answer', { disabled: true }) });
+const explaining = (kind) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', zone: explain(ctx, kind, 1), scroll: true, pinned: button(ctx, 'Next question'), an: { pin: 2 } });
 
 const as = (id, over = {}) => ({ 'Reading order': `As ${id}.`, 'Role, label, state': `As ${id}.`, 'Focus and announcements': `As ${id}.`, 'Haptics and sound': `As ${id}.`, 'Motion': `As ${id}.`, 'Reduce Motion': `As ${id}.`, 'Taps': `As ${id}.`, 'Reach and targets': `As ${id}.`, 'Tokens and components': `As ${id}.`, ...over });
 
@@ -28,7 +28,7 @@ const rows = [
   { id: '12.1', title: 'presenting: the starting order', variants: 'L D HC AX', machine: { state: 'presenting', type: 'ordering' }, screen: presenting,
     desc: 'Question 5 of the Global Daily. The rows arrive in the order the quiz gives them, never the right one. One line says how to move a row; the list sits at the bottom of the screen, within thumb reach, and “Check answer” is the one primary, pinned (PM ruling, plan question 13: <code>ordering</code> has no single tap, so it has a button). The button is live from the start: checking an untouched order is a wrong answer, not an error. The clock is 30 s for this type (§10.3). The answer zone (hint, list and button) takes about half of the screen here (49%; PM ruling, plan question 12).' + RULE,
     notes: {
-      'Reading order': ['“Leave quiz”, button', '“Question 5 of 8. 4 correct, 1 incorrect.”, image', '“Timer, 22 seconds left”, timer', '“430 points”', '“Question 5 of 8. Sports. Put these Summer Olympics in order, earliest first.”, heading', '“Drag a row, or tap it and then tap its new place.”', '“Your order”, list, 4 items: “Rio de Janeiro, 1 of 4”, “Paris, 2 of 4”, “London, 3 of 4”, “Tokyo, 4 of 4”', '“Check answer”, button'],
+      'Reading order': ['“Leave quiz”, button', '“Question 5 of 8. 4 correct, 1 incorrect.”, image', '“Timer, 22 seconds left”, timer', '“402 points”', '“Question 5 of 8. Sports. Put these Summer Olympics in order, earliest first.”, heading', '“Drag a row, or tap it and then tap its new place.”', '“Your order”, list, 4 items: “Rio de Janeiro, 1 of 4”, “Paris, 2 of 4”, “London, 3 of 4”, “Tokyo, 4 of 4”', '“Check answer”, button'],
       'Role, label, state': 'Each row is a list item with the actions “Move up” and “Move down” (12.4). With a screen reader running, the hint reads “Use the actions Move up and Move down to change the order.” The place numbers and grips are hidden. The timer’s value updates once a second for a screen reader (§10.3).',
       'Focus and announcements': 'When the question arrives, focus moves to the question heading (A11Y-02). Nothing is announced.',
       'Haptics and sound': 'Rows: selection on pick up, select and each move. Check answer: tap. Last 3 s: one light haptic and the tick sound per second (§10.3).',
@@ -108,7 +108,7 @@ const rows = [
       'Motion': 'The result fills fade in (opacity, fast); each tick scales from 0.6 to 1 (snappy). The points count up (text change over slow). No CelebrationLayer: a right answer is not a named reward (rule 3.4).',
       'Reduce Motion': 'The fills fade in over 150 ms; no scale; the points change at once.',
       'Taps': '0: the reveal ends by itself.',
-      'Copy forms': '“565 points” / “1 point”.',
+      'Copy forms': '“548 points” / “1 point”.',
       'Tokens and components': 'OrderingRow correct (board 13.3): answer.correct.*; verdict: success, headline 700; ProgressSegments correct.',
     }) },
   { id: '12.8', title: 'revealing: incorrect, first each row is marked', variants: 'L D HC AX', machine: { state: 'revealing', type: 'ordering' }, screen: reveal('incorrect', MARKED),

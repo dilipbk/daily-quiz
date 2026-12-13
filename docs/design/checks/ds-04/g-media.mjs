@@ -6,7 +6,7 @@ export function sess(ctx, i, o = {}) {
   const q = QUIZ[i];
   const bg = ctx.c('question.ground', q.dom);
   return { bg, pinnedBg: bg, barBg: o.bottom ? ctx.c('surface.sunken') : bg,
-    top: sessionHeader(ctx, { dom: q.dom, marks: marksAt(i, o.mark ?? 'now'), timer: o.timer === null ? null : { secs: 18, frac: 0.6, state: 'running', ...o.timer }, points: o.points ?? 265, an: o.han }),
+    top: sessionHeader(ctx, { dom: q.dom, marks: marksAt(i, o.mark ?? 'now'), timer: o.timer === null ? null : { secs: 18, frac: 0.6, state: 'running', ...o.timer }, an: o.han }),
     body: questionCard(ctx, { dom: q.dom, at: i + 1, n: QUIZ.length, text: q.text, an: o.qan }) + (o.pinned ? o.zone ?? '' : ''), answers: o.pinned ? undefined : o.zone, pinned: o.pinned, bottom: o.bottom };
 }
 export const statusLine = (ctx, text, ic) => `<p role="status" style="margin: 0; display: flex; align-items: center; gap: 8px; color: ${ctx.c('text.primary')}; ${ty(ctx, 'headline', { w: 700 })}">${icon(ic, px(ctx, 20, true), 2.6)}<span style="min-width: 0; overflow-wrap: anywhere">${esc(text)}</span></p>`;

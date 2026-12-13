@@ -8,18 +8,20 @@ const T = { secs: 21, frac: 0.7 }, STOP = { secs: 12, frac: 0.4 };
 const tile = (ctx, text, state, sub) => answerButton(ctx, text, state, { sub, minH: 64 }).replace(/^<button role="radio" aria-checked="\w+" (aria-disabled="true" )?(aria-description="[^"]*" )?/, '<div ').replace('cursor: pointer; ', '').replace(/<\/button>$/, '</div>');
 const field = (ctx, o) => textField(ctx, { label: 'Your answer', ...o });
 const check = (ctx, on, n) => pin(ctx, n, 'Check answer', { disabled: !on });
-const typing = (ctx, o) => sess(ctx, Q, { timer: T, ...o.s, zone: field(ctx, { focus: true, ...o.f }), pinned: check(ctx, o.on, o.pan), bottom: keyboard(ctx) });
-const reveal = (ctx, o) => sess(ctx, Q, { timer: STOP, ...o.s, zone: `<div style="display: flex; flex-direction: column; gap: 12px">${o.zone}</div>`, pinned: check(ctx, false, o.pan), bottom: keyboard(ctx) });
+// Largest text: the frame is one screen, cut at 915 dp, and the page is drawn scrolled to its end, as it is with the caret in the field.
+const up = (ctx, s) => ({ ...s, bottom: keyboard(ctx), oneScreen: true, bodyStyle: ctx.ax ? 'justify-content: flex-end; overflow: hidden" data-scrolls="1' : '' });
+const typing = (ctx, o) => up(ctx, sess(ctx, Q, { timer: T, ...o.s, zone: field(ctx, { focus: true, ...o.f }), pinned: check(ctx, o.on, o.pan), bottom: true }));
+const reveal = (ctx, o) => up(ctx, sess(ctx, Q, { timer: STOP, ...o.s, zone: `<div style="display: flex; flex-direction: column; gap: 12px">${o.zone}</div>`, pinned: check(ctx, false, o.pan), bottom: true }));
 
 const empty = (ctx) => typing(ctx, { s: { han: HAN, qan: 5 }, f: { an: 6 }, on: false, pan: 7 });
 const typed = (ctx) => typing(ctx, { f: { value: 'Vincent van G', an: 6 }, on: true, pan: 7 });
 const atCap = (ctx) => typing(ctx, { s: { timer: { secs: 4, frac: 0.13, state: 'warning' } }, f: { value: 'who also painted Sunflowers', help: '0 characters left. An answer can be up to 256 characters.', an: 6 }, on: true });
-const locked = (ctx) => sess(ctx, Q, { timer: STOP, zone: field(ctx, { value: 'Vincent van Gogh', disabled: true, an: 6 }), pinned: check(ctx, false, 7), bottom: keyboard(ctx) });
-const correct = (ctx) => reveal(ctx, { s: { han: HAN, qan: 5, mark: 'c', points: 410 }, pan: 7, zone: ann(ctx, 6, tile(ctx, 'Vincent van Gogh', 'correct', 'Correct')) });
-const accepted = (typedText, note) => (ctx) => reveal(ctx, { s: { mark: 'c', points: 410 }, zone: tile(ctx, typedText, 'correct', 'Correct') + line(ctx, 'callout', note, { color: ctx.c('text.primary'), w: 600 }) });
+const locked = (ctx) => up(ctx, sess(ctx, Q, { timer: STOP, zone: field(ctx, { value: 'Vincent van Gogh', disabled: true, an: 6 }), pinned: check(ctx, false, 7), bottom: true }));
+const correct = (ctx) => reveal(ctx, { s: { han: HAN, qan: 5, mark: 'c' }, pan: 7, zone: ann(ctx, 6, tile(ctx, 'Vincent van Gogh', 'correct', 'Correct')) });
+const accepted = (typedText, note) => (ctx) => reveal(ctx, { s: { mark: 'c' }, zone: tile(ctx, typedText, 'correct', 'Correct') + line(ctx, 'callout', note, { color: ctx.c('text.primary'), w: 600 }) });
 const incorrect = (ctx) => reveal(ctx, { s: { mark: 'i' }, zone: tile(ctx, 'Claude Monet', 'incorrect', 'Incorrect') + tile(ctx, q.answer, 'revealed', 'Correct answer') });
 const timedOut = (ctx) => reveal(ctx, { s: { mark: 'i', timer: { secs: 0, state: 'up' } }, zone: statusLine(ctx, 'Time’s up', 'clock') + field(ctx, { value: 'Vincent van G', disabled: true, help: 'Not checked. Time ran out first.' }) + tile(ctx, q.answer, 'revealed', 'Correct answer') });
-const explaining = (ctx) => sess(ctx, Q, { mark: 'c', points: 410, timer: STOP, qan: 5, zone: zone(ctx, explanation(ctx, { verdict: 'correct', head: 'Correct', answerLine: q.answer, body: q.why, source: q.source, an: 6 })), pinned: pin(ctx, 7, 'Next question') });
+const explaining = (ctx) => sess(ctx, Q, { mark: 'c', timer: STOP, qan: 5, zone: zone(ctx, explanation(ctx, { verdict: 'correct', head: 'Correct', answerLine: q.answer, body: q.why, source: q.source, an: 6 })), pinned: pin(ctx, 7, 'Next question') });
 
 const AS = 'As 11.1.', ASR = 'As 11.5.';
 const base = { n: 11, short: 'type_answer', reqs: '§7.4, QT-03, QT-05, §9.2, §10.2, §10.3, §10.4, ADR 0084, ADR 0110, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07' };
@@ -30,21 +32,21 @@ board({ ...base, file: 'ds04-11-type-answer-1.dc.html', title: 'type_answer: pre
   notDrawn: 'Revealing and explaining: part 2. Untimed and Extended time: board 8, the header is the same. Loading, error, intro, finishing: board 7. Paused: board 14 (the keyboard closes under the overlay and the typed text is kept). Empty, offline and slow: n/a, the question is on the device with its session (§10.7) and typing needs no network. Field error: n/a, any text is a valid answer; only the 256 cap limits it (11.3).',
   rows: [
     { id: '11.1', title: 'Presenting: empty', variants: 'L D HC AX', screen: empty, machine: { state: 'presenting', type: 'type_answer' },
-      desc: 'The field has the caret and the keyboard is up when the question arrives, so the first key is the first tap. Check answer is disabled, with the dashed edge of a disabled Button, until the field holds one character that is not a space. Measured at the default size: Check answer’s top is at 611 of 915 dp, directly above the keyboard; on a 390 × 844 iPhone it sits the same 12 above the keyboard. At the largest text size the question is one page that scrolls, with no timer (ADR 0115): the field and Check answer follow the question card, nothing is pinned, and the page scrolls to keep the field above the keyboard while the player types. The keyboard is the platform’s and does not scale.',
+      desc: 'The field has the caret and the keyboard is up when the question arrives, so the first key is the first tap. Check answer is disabled, with the dashed edge of a disabled Button, until the field holds one character that is not a space. Measured at the default size: Check answer’s top is at 611 of 915 dp, directly above the keyboard; on a 390 × 844 iPhone it sits the same 12 above the keyboard. At the largest text size the question is one page that scrolls, with no timer (ADR 0115), and the keyboard takes the bottom of the 915 dp screen: Android resizes the window for it, and the page scrolls to its end so the field and Check answer sit directly above the keyboard, with the end of the question above them. The player scrolls up to read the question again. The keyboard’s Done key checks the answer too. The keyboard is the platform’s and does not scale.',
       notes: {
-        'Reading order': ['“Leave quiz”, button', '“Question 4 of 8. 2 correct, 1 incorrect.”, image', '“Timer, 21 seconds left”, timer', '“265 points”', '“Question 4 of 8. Arts. Who painted The Starry Night?”, heading; focus lands here', '“Your answer”, edit box, empty', '“Check answer”, button, dimmed', 'The system keyboard'],
+        'Reading order': ['“Leave quiz”, button', '“Question 4 of 8. 2 correct, 1 incorrect.”, image', '“Timer, 21 seconds left”, timer', '“271 points”', '“Question 4 of 8. Arts. Who painted The Starry Night?”, heading; focus lands here', '“Your answer”, edit box, empty', '“Check answer”, button, dimmed', 'The system keyboard'],
         'Role, label, state': 'The field is the platform’s edit box, named by its visible label “Your answer”; it has no placeholder. Check answer is dimmed while the field is empty. The keyboard’s action key is Done and does what Check answer does. Autocorrect and suggestions are off, capitals are off, and the text is not stored by the keyboard: a suggestion bar would answer for the player.',
         'Focus and announcements': 'The caret is in the field. With a screen reader running, focus moves to the question heading first (A11Y-02) and the keyboard opens when the player moves to the field.',
         'Haptics and sound': 'Keys: the system’s own. Last 3 s: tick once a second, with the tick sound and the warning colour (A11Y-13).',
         'Motion': 'A new question: the card and the field fade and rise 8 dp (opacity and transform, base, gentle), inside 300 ms. The keyboard is the platform’s; the pinned button follows its frame.',
         'Reduce Motion': 'The question fades in over 150 ms and does not move. The timer shows its seconds as text (A11Y-04; board 16).',
         'Taps': 'The answer’s keys, then 1: Check answer or Done.',
-        'Reach and targets': 'Check answer 380 × 56, 12 above the keyboard. The field 380 × 56. Leave quiz 48 × 48.',
-        'Copy forms': '“21 seconds left” / “1 second left”; “265 points” / “1 point”; “2 correct” / “1 correct”. Through Intl plural rules (L10N-09).',
+        'Reach and targets': 'Check answer 380 × 56, 12 above the keyboard. The field 380 × 56. Leave quiz 48 × 48. At the largest text size Check answer is on two lines, the same 12 above the keyboard.',
+        'Copy forms': '“21 seconds left” / “1 second left”; “271 points” / “1 point”; “2 correct” / “1 correct”. Through Intl plural rules (L10N-09).',
         'Tokens and components': 'Session header (9.4). QuestionView (8.3): question.card.bg, question.card.text, question.ground (Arts). Platform text field (ADR 0110; DS-05 board 8): surface.raised, border.strong, text.primary. Button L disabled (13.1): button.disabled.bg, button.disabled.text, border.strong. The keyboard is a stand-in and never ships.',
       } },
-    { id: '11.2', title: 'Presenting: typing', variants: 'L D', screen: typed, machine: { state: 'presenting', type: 'type_answer' },
-      desc: 'With text in the field, Check answer takes the primary colours. The answer is checked after normalization: case, accents, spaces, punctuation and a leading article do not matter (QT-03), so the player is never asked to format an answer. Nothing is checked while typing.',
+    { id: '11.2', title: 'Presenting: typing', variants: 'L D AX', screen: typed, machine: { state: 'presenting', type: 'type_answer' },
+      desc: 'With text in the field, Check answer takes the primary colours. The answer is checked after normalization: case, accents, spaces, punctuation and a leading article do not matter (QT-03), so the player is never asked to format an answer. Nothing is checked while typing. At the largest text size the typed text is 32 dp in the field (the platform field’s text at 200%), and the field grows by a line when the text wraps.',
       notes: {
         'Reading order': ['Header, as 11.1', 'The question heading', '“Your answer”, edit box, “Vincent van G”', '“Check answer”, button', 'The system keyboard'],
         'Role, label, state': 'Check answer is enabled. Nothing is announced as it turns on; its state is read when focus reaches it.',
@@ -90,9 +92,9 @@ board({ ...base, file: 'ds04-11-type-answer-2.dc.html', title: 'type_answer: rev
   notDrawn: 'Presenting and locked: part 1. The last question (“See results”), auto-advance, the explanation for an incorrect answer, expanded and at the largest text size: board 8, the panel is the same. Empty, loading, offline: n/a, as part 1.',
   rows: [
     { id: '11.5', title: 'Revealing: correct', variants: 'L D HC AX', screen: correct, machine: { state: 'revealing', type: 'type_answer' },
-      desc: 'The typed text is shown as typed, in the correct colours with the tick. The progress segment fills and the points count up (265 to 410).',
+      desc: 'The typed text is shown as typed, in the correct colours with the tick. The progress segment fills and the points count up (271 to 402).',
       notes: {
-        'Reading order': ['“Leave quiz”, button', '“Question 4 of 8. 3 correct, 1 incorrect.”', 'The timer, stopped', '“410 points”', 'The question heading', '“Correct. Vincent van Gogh.”, text', '“Check answer”, button, dimmed'],
+        'Reading order': ['“Leave quiz”, button', '“Question 4 of 8. 3 correct, 1 incorrect.”', 'The timer, stopped', '“402 points”', 'The question heading', '“Correct. Vincent van Gogh.”, text', '“Check answer”, button, dimmed'],
         'Role, label, state': 'The result tile is one text item: the result word, then the answer. It is not a button.',
         'Focus and announcements': 'Announced once: “Correct. Vincent van Gogh.” Focus moves to the result heading when the explanation arrives.',
         'Haptics and sound': 'correct, with the correct sound; the word, the tick and the colour change with it (A11Y-13).',
@@ -100,7 +102,7 @@ board({ ...base, file: 'ds04-11-type-answer-2.dc.html', title: 'type_answer: rev
         'Reduce Motion': 'The tile fades in over 150 ms with no scale. The points change at once.',
         'Taps': '0: the reveal runs by itself for 500 to 700 ms.',
         'Reach and targets': 'No targets but Leave quiz, 48 × 48.',
-        'Copy forms': '“410 points” / “1 point”; “3 correct” / “1 correct”.',
+        'Copy forms': '“402 points” / “1 point”; “3 correct” / “1 correct”.',
         'Tokens and components': 'AnswerButton result, correct (8.1): answer.correct.bg, answer.correct.text; headline; the word in footnote at 600. ProgressSegments correct (9.3). Button L disabled.',
       } },
     { id: '11.6', title: 'Revealing: correct by an accepted alias, or with a forgiven typo', screen: null, machine: { state: 'revealing', type: 'type_answer' },
