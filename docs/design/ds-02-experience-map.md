@@ -64,7 +64,7 @@ What this says:
 - Only two figures come from the spec: the cold start and the intro. Every other figure is an assumption.
 - It fails if creating the quiz waits on the network (up to the 10 s timeout, §15.2), on an offline first launch, and for a slow reader. A screen-reader user or one at the largest text size will take longer than 30 s whatever the design does.
 
-What the flow does to stay inside the limit: three screens before the quiz, seven interactions in all, no typing, no account, no permission prompt and no consent prompt before the first question.
+What the flow does to stay inside the limit: three screens before the quiz, ten interactions in all (DS-05 types the birth year on the keypad: ADR 0110, owner ruling 2026-12-13),  no account, no permission prompt and no consent prompt before the first question.
 
 Two proposals would give real margin, and both are the PM's to rule: the first quiz untimed (question 4), and starter questions shipped in the app so that the quiz is made on the device (question 5).
 
