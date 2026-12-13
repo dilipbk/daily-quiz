@@ -34,7 +34,7 @@ board({ n: 9, file: 'ds04-09-true-false.dc.html', title: 'Session: true_false', 
         'Taps': 'The 1 tap of 9.1; extra taps are ignored.',
         'Tokens and components': 'answer.locked.*, answer.disabled.*, border.strong.' }) },
     { id: '9.3', title: 'revealing: correct', variants: 'L D HC AX', machine: { state: 'revealing', type: T }, screen: play('revealing', 'True'),
-      desc: 'About 600 ms. “True” takes the correct colour, a tick and the word “Correct”. The segment fills and the points count up to 280: 100 base, 35 for 14 of 20 seconds left, and 10 for the second correct answer in a row (§10.5). The combo is in the number only; nothing announces it.',
+      desc: 'About 600 ms. “True” takes the correct colour, a tick and the word “Correct”. The segment fills and the points count up to 271: 90 base for an easier question, 36 for the time left on the clock, and 10 for the second correct answer in a row (§10.5). The combo is in the number only; nothing announces it.',
       notes: notes({
         'Reading order': ['The header (“Question 2 of 8. 2 correct, 0 incorrect.”; “271 points”)', 'The statement', '“Correct, your answer. True.”; “False”, dimmed'],
         'Role, label, state': 'Both tiles are disabled and keep their result in their labels.',

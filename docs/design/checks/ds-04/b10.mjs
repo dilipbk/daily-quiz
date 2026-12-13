@@ -95,7 +95,7 @@ board({ ...base, file: 'ds04-10-image-choice-2.dc.html', title: 'image_choice: r
   notDrawn: 'Presenting and locked: part 1. The last question (“See results”), auto-advance, and the explanation expanded and at the largest text size: board 8, the panel is the same. Empty, loading, offline: n/a, as part 1.',
   rows: [
     { id: '10.6', title: 'Revealing: correct', variants: 'L D HC AX', screen: correct, machine: { state: 'revealing', type: 'image_choice' },
-      desc: 'The chosen tile takes the correct colours, the tick disc and its caption. The current progress segment fills with a tick and the points count up (265 to 415). The pictures stay, so the player sees what was right.',
+      desc: 'The chosen tile takes the correct colours, the tick disc and its caption. The current progress segment fills with a tick and the points count up (271 to 415). The pictures stay, so the player sees what was right.',
       notes: {
         'Reading order': ['“Leave quiz”, button', '“Question 3 of 8. 3 correct, 0 incorrect.”', 'The timer, stopped', '“415 points”', 'The question heading', 'Answers: “Correct, your answer. Flag 1. A red disc in the centre of a white field.”; the others dimmed'],
         'Role, label, state': 'Each tile keeps its result in its label and is no longer actionable.',

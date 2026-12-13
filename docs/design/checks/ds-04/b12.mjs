@@ -64,10 +64,10 @@ const rows = [
       'Tokens and components': 'OrderingRow selected to place (board 13.1).',
     }) },
   { id: '12.4', title: 'presenting: “Move up” and “Move down” (screen reader, switch, keyboard)', variants: 'L D', machine: { state: 'presenting', type: 'ordering' }, screen: actions,
-    desc: 'Every row carries two accessibility actions, so the order can be set with no drag and no second target (A11Y-09). TalkBack and VoiceOver list them in their own actions menu; the menu drawn here is a stand-in for the system’s and is not ours. With a hardware keyboard the focused row shows the focus ring: Space picks it, arrow up and down move it, Space places it, Enter checks the answer.',
+    desc: 'Every row carries two accessibility actions, so the order can be set with no drag and no second target (A11Y-09). TalkBack lists them in its own menu (a three-finger tap, or a swipe down then right); VoiceOver offers them one at a time on a swipe up or down, and a double tap performs the one chosen. The menu drawn here is a stand-in for TalkBack’s and is not ours; its real layout is the system’s. With a hardware keyboard the focused row shows the focus ring: Space picks it, arrow up and down move it, Space places it, Enter checks the answer.',
     notes: as('12.1', {
-      'Reading order': ['Focus on “Paris, 3 of 4”; hint “Actions available”', 'The system’s menu: “Move up”, “Move down”'],
-      'Role, label, state': 'Actions: “Move up”, “Move down”. The first row has only “Move down”, the last only “Move up”. The actions are removed once “Check answer” is tapped.',
+      'Reading order': ['Focus on “Paris, 3 of 4”; the screen reader then says that the row has actions, in its own words (VoiceOver: “Actions available”)', 'The system’s menu: “Move up”, “Move down”'],
+      'Role, label, state': 'Actions: “Move up”, “Move down”. The first row has only “Move down”, the last only “Move up”. The actions are removed once “Check answer” is tapped. Each action has a name and a visible-language label, and the row is one accessible element: iOS drops an action that has no label (docs/research/DS-04-screen-reader-custom-actions.md).',
       'Focus and announcements': 'After an action focus stays on the moved row and one line is announced: “Paris, moved down. Now 4 of 4.”',
       'Haptics and sound': 'Each action: selection. No sound.',
       'Motion': 'The two rows trade places (transform, fast).',
@@ -99,7 +99,7 @@ const rows = [
       'Tokens and components': 'OrderingRow locked (board 13.3): answer.locked.bg, answer.locked.text.',
     }) },
   { id: '12.7', title: 'revealing: correct', variants: 'L D HC AX', machine: { state: 'revealing', type: 'ordering' }, screen: reveal('correct', RIGHT.map((l) => [l, 'correct'])),
-    desc: 'The whole order is right: every row takes the success fill and a tick, the word “Correct” stands above the list, the fifth progress segment fills and the points count up from 430 to 565. An ordering question is right or wrong as a whole; there is no part score (spec §7.4 names none). The reveal lasts 500 to 700 ms (§10.4), then the explanation takes the list’s place (12.12). “Check answer” stays in the pinned bar, dimmed, as on <code>type_answer</code> (11.5), so nothing jumps when “Next question” takes its place.',
+    desc: 'The whole order is right: every row takes the success fill and a tick, the word “Correct” stands above the list, the fifth progress segment fills and the points count up from 402 to 548. An ordering question is right or wrong as a whole; there is no part score (spec §7.4 names none). The reveal lasts 500 to 700 ms (§10.4), then the explanation takes the list’s place (12.12). “Check answer” stays in the pinned bar, dimmed, as on <code>type_answer</code> (11.5), so nothing jumps when “Next question” takes its place.',
     notes: as('12.1', {
       'Reading order': ['“Correct”', 'The list: “London, 1 of 4, Correct place” and so on', '“Check answer”, button, dimmed'],
       'Role, label, state': 'Rows dimmed; each label ends with its result. The word, the tick and the colour say the same thing (A11Y-05).',

@@ -201,11 +201,10 @@ export function sheet(ctx, title, body) { // Material bottom sheet (DS-03 16.3):
 
 // ---------- session parts (DS-03 boards 8, 9, 14) ----------
 // marks: array of 'c' | 'i' | 'now' | 'up'. timer: { secs, state: running | warning | paused | up, ext } or null for Untimed.
-// The session score from the progress marks (spec §10.5; sample values): base, the combo, and the speed bonus, which Relaxed play never earns.
-const BASE = [100, 90, 100, 100, 110, 100, 110, 150], SPEED = [35, 36, 24, 31, 26, 26, 30, 61];
+// The session score from the progress marks (spec §10.5): each question's base and speed bonus (sample values on QUIZ) and the combo. Relaxed play earns no speed bonus.
 export function score(marks, relaxed) {
   let run = 0;
-  return marks.reduce((sum, m, i) => { run = m === 'c' ? run + 1 : m === 'i' ? 0 : run; return m === 'c' ? sum + BASE[i] + Math.min(10 * (run - 1), 50) + (relaxed ? 0 : SPEED[i]) : sum; }, 0);
+  return marks.reduce((sum, m, i) => { run = m === 'c' ? run + 1 : m === 'i' ? 0 : run; return m === 'c' ? sum + QUIZ[i].base + Math.min(10 * (run - 1), 50) + (relaxed ? 0 : QUIZ[i].speed) : sum; }, 0);
 }
 export function sessionHeader(ctx, o) {
   const dom = o.dom ?? 'science', fg = ctx.c('text.primary');
@@ -408,14 +407,14 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
 // ---------- the boards' one quiz ----------
 // The Global Daily every board shows (plan §2): 8 questions, five domains, all five MVP types. Default result: 3 and 7 incorrect.
 export const QUIZ = [
-  { type: 'single_choice', dom: 'science', text: 'Which planet has the most known moons?', options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], answer: 'Saturn', why: 'Saturn has more than 270 confirmed moons, far ahead of Jupiter’s 95.', source: 'NASA Solar System Exploration' },
-  { type: 'true_false', dom: 'history', text: 'The Great Fire of London began in a bakery.', options: ['True', 'False'], answer: 'True', why: 'It began in Thomas Farriner’s bakery on Pudding Lane on 2 September 1666.', source: 'Museum of London' },
-  { type: 'image_choice', dom: 'geography', text: 'Which of these is the flag of Japan?', options: ['Japan', 'Bangladesh', 'Palau', 'Greenland'], answer: 'Japan', why: 'Japan’s flag is a red disc on a white field. Bangladesh sets a red disc on green; Palau, a yellow disc on blue.', source: 'CIA World Factbook' },
-  { type: 'type_answer', dom: 'arts', text: 'Who painted The Starry Night?', answer: 'Vincent van Gogh', aliases: ['van Gogh'], typo: 'Vincent van Goh', why: 'Van Gogh painted it in June 1889 at Saint-Rémy-de-Provence.', source: 'The Museum of Modern Art' },
-  { type: 'ordering', dom: 'sports', text: 'Put these Summer Olympics in order, earliest first.', options: ['Rio de Janeiro', 'Paris', 'London', 'Tokyo'], answer: ['London', 'Rio de Janeiro', 'Tokyo', 'Paris'], why: 'London hosted in 2012, Rio de Janeiro in 2016, Tokyo in 2021 and Paris in 2024.', source: 'International Olympic Committee' },
-  { type: 'single_choice', dom: 'science', text: 'What is the chemical symbol for gold?', options: ['Ag', 'Au', 'Gd', 'Go'], answer: 'Au', why: 'Au comes from aurum, the Latin word for gold. Ag is silver.', source: 'Royal Society of Chemistry' },
-  { type: 'single_choice', dom: 'history', text: 'Who was the first person to walk on the Moon?', options: ['Buzz Aldrin', 'Yuri Gagarin', 'Neil Armstrong', 'Michael Collins'], answer: 'Neil Armstrong', why: 'Neil Armstrong stepped onto the Moon on 20 July 1969, during Apollo 11.', source: 'NASA' },
-  { type: 'single_choice', dom: 'geography', text: 'Which is the longest river in Africa?', options: ['Congo', 'Niger', 'Zambezi', 'Nile'], answer: 'Nile', why: 'The Nile runs about 6,650 km from Lake Victoria’s basin to the Mediterranean.', source: 'Encyclopaedia Britannica' },
+  { type: 'single_choice', base: 100, speed: 35, dom: 'science', text: 'Which planet has the most known moons?', options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], answer: 'Saturn', why: 'Saturn has more than 270 confirmed moons, far ahead of Jupiter’s 95.', source: 'NASA Solar System Exploration' },
+  { type: 'true_false', base: 90, speed: 36, dom: 'history', text: 'The Great Fire of London began in a bakery.', options: ['True', 'False'], answer: 'True', why: 'It began in Thomas Farriner’s bakery on Pudding Lane on 2 September 1666.', source: 'Museum of London' },
+  { type: 'image_choice', base: 100, speed: 24, dom: 'geography', text: 'Which of these is the flag of Japan?', options: ['Japan', 'Bangladesh', 'Palau', 'Greenland'], answer: 'Japan', why: 'Japan’s flag is a red disc on a white field. Bangladesh sets a red disc on green; Palau, a yellow disc on blue.', source: 'CIA World Factbook' },
+  { type: 'type_answer', base: 100, speed: 31, dom: 'arts', text: 'Who painted The Starry Night?', answer: 'Vincent van Gogh', aliases: ['van Gogh'], typo: 'Vincent van Goh', why: 'Van Gogh painted it in June 1889 at Saint-Rémy-de-Provence.', source: 'The Museum of Modern Art' },
+  { type: 'ordering', base: 110, speed: 26, dom: 'sports', text: 'Put these Summer Olympics in order, earliest first.', options: ['Rio de Janeiro', 'Paris', 'London', 'Tokyo'], answer: ['London', 'Rio de Janeiro', 'Tokyo', 'Paris'], why: 'London hosted in 2012, Rio de Janeiro in 2016, Tokyo in 2021 and Paris in 2024.', source: 'International Olympic Committee' },
+  { type: 'single_choice', base: 100, speed: 26, dom: 'science', text: 'What is the chemical symbol for gold?', options: ['Ag', 'Au', 'Gd', 'Go'], answer: 'Au', why: 'Au comes from aurum, the Latin word for gold. Ag is silver.', source: 'Royal Society of Chemistry' },
+  { type: 'single_choice', base: 110, speed: 30, dom: 'history', text: 'Who was the first person to walk on the Moon?', options: ['Buzz Aldrin', 'Yuri Gagarin', 'Neil Armstrong', 'Michael Collins'], answer: 'Neil Armstrong', why: 'Neil Armstrong stepped onto the Moon on 20 July 1969, during Apollo 11.', source: 'NASA' },
+  { type: 'single_choice', base: 150, speed: 61, dom: 'geography', text: 'Which is the longest river in Africa?', options: ['Congo', 'Niger', 'Zambezi', 'Nile'], answer: 'Nile', why: 'The Nile runs about 6,650 km from Lake Victoria’s basin to the Mediterranean.', source: 'Encyclopaedia Britannica' },
 ];
 export const RESULT = ['c', 'c', 'i', 'c', 'c', 'c', 'i', 'c'];
 // Progress marks while question i (0-based) is on screen; `now` becomes its result once revealed.

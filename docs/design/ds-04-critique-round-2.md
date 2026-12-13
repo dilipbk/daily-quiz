@@ -116,6 +116,6 @@ checklist line (the brief's "should-fix"); **minor** is the critic's opinion wit
 
 ## 7. After the answers
 
-Fixed in the round-2 fix commit and published as canvas version `CANVASVER`: 34 files, 475 frames, 0 probe issues.
+Fixed in the round-2 fix commit and published as canvas version `1797174317-679a`: 34 files, 475 frames, 0 probe issues.
 Open blockers: 0. Findings 1 to 7 are fixed; finding 8 is answered and goes to DS-10.
 The critic has not looked at the fixed frames; the designer looked at each one (the record’s §6).
