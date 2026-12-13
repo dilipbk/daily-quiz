@@ -55,8 +55,7 @@ async function api(): Promise<void> {
   const hashKey = readRateLimitHashKey(process.env);
   const authSecret = readAuthSecret(process.env);
   const adminSettings = readAdmin(process.env);
-  // Until a bucket exists (FND-07b) a publish keeps media in memory: no question with an image
-  // can be published, because no original can be fetched (ADR 0109).
+  // With no bucket set, no question with an image can be published: no original can be fetched.
   const media =
     (process.env.R2_ENDPOINT ?? '') === ''
       ? { media: memoryMediaStore(), mediaBaseUrl: 'https://media.invalid' }

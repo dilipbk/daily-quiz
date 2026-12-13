@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   buildEngineQuestion,
   handleSchema,
@@ -481,12 +482,23 @@ export async function editVersion(
   }
   const fileHash = hashOf(stored);
   return inTransaction(db, async (tx) => {
-    if (!(await queries.lockItem(tx, kind, id))) {
+    const item = await queries.lockItem(tx, kind, id);
+    const newest = await queries.newestVersion(tx, kind, id);
+    if (item === undefined || newest === undefined) {
       throw new ContentRefusal(`There is no ${kind} "${id}".`, 'not_found');
     }
-    const newest = await queries.newestVersion(tx, kind, id);
-    if (newest === undefined) throw new Error('An item has no version.');
+    if (item.retiredAt !== null) {
+      throw new ContentRefusal(`The ${kind} "${id}" is retired.`, 'conflict');
+    }
     if (newest.fileHash === fileHash) return { version: newest.version, added: false };
+    // Who may not approve is read from the file, so an edit cannot change it (EG-02).
+    const before = newest.file as Partial<typeof stored>;
+    if (
+      !isDeepStrictEqual(stored.drafter, before.drafter) ||
+      !isDeepStrictEqual(stored.factCheck, before.factCheck)
+    ) {
+      throw new ContentRefusal("An edit must keep the file's drafter and fact-check record.");
+    }
     const version = newest.version + 1;
     await queries.insertEditedVersion(tx, {
       kind,

@@ -39,18 +39,22 @@ export const staffSessions = pgTable(
   (table) => [index('staff_sessions_handle_idx').on(table.handle)],
 );
 
-export const adminAuditLog = pgTable('admin_audit_log', {
-  id: uuid('id')
-    .primaryKey()
-    .default(sql`uuidv7()`),
-  at: at('at').notNull().defaultNow(),
-  actor: text('actor').notNull(),
-  action: text('action').notNull(),
-  kind: text('kind'),
-  itemId: text('item_id'),
-  version: integer('version'),
-  detail: jsonb('detail'),
-});
+export const adminAuditLog = pgTable(
+  'admin_audit_log',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    at: at('at').notNull().defaultNow(),
+    actor: text('actor').notNull(),
+    action: text('action').notNull(),
+    kind: text('kind'),
+    itemId: text('item_id'),
+    version: integer('version'),
+    detail: jsonb('detail'),
+  },
+  (table) => [index('admin_audit_log_actor_at_idx').on(table.actor, table.at)],
+);
 
 const handle = {
   class: 'none',

@@ -156,7 +156,7 @@ Steps 1 to 5 are the API and step 6 the console. If the PM wants two pull reques
 
 ## 6. Tests
 
-- **Access:** every `admin` endpoint refuses nobody (401), a player's token (403) and an expired or disabled staff session (401); the two admin-role endpoints refuse a reviewer (403).
+- **Access:** every `admin` endpoint refuses nobody (401), a player's token (401: it is never read on an admin endpoint, ADR 0111 decision 5) and an expired or disabled staff session (401); the two admin-role endpoints refuse a reviewer (403).
 - **Named reviewer (DLY-08, SAFE-07):** `app_api` is refused `INSERT` on `content_publications` and `UPDATE (retired_at)` (SQLSTATE 42501); a publication naming a handle not in `staff` is refused by the key; a body carrying `reviewer` is refused; the publication's reviewer is the session's handle; the drafter and the checker are refused.
 - **Audit log:** one row for each action in D9, in the same transaction (a forced failure after the publication leaves neither); the role is refused `UPDATE` and `DELETE` on it; no password or token in any row or log line.
 - **Parallel duplicates (§7):** two approves of one version give one publication and one audit row; approve against reject gives exactly one outcome; two identical edits add one version; an approve of a version just superseded is refused.

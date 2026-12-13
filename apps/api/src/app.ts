@@ -118,8 +118,6 @@ export function createApp({
     createStaffService({
       ...adminDeps,
       now: base.now,
-      limitHandle: (handle) =>
-        checkRateLimit(limiterOf(base), 'admin.signIn', { kind: 'handle', id: handle }),
     });
   const deps: AppDeps =
     identity && options.resolvePrincipal === undefined

@@ -63,6 +63,9 @@ CREATE TABLE admin_audit_log (
   detail jsonb
 );
 
+-- Sign-in counts a handle's refused passwords.
+CREATE INDEX admin_audit_log_actor_at_idx ON admin_audit_log (actor, at);
+
 GRANT SELECT, INSERT ON admin_audit_log TO app_admin_runtime;
 
 -- Anyone a publication already names becomes staff who cannot sign in, so the key below holds.

@@ -1,5 +1,5 @@
 import type { AuditAction, StaffRole } from '@repo/contracts/admin';
-import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, lt, min, sql } from 'drizzle-orm';
 import type { Executor } from '../db/client.ts';
 import { adminAuditLog, staff, staffSessions } from './tables.ts';
 
@@ -71,6 +71,8 @@ export async function deleteSessionsOf(executor: Executor, handle: string): Prom
 }
 
 export interface AuditRecord {
+  /** Left out, the database's clock. */
+  readonly at?: Date;
   readonly actor: string;
   readonly action: AuditAction;
   readonly kind?: string;
@@ -81,6 +83,21 @@ export interface AuditRecord {
 
 export async function insertAudit(executor: Executor, record: AuditRecord): Promise<void> {
   await executor.insert(adminAuditLog).values(record);
+}
+
+/** How many passwords were refused for a handle since `since`, and when the first of them was. */
+export async function refusedSignIns(executor: Executor, handle: string, since: Date) {
+  const [row] = await executor
+    .select({ count: count(), first: min(adminAuditLog.at) })
+    .from(adminAuditLog)
+    .where(
+      and(
+        eq(adminAuditLog.actor, handle),
+        eq(adminAuditLog.action, 'sign_in_refused'),
+        gt(adminAuditLog.at, since),
+      ),
+    );
+  return { count: row?.count ?? 0, first: row?.first ?? null };
 }
 
 /** Newest first: an id is a UUIDv7, so its order is the order of writing. */

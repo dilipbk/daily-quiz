@@ -338,6 +338,31 @@ describe('edit', () => {
     expect((await versionOf(id)).newestVersion).toBe(1);
   });
 
+  it('EG-02: refuses an edit that changes who drafted or checked the file', async () => {
+    const id = questions[7] ?? '';
+    const send = async (change: (file: Record<string, unknown>) => unknown) => {
+      const response = await api.send('POST', `/admin/content/question/${id}/versions`, {
+        cookie: rita,
+        body: await edited(id, change),
+      });
+      return [response.status, (await problemIn(response)).detail];
+    };
+
+    expect(
+      await send((file) => ({ ...file, drafter: { ...(file.drafter as object), person: 'sam' } })),
+    ).toEqual([422, expect.stringContaining('drafter') as unknown]);
+    expect(
+      await send((file) => ({
+        ...file,
+        factCheck: {
+          ...(file.factCheck as object),
+          checker: { ...(file.factCheck as { checker: object }).checker, person: 'sam' },
+        },
+      })),
+    ).toEqual([422, expect.stringContaining('fact-check') as unknown]);
+    expect((await versionOf(id)).newestVersion).toBe(1);
+  });
+
   it('refuses a file that names another id, and an item that does not exist', async () => {
     const id = questions[7] ?? '';
     const renamed = await edited(id, (file) => ({ ...file, id: 'another-id' }));
@@ -369,6 +394,20 @@ describe('retire', () => {
     const approve = await api.send('POST', `${versionPath(id)}/approve`, { cookie: rita });
     expect((await problemIn(approve)).code).toBe('content_conflict');
     expect(await actionsOn(id)).toEqual([{ actor: 'ada', action: 'retire', version: null }]);
+    const { file } = await versionOf(id);
+    const edit = await api.send('POST', `/admin/content/question/${id}/versions`, {
+      cookie: rita,
+      body: {
+        file: {
+          ...file,
+          explanation: [
+            ...(file.explanation as unknown[]),
+            { type: 'paragraph', children: [{ type: 'text', text: 'Too late.' }] },
+          ],
+        },
+      },
+    });
+    expect((await problemIn(edit)).code).toBe('content_conflict');
     const unretire = await api.send('POST', `/admin/content/question/${id}/unretire`, {
       cookie: ada,
     });
@@ -428,6 +467,8 @@ describe('every admin endpoint', () => {
     await budget(3, 'GET', '/admin/review-queue');
     await budget(2, 'GET', versionPath(id));
     await budget(2, 'GET', '/admin/audit-log');
+    const { file } = await versionOf(id);
+    await budget(8, 'POST', `/admin/content/question/${id}/versions`, { file });
     // The session, the read before rendering, six in the transaction, the answer's read.
     expect((await budget(9, 'POST', `${versionPath(id)}/approve`)).status).toBe(200);
     await budget(7, 'POST', `${versionPath(id)}/reject`, { reason: 'other' });

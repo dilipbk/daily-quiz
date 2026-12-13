@@ -14,6 +14,9 @@ export const SESSION_MS = 12 * 60 * 60 * 1000;
 export const MIN_PASSWORD_LENGTH = 12;
 const COOKIE = 'staff_session';
 const NOT_READY_RETRY_SECONDS = 30;
+/** Ten refused passwords in ten minutes lock a handle until the first of them is that old. */
+const MAX_REFUSALS = 10;
+const REFUSALS_MS = 10 * 60_000;
 
 /** Why the staff command did not do what it was asked, in words its user can act on. */
 export class StaffRefusal extends Error {
@@ -113,16 +116,14 @@ export interface StaffDeps {
   /** The origin the console is served from: the API's own (ADR 0111). */
   readonly origin: string;
   readonly now: () => number;
-  /** Counts a refused password against its handle, and throws `rate_limited` over the limit. */
-  readonly limitHandle: (handle: string) => Promise<void>;
   /** False until the admin role is checked (ADR 0092 decision 4). */
   readonly ready: () => boolean;
 }
 
 export type StaffService = ReturnType<typeof createStaffService>;
 
-export function createStaffService({ db, origin, now, limitHandle, ready }: StaffDeps) {
-  const sessionOf = (staff: Staff): StaffSession => ({
+export function createStaffService({ db, origin, now, ready }: StaffDeps) {
+  const sessionOf = (staff: Pick<Staff, 'handle' | 'role' | 'expiresAtMs'>): StaffSession => ({
     handle: staff.handle,
     role: staff.role,
     expiresAt: new Date(staff.expiresAtMs).toISOString(),
@@ -130,6 +131,14 @@ export function createStaffService({ db, origin, now, limitHandle, ready }: Staf
 
   return {
     signIn: async (handle: string, password: string) => {
+      // Checked before the password, so a locked handle refuses the right one too: guessing stops,
+      // and a guesser can hold a handle locked (ADR 0111).
+      const at = new Date(now());
+      const refused = await queries.refusedSignIns(db, handle, new Date(now() - REFUSALS_MS));
+      if (refused.count >= MAX_REFUSALS && refused.first !== null) {
+        const seconds = Math.ceil((refused.first.getTime() + REFUSALS_MS - now()) / 1000);
+        throw new ApiError('rate_limited', { retryAfterSeconds: Math.max(seconds, 1) });
+      }
       const member = await queries.findStaff(db, handle);
       const usable = member?.disabledAt === null ? member.passwordHash : null;
       const matches = await passwordMatches(
@@ -137,9 +146,7 @@ export function createStaffService({ db, origin, now, limitHandle, ready }: Staf
         usable ?? (await (decoy ??= hashPassword(''))),
       );
       if (member === undefined || usable === null || !matches) {
-        await queries.insertAudit(db, { actor: handle, action: 'sign_in_refused' });
-        // Only refusals count against a handle, so guesses cannot lock its holder out.
-        await limitHandle(handle);
+        await queries.insertAudit(db, { at, actor: handle, action: 'sign_in_refused' });
         throw new ApiError('staff_credentials_invalid');
       }
       const token = randomBytes(32).toString('base64url');
@@ -153,7 +160,7 @@ export function createStaffService({ db, origin, now, limitHandle, ready }: Staf
         await queries.insertAudit(tx, { actor: handle, action: 'sign_in' });
       });
       return {
-        session: sessionOf({ handle, role: member.role, expiresAtMs, sessionKey: '' }),
+        session: sessionOf({ handle, role: member.role, expiresAtMs }),
         cookie: cookieOf(token, SESSION_MS / 1000, origin),
       };
     },
@@ -202,11 +209,11 @@ export function createStaffService({ db, origin, now, limitHandle, ready }: Staf
       ) {
         throw new ApiError('forbidden');
       }
-      const token = tokenIn(request);
-      if (token === undefined) return null;
       if (!ready()) {
         throw new ApiError('service_unavailable', { retryAfterSeconds: NOT_READY_RETRY_SECONDS });
       }
+      const token = tokenIn(request);
+      if (token === undefined) return null;
       const tokenHash = hashToken(token);
       const session = await queries.findSession(db, tokenHash);
       if (session === undefined || session.expiresAt.getTime() <= now()) return null;

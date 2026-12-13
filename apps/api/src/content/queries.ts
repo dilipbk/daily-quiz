@@ -115,13 +115,13 @@ export async function findVersion(executor: Executor, kind: Kind, id: string, ve
 export type FoundVersion = NonNullable<Awaited<ReturnType<typeof findVersion>>>;
 
 /** Holds the item until `tx` ends, so one decision at a time is made about it. False: no item. */
-export async function lockItem(tx: Tx, kind: Kind, id: string): Promise<boolean> {
-  const rows = await tx
-    .select({ id: contentItems.id })
+export async function lockItem(tx: Tx, kind: Kind, id: string) {
+  const [row] = await tx
+    .select({ retiredAt: contentItems.retiredAt })
     .from(contentItems)
     .where(and(eq(contentItems.kind, kind), eq(contentItems.id, id)))
     .for('update');
-  return rows.length > 0;
+  return row;
 }
 
 /** False when the version already has a publication. */
@@ -154,7 +154,11 @@ export async function insertEditedVersion(
 
 export async function newestVersion(executor: Executor, kind: Kind, id: string) {
   const [row] = await executor
-    .select({ version: contentVersions.version, fileHash: contentVersions.fileHash })
+    .select({
+      version: contentVersions.version,
+      fileHash: contentVersions.fileHash,
+      file: contentVersions.file,
+    })
     .from(contentVersions)
     .where(and(eq(contentVersions.kind, kind), eq(contentVersions.id, id)))
     .orderBy(desc(contentVersions.version))

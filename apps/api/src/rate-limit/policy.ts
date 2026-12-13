@@ -10,10 +10,10 @@ export interface Limit {
 
 /**
  * Who is counted: a signed-in principal, the client address of a request with none, the device a
- * refused guest call names, or the handle a refused staff sign-in names.
+ * refused guest call names.
  */
 export interface Caller {
-  readonly kind: 'principal' | 'address' | 'device' | 'handle';
+  readonly kind: 'principal' | 'address' | 'device';
   readonly id: string;
 }
 
@@ -36,12 +36,8 @@ const guestLimits: Readonly<Record<'address' | 'device', Limit>> = {
 
 const STAFF_SIGN_IN = 'admin.signIn';
 
-// A few staff, so the address limit is low. A handle is counted only for a wrong password, as a
-// device is for a wrong secret (ADR 0111).
-const staffLimits: Readonly<Record<'address' | 'handle', Limit>> = {
-  address: { bucket: STAFF_SIGN_IN, max: 30, windowMs: TEN_MINUTES_MS },
-  handle: { bucket: `${STAFF_SIGN_IN}.handle`, max: 10, windowMs: TEN_MINUTES_MS },
-};
+// A few staff, so the address limit is low. The staff module counts a handle's refused passwords.
+const staffLimit: Limit = { bucket: STAFF_SIGN_IN, max: 30, windowMs: TEN_MINUTES_MS };
 
 /** True for an endpoint counted by address even when its caller is signed in (ADR 0106). */
 export function countedByAddress(endpointId: string): boolean {
@@ -51,8 +47,7 @@ export function countedByAddress(endpointId: string): boolean {
 /** The limit on one endpoint for a caller of this kind. Only `auth.guest` counts a device. */
 export function limitFor(endpointId: string, kind: Caller['kind']): Limit {
   if (kind === 'device') return guestLimits.device;
-  if (kind === 'handle') return staffLimits.handle;
   if (endpointId === GUEST) return guestLimits.address;
-  if (endpointId === STAFF_SIGN_IN) return staffLimits.address;
+  if (endpointId === STAFF_SIGN_IN) return staffLimit;
   return defaults[kind];
 }

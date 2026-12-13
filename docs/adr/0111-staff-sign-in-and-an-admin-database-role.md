@@ -23,7 +23,8 @@ The owner ruled on 2026-12-13: a handle and a password in our own tables until B
 2. **Sign-in is `POST /admin/session`, a registry endpoint.**
    - The password is hashed with `node:crypto`'s scrypt (N 2^15, r 8, p 1) and a salt per member. It is 12 to 200 characters.
    - An unknown handle, a disabled member and a wrong password get the same answer, `staff_credentials_invalid`, after the same work.
-   - Limits copy ADR 0106's shape: every call counts against the address (30 in 10 minutes), and only a refused password counts against the handle (10 in 10 minutes), so nobody can lock a reviewer out by guessing.
+   - Every call counts against the address: 30 in 10 minutes, in the limiter (ADR 0086).
+   - Ten refused passwords for one handle in 10 minutes lock the handle: sign-in then answers `rate_limited` before it looks at the password, right or wrong, until the first of the ten is 10 minutes old. Only refusals count, and they are counted from the audit log's `sign_in_refused` rows, so the count and the record cannot disagree. The cost is accepted: someone who guesses can hold a handle locked. Its holder waits, or an admin runs `staff password`, and the address limit slows the guesser. A limit that still let the right password through would not stop guessing at all (PM ruling, 2026-12-13).
 3. **The session is a cookie.** `staff_session` holds 256 random bits; the table holds their SHA-256. The cookie is `HttpOnly`, `SameSite=Strict`, `Path=/admin`, lasts 12 hours and is `Secure` when `ADMIN_ORIGIN` is https. The session is not refreshed. The answer to sign-in names the member and the expiry, never the token. Sign-out deletes the row and clears the cookie.
 4. **A write under `/admin/` must carry `Origin` equal to `ADMIN_ORIGIN`,** the origin the API is reached at. A missing or different one is refused with 403 before the cookie or the body is read. This is the defence against another site's request, beside `SameSite`.
 5. **Two kinds of caller never meet.** Each registry is mounted with its own resolver: a staff session is read on an admin endpoint and nowhere else, and a player's bearer token never on one.
@@ -35,7 +36,7 @@ The owner ruled on 2026-12-13: a handle and a password in our own tables until B
    - The data map's gate reads the application's role only. An admin-only table's entry lists no grant, and a test holds the admin role's grants as a list.
 9. **A named reviewer is a key.** `content_publications.reviewer`, `content_rejections.reviewer` and `content_versions.edited_by` reference `staff (handle)`. The reviewer comes from the session; no request body has a field for one.
 10. **Approve is publish.** A decision is made on an item's newest version only: an older one, a rejected one and a retired item are refused. A rejection is a row in `content_rejections` with a reason from a fixed set and an optional note. A fixed file imported again is a new version and re-enters the queue.
-11. **An edit is a new version** of a question, stored only if `validateQuestion` still finds the file `ready` (ADR 0082), which is where alt text and transcripts are enforced (A11Y-10). Its editor may approve it. The file's drafter and checker still may not.
+11. **An edit is a new version** of a question, stored only if `validateQuestion` still finds the file `ready` (ADR 0082), which is where alt text and transcripts are enforced (A11Y-10). Its editor may approve it. The file's drafter and checker still may not. So an edit must keep the file's drafter and fact-check record as they were, and a retired item takes no edit.
 12. **Nothing un-retires.** No code or endpoint clears `retired_at`, and only the admin role may write the column (spec §11.2).
 13. **Every action and its audit row commit together.** `admin_audit_log` is appended to and never changed: the admin role holds `SELECT` and `INSERT` on it. Each decision locks the item's row first, so an approve racing a reject or an edit leaves one outcome, and a repeated approve adds no second row. Sign-in, a refused sign-in, sign-out and the staff command are recorded too. Reads are not.
 14. **A `ContentRefusal` carries a reason,** answered as `not_found`, `content_conflict` (409), `reviewer_is_author` (409) or `content_refused` (422), with the refusal's own words as the problem's `detail`.
@@ -60,6 +61,7 @@ The owner ruled on 2026-12-13: a handle and a password in our own tables until B
 - A publish costs seven statements, up from three: the lock, a second read and the audit row.
 - A password is the only factor. Proposed ticket: Google sign-in with a second factor, after BE-16.
 - A dump holds password hashes and session hashes. Neither signs anyone in, but a weak password could be searched for, which is one more reason for the ticket above.
+- A sign-in that is checking a password while `staff password` changes it can still start a session with the old one (proposed ticket: compare the hash again as the session is stored).
 - Expired `staff_sessions` rows stay until a sweep exists (proposed ticket, with ADR 0106's).
 - A 401 from an admin endpoint carries `WWW-Authenticate: Bearer`, as every 401 does, though the session is a cookie.
 - **Revisit** when BE-16 ships a provider staff can use, when a second console origin is needed, or when the review team outgrows a command for adding members.

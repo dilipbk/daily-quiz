@@ -161,17 +161,20 @@ describe('staff sign-in', () => {
     expect(again.status).toBe(401);
   });
 
-  it('only refused passwords count against a handle: ten in ten minutes, then 429', async () => {
+  it('ten refused passwords in ten minutes lock a handle, even for the right password', async () => {
     await staffMember(db, 'mary');
     const api = adminApi(db);
     const attempt = (password: string) =>
       api.send('POST', '/admin/session', { body: { handle: 'mary', password } });
 
+    expect((await attempt(PASSWORD)).status).toBe(200);
     for (let i = 0; i < 10; i += 1) expect((await attempt('wrong')).status).toBe(401);
-    const eleventh = await attempt('wrong');
+    const locked = await attempt(PASSWORD);
 
-    expect(eleventh.status).toBe(429);
-    expect(eleventh.headers.get('retry-after')).not.toBeNull();
+    expect(locked.status).toBe(429);
+    expect(locked.headers.get('retry-after')).toBe('600');
+    expect(locked.headers.get('set-cookie')).toBeNull();
+    api.advance(10 * 60_000);
     expect((await attempt(PASSWORD)).status).toBe(200);
   });
 
