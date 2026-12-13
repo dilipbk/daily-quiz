@@ -14,6 +14,8 @@ THE BRIEF
 - The artboards: the design canvas https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6, page "Onboarding and account (DS-05)", 15 boards `ds05-01-welcome` to `ds05-15-delete-account-outcomes`. Their exact sources are in /private/tmp/claude-501/s/872649695936/scratchpad/ds05/critic/source/ (`*.dc.html` as published; `*.html` the same with the canvas runtime line removed, so they open in plain Chrome), and full-board PNG renders in /private/tmp/claude-501/s/872649695936/scratchpad/ds05/critic/png/. Each board has rows (states) of phone frames (light, dark, high contrast, largest text) with an annotation column beside each row.
 END OF BRIEF
 
+The sources reviewed equal canvas version 1797131605-5cdb; version 1797132305-89a0 after it changes annotation text and copy only, with no frame layout. The screen index equals the record's §2, which now writes frame IDs in full.
+
 ## 2. The critic
 
 - Model: Fable 5.2 (`claude-fable-5-2`).
@@ -62,7 +64,7 @@ P = pass, F = fail, – = n/a. A number in brackets is the finding in section 5.
 
 Notes:
 
-- 1.6: the primary sits in the lower half on every default-size frame (lowest measured top: 549 of 915 dp, with the keyboard up). The iPhone figure is written on board 1 only; the others follow from the bar being pinned at the bottom.
+- 1.6: the primary sits in the lower half on every default-size frame (highest measured top: 561 of 915 dp, 2.1a, with the keyboard up). The iPhone figure is written on board 1 only; the others follow from the bar being pinned at the bottom.
 - 1.7: screen 7 has no primary by design (two equal sign-in buttons and a tertiary), which the rule allows.
 - 1.10: the text field passes on ADR 0110, whose status is still "Proposed".
 - 1.14: the index handed to the critic lists every frame with its requirement IDs. It is not yet at `docs/design/screens.md`, the path the rule names; no such file exists in the repository.

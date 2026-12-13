@@ -8,7 +8,7 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 
 - One board per screen; one row per state; one frame per theme or text size. Frame `2.4b` is board 2, state 4, second frame (dark).
 - Frames are Android, 412 × 915 dp, the Galaxy A14 class of spec §15.1 (PM's ruling 12: iPhone frames come with the iOS phase). Branded content is the same on iPhone (§12.1).
-- Every state has a light and a dark frame. The default state of each screen, and each state that shows a category, correct or incorrect colour, also has a high-contrast frame (light high contrast). The default and densest states have a largest-text frame: AX5 or 200%, whichever is bigger, per type token; native bars, fields and dialogs cap at 1.6× (DS-03 decision 7). A dashed line marks one screen's height on those frames; the pinned bar sits below it and the content scrolls above it.
+- Every state has a light and a dark frame. The default state of each screen, and each state that shows a category, correct or incorrect colour, also has a high-contrast frame (light high contrast). The default and densest states have a largest-text frame: AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×; fields and dialog text scale uncapped. A dashed line marks one screen's height on those frames; the pinned bar sits below it and the content scrolls above it.
 - Beside each row: reading order, role, label and state, focus and announcements, haptics and sound, motion with its Reduce Motion version, taps, reach and targets, copy forms and tokens. Orange numbered discs on the light frame match the reading order. Each board's header lists the states that cannot occur, with the reason.
 - "PROPOSED" tags mark the two answers drawn ahead of their final ruling: the account merge (9.2, BE-16) and what deletion does to an opponent's view and when (14.1, BE-17).
 
@@ -18,21 +18,21 @@ This is the screen index for DS-05's frames until `docs/design/screens.md` exist
 
 | Board (canvas file) | Frames | Requirements |
 |---|---|---|
-| 1 Welcome (`ds05-01-welcome.dc.html`) | 1.1 Default: a Light, b Dark, c High contrast, d Largest text | ONB-01 step 1, ONB-02, ONB-08 |
-| 2 Age (`ds05-02-age.dc.html`) | 2.1 Nothing entered: a Light, b Dark, c High contrast, d Largest text<br>2.2 Year entered: a Light, b Dark<br>2.3 Year not valid: a Light, b Dark, c Largest text<br>2.4 Under 13: refused (the under-13 path): a Light, b Dark, c High contrast, d Largest text | ONB-01 step 2, ONB-06, PRIV-01, ADR 0076, ADR 0110 |
-| 3 Interests (`ds05-03-interests.dc.html`) | 3.1 Fewer than 3 picked: a Light, b Dark, c High contrast, d Largest text<br>3.2 Three or more picked: a Light, b Dark, c High contrast, d Largest text | ONB-01 step 3, A11Y-05 |
-| 4 First quiz (`ds05-04-first-quiz.dc.html`) | 4.1 Question 1, untimed: a Light, b Dark, c High contrast, d Largest text<br>4.2 Getting the quiz: a Light, b Dark<br>4.3 Slow: a Light, b Dark<br>4.4 Could not get the quiz: a Light, b Dark<br>4.5 Offline at first launch: a Light, b Dark<br>4.6 Leaving the first quiz: a Light, b Dark | ONB-01 step 4, ONB-02, PLAY-07, A11Y-02, OFF-06 |
-| 5 Celebration (`ds05-05-celebration.dc.html`) | 5.1 Full celebration: a Light, b Dark, c High contrast, d Largest text<br>5.2 Reduce Motion: a Light, b Dark<br>5.3 Waiting to sync: a Light, b Dark<br>5.4 Android 12 and earlier: a Light, b Dark | ONB-01 step 5, RES-01, RES-02, ONB-02 |
-| 6 Notification primer (`ds05-06-primer.dc.html`) | 6.1 Primer: a Light, b Dark, c High contrast, d Largest text<br>6.2 The system prompt (Android 13 and later): a Light, b Dark<br>6.3 Declined (the declined-notification path): a Light, b Dark, c Largest text<br>6.4 The re-offer, 30 days or more later: a Light, b Dark, c Largest text<br>6.5 The re-offer when the system permission is blocked: a Light, b Dark | ONB-01 step 6, NTF-01, NTF-03, NTF-04 |
-| 7 Save your progress (sign in) (`ds05-07-account.dc.html`) | 7.1 Onboarding, step 7: a Light, b Dark, c High contrast, d Largest text<br>7.2 From a prompt or Settings: a Light, b Dark<br>7.3 Google: choosing the account: a Light, b Dark<br>7.4 Google sign-in failed: a Light, b Dark<br>7.5 Offline: a Light, b Dark, c Largest text<br>7.6 From Welcome: a returning player: a Light, b Dark | ONB-01 step 7, ONB-02, ONB-03, ONB-04, ONB-05 |
-| 8 Sign in with email (`ds05-08-email.dc.html`) | 8.1 Entering the email: a Light, b Dark, c High contrast, d Largest text<br>8.2 Not an email address: a Light, b Dark<br>8.3 Link sent: a Light, b Dark, c Largest text<br>8.3s Sending, and sending failed: a Light, b Dark, a Light, b Dark<br>8.4 Signing in from the link: a Light, b Dark<br>8.5 The link has expired or was used: a Light, b Dark | ONB-04, ONB-05, ONB-08, ADR 0110 |
-| 9 Signed in, linked and restored (`ds05-09-linked-restored.dc.html`) | 9.1 Guest linked, progress kept: a Light, b Dark, c High contrast, d Largest text<br>9.2 The account already had progress: a Light, b Dark, c Largest text<br>9.3 Restoring on a new device: a Light, b Dark<br>9.4 Restore failed: a Light, b Dark<br>9.5 No account found (from Welcome): a Light, b Dark | ONB-05, ONB-08, ONB-02, ONB-06 |
-| 10 Save your progress prompt (`ds05-10-save-progress.dc.html`) | 10.1 The card on the results: a Light, b Dark, c High contrast, d Largest text<br>10.2 After "Skip for now": a Light, b Dark | ONB-03, ONB-02, RES-02 |
-| 11 Username (`ds05-11-username.dc.html`) | 11.1 The generated name: a Light, b Dark, c High contrast, d Largest text<br>11.2 Checking, then available: a Light, b Dark, a Light, b Dark<br>11.4 Taken, with suggestions: a Light, b Dark, c Largest text<br>11.5 Not allowed by the filter: a Light, b Dark<br>11.6 The check or the save failed: a Light, b Dark, a Light, b Dark<br>11.7 Offline: a Light, b Dark | ONB-07, ADR 0062, PRIV-07, SAFE-03 |
-| 12 Avatar builder (`ds05-12-avatar.dc.html`) | 12.1 Default: a Light, b Dark, c High contrast, d Largest text<br>12.2 Saving failed: a Light, b Dark<br>12.3 Choosing a part: a Light, b Dark, c Largest text | ONB-07, PRF-05 |
-| 13 Sign out (`ds05-13-sign-out.dc.html`) | 13.1 The sheet: a Light, b Dark, c High contrast, d Largest text<br>13.2 Signing out: a Light, b Dark | §7.11 Account, ONB-08, ADR 0106 |
-| 14 Delete account (`ds05-14-delete-account.dc.html`) | 14.1 What deleting does (signed in): a Light, b Dark, c High contrast, d Largest text<br>14.2 What deleting does (guest): a Light, b Dark<br>14.3 The confirmation alert: a Light, b Dark | ONB-09, PRIV-02, ADR 0106, BE-17 |
-| 14 Delete account: deleting and after (`ds05-15-delete-account-outcomes.dc.html`) | 14.4 Deleting: a Light, b Dark<br>14.5 Could not delete: a Light, b Dark<br>14.6 Offline: a Light, b Dark<br>14.7 Deleted: back to Welcome: a Light, b Dark | ONB-09, PRIV-02, ADR 0106, BE-17 |
+| 1 Welcome (`ds05-01-welcome.dc.html`) | 1.1 Default: 1.1a Light, 1.1b Dark, 1.1c High contrast, 1.1d Largest text | ONB-01 step 1, ONB-02, ONB-08 |
+| 2 Age (`ds05-02-age.dc.html`) | 2.1 Nothing entered: 2.1a Light, 2.1b Dark, 2.1c High contrast, 2.1d Largest text<br>2.2 Year entered: 2.2a Light, 2.2b Dark<br>2.3 Year not valid: 2.3a Light, 2.3b Dark, 2.3c Largest text<br>2.4 Under 13: refused (the under-13 path): 2.4a Light, 2.4b Dark, 2.4c High contrast, 2.4d Largest text | ONB-01 step 2, ONB-06, PRIV-01, ADR 0076, ADR 0110 |
+| 3 Interests (`ds05-03-interests.dc.html`) | 3.1 Fewer than 3 picked: 3.1a Light, 3.1b Dark, 3.1c High contrast, 3.1d Largest text<br>3.2 Three or more picked: 3.2a Light, 3.2b Dark, 3.2c High contrast, 3.2d Largest text | ONB-01 step 3, A11Y-05 |
+| 4 First quiz (`ds05-04-first-quiz.dc.html`) | 4.1 Question 1, untimed: 4.1a Light, 4.1b Dark, 4.1c High contrast, 4.1d Largest text<br>4.2 Getting the quiz: 4.2a Light, 4.2b Dark<br>4.3 Slow: 4.3a Light, 4.3b Dark<br>4.4 Could not get the quiz: 4.4a Light, 4.4b Dark<br>4.5 Offline at first launch: 4.5a Light, 4.5b Dark<br>4.6 Leaving the first quiz: 4.6a Light, 4.6b Dark | ONB-01 step 4, ONB-02, PLAY-07, A11Y-02, OFF-06 |
+| 5 Celebration (`ds05-05-celebration.dc.html`) | 5.1 Full celebration: 5.1a Light, 5.1b Dark, 5.1c High contrast, 5.1d Largest text<br>5.2 Reduce Motion: 5.2a Light, 5.2b Dark<br>5.3 Waiting to sync: 5.3a Light, 5.3b Dark<br>5.4 Android 12 and earlier: 5.4a Light, 5.4b Dark | ONB-01 step 5, RES-01, RES-02, ONB-02 |
+| 6 Notification primer (`ds05-06-primer.dc.html`) | 6.1 Primer: 6.1a Light, 6.1b Dark, 6.1c High contrast, 6.1d Largest text<br>6.2 The system prompt (Android 13 and later): 6.2a Light, 6.2b Dark<br>6.3 Declined (the declined-notification path): 6.3a Light, 6.3b Dark, 6.3c Largest text<br>6.4 The re-offer, 30 days or more later: 6.4a Light, 6.4b Dark, 6.4c Largest text<br>6.5 The re-offer when the system permission is blocked: 6.5a Light, 6.5b Dark | ONB-01 step 6, NTF-01, NTF-03, NTF-04 |
+| 7 Save your progress (sign in) (`ds05-07-account.dc.html`) | 7.1 Onboarding, step 7: 7.1a Light, 7.1b Dark, 7.1c High contrast, 7.1d Largest text<br>7.2 From a prompt or Settings: 7.2a Light, 7.2b Dark<br>7.3 Google: choosing the account: 7.3a Light, 7.3b Dark<br>7.4 Google sign-in failed: 7.4a Light, 7.4b Dark<br>7.5 Offline: 7.5a Light, 7.5b Dark, 7.5c Largest text<br>7.6 From Welcome: a returning player: 7.6a Light, 7.6b Dark | ONB-01 step 7, ONB-02, ONB-03, ONB-04, ONB-05 |
+| 8 Sign in with email (`ds05-08-email.dc.html`) | 8.1 Entering the email: 8.1a Light, 8.1b Dark, 8.1c High contrast, 8.1d Largest text<br>8.2 Not an email address: 8.2a Light, 8.2b Dark<br>8.3 Link sent: 8.3a Light, 8.3b Dark, 8.3c Largest text<br>8.3s Sending, and sending failed: 8.3sa Light, 8.3sb Dark, 8.3fa Light, 8.3fb Dark<br>8.4 Signing in from the link: 8.4a Light, 8.4b Dark<br>8.5 The link has expired or was used: 8.5a Light, 8.5b Dark | ONB-04, ONB-05, ONB-08, ADR 0110 |
+| 9 Signed in, linked and restored (`ds05-09-linked-restored.dc.html`) | 9.1 Guest linked, progress kept: 9.1a Light, 9.1b Dark, 9.1c High contrast, 9.1d Largest text<br>9.2 The account already had progress: 9.2a Light, 9.2b Dark, 9.2c Largest text<br>9.3 Restoring on a new device: 9.3a Light, 9.3b Dark<br>9.4 Restore failed: 9.4a Light, 9.4b Dark<br>9.5 No account found (from Welcome): 9.5a Light, 9.5b Dark | ONB-05, ONB-08, ONB-02, ONB-06 |
+| 10 Save your progress prompt (`ds05-10-save-progress.dc.html`) | 10.1 The card on the results: 10.1a Light, 10.1b Dark, 10.1c High contrast, 10.1d Largest text<br>10.2 After "Skip for now": 10.2a Light, 10.2b Dark | ONB-03, ONB-02, RES-02 |
+| 11 Username (`ds05-11-username.dc.html`) | 11.1 The generated name: 11.1a Light, 11.1b Dark, 11.1c High contrast, 11.1d Largest text<br>11.2 Checking, then available: 11.2a Light, 11.2b Dark, 11.3a Light, 11.3b Dark<br>11.4 Taken, with suggestions: 11.4a Light, 11.4b Dark, 11.4c Largest text<br>11.5 Not allowed by the filter: 11.5a Light, 11.5b Dark<br>11.6 The check or the save failed: 11.6aa Light, 11.6ab Dark, 11.6ba Light, 11.6bb Dark<br>11.7 Offline: 11.7a Light, 11.7b Dark | ONB-07, ADR 0062, PRIV-07, SAFE-03 |
+| 12 Avatar builder (`ds05-12-avatar.dc.html`) | 12.1 Default: 12.1a Light, 12.1b Dark, 12.1c High contrast, 12.1d Largest text<br>12.2 Saving failed: 12.2a Light, 12.2b Dark<br>12.3 Choosing a part: 12.3a Light, 12.3b Dark, 12.3c Largest text | ONB-07, PRF-05 |
+| 13 Sign out (`ds05-13-sign-out.dc.html`) | 13.1 The sheet: 13.1a Light, 13.1b Dark, 13.1c High contrast, 13.1d Largest text<br>13.2 Signing out: 13.2a Light, 13.2b Dark | §7.11 Account, ONB-08, ADR 0106 |
+| 14 Delete account (`ds05-14-delete-account.dc.html`) | 14.1 What deleting does (signed in): 14.1a Light, 14.1b Dark, 14.1c High contrast, 14.1d Largest text<br>14.2 What deleting does (guest): 14.2a Light, 14.2b Dark<br>14.3 The confirmation alert: 14.3a Light, 14.3b Dark | ONB-09, PRIV-02, ADR 0106, BE-17 |
+| 14 Delete account: deleting and after (`ds05-15-delete-account-outcomes.dc.html`) | 14.4 Deleting: 14.4a Light, 14.4b Dark<br>14.5 Could not delete: 14.5a Light, 14.5b Dark<br>14.6 Offline: 14.6a Light, 14.6b Dark<br>14.7 Deleted: back to Welcome: 14.7a Light, 14.7b Dark | ONB-09, PRIV-02, ADR 0106, BE-17 |
 
 ## 3. How each line is met
 
@@ -68,92 +68,27 @@ This is the screen index for DS-05's frames until `docs/design/screens.md` exist
 
 No new token and no new component (design standards §5). The platform text field is native under ADR 0110 (gap G1); Google's button follows Google's rules (gap G2), and its colours are Google's, not tokens.
 
-## 5. Copy
+## 5. Copy (partial)
 
-Final copy is on the boards. The keys below are proposals for DS-11's copy spec (rule 4.7); every string with a number goes through Intl plural rules (L10N-09).
+Partial: the boards are the source of copy. Listed here are only the strings that carry a variable or a plural, with proposed keys for DS-11 (rule 4.7). Every number goes through Intl plural rules (L10N-09).
 
 | Key | English |
 |---|---|
-| `onboarding.welcome.wordmark` | Octoday |
-| `onboarding.welcome.title` | Two minutes a day to learn something new. |
-| `onboarding.welcome.start` | Start your first quiz |
-| `onboarding.welcome.signIn` | Sign in to my account |
-| `onboarding.age.title` | What year were you born? |
-| `onboarding.age.body` | We ask everyone this before they play. |
-| `onboarding.age.field` | Birth year |
-| `onboarding.age.next` | Pick your topics |
-| `onboarding.age.incomplete` | Enter all four digits of the year. |
-| `onboarding.age.invalid` | Check the year. Enter the year you were born, like 1998. |
-| `onboarding.age.refused.title` | Octoday isn't for you yet |
-| `onboarding.age.refused.body` | Octoday is for people aged 13 and over. |
-| `onboarding.age.refused.privacy` | Read our privacy policy |
-| `onboarding.interests.title` | Pick at least 3 topics |
-| `onboarding.interests.body` | Your first quiz comes from these. You can change them any time. |
 | `onboarding.interests.counter` | {picked} picked. Pick {more} more. / {picked} picked |
-| `onboarding.interests.start` | Start my quiz |
-| `onboarding.firstQuiz.slow` | Still loading |
-| `onboarding.firstQuiz.error.title` | We couldn't start your quiz |
-| `onboarding.firstQuiz.offline.title` | Your first quiz needs a connection |
-| `onboarding.firstQuiz.offline.body` | It starts as soon as you're back online. Your topics are saved. |
-| `onboarding.firstQuiz.leave.title` | Leave your first quiz? |
-| `onboarding.firstQuiz.leave.body` | You can play from Today. |
-| `onboarding.celebration.done` | Your first quiz is done. |
-| `onboarding.celebration.streak` | Day 1. Your streak starts today. |
-| `onboarding.celebration.next` | Set up reminders |
-| `notifications.primer.title` | Want a nudge to play each day? |
 | `notifications.primer.body` | We'll send one reminder a day at about {time}, and only if you haven't played yet. Change the time or turn it off any time in Settings. |
-| `notifications.primer.allow` | Turn on reminders |
-| `notifications.declined.toast` | Reminders are off. Turn them on in Settings. |
 | `notifications.reoffer.streak` | Keep your {days}-day streak going |
-| `notifications.reoffer.challenge` | Your challenge is on its way. Want a daily reminder to play? |
-| `notifications.reoffer.freeze` | Your streak freeze just saved your streak. Want a daily reminder? |
-| `account.save.title` | Save your progress |
-| `account.save.body` | Sign in so your streak and XP are safe if you change phones. You can do this later in Settings. |
-| `account.save.email` | Sign in with email |
-| `account.save.skip` | Skip for now |
-| `account.google.failed` | Google sign-in didn't work. Try again or use email. |
-| `account.offline` | Signing in needs a connection. |
-| `account.email.body` | We'll email you a link. Open it on this phone to sign in. |
-| `account.email.send` | Email me a link |
-| `account.email.invalid` | Check the address. It needs a name, an @ and a domain, like name@example.com. |
-| `account.email.sent.title` | Check your email |
-| `account.email.sent.body` | We sent a link to {email}. Open it on this phone. The link works once; on another device it asks you to open it here. |
+| `account.email.sent.body` | We sent a link to {email}. Open it on this phone. It works once, and only here. |
 | `account.email.resendIn` | You can send a new link in {seconds}. |
-| `account.email.expired.title` | This link has expired |
-| `account.linked.toast` | Signed in. Progress saved. |
 | `account.merged.body` | Your account already had a {days}-day streak and {xp} XP. Today's quiz and its {gained} XP were added to it. |
-| `account.restore.error.title` | We couldn't get your progress |
-| `account.noAccount.title` | No account uses this email yet |
-| `account.prompt.streak` | You're on a 2-day streak. Sign in so it's safe if you change phones. |
-| `account.prompt.challenge` | Your challenge is on its way. Sign in so your results stay with you. |
-| `account.prompt.badge` | You earned your first badge. Sign in so you keep it. |
-| `account.username.helper` | Others see this on challenges. 3 to 20 letters, numbers or underscores. |
-| `account.username.taken` | Someone already has this name. Try another, or pick one below. |
-| `account.username.refused` | This name can't be used. Try a different one. |
-| `account.avatar.saveFailed` | We couldn't save your avatar. Check your connection and try again. |
-| `notifications.reoffer.blocked` | Reminders are turned off for Octoday in your phone's settings. |
-| `notifications.reoffer.openSettings` | Open Settings |
-| `account.signIn.title` | Sign in |
-| `account.signIn.body` | Sign in to get your streak, XP and badges back on this phone. |
-| `account.email.disabledReason` | Enter your email to go on. |
-| `account.email.sendFailed` | We couldn't send the link. Try again. |
-| `account.username.disabledReason` | Choose an available name to save. |
-| `account.username.checkFailed` | We couldn't check this name. It's checked again when you save. |
-| `account.username.saveFailed` | We couldn't save your username. Try again. |
-| `common.dismiss` | Dismiss |
-| `account.signOut.title` | Sign out of Octoday? |
+| `account.noAccount.body` | We couldn't find an Octoday account for {email}. Nothing about it was kept. Set up Octoday first; you can save your progress to this email at the end. |
+| `account.prompt.streak` | You're on a {days}-day streak. Sign in so it's safe if you change phones. |
+| `account.delete.progress` | Your {days}-day streak, {xp} XP and {badges} badges. |
 | `account.signOut.body` | Your progress stays saved to {email}. This phone goes back to the start, and you can sign in again any time. |
-| `account.delete.title` | Deleting your account removes |
-| `account.delete.final` | This happens at once and can't be undone. |
-| `account.delete.alert.title` | Delete your account? |
-| `account.delete.alert.body` | Your streak, XP, badges and username go at once. This can't be undone. |
-| `account.delete.failed` | We couldn't delete your account. Nothing was deleted. |
-| `account.delete.done` | Your account was deleted. |
 
 ## 6. Checks run
 
 - Every board was rendered in headless Chrome at its own size. A script checked every frame for text outside its box, text outside the phone, overlapping text (each layer: screen, toast, dialog) and content taller than its screen. The last run found none. Every board is under the canvas's 8000 px limit.
-- The same run measured where each pinned primary action starts: between 561 and 831 dp of 915 on every non-largest-text frame, so all sit in the lower half (design standards 1.6). On a 390 × 844 iPhone the same layouts put them at the same distance from the bottom.
+- The same run measured where each pinned primary action starts: between 561 dp (the highest, 2.1a) and 831 dp of 915 on every non-largest-text frame, so all sit in the lower half (design standards 1.6). On a 390 × 844 iPhone the same layouts put them at the same distance from the bottom.
 - No colour on a phone is outside `tokens.json`, except the platform's own parts (keyboard, system permission dialog, Credential Manager sheet) and Google's button. Board furniture (the ground, captions, notes, orange markers) never ships. No new colour pair was added, so `contrast.mjs` was not re-run.
 
 ## 7. Open points for the PM
@@ -163,6 +98,9 @@ Final copy is on the boards. The keys below are proposals for DS-11's copy spec 
 3. **§12.9's native list** gains the text field at the fold-in (ADR 0110).
 4. **BE-16** settles 9.2 (merging an account that had progress) and how long a magic link lasts; **BE-17** settles 14.1's opponent view and timing, and the username rules shown on 11.1.
 5. **DS-07** draws the Settings rows that lead to boards 11 to 15, and the send-confirmation home of the challenge prompt (board 10).
+6. **DS-04** draws the username card on Today that opens board 11 after the first quiz there (critique finding 15).
+7. **DS-04**, once PLAY-07's rule on kept answers is settled: whether the leave-quiz alert (4.6) may say the answers are saved (critique finding 41).
+8. **DS-03**: CategoryChip's icon and tick stay small at the largest text size, so a selected chip reads mostly by its fill and edge (critique finding 28).
 
 ## 8. Not provable here
 

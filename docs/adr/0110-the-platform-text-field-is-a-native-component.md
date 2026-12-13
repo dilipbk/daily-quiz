@@ -13,7 +13,7 @@ Onboarding and accounts need typed text in three places: the birth year (ONB-06)
 
 ## Decision
 
-**The platform's own single-line text field counts as a native component under §12.1: React Native's `TextInput`, or `@expo/ui`'s field where FE prefers it, styled no further than the platform allows.** The app passes its label, keyboard type, autofill hint and error text; the platform keeps its look, caret, selection and keyboard.
+**The platform's own single-line text field counts as a native component under §12.1: `@expo/ui`'s field (on Android, its Jetpack Compose `OutlinedTextField`), or React Native's `TextInput` where `@expo/ui` has none, styled no further than the platform allows.** The app passes its label, keyboard type, autofill hint and error text; the platform keeps its look, caret, selection and keyboard.
 
 ## Alternatives considered
 
@@ -24,7 +24,7 @@ Onboarding and accounts need typed text in three places: the birth year (ONB-06)
 
 ## Consequences
 
-- §12.9's list of native components gains a line for the text field at the PM's fold-in. DS-05 draws it on Android only (Material outlined field); the iPhone look comes with the iOS phase.
+- §12.9's list of native components gains a line for the text field at the PM's fold-in. DS-05 draws it on Android only, as Material's outlined field. On Android that field is `@expo/ui`'s Jetpack Compose `OutlinedTextField`, which has a label, supporting and error text and a keyboard type; React Native's `TextInput` is a plain underlined field there and would need hand styling ([research](../research/ds-05-android-text-field.md)). The iPhone look comes with the iOS phase.
 - Its label sits above the field, never only as placeholder text, and an error is written below it in words that say what to change (design standards 4.3).
 - `type_answer` (§7.4) can use the same field when DS-04 draws it.
 - Revisit if the prototype sessions (ADR 0078) show players missing the field, or if a branded surface ever needs typed text.
