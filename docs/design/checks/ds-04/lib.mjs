@@ -210,9 +210,10 @@ export function sessionHeader(ctx, o) {
   const n = o.marks.length, at = o.marks.indexOf('now') + 1 || o.marks.filter((m) => m !== 'up').length, nc = o.marks.filter((m) => m === 'c').length, ni = o.marks.filter((m) => m === 'i').length;
   const segs = ann(ctx, o.an?.[1], `<div role="img" aria-label="Question ${at} of ${n}. ${nc} correct, ${ni} incorrect." style="display: flex; gap: 4px">${o.marks.map(seg).join('')}</div>`, 'flex: 1; min-width: 0');
   const leave = ann(ctx, o.an?.[0], `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${fg}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`);
-  const ring = o.timer ? ann(ctx, o.an?.[2], timerRing(ctx, o.timer)) : '';
+  const timer = ctx.ax ? null : o.timer; // accessibility text sizes default to Relaxed: no timer (ADR 0115)
+  const ring = timer ? ann(ctx, o.an?.[2], timerRing(ctx, timer)) : '';
   const pts = ann(ctx, o.an?.[3], `<span aria-label="${o.points} points" style="display: flex; align-items: center; gap: 4px; color: ${fg}; ${ty(ctx, 'callout', { w: 700, tnum: true })}"><svg width="${px(ctx, 16, true)}" height="${px(ctx, 16, true)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.star}" fill="currentColor"/></svg>${o.points.toLocaleString('en-US')}</span>`);
-  const bar = o.timer ? timerBar(ctx, o.timer) : '';
+  const bar = timer ? timerBar(ctx, timer) : '';
   // Largest text: two rows (DS-03 9.4): Leave quiz, ring and points; then the segments full width.
   const rows = ctx.ax ? `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 0 4px">${leave}<span style="flex: 1"></span>${ring}${pts}</div><div style="display: flex; padding: 8px 16px">${segs}</div>` : `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 4px">${leave}${segs}${ring}${pts}</div>`;
   return `<header style="flex: none; display: flex; flex-direction: column">${rows}${bar}</header>`;
@@ -305,18 +306,14 @@ export function keyboard(ctx) { // stand-in for the system keyboard; never ships
 
 // ---------- phone, frame, row, board ----------
 // s: { bg, top, body, answers, pinned, bottom (tab bar or keyboard), layer (alert, sheet, overlay), bodyStyle }
-// answers: the session's answer zone. At the largest text it is held on screen (spec §9.2): the question scrolls above it,
-// and a zone taller than its share (the question keeps 200 dp) scrolls on its own.
+// answers: the session's answer zone. At the largest text the question screen is one page that scrolls (ADR 0115).
 export function phone(ctx, s) {
   const bg = s.bg ?? ctx.c('bg');
-  const held = ctx.ax && s.answers;
-  const thumb = `<span aria-hidden="true" style="position: absolute; right: 4px; top: 12px; width: 4px; height: 64px; border-radius: 2px; background: ${ctx.c('text.secondary')}"></span>`;
-  const fold = ctx.ax && !held ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
-  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax && !held ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
+  const fold = ctx.ax ? `<div data-fold aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 915px; border-top: 2px dashed #C2410C"><span style="position: absolute; right: 8px; top: -20px; font-family: ${FAM.text}; font-size: 11px; font-weight: 700; color: #C2410C; background: #FFFFFF; padding: 0 4px">915 dp: one screen</span></div>` : '';
+  return `<div data-phone style="position: relative; width: 412px; ${ctx.ax ? '' : 'height: 915px;'} min-height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: ${bg}; color: ${ctx.c('text.primary')}; border-radius: 24px; outline: 1px solid #A9A6B5; overflow: hidden">
 <div aria-hidden="true" style="flex: none; height: 24px"></div>
 ${s.top ?? ''}
-<main data-scroll ${held ? 'data-scrolls="1" ' : ''}style="flex: ${held ? '1 0 200px; position: relative; overflow: hidden' : '1'}; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; min-height: 0; ${s.bodyStyle ?? ''}">${s.body ?? ''}${held ? thumb : s.answers ?? ''}</main>
-${held ? `<div data-answers style="flex: 0 1 auto; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px ${s.pinned ? 0 : 16}px; background: ${bg}">${s.answers}</div>` : ''}
+<main data-scroll style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; min-height: 0; ${s.bodyStyle ?? ''}">${s.body ?? ''}${s.answers ?? ''}</main>
 ${s.pinned ? `<div data-pinned style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: ${s.pinnedBg ?? bg}">${s.pinned}</div>` : ''}
 ${s.bottom ?? ''}
 <div aria-hidden="true" style="flex: none; display: flex; justify-content: center; align-items: center; height: 20px; background: ${s.barBg ?? bg}"><span style="width: 108px; height: 4px; border-radius: 2px; background: ${ctx.c('text.secondary')}; opacity: 0.6"></span></div>
@@ -338,7 +335,7 @@ function rowHtml(b, r) {
 <div style="display: flex; gap: 40px; align-items: flex-start"><dl data-notes style="display: flex; flex-direction: column; gap: 10px; width: 340px; flex: none; margin: 0; font-family: ${FAM.text}; color: #17161C">${Object.entries(r.notes).map(([k, v]) => note(k, v)).join('')}</dl>${figs}</div>
 </section>` };
 }
-const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. A largest-text frame of a question is drawn as the one screen: the answers are held at the bottom and the question scrolls above them (spec §9.2).';
+const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the quiz is Relaxed by default, so no timer is drawn (ADR 0115).';
 export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows }
   const rows = b.rows.map((r) => rowHtml(b, r));
   const width = 48 * 2 + 340 + Math.max(...rows.map((r) => r.w));
@@ -377,14 +374,13 @@ return {};
   const probe = `${OUT}/_probe-${b.file}`;
   fs.writeFileSync(probe, page(0, `<script>
 addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {}
-const out = { h: Math.ceil(document.querySelector('[data-board]').getBoundingClientRect().height), issues: [], pinned: [], held: [] };
+const out = { h: Math.ceil(document.querySelector('[data-board]').getBoundingClientRect().height), issues: [], pinned: [] };
 for (const fig of document.querySelectorAll('figure[data-frame]')) { const id = fig.dataset.frame, ph = fig.querySelector('[data-phone]'), pr = ph.getBoundingClientRect();
   const main = ph.querySelector('[data-scroll]');
   if (fig.dataset.v !== 'AX' && main.scrollHeight > main.clientHeight + 1 && !main.dataset.scrolls) out.issues.push(id + ': content ' + (main.scrollHeight - main.clientHeight) + 'px taller than the screen');
   for (const el of ph.querySelectorAll('p,h1,h2,h3,span,button,a,label')) { if (el.closest('[data-ann],[data-fold],[aria-hidden=true]')) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     if (r.right > pr.right + 1 || r.left < pr.left - 1) out.issues.push(id + ': "' + el.textContent.trim().slice(0, 30) + '" outside the phone by ' + Math.round(Math.max(r.right - pr.right, pr.left - r.left)));
     if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible' && el.tagName !== 'MAIN') out.issues.push(id + ': "' + el.textContent.trim().slice(0, 30) + '" clipped'); }
-  const ans = ph.querySelector('[data-answers]'); if (ans) out.held.push(id + ': question ' + main.clientHeight + ' of ' + main.scrollHeight + ', answers ' + ans.clientHeight + ' of ' + ans.scrollHeight);
   const pin = ph.querySelector('[data-pinned]'); if (pin) out.pinned.push(id + ':' + Math.round(pin.getBoundingClientRect().top - pr.top) + '/' + Math.round(pr.height)); }
 const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = JSON.stringify(out); document.body.append(pre); });
 </script>`));
@@ -395,10 +391,9 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
   if (res.h > 8000) res.issues.push(`board is ${res.h}px tall: over the canvas's 8000 limit, split it`);
   fs.writeFileSync(`${OUT}/${b.file}`, page(res.h));
   const frames = rows.reduce((a, r) => a + r.n, 0);
-  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned, held: res.held }, null, 1));
+  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
   console.log(`${b.file}: ${width} × ${res.h}, ${frames} frames, ${res.issues.length} issues`);
   for (const i of res.issues.slice(0, 40)) console.log('  ! ' + i);
-  for (const i of res.held) console.log('  held ' + i);
   return res;
 }
 

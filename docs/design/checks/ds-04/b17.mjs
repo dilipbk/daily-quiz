@@ -1,11 +1,12 @@
 import { board, appBar, tabBar, streakChip, avatarBtn, dailyCard } from './lib.mjs';
 import { results, celebration, NEXT } from './g-results.mjs';
+import { sectionTitle, daily5, goal } from './g-today.mjs';
 
 const AN = { title: 2, head: 3, marks: 4, rows: 5, review: 9, share: 10, challenge: 11, next: 12 };
 const PERFECT = { res: Array(8).fill('c'), time: '1 min, 12 sec', xp: { gain: 36, level: 6, at: 14, range: 120, isNew: true }, rank: 'Better than 96% of players today', badge: { name: 'Perfect day', dom: 'arts', icon: 'star' } };
 const R3 = [{ kind: 'perfect', title: 'Perfect score', sub: '8 of 8 correct', i: 1, of: 3 }, { kind: 'level', level: 6, title: 'Level 6', sub: 'New level', i: 2, of: 3 }, { kind: 'badge', badge: PERFECT.badge, title: 'Perfect day', sub: 'New badge. Every answer right in the Global Daily.', i: 3, of: 3 }];
 const R2 = [{ kind: 'streak', title: '14 days in a row', sub: 'Two weeks. You earned a streak freeze.', i: 1, of: 2 }, { kind: 'badge', badge: { streak: true }, title: '14-day streak', sub: 'New badge. Play 14 days in a row.', i: 2, of: 2 }];
-const today = (ctx) => ({ top: appBar(ctx, 'Today', { sub: 'Sunday, December 13', trail: streakChip(ctx, 13) + avatarBtn(ctx) }), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: dailyCard(ctx, 'completed', { streak: '13 days in a row' }) });
+const today = (ctx) => ({ top: appBar(ctx, 'Today', { sub: 'Sunday, December 13', trail: streakChip(ctx, 13) + avatarBtn(ctx) }), bottom: tabBar(ctx), barBg: ctx.c('surface'), body: dailyCard(ctx, 'completed', { streak: '13 days in a row' }) + sectionTitle(ctx, 'More for today') + daily5(ctx) + goal(ctx, 0, 22) });
 
 // The notes of 17.1; every other row states only what differs.
 const BASE = {
@@ -20,6 +21,8 @@ const BASE = {
   'Copy forms': '“6 of 8”; “1 min, 40 sec”, “58 sec”, “1 min, 1 sec” (Intl.DurationFormat, short); “+22 XP”, “+1 XP”; “13 days”, “1 day”; “72%” as Intl formats it (German “72 %”); “5 questions”, “1 question”.',
   'Tokens and components': 'Native top app bar (16.2). ResultSummary (14.2): card.bg, border, text.primary, text.secondary, progress.correct.*, progress.incorrect.*; type display, headline, callout, footnote. XPBar (12.2): xpbar.track, xpbar.fill, xpbar.edge, xp.fill, xp.onFill; LevelBadge (12.3). StreakFlame (12.1): streak.lit. Button L primary, secondary and tertiary (13.1). Mascot celebrate (15.1).',
 };
+// 17.20: taller than one screen at every size; the page scrolls above the pinned Next quiz.
+const withCard = (ctx) => { const r = results(ctx, { slot: true }); return ctx.ax ? r : { ...r, body: `<div style="flex: none; display: flex; flex-direction: column; gap: 12px">${r.body}</div>`, bodyStyle: 'overflow: hidden" data-scrolls="1' }; };
 const N = (over) => ({ ...BASE, ...over });
 const same = 'As 17.1.';
 const stepNotes = (over) => N({ 'Role, label, state': same, 'Haptics and sound': same, 'Taps': same, 'Reach and targets': same, 'Copy forms': same, 'Tokens and components': same, 'Reduce Motion': 'This step does not exist on its own: see 17.6.', ...over });
@@ -61,6 +64,9 @@ const P = [
     { id: '17.10', title: 'Settled, with the rewards in their rows', variants: 'L D HC AX', screen: (ctx) => results(ctx, PERFECT),
       desc: 'After the layer, the summary runs its steps as 17.2 to 17.5 and settles here. The XP row shows the new level and the bar restarted in its range (14 of 120). The badge has its row after the rank (RES-01 step 6). The store review prompt of RES-04 is V1.',
       notes: N({ 'Reading order': ['“Back”, button', '“Results”, heading', '“Global Daily. 8 of 8. 100% correct.”, heading. Focus lands here', 'The marks, image', '“Time, 1 minute, 12 seconds”', '“XP earned, plus 36 XP. Level 6, new level. 14 of 120 XP to level 7”', '“Streak, 13 days”', '“Your rank today, better than 96% of players today”', '“Badge earned, Perfect day”', 'The actions, then Next quiz, as 17.1'], 'Focus and announcements': 'Focus goes to the score heading after the last reward’s announcement.', 'Haptics and sound': 'As 17.1; the rows play none of their own (DS-03 14.4, single owner).', 'Motion': 'As 17.2 to 17.5. The badge row fades in (opacity, fast) after the streak row.', 'Tokens and components': 'As 17.1, plus the StatusTag strong “New level” (text.primary, text.inverse) and BadgeTile’s disc (12.5).' }) },
+      { id: '17.20', title: 'With the save-progress card: largest text', frames: [{ id: '17.20d', label: 'Largest text', v: 'AX', screen: withCard }],
+      desc: 'The largest-text frame of 17.20 (part 4), kept here for the canvas’s height limit. The card’s buttons stack and grow with the text; the page scrolls and Next quiz stays pinned.',
+      notes: N({ 'Reading order': 'As 17.20.', 'Reach and targets': 'Every button is the full width, 8 dp or more apart.' }) },
   ] },
   { n: '3 of 4', file: 'ds04-17-results-3.dc.html', rows: [
     { id: '17.11', title: 'A streak milestone: 14 days (the next day’s result)', screen: null,
@@ -94,9 +100,9 @@ const P = [
     { id: '17.19', title: 'Offline with nothing to play next: “Back to Today”', variants: 'L D', screen: (ctx) => results(ctx, { rank: 'held', sync: 'waiting', next: NEXT.none }),
       desc: 'PM ruling, plan question 11: Next quiz starts the other daily if it is unplayed today, otherwise a quiz from the player’s interests. Offline, with both dailies played and no other quiz on the device, there is no next quiz, so the primary reads “Back to Today” and never leads to an error. The prefetched Daily 5 still gets “Next quiz” offline (OFF-01).',
       notes: N({ 'Reading order': ['As 17.16, ending:', '“Back to Today”, button'], 'Taps': '1 to Today. The other actions as 17.1.' }) },
-    { id: '17.20', title: 'The place of the save-progress card', variants: 'L D', screen: (ctx) => results(ctx, { slot: true }),
-      desc: 'Map decision D1: the save-progress card (ONB-03) and the reminder re-offer (NTF-01) never interrupt steps 1 to 6. At most one shows per result, as a card between the summary and the actions, and Next quiz stays the one primary. The card itself is DS-05’s (board 10, frame 10.1); the dashed box marks its place and is board furniture.',
-      notes: N({ 'Reading order': ['As 17.1 up to the rank', 'The card: its text, then its two buttons (DS-05 10.1)', 'The actions, then Next quiz'], 'Focus and announcements': 'The card is not announced and never takes focus on arrival.', 'Motion': 'The card fades in after step 6 (opacity, base).', 'Reduce Motion': 'It is part of the one 150 ms fade.' }) },
+    { id: '17.20', title: 'With the save-progress card', variants: 'L D', screen: withCard,
+      desc: 'Map decision D1: the save-progress card (ONB-03) and the reminder re-offer (NTF-01) never interrupt steps 1 to 6. At most one shows per result, as a card between the summary and the actions, and Next quiz stays the one primary. The card and its copy are DS-05’s (board 10, frame 10.1), drawn here in place to show the fit: at the default size the result with the card is 115 dp taller than the space above the pinned bar, so the page scrolls under it and “Challenge a friend” starts below the first screen; Next quiz stays pinned. The largest-text frame is 17.20d, on part 2 continued.',
+      notes: N({ 'Reading order': ['As 17.1 up to the rank', '“Save your progress”, heading; “You’re on a 13-day streak. Sign in so it’s safe if you change phones.”', '“Sign in to save it”, button; “Skip for now”, button', 'The actions, then Next quiz'], 'Focus and announcements': 'The card is not announced and never takes focus on arrival.', 'Motion': 'Trigger: step 6 ends. The card fades in (opacity, base).', 'Reduce Motion': 'It is part of the one 150 ms fade.', 'Reach and targets': 'Sign in to save it 348 × 48; Skip for now 348 × 48, 12 dp under it. Both are secondary to Next quiz.', 'Copy forms': '“13-day streak” / “1-day streak” (DS-05 `account.prompt.streak`).' }) },
     { id: '17.21', title: 'Leaving the results: back lands on Today', variants: 'L D', screen: today,
       desc: 'RES-02 lists no “Done”; the results are left by the native control: the app bar’s back button, the system back gesture or Esc on a keyboard (map decision D2). All three land on Today with the daily card completed (board 3), in one tap, with nothing to confirm. Android back from the review returns here to the results.',
       notes: { 'Reading order': ['Today, as board 3: the header, then “Today’s quiz. 6 of 8 correct. Done for today.”'], 'Role, label, state': 'As board 3.', 'Focus and announcements': 'Focus goes to the daily card, and its new title is read (board 1).', 'Haptics and sound': 'Back: the system’s own. No sound.', 'Motion': 'The platform’s own pop transition.', 'Reduce Motion': 'The platform’s reduced transition (a fade).', 'Taps': '1 from the results to Today.', 'Reach and targets': 'Back 48 × 48 in the app bar; the gesture works from either edge.', 'Tokens and components': 'Native top app bar and navigation bar (16.1, 16.2); DailyCard completed (10.1).' } },

@@ -563,7 +563,7 @@ src/app/
 Modules are ordered by urgency. Modules with nothing to show collapse.
 
 1. **Header:** streak flame and count, coins (V1), avatar.
-2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03).
+2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03). At accessibility text sizes the module closes to a one-line title row that a tap opens, so the Global Daily card's primary stays on the first screen; it stays open when it holds Today's one primary (ADR 0115).
 3. **Global Daily card:** in one of the DLY-04 states.
 4. **Daily 5 card.**
 5. **Daily goal ring.**
@@ -594,6 +594,8 @@ Modules are ordered by urgency. Modules with nothing to show collapse.
 
 - **Timer** (timed play, unless the Untimed setting hides the clock, §10.3): the ring in the top bar shows the seconds; a full-width bar under the top bar burns down
   with it, and both turn to the warning color in the last 5 s. A 3-2-1 intro covers the first question (§10.2).
+- **Accessibility text sizes:** the answer zone is not pinned. The question and the answers are one page that scrolls, question first, and a quiz starts in Relaxed (PLAY-02) unless the player has chosen a play mode (ADR 0115).
+- **Phones:** the answer zone takes about half the screen and the answers carry no letters; a hardware keyboard shows the keys 1–4 in their place (ADR 0115).
 - **Result card:** after the reveal, the explanation card replaces the answers and **Next** is pinned under it. A long
   card scrolls above Next and never pushes it off the screen (A11Y-03).
 - **Tablet, landscape:** the question zone sits on the left and the answer zone on the right.
@@ -1520,6 +1522,8 @@ Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's ruling
 
 | Source | What changed | Where |
 |---|---|---|
+| Owner's ruling, 2026-12-13 (ADR 0115) | At accessibility text sizes the question screen is one page that scrolls and a quiz starts in Relaxed unless the player has chosen a play mode. On phones the answer zone is about half the screen and answers carry no letters | §9.2 |
+| Owner's ruling, 2026-12-13 (ADR 0115) | At accessibility text sizes "Your turn" closes to a one-line title row above the Global Daily card | §9.1 |
 | Owner's ruling, 2026-12-13 | The first quiz of onboarding uses the Untimed setting (D13): no timer is shown, and speed is still scored against the Standard limit. It is not Relaxed (PLAY-02) | ONB-01 |
 | PM's ruling, 2026-12-13 | The first quiz's results lead to the notification primer; RES-02's Next quiz is not offered there | ONB-01, RES-02 |
 | Owner's ruling, 2026-12-13 | A player who leaves the first quiz goes to Today with no primer and no account step, and the primer waits for a completed quiz | ONB-01 |

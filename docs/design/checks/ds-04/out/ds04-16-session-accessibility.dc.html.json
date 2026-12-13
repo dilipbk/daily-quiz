@@ -3,8 +3,8 @@
  "n": 16,
  "title": "16 Session with accessibility settings",
  "w": 2244,
- "h": 6581,
- "frames": 16,
+ "h": 6562,
+ "frames": 15,
  "ids": [
   "16.1a",
   "16.1b",
@@ -20,8 +20,7 @@
   "16.4c",
   "16.5a",
   "16.5b",
-  "16.6a",
-  "16.6b"
+  "16.6a"
  ],
  "reqs": "A11Y-12, A11Y-04, A11Y-01, A11Y-02, A11Y-11, A11Y-07, §9.2, §10.3, DS-03 8.4, 9.1, 9.2",
  "rows": [
@@ -93,8 +92,7 @@
    "id": "16.6",
    "title": "Tablet, landscape, with a hardware keyboard: dark",
    "ids": [
-    "16.6a",
-    "16.6b"
+    "16.6a"
    ],
    "machine": {
     "state": "presenting",
@@ -103,6 +101,5 @@
   }
  ],
  "issues": [],
- "pinned": [],
- "held": []
+ "pinned": []
 }

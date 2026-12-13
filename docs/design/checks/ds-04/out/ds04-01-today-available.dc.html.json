@@ -3,7 +3,7 @@
  "n": 1,
  "title": "1 Today: daily available",
  "w": 2244,
- "h": 5269,
+ "h": 4734,
  "frames": 10,
  "ids": [
   "1.1a",
@@ -52,6 +52,5 @@
   }
  ],
  "issues": [],
- "pinned": [],
- "held": []
+ "pinned": []
 }

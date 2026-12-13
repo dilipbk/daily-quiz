@@ -3,7 +3,7 @@
  "n": 8,
  "title": "8 Session: single_choice, explaining, at the end and with auto-advance (part 5 of 5)",
  "w": 1792,
- "h": 3851,
+ "h": 3832,
  "frames": 9,
  "ids": [
   "8.14a",
@@ -69,6 +69,5 @@
   "8.16a:811/915",
   "8.16b:811/915",
   "8.16c:811/915"
- ],
- "held": []
+ ]
 }

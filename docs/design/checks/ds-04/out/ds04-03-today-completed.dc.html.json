@@ -3,7 +3,7 @@
  "n": 3,
  "title": "3 Today: daily completed",
  "w": 2244,
- "h": 7085,
+ "h": 7066,
  "frames": 16,
  "ids": [
   "3.1a",
@@ -78,6 +78,5 @@
   }
  ],
  "issues": [],
- "pinned": [],
- "held": []
+ "pinned": []
 }

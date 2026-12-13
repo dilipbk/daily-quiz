@@ -1,8 +1,8 @@
 import { board } from './lib.mjs';
-import { screen, dailyCard, sectionTitle, turn, daily5, goal, choiceDialog } from './g-today.mjs';
+import { screen, dailyCard, sectionTitle, turn, yourTurn, daily5, goal, choiceDialog } from './g-today.mjs';
 
 const dialog = (ctx) => choiceDialog(ctx, { title: 'Daily goal', body: 'XP from every quiz counts toward your goal.', options: [['Casual', '20 XP a day'], ['Regular', '50 XP a day', true], ['Serious', '100 XP a day']] });
-const picker = (ctx) => screen(ctx, { an: 0 }, [sectionTitle(ctx, 'Your turn'), turn(ctx), dailyCard(ctx, 'available'), sectionTitle(ctx, 'More for today'), daily5(ctx), goal(ctx, 0, 0)], { layer: dialog(ctx), bodyStyle: ctx.ax ? 'max-height: 560px; overflow: hidden' : '' });
+const picker = (ctx) => screen(ctx, { an: 0 }, [yourTurn(ctx), dailyCard(ctx, 'available'), sectionTitle(ctx, 'More for today'), daily5(ctx), goal(ctx, 0, 0)], { layer: dialog(ctx), bodyStyle: ctx.ax ? 'max-height: 560px; overflow: hidden' : '' });
 
 board({ n: 6, file: 'ds04-06-daily-goal-picker.dc.html', title: 'Daily goal picker', short: 'Daily goal', reqs: 'XP-03, §9.1 (item 5), §12.1, A11Y-01, A11Y-03, A11Y-07',
   intro: 'A tap on the goal ring opens the platform’s single-choice dialog with the three goals of XP-03: Casual, Regular and Serious. A new player starts on Casual (PM ruling, plan question 2). Choosing a row applies it and closes the dialog; there is no primary and no Save. The same choice has a row in Settings, which is DS-07’s.',

@@ -31,7 +31,7 @@ export function cover(ctx, i, o = {}) {
 }
 // The Leave quiz alert over the pause cover. Android order: the safe choice first; stacked at the largest size, the confirming action on top (DS-03 16.8).
 export function leave(ctx, i, body, o = {}) {
-  const buttons = [['Keep playing'], ['Leave quiz']];
+  const buttons = [['Keep playing'], ['Leave quiz', o.destructive]];
   return cover(ctx, i, { ...o, line: o.line ?? `You’re on question ${i + 1} of ${N}.`, layer: alertDialog(ctx, { title: 'Leave quiz?', body, buttons: ctx.ax ? buttons.reverse() : buttons }) });
 }
 export const leaveBtn = (ctx) => `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`;

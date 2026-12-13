@@ -1,10 +1,10 @@
 import { board } from './lib.mjs';
-import { screen, dailyCard, sectionTitle, turn, turnPrimary, daily5, goal, ann, LEGEND_FORMS } from './g-today.mjs';
+import { screen, dailyCard, sectionTitle, turn, yourTurn, turnPrimary, daily5, goal, ann, LEGEND_FORMS } from './g-today.mjs';
 
 const lit = { lit: true };
 const unlock = (ctx) => screen(ctx, lit, [sectionTitle(ctx, 'Your turn'), turnPrimary(ctx, [4, 5]), ann(ctx, 6, dailyCard(ctx, 'unlock', { an: [0, 7] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 8), goal(ctx, 9, 22)]);
 const lastMinute = (ctx) => screen(ctx, lit, [ann(ctx, 4, dailyCard(ctx, 'unlock', { an: [0, 5], countdown: 'Less than 1&nbsp;min' })), sectionTitle(ctx, 'More for today'), daily5(ctx, 6), goal(ctx, 7, 22)]);
-const midnight = (ctx) => screen(ctx, { date: 'Monday, December 14' }, [sectionTitle(ctx, 'Your turn'), turn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'available', { an: [0, 6], dom: 'history', subject: 'History and 4 more subjects' })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0)]);
+const midnight = (ctx) => screen(ctx, { date: 'Monday, December 14', streak: 13 }, [yourTurn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'available', { an: [0, 6], dom: 'history', subject: 'History and 4 more subjects' })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0)]);
 
 board({ n: 4, file: 'ds04-04-today-next-unlock.dc.html', title: 'Today: next unlock', short: 'Today', reqs: '§9.1, DLY-04 (next unlock), DLY-02, STK-03, A11Y-01, A11Y-03, A11Y-07',
   intro: 'The fourth DLY-04 card state. From the next visit after the daily was finished, the card is compact: the countdown to the next quiz, today’s score and the streak (PM ruling, plan question 1). It has nothing to play, so it gives up Today’s primary: the first playable card takes it, “Your turn” first, above the card as §9.1 orders it, then a session to continue (DS-03 10.1). At 00:00 in the player’s time zone the card becomes available in place (DLY-02).',

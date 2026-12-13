@@ -74,6 +74,7 @@ a11y.today.daily5	Play Daily 5. {count} questions picked for you, about {minutes
 a11y.today.profile	Profile		all Today frames
 a11y.today.streak.notPlayed	Streak: {count} days. Not played yet today.	one: “Streak: 1 day.”; other: “Streak: 12 days.”; zero uses other (“0 days”)	1.1, 1.2, 2.x, 4.3, 5.x
 a11y.today.streak.played	Streak: {count} days. Played today.	one: “1 day”; other: “12 days”	1.3, 3.x, 4.1, 4.2
+a11y.today.turnRow	Your turn. {count} challenges.	one: “1 challenge”; other: “2 challenges”; the row’s state (collapsed, expanded) is the platform’s	1.1d 2.2d 6.1d
 a11y.today.username.group	Your name		1.3
 badge.perfectDay.how	Every answer right in the Global Daily.		17.9
 badge.perfectDay.name	Perfect day	DS-03 12.5	17.9, 17.10
@@ -81,7 +82,7 @@ badge.streak14.how	Play 14 days in a row.	“Play {count} days in a row.”	17.1
 badge.streak14.name	14-day streak	“{count}-day streak”	17.11c, 17.11d
 exit.body.challenge	Your answers are saved. You can continue until this challenge ends in {count} days.	one: “ends in 1 day”; other: “ends in 2 days”; zero: “ends today”	15.2a 15.2b
 exit.body.daily	Your answers are saved. You can continue this quiz until midnight.	fixed wording; no formatted time	15.1a 15.1b 15.1c
-exit.body.dailyClosed	This quiz closed at midnight. If you leave now, you can’t continue it.	from 00:00 (owner ruling 2026-12-13, plan question 14); note only, not drawn	15.1 note
+exit.body.dailyClosed	This quiz closed at midnight. If you leave now, you can’t continue it.	from 00:00 (owner ruling 2026-12-13, plan question 14); “Leave quiz” is destructive	15.4a to 15.4d
 exit.body.other	Your answers are saved. You can continue it from Today.	a quiz from Explore; note only, not drawn	15.2 note
 exit.body.practice	Your practice answers are saved. Practice doesn’t change today’s score or your streak.		15.3a 15.3b
 exit.keep	Keep playing		15.1a to 15.3b
@@ -131,6 +132,10 @@ results.row.time	Time		17.1–17.20
 results.row.time.value	{duration}	Intl.DurationFormat short: “1 min, 40 sec”, “58 sec”, “1 min, 1 sec”; spoken long: “1 minute, 40 seconds”, “1 second”	17.1–17.20
 results.row.xp	XP earned		17.1–17.14, 17.16–17.20
 results.row.xp.gain	+{xp} XP	“+22 XP”, “+1 XP”; spoken “plus 22 XP”	17.1–17.14, 17.16–17.20
+results.save.body	You’re on a {days}-day streak. Sign in so it’s safe if you change phones.	DS-05 `account.prompt.streak`	17.20a to 17.20d
+results.save.signIn	Sign in to save it	DS-05 10.1	17.20a to 17.20d
+results.save.skip	Skip for now	DS-05 10.1	17.20a to 17.20d
+results.save.title	Save your progress	DS-05 10.1’s card; DS-05 owns the keys	17.20a to 17.20d
 results.score	{correct} of {total}	“6 of 8”, “1 of 1”; numbers through Intl	17.1–17.20
 results.title	Results		all 17.x
 results.xp.level	Level {level}		17.1–17.14, 17.16–17.20
@@ -271,6 +276,7 @@ today.daily.unlock.seeResult	See today’s result		4.1, 4.2
 today.daily.unlock.today	Today: {score} · {streak}	joins today.daily.done.score and today.daily.done.streak	4.1, 4.2
 today.daily5.meta	{count} questions picked for you	one: “1 question picked for you”; other: “5 questions picked for you”	all
 today.daily5.title	Daily 5		all
+today.dailyClosed	Yesterday’s quiz closed at midnight.	fixed wording; toast	2.4a to 2.4c
 today.date	Sunday, December 13	Intl.DateTimeFormat: weekday, month, day	all Today frames; 4.3 “Monday, December 14”
 today.loading.label	Loading	screen-reader label of the skeleton	5.1
 today.loading.slow	Loading…		5.2a, 5.2b

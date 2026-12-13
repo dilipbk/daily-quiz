@@ -1,10 +1,11 @@
 import { board, RESULT } from './lib.mjs';
-import { screen, scrolling, dailyCard, sectionTitle, turn, daily5, goal, cont, ann, LEGEND_FORMS } from './g-today.mjs';
+import { screen, scrolling, dailyCard, sectionTitle, turn, yourTurn, daily5, goal, cont, ann, toastLayer, LEGEND_FORMS } from './g-today.mjs';
 
 const done = RESULT.slice(0, 2);
+const closed = (ctx) => screen(ctx, { date: 'Monday, December 14' }, [ann(ctx, 4, dailyCard(ctx, 'available', { an: [0, 5], dom: 'history', subject: 'History and 4 more subjects' })), sectionTitle(ctx, 'More for today'), daily5(ctx, 6), goal(ctx, 7, 0)], { layer: toastLayer(ctx, 'Yesterday’s quiz closed at midnight.') });
 const plain = (ctx) => screen(ctx, {}, [ann(ctx, 4, dailyCard(ctx, 'progress', { done, an: [0, 5] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 6), goal(ctx, 7, 0)]);
-const dense = (ctx) => scrolling(ctx, {}, [sectionTitle(ctx, 'Your turn'), turn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'progress', { done, an: [0, 6] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 9)]);
-const denseEnd = (ctx) => scrolling(ctx, { an: 0 }, [`<div style="display: flex; flex-direction: column; gap: 12px; margin-top: -250px">${[sectionTitle(ctx, 'Your turn'), turn(ctx, 1), dailyCard(ctx, 'progress', { done }), sectionTitle(ctx, 'More for today'), daily5(ctx, 2), goal(ctx, 3, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 4)].join('')}</div>`]);
+const dense = (ctx) => scrolling(ctx, {}, [yourTurn(ctx, 4), ann(ctx, 5, dailyCard(ctx, 'progress', { done, an: [0, 6] })), sectionTitle(ctx, 'More for today'), daily5(ctx, 7), goal(ctx, 8, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 9)]);
+const denseEnd = (ctx) => scrolling(ctx, { an: 0 }, [`<div style="display: flex; flex-direction: column; gap: 12px; margin-top: -250px">${[yourTurn(ctx, 1), dailyCard(ctx, 'progress', { done }), sectionTitle(ctx, 'More for today'), daily5(ctx, 2), goal(ctx, 3, 0), sectionTitle(ctx, 'Pick up where you left off'), cont(ctx, 4)].join('')}</div>`]);
 
 board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in progress', short: 'Today', reqs: '§9.1 (items 2, 3, 6), DLY-04 (in progress), §10.6, PLAY-07, A11Y-01, A11Y-03, A11Y-07',
   intro: 'The second DLY-04 card state. A Global Daily the player left keeps its answers and offers “Continue quiz” until the end of the daily’s date in the player’s own time zone (§10.6). “Continue quiz” is Today’s one primary. A session of any other source that was left shows once, in its own module at the end of Today (§9.1 item 6); the daily and a challenge are never repeated there.',
@@ -52,5 +53,19 @@ board({ n: 2, file: 'ds04-02-today-in-progress.dc.html', title: 'Today: daily in
         'Taps': '1 to the other session’s pause overlay, after one scroll.',
         'Reach and targets': 'As 2.1. The last module clears the tab bar by 16 dp at the end of the scroll.',
         'Tokens and components': 'As 2.2.',
+      } },
+      { id: '2.4', title: 'At 00:00: the unfinished daily closes', variants: 'L D', screen: closed,
+      desc: 'Experience map 2, “a daily left unfinished at midnight”. Today was open with the daily in progress when the date changed in the player’s time zone (DLY-02). The in-progress card becomes the new date’s available card in place, the date under the title changes, and one toast says what happened, as a fact and without blame (rule 4.2). Yesterday’s answers are not shown again and cannot be continued (owner ruling 2026-12-13, plan question 14). The streak chip follows STK-03 and is DS-06’s to draw; it is shown here unchanged and unlit.',
+      notes: {
+        'Reading order': ['“Today”, heading; then “Monday, December 14”', '“Streak: 12 days. Not played yet today.”, button', '“Profile”, button', 'The daily card’s text, then “Play today’s quiz”, button', '“More for today”, heading; Daily 5; the daily goal', 'Tabs'],
+        'Role, label, state': 'The toast is a status and takes no focus; it has no action. The card is the available card of board 1.',
+        'Focus and announcements': 'Announced politely, once: “Yesterday’s quiz closed at midnight.” If focus was on “Continue quiz” it stays on the card’s button, now “Play today’s quiz”, and the new label is read.',
+        'Haptics and sound': 'None.',
+        'Motion': 'Trigger: the device’s date changes at 00:00. The card’s content cross-fades in place (opacity, base); the toast fades in 8 dp above the tab bar and leaves after 4 s.',
+        'Reduce Motion': 'One 150 ms fade for the card and for the toast.',
+        'Taps': '1 to the new day’s first question.',
+        'Reach and targets': 'As 1.1.',
+        'Copy forms': 'Fixed wording; no count and no formatted time.',
+        'Tokens and components': 'DailyCard available (10.1); Toast (13.4).',
       } },
   ] });

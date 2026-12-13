@@ -3,7 +3,7 @@
  "n": 8,
  "title": "8 Session: single_choice, presenting (part 1 of 5)",
  "w": 2244,
- "h": 5177,
+ "h": 5242,
  "frames": 13,
  "ids": [
   "8.1a",
@@ -77,8 +77,5 @@
   }
  ],
  "issues": [],
- "pinned": [],
- "held": [
-  "8.1d: question 302 of 561, answers 436 of 436"
- ]
+ "pinned": []
 }

@@ -15,8 +15,8 @@ const picked = (ctx) => screen(ctx, { timer: { secs: 19, frac: 19 / 30 }, zone: 
 const selected = (ctx) => screen(ctx, { timer: { secs: 15, frac: 15 / 30 }, zone: hint(ctx, 'Now tap the place for Tokyo.', 1) + olist(ctx, [['London', 'idle'], ['Rio de Janeiro', 'idle'], ['Paris', 'idle'], ['Tokyo', 'selected']], { an: 2 }) });
 const actions = (ctx) => screen(ctx, { timer: { secs: 15, frac: 15 / 30 }, zone: zone(ctx, [['London', 'idle'], ['Rio de Janeiro', 'idle'], ['Paris', 'focus'], ['Tokyo', 'idle']]), layer: actionsMenu(ctx, 'Paris, 3 of 4', ['Move up', 'Move down']) });
 const warning = (ctx) => screen(ctx, { timer: { secs: 4, frac: 4 / 30, state: 'warning' }, zone: zone(ctx, idle(MOVED)) });
-const locked = (ctx) => screen(ctx, { timer: still, zone: zone(ctx, MOVED.map((l) => [l, 'locked'])), pinned: button(ctx, 'Check answer', { attrs: ' aria-disabled="true"' }) });
-const reveal = (kind, list, o = {}) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: verdict(ctx, kind, 1) + olist(ctx, list, { an: 2, label: o.label }), pinned: null });
+const locked = (ctx) => screen(ctx, { timer: still, zone: zone(ctx, MOVED.map((l) => [l, 'locked'])), pinned: button(ctx, 'Check answer', { disabled: true }) });
+const reveal = (kind, list, o = {}) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: verdict(ctx, kind, 1) + olist(ctx, list, { an: 2, label: o.label }), pinned: button(ctx, 'Check answer', { disabled: true }) });
 const explaining = (kind) => (ctx) => screen(ctx, { timer: kind === 'timeout' ? { secs: 0, state: 'up' } : still, now: kind === 'correct' ? 'c' : 'i', points: kind === 'correct' ? 565 : 430, zone: explain(ctx, kind, 1), scroll: true, pinned: button(ctx, 'Next question'), an: { pin: 2 } });
 
 const as = (id, over = {}) => ({ 'Reading order': `As ${id}.`, 'Role, label, state': `As ${id}.`, 'Focus and announcements': `As ${id}.`, 'Haptics and sound': `As ${id}.`, 'Motion': `As ${id}.`, 'Reduce Motion': `As ${id}.`, 'Taps': `As ${id}.`, 'Reach and targets': `As ${id}.`, 'Tokens and components': `As ${id}.`, ...over });
@@ -87,7 +87,7 @@ const rows = [
       'Tokens and components': 'TimerRing and TimerBar warning (9.1, 9.2): timer.warning, warning.fill, warning.onFill.',
     }) },
   { id: '12.6', title: 'locked: the order is being checked', variants: 'L D', machine: { state: 'locked', type: 'ordering' }, screen: locked,
-    desc: 'From the tap on “Check answer” the rows turn to solid ink, as a locked AnswerButton does, and stop moving; the clock stops at 9 s. Grading is on the phone and instant; the state still lasts at least 150 ms (§10.2).' + RULE + ' The button keeps its look for these 150 ms and ignores taps: a spinner or a dimmed button would only flash.',
+    desc: 'From the tap on “Check answer” the rows turn to solid ink, as a locked AnswerButton does, and stop moving; the clock stops at 9 s. Grading is on the phone and instant; the state still lasts at least 150 ms (§10.2).' + RULE + ' The button is dimmed, with the dashed edge of a disabled Button, from the tap and through the reveal, as on <code>type_answer</code> (11.4): one behaviour for the two types that have it.',
     notes: as('12.1', {
       'Reading order': ['The list, each row dimmed: “London, 1 of 4”, “Tokyo, 2 of 4”, “Rio de Janeiro, 3 of 4”, “Paris, 4 of 4”', '“Check answer”, button, dimmed'],
       'Role, label, state': 'Rows and button: dimmed (not actionable). The move actions are removed.',
@@ -99,9 +99,9 @@ const rows = [
       'Tokens and components': 'OrderingRow locked (board 13.3): answer.locked.bg, answer.locked.text.',
     }) },
   { id: '12.7', title: 'revealing: correct', variants: 'L D HC AX', machine: { state: 'revealing', type: 'ordering' }, screen: reveal('correct', RIGHT.map((l) => [l, 'correct'])),
-    desc: 'The whole order is right: every row takes the success fill and a tick, the word “Correct” stands above the list, the fifth progress segment fills and the points count up from 430 to 565. An ordering question is right or wrong as a whole; there is no part score (spec §7.4 names none). The reveal lasts 500 to 700 ms (§10.4), then the explanation takes the list’s place (12.12). The pinned bar is empty and keeps its height, so nothing jumps when “Next question” arrives.',
+    desc: 'The whole order is right: every row takes the success fill and a tick, the word “Correct” stands above the list, the fifth progress segment fills and the points count up from 430 to 565. An ordering question is right or wrong as a whole; there is no part score (spec §7.4 names none). The reveal lasts 500 to 700 ms (§10.4), then the explanation takes the list’s place (12.12). “Check answer” stays in the pinned bar, dimmed, as on <code>type_answer</code> (11.5), so nothing jumps when “Next question” takes its place.',
     notes: as('12.1', {
-      'Reading order': ['“Correct”', 'The list: “London, 1 of 4, Correct place” and so on'],
+      'Reading order': ['“Correct”', 'The list: “London, 1 of 4, Correct place” and so on', '“Check answer”, button, dimmed'],
       'Role, label, state': 'Rows dimmed; each label ends with its result. The word, the tick and the colour say the same thing (A11Y-05).',
       'Focus and announcements': 'The result is spoken once, when focus lands on the explanation’s result heading at the end of the reveal (DS-03 14.1): “Correct. London, Rio de Janeiro, Tokyo, Paris.” The word above the list is not a live region, so nothing is said twice.',
       'Haptics and sound': 'correct, haptic and sound, once. The points: none.',

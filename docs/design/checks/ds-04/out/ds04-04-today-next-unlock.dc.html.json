@@ -3,7 +3,7 @@
  "n": 4,
  "title": "4 Today: next unlock",
  "w": 2244,
- "h": 5312,
+ "h": 5234,
  "frames": 10,
  "ids": [
   "4.1a",
@@ -52,6 +52,5 @@
   }
  ],
  "issues": [],
- "pinned": [],
- "held": []
+ "pinned": []
 }

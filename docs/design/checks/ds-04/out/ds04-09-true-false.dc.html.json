@@ -3,7 +3,7 @@
  "n": 9,
  "title": "9 Session: true_false",
  "w": 2244,
- "h": 7095,
+ "h": 7195,
  "frames": 20,
  "ids": [
   "9.1a",
@@ -115,9 +115,5 @@
   "9.6a:811/915",
   "9.6b:811/915",
   "9.6c:811/915"
- ],
- "held": [
-  "9.1d: question 512 of 561, answers 226 of 226",
-  "9.3d: question 447 of 561, answers 291 of 291"
  ]
 }

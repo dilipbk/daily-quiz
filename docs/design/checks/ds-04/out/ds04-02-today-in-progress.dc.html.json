@@ -3,8 +3,8 @@
  "n": 2,
  "title": "2 Today: daily in progress",
  "w": 2244,
- "h": 6191,
- "frames": 10,
+ "h": 6741,
+ "frames": 13,
  "ids": [
   "2.1a",
   "2.1b",
@@ -15,7 +15,10 @@
   "2.2d",
   "2.3a",
   "2.3b",
-  "2.3c"
+  "2.3c",
+  "2.4a",
+  "2.4b",
+  "2.4c"
  ],
  "reqs": "§9.1 (items 2, 3, 6), DLY-04 (in progress), §10.6, PLAY-07, A11Y-01, A11Y-03, A11Y-07",
  "rows": [
@@ -49,9 +52,18 @@
     "2.3c"
    ],
    "machine": null
+  },
+  {
+   "id": "2.4",
+   "title": "At 00:00: the unfinished daily closes",
+   "ids": [
+    "2.4a",
+    "2.4b",
+    "2.4c"
+   ],
+   "machine": null
   }
  ],
  "issues": [],
- "pinned": [],
- "held": []
+ "pinned": []
 }

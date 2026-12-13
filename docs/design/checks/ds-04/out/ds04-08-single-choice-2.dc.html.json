@@ -3,7 +3,7 @@
  "n": 8,
  "title": "8 Session: single_choice, presenting, with long text and pictures (part 2 of 5)",
  "w": 2696,
- "h": 3917,
+ "h": 7575,
  "frames": 12,
  "ids": [
   "8.5a",
@@ -69,8 +69,5 @@
   "8.5a:479/915",
   "8.5b:479/915",
   "8.5c:479/915"
- ],
- "held": [
-  "8.5d: question 224 of 3449, answers 514 of 988"
  ]
 }

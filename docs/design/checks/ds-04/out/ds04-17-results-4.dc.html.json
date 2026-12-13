@@ -3,7 +3,7 @@
  "n": 17,
  "title": "17 Results sequence (part 4 of 4)",
  "w": 2244,
- "h": 6241,
+ "h": 6244,
  "frames": 16,
  "ids": [
   "17.17a",
@@ -58,7 +58,7 @@
   },
   {
    "id": "17.20",
-   "title": "The place of the save-progress card",
+   "title": "With the save-progress card",
    "ids": [
     "17.20a",
     "17.20b",
@@ -92,6 +92,5 @@
   "17.20a:785/915",
   "17.20b:785/915",
   "17.20c:785/915"
- ],
- "held": []
+ ]
 }
