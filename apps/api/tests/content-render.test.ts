@@ -1,3 +1,4 @@
+import { blockLimits } from '@repo/content-blocks';
 import { codeRenderingSchema, mathRenderingSchema } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
 import { ContentRefusal } from '../src/content/refusal.ts';
@@ -37,6 +38,7 @@ describe('renderMath (spec §11.3, ADR 0022)', () => {
     String.raw`\frac{a}{`,
     String.raw`\def\a{\a}\a`,
     String.raw`x \tag{1}`,
+    String.raw`\definecolor{zz}{RGB}{255,0,0} x`,
   ])('refuses %s', (latex) => {
     expect(() => renderMath(latex)).toThrow(ContentRefusal);
   });
@@ -44,6 +46,20 @@ describe('renderMath (spec §11.3, ADR 0022)', () => {
   it('keeps nothing from one formula to the next', () => {
     renderMath(String.raw`x \label{q}`);
     expect(renderMath(String.raw`x \label{q}`)).toBeDefined();
+    expect(() => renderMath(String.raw`\definecolor{zz}{RGB}{255,0,0} x`)).toThrow(ContentRefusal);
+    expect(renderMath(String.raw`\color{zz}{x}`).svg).not.toContain('#ff0000');
+  });
+
+  it('leaves out speech the contract has no room for, and still draws the formula', () => {
+    const rendering = renderMath(String.raw`a\ne `.repeat(140) + 'b');
+    expect(mathRenderingSchema.safeParse(rendering).success).toBe(true);
+    expect(rendering.speech).toBeUndefined();
+  });
+
+  it('refuses the longest formula a block may hold when its drawing is too big, naming the field', () => {
+    const latex = String.raw`\frac{a}{b}+`.repeat(166) + 'x';
+    expect(latex.length).toBeLessThanOrEqual(blockLimits.latexLength);
+    expect(() => renderMath(latex)).toThrow(/svg: Too big/);
   });
 });
 

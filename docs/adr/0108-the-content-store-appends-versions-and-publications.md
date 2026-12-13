@@ -49,6 +49,7 @@ Spec §11.2 says a session points at the exact version it played, and BE-04's do
 - BE-05 builds a snapshot from `publishedQuestion` plus the two fields a set freezes, and adds the `daily` kind. BE-13 reads `content_publications` for its lists and adds whatever index they need.
 - CMS-01 reads `content_versions.file` for its queue, mounts the publish functions and maps `ContentRefusal` to problem codes.
 - A file removed from the folder stays in the store until someone retires it.
+- The grant that retires an item, `UPDATE (retired_at)`, also lets the application clear the column. No code does. It is accepted until CMS-01 retires through its own admin role.
 - A published quiz keeps the question versions it pinned. It doesn't pick up a corrected question, and it still names a question retired since. Whether serving a quiz follows the live version or skips a retired question is for the ticket that serves quizzes (BE-05, BE-13) and needs the PM's ruling against spec §11.2.
 - A publication holds what a device draws. A question's topic, tags, editorial difficulty, region tags and minimum age stay in `content_versions.file`, and the ticket that needs one adds its reader.
 - Revisit the shared tables if questions and quizzes come to need different columns, and the text key if an id must ever be renamed.

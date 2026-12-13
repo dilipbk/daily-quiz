@@ -1,3 +1,6 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContentFolder } from '@repo/content-tools/node';
 import type { ContentFolder } from '@repo/content-tools/node';
@@ -52,7 +55,9 @@ describe('ADR 0082: an import refuses a file whose level is below ready', () => 
   });
 
   it("stores the repository's ready questions and its quiz, and names the draft it refused", async () => {
-    const report = await importBank(createDb(db.pool), bank, today);
+    const report = await expectAtMostQueries(db, 6, () =>
+      importBank(createDb(db.pool), bank, today),
+    );
     expect(report.added).toHaveLength(14);
     expect(report).toMatchObject({ unchanged: 0, refused: [{ path: draft, level: 'draft' }] });
     expect(await versions('example-which-is-stegosaurus')).toEqual([]);
@@ -62,6 +67,12 @@ describe('ADR 0082: an import refuses a file whose level is below ready', () => 
 });
 
 describe('spec §11.2: an edit is a new version', () => {
+  const changed = (): ContentFolder =>
+    edited(redPlanet, (text) => text.replace('often called', 'sometimes called'));
+  beforeAll(async () => {
+    await importBank(createDb(db.pool), bank, today);
+  });
+
   it('adds nothing for a bank that has not changed, in a fixed number of statements', async () => {
     const report = await expectAtMostQueries(db, 4, () =>
       importBank(createDb(db.pool), bank, today),
@@ -71,8 +82,7 @@ describe('spec §11.2: an edit is a new version', () => {
   });
 
   it('adds one version for a changed file, however many imports race (roadmap §7)', async () => {
-    const changed = edited(redPlanet, (text) => text.replace('often called', 'sometimes called'));
-    const reports = await inParallel(5, () => importBank(createDb(db.pool), changed, today));
+    const reports = await inParallel(5, () => importBank(createDb(db.pool), changed(), today));
     expect(reports.flatMap((report) => report.added)).toEqual([
       { kind: 'question', id: 'example-red-planet', version: 2 },
     ]);
@@ -80,6 +90,7 @@ describe('spec §11.2: an edit is a new version', () => {
   });
 
   it('adds a version when a file goes back to what an older version held', async () => {
+    await importBank(createDb(db.pool), changed(), today);
     expect(await importBank(createDb(db.pool), bank, today)).toMatchObject({
       added: [{ kind: 'question', id: 'example-red-planet', version: 3 }],
     });
@@ -112,7 +123,7 @@ describe('ADR 0108: content:import', () => {
   it('exits 1 on a folder it cannot import, and says why', async () => {
     const { runImport } = await import('../scripts/import.ts');
     const lines: string[] = [];
-    const empty = fileURLToPath(new URL('fixtures', import.meta.url));
+    const empty = await mkdtemp(join(tmpdir(), 'no-content-'));
     expect(await runImport([empty], { DATABASE_URL: db.appUrl }, (line) => lines.push(line))).toBe(
       1,
     );

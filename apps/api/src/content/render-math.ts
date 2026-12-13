@@ -44,7 +44,10 @@ const tableRules: Record<string, string> = {
 export function renderMath(latex: string): MathRendering {
   const refusal = (reason: unknown): ContentRefusal =>
     new ContentRefusal(`The formula "${latex}" can't be rendered: ${String(reason)}`);
-  let rendering: MathRendering;
+  // tex.reset() doesn't forget a colour, so a name defined here would colour a later formula.
+  if (latex.includes(String.raw`\definecolor`)) throw refusal('it defines a colour.');
+  let drawn: MathRendering;
+  let speech: string;
   try {
     tex.reset(); // labels are kept between conversions otherwise
     const svg = adaptor.firstChild(
@@ -53,7 +56,7 @@ export function renderMath(latex: string): MathRendering {
     const ex = (name: string): number =>
       Number.parseFloat(adaptor.getAttribute(svg, name) as string);
     tex.reset();
-    rendering = {
+    drawn = {
       latex,
       svg: adaptor
         .serializeXML(svg)
@@ -64,16 +67,21 @@ export function renderMath(latex: string): MathRendering {
         .replace(/ data-frame="true"/g, ' data-frame="true" fill="none"'),
       widthEx: ex('width'),
       heightEx: ex('height'),
-      speech: sre.toSpeech(
-        mathml.visitTree(document.convert(latex, { display: true, end: STATE.CONVERT }) as MmlNode),
-      ),
     };
+    speech = sre.toSpeech(
+      mathml.visitTree(document.convert(latex, { display: true, end: STATE.CONVERT }) as MmlNode),
+    );
   } catch (error) {
     // MathJax's TexError is not an Error, so its message is read by shape.
     throw refusal((error as { message?: unknown }).message);
   }
   // MathJax can draw what the grammar refuses, such as a \tag: the grammar decides (ADR 0022).
-  const parsed = mathRenderingSchema.safeParse(rendering);
-  if (!parsed.success) throw refusal(parsed.error.issues[0]?.message);
-  return rendering;
+  const parsed = mathRenderingSchema.safeParse(drawn);
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues;
+    throw refusal(`${issue?.path.join('.') ?? ''}: ${issue?.message ?? ''}`);
+  }
+  // Speech the contract has no room for is left out, and a device reads the LaTeX.
+  const spoken = mathRenderingSchema.safeParse({ ...drawn, speech });
+  return spoken.success ? spoken.data : parsed.data;
 }

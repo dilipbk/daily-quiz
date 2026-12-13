@@ -79,8 +79,10 @@ function openPool(url: string, recorder: Recorder): Pool {
     instrument(client, recorder);
   });
   // pool.end() answers before its idle sessions have closed, so the DROP ... WITH (FORCE) that
-  // follows can end one first. With no listener that error would fail the run.
-  pool.on('error', () => undefined);
+  // follows can end one first (57P01). With no listener that error would fail the run.
+  pool.on('error', (error) => {
+    if ((error as { code?: unknown }).code !== '57P01') throw error;
+  });
   return pool;
 }
 

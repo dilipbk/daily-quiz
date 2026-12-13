@@ -142,6 +142,13 @@ export type StoredQuiz = Omit<QuizFile, 'questions' | 'drafter'> & {
   readonly questionRefs: readonly { readonly id: string; readonly version: number }[];
 };
 
+/** What publishing adds to a quiz file. The rest was validated when the file was imported. */
+const quizPinsSchema = z.looseObject({
+  version: z.int(),
+  questionRefs: z.array(z.object({ id: z.string(), version: z.int() })),
+});
+const storedQuiz = (published: unknown) => quizPinsSchema.parse(published) as unknown as StoredQuiz;
+
 const authorSchema = z.looseObject({ person: z.string().optional() }).optional();
 type Author = z.infer<typeof authorSchema>;
 
@@ -206,8 +213,8 @@ async function imageAsset(deps: PublishDeps, assetId: string): Promise<ImageAsse
   return asset;
 }
 
-/** Everything rendered for some blocks. The renderers load only for a block that needs one. */
-async function renderingsOf(deps: PublishDeps, blocks: readonly Block[]): Promise<Renderings> {
+/** The math and code of some blocks. A renderer loads only for a block that needs one. */
+async function drawingsOf(blocks: readonly Block[]): Promise<Omit<Renderings, 'media'>> {
   if (blocks.some((block) => block.type === 'audio')) {
     throw new ContentRefusal("An audio clip can't be published yet.");
   }
@@ -219,12 +226,7 @@ async function renderingsOf(deps: PublishDeps, blocks: readonly Block[]): Promis
     blocks.filter((block) => block.type === 'code'),
     (block) => JSON.stringify([block.language, block.source]),
   );
-  const images = uniqueBy(
-    blocks.filter((block) => block.type === 'image'),
-    (block) => block.assetId,
-  );
-  // Images last: they upload, and a formula or a listing refused first uploads nothing.
-  const rendered = {
+  return {
     math:
       math.length === 0
         ? []
@@ -236,9 +238,16 @@ async function renderingsOf(deps: PublishDeps, blocks: readonly Block[]): Promis
         ? []
         : await import('./render-code.ts').then(({ renderCode }) => code.map(renderCode)),
   };
+}
+
+async function mediaOf(deps: PublishDeps, blocks: readonly Block[]): Promise<ImageAsset[]> {
+  const images = uniqueBy(
+    blocks.filter((block) => block.type === 'image'),
+    (block) => block.assetId,
+  );
   const media: ImageAsset[] = [];
   for (const { assetId } of images) media.push(await imageAsset(deps, assetId));
-  return { ...rendered, media };
+  return media;
 }
 
 /**
@@ -270,18 +279,21 @@ export async function publishQuestion(
     ...blockLists(file.question).flatMap((path) => z.array(blockSchema).parse(inPayload(path))),
     ...mediaPaths(file.question).map((path) => blockSchema.parse(inPayload(path))),
   ];
+  // Every formula and listing before any image: an image uploads, and those refuse without one.
+  const drawn = await drawingsOf(shown);
+  const explained = await drawingsOf(file.explanation);
   const parsed = storedQuestionSchema.safeParse({
     id: input.id,
     version: input.version,
     domain: file.domain,
     locale: file.locale,
     prompt: file.prompt,
-    renderings: await renderingsOf(deps, shown),
+    renderings: { ...drawn, media: await mediaOf(deps, shown) },
     question: file.question,
     explanation: {
       blocks: file.explanation,
       sources: file.sources,
-      renderings: await renderingsOf(deps, file.explanation),
+      renderings: { ...explained, media: await mediaOf(deps, file.explanation) },
     },
   });
   if (!parsed.success) {
@@ -302,8 +314,14 @@ export async function publishQuestion(
 /** Publishes a quiz with each of its questions pinned to that question's newest publication. */
 export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promise<StoredQuiz> {
   const found = await toPublish(deps.db, 'quiz', input);
-  if ('published' in found) return found.published as StoredQuiz;
-  const { questions, drafter, ...shown } = quizFileSchema.parse(found.file);
+  if ('published' in found) return storedQuiz(found.published);
+  const file = quizFileSchema.safeParse(found.file);
+  if (!file.success) {
+    throw new ContentRefusal(
+      `The quiz "${input.id}" can't be published: ${z.prettifyError(file.error)}`,
+    );
+  }
+  const { questions, drafter, ...shown } = file.data;
   refuseAuthor(input.reviewer, [drafter]);
   const live = new Map(
     (await queries.livePublications(deps.db, 'question', questions)).map((row) => [
@@ -322,7 +340,7 @@ export async function publishQuiz(deps: PublishDeps, input: PublishInput): Promi
     );
   }
   const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs };
-  return (await store(deps.db, 'quiz', input, quiz)) as StoredQuiz;
+  return storedQuiz(await store(deps.db, 'quiz', input, quiz));
 }
 
 /** Appends the publication, and answers with the stored one: a racing publish may have won. */

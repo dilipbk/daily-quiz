@@ -42,7 +42,7 @@ const project = `daily-quiz-smoke-${runId}`;
 const composeFile = join(root, 'apps/api/compose.yaml');
 const apiUid = '10001';
 // The accepted amd64 size plus 25 MB (ADR 0090).
-const IMAGE_BUDGET_MB = 429;
+const IMAGE_BUDGET_MB = 398;
 const mountedMigrations = '/app/apps/api/migrations';
 // Never a real password: the unreachable case checks that the step never prints it.
 const unreachableUrl = 'postgresql://smoke:do-not-print@127.0.0.1:1/none?sslmode=disable';
@@ -950,6 +950,19 @@ async function smoke(): Promise<void> {
 
   // ADR 0090: the image's install is `--prod`; a dev tool inside would mean it is not. The walk
   // must also find pg, or it read nothing and found nothing.
+  await step('the renderers load inside the image and say a formula (ADR 0109)', () => {
+    const render = `
+      const { renderMath } = await import('/app/apps/api/src/content/render-math.ts');
+      await import('/app/apps/api/src/content/render-image.ts');
+      console.log(renderMath('x^2').speech);
+    `;
+    const result = run('docker', [
+      ...['run', '--rm', '--entrypoint', 'node', image],
+      ...['--input-type=module', '-e', render],
+    ]);
+    check(ok(result, 'the renderers inside the image') === 'x squared', 'x^2 was not said', result);
+  });
+
   await step('the production install holds no dev-only package', () => {
     const walk = `
       const { readdirSync } = require('node:fs');

@@ -160,11 +160,16 @@ describe('EG-02, ADR 0096: what a publish refuses', () => {
       { id: 'example-home-galaxy', version: 1, reviewer: 'A Name' },
     ],
     ['a version that was never imported', { id: 'example-home-galaxy', version: 9, reviewer }],
-    ['a retired question', { id: 'retired-one', version: 1, reviewer: 'another-reviewer' }],
   ])('%s', async (_, input) => {
-    if (input.id === 'retired-one') await store('retired-one', {}, 2);
-    const refused = input.id === 'retired-one' ? { ...input, version: 2 } : input;
-    await expect(publishQuestion(deps(), refused)).rejects.toThrow(ContentRefusal);
+    await expect(publishQuestion(deps(), input)).rejects.toThrow(ContentRefusal);
+  });
+
+  it('a version of a retired question', async () => {
+    await store('never-again');
+    await retireItem(deps().db, 'question', 'never-again');
+    await expect(
+      publishQuestion(deps(), { id: 'never-again', version: 1, reviewer }),
+    ).rejects.toThrow(/retired/);
   });
 
   it('a typed key with no maxTypos, which the engine would grade with its own default (ADR 0096)', async () => {
@@ -267,18 +272,20 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   });
 
   it('keeps a publication on the files it was published with when the original changes', async () => {
-    const first = await publishedQuestion(deps().db, 'pictured', 1);
-    const played = JSON.stringify(first);
-    await media.put('originals/a-photo', await picture(12), 'image/png');
-    await store('pictured', imageChoice(['a-photo', 'a-photo']), 2);
-    const second = await publishQuestion(deps(), { id: 'pictured', version: 2, reviewer });
-    expect(JSON.stringify(await publishedQuestion(deps().db, 'pictured', 1))).toBe(played);
-    expect(second.renderings.media).not.toEqual(first?.renderings.media);
+    await media.put('originals/redrawn', await picture(24), 'image/png');
+    await store('redrawn', imageChoice(['redrawn', 'redrawn']));
+    const first = await publishQuestion(deps(), { id: 'redrawn', version: 1, reviewer });
+    const played = JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1));
+    await media.put('originals/redrawn', await picture(12), 'image/png');
+    await store('redrawn', imageChoice(['redrawn', 'redrawn']), 2);
+    const second = await publishQuestion(deps(), { id: 'redrawn', version: 2, reviewer });
+    expect(JSON.stringify(await publishedQuestion(deps().db, 'redrawn', 1))).toBe(played);
+    expect(second.renderings.media).not.toEqual(first.renderings.media);
   });
 
   it('refuses a picture with a variant over 150,000 bytes, and stores nothing of it', async () => {
     await media.put('originals/noise', await picture(255), 'image/png');
-    await store('too-heavy', imageChoice(['noise', 'a-photo']));
+    await store('too-heavy', imageChoice(['noise', 'noise']));
     const [assets, keys] = [await rows('media_assets'), media.keys().length];
     await expect(
       publishQuestion(deps(), { id: 'too-heavy', version: 1, reviewer }),

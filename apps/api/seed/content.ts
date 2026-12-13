@@ -22,12 +22,15 @@ export async function seedContent(db: Db): Promise<number> {
   // No example that is ready holds an image, so nothing here reaches a bucket.
   const deps = { db, media: memoryMediaStore(), mediaBaseUrl: 'https://media.invalid' };
   // Questions first: a quiz pins the versions its questions are published at.
-  for (const { kind, id, version } of [...added].sort((a, b) => a.kind.localeCompare(b.kind))) {
-    await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, {
-      id,
-      version,
-      reviewer: 'seed',
-    });
+  // shortcut: a version left unpublished by a failed run stays so, reset the database if one fails.
+  for (const kind of ['question', 'quiz'] as const) {
+    for (const { id, version } of added.filter((item) => item.kind === kind)) {
+      await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, {
+        id,
+        version,
+        reviewer: 'seed',
+      });
+    }
   }
   return added.length;
 }
