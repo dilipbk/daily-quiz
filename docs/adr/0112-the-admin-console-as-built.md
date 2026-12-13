@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `CMS-01` (issue #46), pull request 2 of 2 |
 | **Requirements** | ADM-01, SAFE-07, A11Y-10, DLY-08, SEC-08, L10N-01; roadmap §3.1 (Admin console), §3.3 A7, §7 (Architecture and reuse); ADRs 0041, 0068, 0079, 0082, 0085, 0090, 0102, 0111; `docs/plans/CMS-01.md` D4, D5, D6 |
