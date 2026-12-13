@@ -47,7 +47,7 @@ ADR 0063 chose MathJax, Shiki and `sharp`. ADR 0022 wrote the SVG grammar from M
 ## Consequences
 
 - Rendered output is part of a publication. Upgrading a library changes only what is published afterwards.
-- The image grows by 43 MB. The Dockerfile removes what is never loaded: `mathjax-full`'s `es5`, `ts` and `components` folders and the speech rules of every language but English, about 31 MB. An amd64 build measured 373 MB on 2026-12-13, up from 330, so the accepted size (ADR 0090) is 373 MB and the image budget 398 MB. The owner ruled on 2026-12-13: trim first, then raise the budget to the measured size. The smoke renders a formula and loads `sharp` inside the image, so a file removed in error fails there.
+- The image grows by 43 MB. The Dockerfile removes what is never loaded: `mathjax-full`'s `es5`, `ts` and `components` folders and the speech rules of every language but English, about 31 MB. An amd64 build measured 373 MB on 2026-12-13, up from 330, and CI measured 372 MB on the merged head, so the accepted size (ADR 0090) is 372 MB and the image budget 397 MB. The owner ruled on 2026-12-13: trim first, then raise the budget to the measured size. The smoke renders a formula and loads `sharp` inside the image, so a file removed in error fails there.
 - WebP at 1,200 pixels passed the limit on a grainy synthetic picture in the spike, so some photographs will be refused. The limit was measured on synthetic pictures only.
 - R2 has not accepted a signed request from this code: that is proven in FND-07b.
 - FE-04 reads `speech` for a formula and confirms the three widths against the question card.
