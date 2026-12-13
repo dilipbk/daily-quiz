@@ -179,3 +179,27 @@ export function readSentry(env: NodeJS.ProcessEnv): SentrySettings | null {
   }
   return { dsn, environment };
 }
+
+/** The media bucket's settings (ADR 0109). Every one is required by a command that reaches R2. */
+export function readR2(env: NodeJS.ProcessEnv): {
+  endpoint: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+} {
+  const read = (name: string): string => {
+    const value = env[name];
+    if (value === undefined || value === '') throw new ConfigError(`${name} is not set.`);
+    return value;
+  };
+  const endpoint = read('R2_ENDPOINT');
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(endpoint)) {
+    throw new ConfigError('R2_ENDPOINT must be an https:// address with no path.');
+  }
+  return {
+    endpoint,
+    bucket: read('R2_BUCKET'),
+    accessKeyId: read('R2_ACCESS_KEY_ID'),
+    secretAccessKey: read('R2_SECRET_ACCESS_KEY'),
+  };
+}

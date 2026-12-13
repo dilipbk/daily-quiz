@@ -11,20 +11,32 @@
     "seed": "node seed/run.ts",
     "smoke": "node smoke/smoke.ts",
     "probe": "node smoke/probe.ts",
-    "db:dump": "node scripts/dump.ts"
+    "db:dump": "node scripts/dump.ts",
+    "content:import": "node scripts/import.ts",
+    "media:probe": "node scripts/media-probe.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@repo/content-blocks": "workspace:*",
+    "@repo/content-tools": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/game-rules": "workspace:*",
     "@repo/quiz-engine": "workspace:*",
     "@sentry/node": "11.24.0",
+    "@shikijs/core": "4.6.1",
+    "@shikijs/engine-javascript": "4.6.1",
+    "@shikijs/langs": "4.6.1",
+    "aws4fetch": "1.0.20",
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "hono": "^4.13.20",
+    "mathjax-full": "3.2.2",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "pg-boss": "12.41.0",
+    "sharp": "0.35.6",
+    "speech-rule-engine": "4.1.6",
+    "thumbhash": "0.1.1",
     "zod": "catalog:"
   },
   "devDependencies": {

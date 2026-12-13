@@ -87,6 +87,8 @@ export const mathRenderingSchema = z.object({
   svg: svgSchema,
   widthEx: exSchema,
   heightEx: exSchema,
+  /** What a screen reader says for the formula. Absent on a rendering made before speech existed. */
+  speech: z.string().min(1).max(2000).optional(),
 });
 
 // Code

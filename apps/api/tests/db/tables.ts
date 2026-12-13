@@ -1,3 +1,4 @@
+import * as content from '../../src/content/tables.ts';
 import * as identity from '../../src/identity/tables.ts';
 import * as players from '../../src/players/tables.ts';
 import * as rateLimit from '../../src/rate-limit/tables.ts';
@@ -7,6 +8,7 @@ import * as rateLimit from '../../src/rate-limit/tables.ts';
  * drift test then holds each table it exports to the migrated schema (ADR 0091, BE-02).
  */
 export const moduleTables: readonly Readonly<Record<string, unknown>>[] = [
+  content,
   identity,
   players,
   rateLimit,

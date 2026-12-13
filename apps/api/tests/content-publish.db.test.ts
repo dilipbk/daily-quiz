@@ -1,0 +1,316 @@
+import { fileURLToPath } from 'node:url';
+import { loadContentFolder } from '@repo/content-tools/node';
+import { imageAssetSchema, sessionQuestionSchema, unrenderedBlocks } from '@repo/contracts';
+import { parseLocalDate } from '@repo/game-rules';
+import sharp from 'sharp';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  ContentRefusal,
+  importBank,
+  liveQuestion,
+  liveQuiz,
+  memoryMediaStore,
+  publishQuestion,
+  publishQuiz,
+  publishedQuestion,
+  publishedQuiz,
+  retireItem,
+} from '../src/content/index.ts';
+import { createDb } from '../src/db/client.ts';
+import { picture } from './content-fixtures.ts';
+import { expectAtMostQueries, inParallel, useTestDatabase } from './db/harness.ts';
+
+// BE-04: a publication is a version as rendered and approved, and it never changes (spec §11.2).
+const db = useTestDatabase();
+const today = parseLocalDate('2026-12-13');
+const media = memoryMediaStore();
+const deps = () => ({ db: createDb(db.pool), media, mediaBaseUrl: 'https://media.example.com' });
+const reviewer = 'example-reviewer';
+const quizQuestions = [
+  'example-red-planet',
+  'example-home-galaxy',
+  'example-blood-color-in-veins',
+  'example-main-gas-in-air',
+  'example-molten-rock-below-ground',
+  'example-how-plants-make-sugar',
+  'example-temperature-base-unit',
+  'example-outer-planets-order',
+];
+
+const paragraph = (text: string) => ({ type: 'paragraph', children: [{ type: 'text', text }] });
+
+/** A question file as the import stores it, put in the store past the import. */
+async function store(id: string, parts: Record<string, unknown> = {}, version = 1): Promise<void> {
+  const file = {
+    id,
+    locale: 'en',
+    domain: 'science',
+    drafter: { person: 'example-drafter' },
+    factCheck: { checker: { person: 'example-checker' } },
+    prompt: [paragraph('Is it so?')],
+    question: { type: 'true_false', payload: {}, key: { value: true } },
+    explanation: [paragraph('It is.')],
+    sources: [{ title: 'A source', url: 'https://example.com/a' }],
+    ...parts,
+  };
+  await db.pool.query(
+    `INSERT INTO content_items (kind, id) VALUES ('question', $1) ON CONFLICT DO NOTHING`,
+    [id],
+  );
+  await db.pool.query(
+    `INSERT INTO content_versions (kind, id, version, file, file_hash) VALUES ('question', $1, $2, $3::text::jsonb, md5($3::text))`,
+    [id, version, JSON.stringify(file)],
+  );
+}
+
+const imageChoice = (assetIds: string[]) => ({
+  question: {
+    type: 'image_choice',
+    payload: {
+      options: assetIds.map((assetId, i) => ({
+        id: String(i),
+        image: { type: 'image', assetId, alt: `Picture ${String(i)}` },
+      })),
+    },
+    key: { correctOptionId: '0' },
+  },
+});
+
+const rows = async (table: string): Promise<number> =>
+  (await db.pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]?.n ?? 0;
+
+const bankAt = () => loadContentFolder(fileURLToPath(new URL('../../../content', import.meta.url)));
+
+beforeAll(async () => {
+  await importBank(createDb(db.pool), await bankAt(), today);
+});
+
+describe('BE-04 done-when: publishing a version never changes a session already played', () => {
+  it('keeps version 1 as published through a new version, its publication and a retirement', async () => {
+    const id = 'example-red-planet';
+    const first = await publishQuestion(deps(), { id, version: 1, reviewer });
+    expect(
+      sessionQuestionSchema.parse({ ...first, difficultyMultiplier: 1, standardLimitMs: 20_000 }),
+    ).toMatchObject({ id, version: 1 });
+    const played = JSON.stringify(await publishedQuestion(deps().db, id, 1));
+
+    const bank = await bankAt();
+    const changed = bank.files.map((file) =>
+      file.path.endsWith(`${id}.yaml`)
+        ? { ...file, text: file.text.replace('often called', 'sometimes called') }
+        : file,
+    );
+    await importBank(deps().db, { ...bank, files: changed }, today);
+    expect(JSON.stringify(await publishedQuestion(deps().db, id, 1))).toBe(played);
+
+    await publishQuestion(deps(), { id, version: 2, reviewer });
+    expect(JSON.stringify(await publishedQuestion(deps().db, id, 1))).toBe(played);
+    expect(await liveQuestion(deps().db, id)).toMatchObject({ version: 2 });
+
+    await store('retired-one');
+    await publishQuestion(deps(), { id: 'retired-one', version: 1, reviewer });
+    await retireItem(deps().db, 'question', 'retired-one');
+    expect(await liveQuestion(deps().db, 'retired-one')).toBeUndefined();
+    expect(await publishedQuestion(deps().db, 'retired-one', 1)).toMatchObject({ version: 1 });
+  });
+
+  it('keeps a publication from being changed or removed by the application', async () => {
+    for (const statement of [
+      "UPDATE content_publications SET published = '{}'",
+      'DELETE FROM content_publications',
+      "UPDATE media_assets SET asset = '{}'",
+      'DELETE FROM media_assets',
+    ]) {
+      await expect(db.pool.query(statement)).rejects.toMatchObject({ code: '42501' });
+    }
+  });
+
+  it('answers a repeated or racing publish with the one stored publication (roadmap §7)', async () => {
+    await store('raced');
+    const answers = await inParallel(5, () =>
+      publishQuestion(deps(), { id: 'raced', version: 1, reviewer }),
+    );
+    expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
+    const again = await expectAtMostQueries(db, 1, () =>
+      publishQuestion(deps(), { id: 'raced', version: 1, reviewer: 'someone-else' }),
+    );
+    expect(again).toEqual(answers[0]);
+  });
+
+  it('publishes a question of text in three statements', async () => {
+    await store('budgeted');
+    await expectAtMostQueries(db, 3, () =>
+      publishQuestion(deps(), { id: 'budgeted', version: 1, reviewer }),
+    );
+  });
+});
+
+describe('BE-04 what a publish refuses', () => {
+  it.each([
+    [
+      'a reviewer who drafted the file',
+      { id: 'example-home-galaxy', version: 1, reviewer: 'example-drafter' },
+    ],
+    [
+      'a reviewer who checked the file',
+      { id: 'example-home-galaxy', version: 1, reviewer: 'example-checker' },
+    ],
+    [
+      'a reviewer that is not a handle',
+      { id: 'example-home-galaxy', version: 1, reviewer: 'A Name' },
+    ],
+    ['a version that was never imported', { id: 'example-home-galaxy', version: 9, reviewer }],
+    ['a retired question', { id: 'retired-one', version: 1, reviewer: 'another-reviewer' }],
+  ])('%s', async (_, input) => {
+    if (input.id === 'retired-one') await store('retired-one', {}, 2);
+    const refused = input.id === 'retired-one' ? { ...input, version: 2 } : input;
+    await expect(publishQuestion(deps(), refused)).rejects.toThrow(ContentRefusal);
+  });
+
+  it('a typed key with no maxTypos, which the engine would grade with its own default (ADR 0096)', async () => {
+    await store('typed-no-tolerance', {
+      question: { type: 'type_answer', payload: { format: 'text' }, key: { accepted: ['Mars'] } },
+    });
+    await expect(
+      publishQuestion(deps(), { id: 'typed-no-tolerance', version: 1, reviewer }),
+    ).rejects.toThrow(ContentRefusal);
+  });
+
+  it('a code block in a language with no grammar, and an audio clip', async () => {
+    await store('cobol', { prompt: [{ type: 'code', language: 'cobol', source: 'STOP RUN.' }] });
+    await store('heard', {
+      prompt: [{ type: 'audio', assetId: 'a-clip', transcript: 'A bird sings.' }],
+    });
+    await expect(publishQuestion(deps(), { id: 'cobol', version: 1, reviewer })).rejects.toThrow(
+      /cobol/,
+    );
+    await expect(publishQuestion(deps(), { id: 'heard', version: 1, reviewer })).rejects.toThrow(
+      /audio/,
+    );
+  });
+});
+
+describe('BE-04 rendering at publish (spec §11.3)', () => {
+  it('renders math and code beside the blocks, which stay as authored', async () => {
+    const prompt = [
+      paragraph('What does this print?'),
+      { type: 'code', language: 'python', source: 'print(1 + 1)' },
+    ];
+    const explanation = [{ type: 'math', latex: '1 + 1 = 2' }];
+    await store('rendered', { prompt, explanation });
+    const published = await publishQuestion(deps(), { id: 'rendered', version: 1, reviewer });
+    expect(published.prompt).toEqual(prompt);
+    expect(published.explanation.blocks).toEqual(explanation);
+    expect(unrenderedBlocks(published.prompt, published.renderings)).toEqual([]);
+    expect(
+      unrenderedBlocks(published.explanation.blocks, published.explanation.renderings),
+    ).toEqual([]);
+    expect(published.renderings.math).toEqual([]);
+    expect(published.explanation.renderings.math[0]?.speech).toBe('1 plus 1 equals 2');
+  });
+});
+
+describe('BE-04 quizzes (spec §11.2)', () => {
+  it('refuses a quiz with a question that is not published', async () => {
+    await expect(
+      publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer }),
+    ).rejects.toThrow(/example-home-galaxy/);
+  });
+
+  it('pins each question to its newest publication, and keeps the pin', async () => {
+    for (const id of quizQuestions.slice(1)) {
+      await publishQuestion(deps(), { id, version: 1, reviewer });
+    }
+    const quiz = await publishQuiz(deps(), { id: 'example-science-warm-up', version: 1, reviewer });
+    expect(quiz.questionRefs).toEqual(
+      quizQuestions.map((id) => ({ id, version: id === 'example-red-planet' ? 2 : 1 })),
+    );
+    expect(await liveQuiz(deps().db, 'example-science-warm-up')).toEqual(quiz);
+
+    await store('example-home-galaxy', {}, 2);
+    await publishQuestion(deps(), { id: 'example-home-galaxy', version: 2, reviewer });
+    expect(await publishedQuiz(deps().db, 'example-science-warm-up', 1)).toEqual(quiz);
+  });
+});
+
+describe("BE-04 done-when: an image over 150 KB can't be published (spec §15.2, ADR 0059)", () => {
+  it('publishes a picture as six variants under the limit, and renders it once', async () => {
+    await media.put('originals/a-photo', await picture(24), 'image/png');
+    await store('pictured', imageChoice(['a-photo', 'a-photo']));
+    const published = await publishQuestion(deps(), { id: 'pictured', version: 1, reviewer });
+    const [asset] = published.renderings.media;
+    expect(imageAssetSchema.parse(asset)).toMatchObject({
+      assetId: 'a-photo',
+      width: 1200,
+      height: 900,
+    });
+    const sources = imageAssetSchema.parse(asset).sources;
+    expect(sources.map(({ format, width }) => `${format} ${String(width)}`).sort()).toEqual([
+      'avif 1200',
+      'avif 480',
+      'avif 800',
+      'webp 1200',
+      'webp 480',
+      'webp 800',
+    ]);
+    for (const source of sources) {
+      expect(source.bytes).toBeLessThanOrEqual(150_000);
+      const key = source.url.replace('https://media.example.com/', '');
+      expect((await media.get(key))?.byteLength).toBe(source.bytes);
+    }
+
+    const before = media.keys().length;
+    await store('pictured-again', imageChoice(['a-photo', 'a-photo']));
+    const again = await publishQuestion(deps(), { id: 'pictured-again', version: 1, reviewer });
+    expect(again.renderings.media).toEqual(published.renderings.media);
+    expect(media.keys().length).toBe(before);
+  });
+
+  it('keeps a publication on the files it was published with when the original changes', async () => {
+    const first = await publishedQuestion(deps().db, 'pictured', 1);
+    const played = JSON.stringify(first);
+    await media.put('originals/a-photo', await picture(12), 'image/png');
+    await store('pictured', imageChoice(['a-photo', 'a-photo']), 2);
+    const second = await publishQuestion(deps(), { id: 'pictured', version: 2, reviewer });
+    expect(JSON.stringify(await publishedQuestion(deps().db, 'pictured', 1))).toBe(played);
+    expect(second.renderings.media).not.toEqual(first?.renderings.media);
+  });
+
+  it('refuses a picture with a variant over 150,000 bytes, and stores nothing of it', async () => {
+    await media.put('originals/noise', await picture(255), 'image/png');
+    await store('too-heavy', imageChoice(['noise', 'a-photo']));
+    const [assets, keys] = [await rows('media_assets'), media.keys().length];
+    await expect(
+      publishQuestion(deps(), { id: 'too-heavy', version: 1, reviewer }),
+    ).rejects.toThrow(/150,000 bytes/);
+    expect(await rows('media_assets')).toBe(assets);
+    expect(media.keys().length).toBe(keys);
+    expect(await publishedQuestion(deps().db, 'too-heavy', 1)).toBeUndefined();
+  });
+
+  it.each([
+    ['with no original in the bucket', 'absent', undefined, /original/],
+    ['narrower than the widest variant', 'narrow', () => picture(24, 800), /1200 pixels/],
+    [
+      'that is a GIF',
+      'a-gif',
+      async () =>
+        sharp(await picture(24))
+          .gif()
+          .toBuffer(),
+      /PNG/,
+    ],
+    [
+      'that is not a picture',
+      'not-one',
+      () => Promise.resolve(Buffer.from('<p>hello</p>')),
+      /read/,
+    ],
+  ])('refuses a picture %s', async (_, assetId, original, message) => {
+    if (original) await media.put(`originals/${assetId}`, await original(), 'image/png');
+    await store(assetId, imageChoice([assetId, 'a-photo']));
+    await expect(publishQuestion(deps(), { id: assetId, version: 1, reviewer })).rejects.toThrow(
+      message,
+    );
+  });
+});
