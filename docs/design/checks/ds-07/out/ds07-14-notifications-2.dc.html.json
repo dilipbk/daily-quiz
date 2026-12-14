@@ -1,0 +1,84 @@
+{
+ "file": "ds07-14-notifications-2.dc.html",
+ "n": 14,
+ "title": "14 Settings: Notifications (2 of 2)",
+ "w": 2244,
+ "h": 3770,
+ "frames": 10,
+ "ids": [
+  "14.4a",
+  "14.4b",
+  "14.4c",
+  "14.4d",
+  "14.5a",
+  "14.5b",
+  "14.5c",
+  "14.6a",
+  "14.6b",
+  "14.6c"
+ ],
+ "reqs": "§7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "14.4",
+   "title": "The quiet-hours dialog",
+   "ids": [
+    "14.4a",
+    "14.4b",
+    "14.4c",
+    "14.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Quiet hours"
+    ]
+   }
+  },
+  {
+   "id": "14.5",
+   "title": "Quiet hours off",
+   "ids": [
+    "14.5a",
+    "14.5b",
+    "14.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Quiet hours"
+    ]
+   }
+  },
+  {
+   "id": "14.6",
+   "title": "A reminder time inside quiet hours",
+   "ids": [
+    "14.6a",
+    "14.6b",
+    "14.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Reminder time"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

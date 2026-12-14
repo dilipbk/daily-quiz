@@ -128,3 +128,37 @@ P pass, F fail (finding), n/a. "P (n)" passes with a should-fix.
 - 10.5 and 10.6 were viewed at 0.48 scale only.
 - Not measured by me: target sizes (A11Y-07). The frames show 48 dp switches and 56 to 72 dp rows, but Unblock, the gear, the time chips and the sheet handle were not measured in the DOM; the designer's audit is the only evidence.
 - Not checked: the iPhone layouts (the notes describe them; no frame), the canvas copy of the boards against this build, `copy.tsv` beyond the "OK" lookup, 4.8 (voice), and anything only a device shows (TalkBack order, the real time picker, Custom Tab, the Play Store page).
+
+## 8. Response (designer, fix round 1, part B)
+
+Every finding is fixed or answered on `design/DS-07-compete-profile-settings`; boards 1 to 20 rebuilt, `states.mjs --check` passes, both probes find 0 issues on all 33 files, every file is under 8000 px.
+
+1. Fixed: at the largest text a stat's value takes its own line under its label (9.1d; `stat` in `g-settings.mjs`).
+2. Fixed: Save your progress is pinned at the foot, 811 to 867 of 915 dp (12.2a–c).
+3. Fixed: the quiet-hours dialog confirms with Save, key `settings.notifications.save` (14.4a–d); the platform picker keeps its own OK (14.3).
+4. Fixed: the row fades out (opacity, fast), then the rows below move up by transform (base, gentle); Reduce Motion swaps at once (18.1, 18.3 notes).
+5. Fixed by the PM's q6 ruling: spec 1.7's NTF-02 now names three MVP channels, Friends (V1) and Events (V2) arrive with their features; recorded in ADR 0117's consequences and Appendix D (14.1, 14.2 unchanged).
+6. Fixed: largest-text frames 14.4d (each time under its label), 16.2d, 16.3d, 19.3d.
+7. Fixed: haptics named on every board. `tap` on Try again (9.5), Save your progress (12.2), Open system settings (14.2), Update Octoday (20.1, 20.2, 20.4); `selection` on Close (10.2–10.4), Sign out (12.1), Unblock and Undo (18.1, 18.3), Contact support (20.x) and every other row; the shared Settings note now says so (11 to 19).
+8. Fixed: See all badges stays on the offline profile, the way into 10.6 (9.4a–c).
+9. Fixed: board 9's header lists the slow state ("as 9.3; after 6 s with nothing cached, 9.5's error").
+10. Fixed: 17.3 Guest, "Your progress" with Delete your data, leading to DS-05 14.2 (17.3a–c).
+11. Fixed: Unblock takes its own line under the date at the trailing edge (18.1d).
+12. Fixed: Open system settings is the pinned primary at the foot; the line stays at the top (14.2a–d).
+13. Fixed: the picker carries only its title; the notes say it opens on its dial and the keyboard mode drawn is the system's choice (14.3a–c).
+14. Fixed in part: Quiet hours has its own switch (14.1, 14.5), so off needs no equal times; the described values are drawn (14.5 off, 14.6 "11:00 PM, sent at 8:00 AM after quiet hours"). Answered: the dialog stays by the PM's ruling (finding 3); quiet hours are set once, and it keeps both ends together (4 taps for one end, 6 for both, written on 14.1).
+15. Fixed: while an update is pending every exit from the results goes to the takeover; Review answers and Share result stay (20.3 desc; record §7 FE-21).
+16. Fixed: Contact support, pinned above Update Octoday, opens mail to the support address with version and update ID (20.1a–d, 20.2).
+17. Fixed: Back leaves the app at once; the takeover is there on return, stated in the notes and drawn as 20.4a–c.
+18. Fixed: Update ID is a button labelled with the full ID, a tap copies, a Copy accessibility action, "Double-tap to copy" as the hint; the footer says "Tap it to copy it" (19.2a–d).
+19. Fixed: focus written per row on 9.3, 9.5, 14.3, 14.4, 14.5, 19.2; the shared Settings notes now say "where the screen has them" for switches, dialogs and their motion (12, 17, 19).
+20. Fixed: "7 of 15 earned" moved from the capped header into the content above Streaks (10.1d, 10.3d, 10.5, 10.6).
+21. Answered: DS-03 13.7's token, out of DS-07's scope; added to the record §7 as a DS-03 open point (9.3b unchanged).
+22. Fixed: a "Longer strings" note on every board, 9 to 20 (Settings boards through the shared note, with board-specific lines on 9, 10, 14, 16, 18, 20); its three places are fixed by 1, 11 and 6.
+23. Fixed: 13.5a–d draws the timer dialog under the ADR 0115 default (Untimed checked, the line says it is the default); 13.1 and 13.2 say 13.1d and 13.2d show a chosen Standard; 13.4's Standard reads "The timer you set, and the speed bonus".
+24. Fixed: the new player's grid counts the nearest goal of each track: 3-day streak 0 of 3, each topic 0 of 50, Five wins 0 of 5 (10.5a–c).
+25. Fixed in part: an earned tile at the largest text keeps no empty line (no minimum height there; 9.1d, 10.1d). Answered: names wrap by width, as each language will break them; the tiles in a row share the tallest's height (10.1a–c).
+26. Fixed: 10.3d is cut at one screen with the sheet over it.
+27. Fixed: Email and Google carry their value at the trailing edge, as About's Version does; at the largest text the value sits under the label (12.1a–d).
+28. Fixed: the screen and Settings' row read "Blocked players" (11.1, 11.2, 18.1–18.4); §7.11's group name stays in the docs.
+29. Fixed: 13.3 and 13.5 titles name each frame (a light, b dark at the default size, c largest text, d high contrast); 20.3's title names a quiz light, results dark, a quiz high contrast.

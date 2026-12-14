@@ -1,10 +1,10 @@
 {
- "file": "ds07-14-notifications.dc.html",
+ "file": "ds07-14-notifications-1.dc.html",
  "n": 14,
- "title": "14 Settings: Notifications",
+ "title": "14 Settings: Notifications (1 of 2)",
  "w": 2244,
- "h": 6074,
- "frames": 14,
+ "h": 5288,
+ "frames": 11,
  "ids": [
   "14.1a",
   "14.1b",
@@ -16,10 +16,7 @@
   "14.2d",
   "14.3a",
   "14.3b",
-  "14.3c",
-  "14.4a",
-  "14.4b",
-  "14.4c"
+  "14.3c"
  ],
  "reqs": "§7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07",
  "rows": [
@@ -86,27 +83,13 @@
      "Notifications: Reminder time"
     ]
    }
-  },
-  {
-   "id": "14.4",
-   "title": "The quiet-hours picker",
-   "ids": [
-    "14.4a",
-    "14.4b",
-    "14.4c"
-   ],
-   "vs": [
-    "L",
-    "D",
-    "HC"
-   ],
-   "machine": {
-    "set": [
-     "Notifications: Quiet hours"
-    ]
-   }
   }
  ],
  "issues": [],
- "pinned": []
+ "pinned": [
+  "14.2a:811/915",
+  "14.2b:811/915",
+  "14.2c:811/915",
+  "14.2d:1716/1926"
+ ]
 }

@@ -3,8 +3,8 @@
  "n": 17,
  "title": "17 Settings: Privacy",
  "w": 2244,
- "h": 2597,
- "frames": 7,
+ "h": 3792,
+ "frames": 10,
  "ids": [
   "17.1a",
   "17.1b",
@@ -12,7 +12,10 @@
   "17.1d",
   "17.2a",
   "17.2b",
-  "17.2c"
+  "17.2c",
+  "17.3a",
+  "17.3b",
+  "17.3c"
  ],
  "reqs": "§7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07",
  "rows": [
@@ -55,6 +58,25 @@
    "machine": {
     "set": [
      "Privacy: Analytics consent"
+    ]
+   }
+  },
+  {
+   "id": "17.3",
+   "title": "Guest",
+   "ids": [
+    "17.3a",
+    "17.3b",
+    "17.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Privacy: Delete account"
     ]
    }
   }

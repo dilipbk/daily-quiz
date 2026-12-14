@@ -2,7 +2,7 @@
 
 Ticket DS-07, issue #53. UI designer, 2026-12-14. Built from DS-03's tokens and components on the plan in [`docs/plans/DS-07.md`](../plans/DS-07.md), approved with the PM's and the owner's rulings of 2026-12-14 (ADR 0117 for questions 1 to 4; questions 5 to 20 as proposed in the plan). The ticket was built in two runs on one branch: **part A** (boards 1 to 8: Compete, the challenge flow, block and report) and **part B** (boards 9 to 20: profile, badges, Settings, forced update).
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. 20 boards in 29 files, 318 frames: part A 8 boards in 15 files, 177 frames; part B 12 boards in 14 files, 141 frames.
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. 20 boards in 33 files, 368 frames: part A 8 boards in 18 files, 207 frames; part B 12 boards in 15 files, 161 frames.
 
 ## 1. How to read the boards
 
@@ -28,14 +28,14 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 | 10 Badges (`ds07-10-badges-1.dc.html`, `ds07-10-badges-2.dc.html`, `ds07-10-badges-3.dc.html`) | 10.1 The grid: unlocked, New, locked and in progress: 10.1a, 10.1b, 10.1c, 10.1d<br>10.2 The sheet: unlocked, with its date: 10.2a, 10.2b, 10.2c<br>10.3 The sheet: in progress: 10.3a, 10.3b, 10.3c, 10.3d<br>10.4 The sheet: locked: 10.4a, 10.4b, 10.4c<br>10.5 No badges yet: 10.5a, 10.5b, 10.5c<br>10.6 Offline: 10.6a, 10.6b, 10.6c | BDG-01, STK-06, ADR 0117 (q2: a draw is not a win), §8.3 (profile)/badges, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
 | 11 Settings (`ds07-11-settings.dc.html`) | 11.1 Signed in: 11.1a, 11.1b, 11.1c, 11.1d<br>11.2 Guest: 11.2a, 11.2b, 11.2c | §7.11, §8.3 settings/index, ONB-08, q7, A11Y-01, A11Y-03, A11Y-07 |
 | 12 Settings: Account (`ds07-12-account.dc.html`) | 12.1 Signed in: 12.1a, 12.1b, 12.1c, 12.1d<br>12.2 Guest: 12.2a, 12.2b, 12.2c | §7.11 Account, ONB-04, ONB-08, PRF-02, DS-05 boards 7, 11, 12, 13, A11Y-01, A11Y-07 |
-| 13 Settings: Play (`ds07-13-play.dc.html`) | 13.1 Default: 13.1a, 13.1b, 13.1c, 13.1d<br>13.2 The timer dialog: 13.2a, 13.2b, 13.2c, 13.2d<br>13.3 At accessibility text sizes: Untimed by default: 13.3a, 13.3b, 13.3c, 13.3d<br>13.4 The default-mode dialog: 13.4a, 13.4b, 13.4c | §7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07 |
-| 14 Settings: Notifications (`ds07-14-notifications.dc.html`) | 14.1 Permission on: 14.1a, 14.1b, 14.1c, 14.1d<br>14.2 Permission off: 14.2a, 14.2b, 14.2c, 14.2d<br>14.3 The reminder time picker: 14.3a, 14.3b, 14.3c<br>14.4 The quiet-hours picker: 14.4a, 14.4b, 14.4c | §7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07 |
+| 13 Settings: Play (`ds07-13-play.dc.html`) | 13.1 Default: 13.1a, 13.1b, 13.1c, 13.1d<br>13.2 The timer dialog: 13.2a, 13.2b, 13.2c, 13.2d<br>13.3 At accessibility text sizes: Untimed by default (a light and b dark at the default size, c largest text, d high contrast): 13.3a, 13.3b, 13.3c, 13.3d<br>13.4 The default-mode dialog: 13.4a, 13.4b, 13.4c<br>13.5 The timer dialog under the default at accessibility text sizes (a light and b dark at the default size, c largest text, d high contrast): 13.5a, 13.5b, 13.5c, 13.5d | §7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07 |
+| 14 Settings: Notifications (`ds07-14-notifications-1.dc.html`, `ds07-14-notifications-2.dc.html`) | 14.1 Permission on: 14.1a, 14.1b, 14.1c, 14.1d<br>14.2 Permission off: 14.2a, 14.2b, 14.2c, 14.2d<br>14.3 The reminder time picker: 14.3a, 14.3b, 14.3c<br>14.4 The quiet-hours dialog: 14.4a, 14.4b, 14.4c, 14.4d<br>14.5 Quiet hours off: 14.5a, 14.5b, 14.5c<br>14.6 A reminder time inside quiet hours: 14.6a, 14.6b, 14.6c | §7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07 |
 | 15 Settings: Accessibility, and Sound and haptics (`ds07-15-accessibility-sound.dc.html`) | 15.1 Accessibility: 15.1a, 15.1b, 15.1c, 15.1d<br>15.2 Sound and haptics: 15.2a, 15.2b, 15.2c, 15.2d | §7.11 Accessibility, §7.11 Sound and haptics, A11Y-12, A11Y-03, A11Y-04, §12.6, A11Y-01, A11Y-07 |
-| 16 Settings: Language (`ds07-16-language.dc.html`) | 16.1 The group: 16.1a, 16.1b, 16.1c, 16.1d<br>16.2 The app-language list: 16.2a, 16.2b, 16.2c<br>16.3 The content-language list: 16.3a, 16.3b, 16.3c | §7.11 Language, L10N-03, L10N-11, q8, A11Y-01, A11Y-07 |
-| 17 Settings: Privacy (`ds07-17-privacy.dc.html`) | 17.1 Default: 17.1a, 17.1b, 17.1c, 17.1d<br>17.2 Consent off: 17.2a, 17.2b, 17.2c | §7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07 |
+| 16 Settings: Language (`ds07-16-language.dc.html`) | 16.1 The group: 16.1a, 16.1b, 16.1c, 16.1d<br>16.2 The app-language list: 16.2a, 16.2b, 16.2c, 16.2d<br>16.3 The content-language list: 16.3a, 16.3b, 16.3c, 16.3d | §7.11 Language, L10N-03, L10N-11, q8, A11Y-01, A11Y-07 |
+| 17 Settings: Privacy (`ds07-17-privacy.dc.html`) | 17.1 Default: 17.1a, 17.1b, 17.1c, 17.1d<br>17.2 Consent off: 17.2a, 17.2b, 17.2c<br>17.3 Guest: 17.3a, 17.3b, 17.3c | §7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07 |
 | 18 Settings: Blocked users (`ds07-18-blocked-users.dc.html`) | 18.1 The list: 18.1a, 18.1b, 18.1c, 18.1d<br>18.2 Empty: 18.2a, 18.2b, 18.2c<br>18.3 Unblocked, with Undo: 18.3a, 18.3b, 18.3c<br>18.4 Offline: 18.4a, 18.4b, 18.4c | §7.11 Blocked users, SOC-03, SAFE-02, ADR 0117 (q4), q13, OFF-03, A11Y-01, A11Y-07 |
-| 19 Settings: Help, and About (`ds07-19-help-about.dc.html`) | 19.1 Help: 19.1a, 19.1b, 19.1c, 19.1d<br>19.2 About: 19.2a, 19.2b, 19.2c, 19.2d<br>19.3 The licences list: 19.3a, 19.3b, 19.3c<br>19.4 A legal page in the in-app browser: 19.4a, 19.4b, 19.4c | §7.11 Help, §7.11 About, SAFE-04, PRIV-09, SAFE-01 (8.11), §21.2 (update ID), A11Y-01, A11Y-07 |
-| 20 Forced update (`ds07-20-forced-update.dc.html`) | 20.1 The takeover: 20.1a, 20.1b, 20.1c, 20.1d<br>20.2 Offline: it still shows, from the last config: 20.2a, 20.2b, 20.2c<br>20.3 It waits for a quiz and its results, then takes over at Today: 20.3a, 20.3b, 20.3c | §21.2, /config minAppVersion and updateUrl (ADR 0024), q19, OFF-03, A11Y-01, A11Y-07 |
+| 19 Settings: Help, and About (`ds07-19-help-about.dc.html`) | 19.1 Help: 19.1a, 19.1b, 19.1c, 19.1d<br>19.2 About: 19.2a, 19.2b, 19.2c, 19.2d<br>19.3 The licences list: 19.3a, 19.3b, 19.3c, 19.3d<br>19.4 A legal page in the in-app browser: 19.4a, 19.4b, 19.4c | §7.11 Help, §7.11 About, SAFE-04, PRIV-09, SAFE-01 (8.11), §21.2 (update ID), A11Y-01, A11Y-07 |
+| 20 Forced update (`ds07-20-forced-update.dc.html`) | 20.1 The takeover: 20.1a, 20.1b, 20.1c, 20.1d<br>20.2 Offline: it still shows, from the last config: 20.2a, 20.2b, 20.2c<br>20.3 It waits for a quiz and its results, then takes over (a light: a quiz; b dark: its results; c high contrast: a quiz): 20.3a, 20.3b, 20.3c<br>20.4 Android Back leaves the app: 20.4a, 20.4b, 20.4c | §21.2, /config minAppVersion and updateUrl (ADR 0024), q19, OFF-03, A11Y-01, A11Y-07 |
 
 ## 3. How each line is met
 
@@ -86,12 +86,12 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 | Account | Sign out | 12.1a–d |
 | Play | (the group) | 11.1a–d, 11.2a–c, 13.1a–d |
 | Play | Default mode | 13.1a–d, 13.4a–c |
-| Play | Timer | 13.1a–d, 13.2a–d, 13.3a–d |
+| Play | Timer | 13.1a–d, 13.2a–d, 13.3a–d, 13.5a–d |
 | Play | Auto-advance | 13.1a–d |
 | Notifications | (the group) | 11.1a–d, 11.2a–c, 14.1a–d |
 | Notifications | Per-channel switches | 14.1a–d, 14.2a–d |
-| Notifications | Quiet hours | 14.1a–d, 14.4a–c |
-| Notifications | Reminder time | 14.1a–d, 14.3a–c |
+| Notifications | Quiet hours | 14.1a–d, 14.4a–d, 14.5a–c |
+| Notifications | Reminder time | 14.1a–d, 14.3a–c, 14.6a–c |
 | Accessibility | (the group) | 11.1a–d, 11.2a–c, 15.1a–d |
 | Accessibility | Dyslexia-friendly font | 15.1a–d |
 | Accessibility | High contrast | 15.1a–d |
@@ -103,13 +103,13 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 | Sound and haptics | Volume | 15.2a–d |
 | Sound and haptics | Haptics | 15.2a–d |
 | Language | (the group) | 11.1a–d, 11.2a–c, 16.1a–d |
-| Language | App language | 16.1a–d, 16.2a–c |
-| Language | Content languages | 16.1a–d, 16.3a–c |
+| Language | App language | 16.1a–d, 16.2a–d |
+| Language | Content languages | 16.1a–d, 16.3a–d |
 | Privacy | (the group) | 11.1a–d, 11.2a–c, 17.1a–d |
 | Privacy | Profile visibility (V1) | V1, not drawn |
 | Privacy | Analytics consent | 17.1a–d, 17.2a–c |
 | Privacy | Data export (V1) | V1, not drawn |
-| Privacy | Delete account | 17.1a–d |
+| Privacy | Delete account | 17.1a–d, 17.3a–c |
 | Blocked users | (the group) | 11.1a–d, 11.2a–c, 18.1a–d |
 | Blocked users | List | 18.1a–d |
 | Blocked users | Unblock | 18.1a–d, 18.3a–c |
@@ -133,15 +133,15 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 | PRF-01 | Board 9: avatar, username, level, XP to the next level, current and best streak, quizzes played, accuracy, badges (9.1); a new player's zeros (9.2) |
 | BDG-01 | Board 10: the 15 badges in four sections and four tile states (10.1); the sheet unlocked, in progress and locked (10.2 to 10.4); "A draw doesn't count" on the challenge badges' goals (ADR 0117) |
 | §7.11 (done-when) | The table above; Settings index board 11; boards 12 to 19 |
-| A11Y-08, D13 | 13.1's footer and 13.2's dialog line: speed still earns points under every timer; 13.3 Untimed by default at accessibility sizes (ADR 0115) |
+| A11Y-08, D13 | 13.1's footer and 13.2's dialog line: speed still earns points under every timer; 13.3 Untimed by default at accessibility sizes (ADR 0115); 13.5 the timer dialog under that default |
 | A11Y-12 | 15.1: high-contrast theme (its HC frame shows it on), larger answer buttons, dyslexia-friendly font; the Reduce motion override |
-| NTF-02, NTF-03, NTF-04 | 14.1 (three channels, q6; the reminder once a day; quiet hours 10:00 PM to 8:00 AM); 14.2 permission off (DS-02 D4); 14.3 and 14.4 the pickers |
+| NTF-02, NTF-03, NTF-04 | 14.1 (three channels in the MVP, spec 1.7's NTF-02 and ADR 0117 q6; the reminder once a day; quiet hours 10:00 PM to 8:00 AM with their own switch); 14.2 permission off (DS-02 D4); 14.3 the platform time picker; 14.4 the quiet-hours dialog; 14.5 quiet hours off; 14.6 a reminder inside quiet hours |
 | L10N-03 | 16.1 and 16.2: the device language with an English override (q8) |
 | PRIV-04 | 17.1 and 17.2: the analytics switch everywhere, its default per FE-20 and FE-21 (q9) |
-| PRIV-02, ONB-09 | 17.1's Delete account leads to DS-05 board 14 |
+| PRIV-02, ONB-09 | 17.1's Delete account leads to DS-05 board 14; a guest's Delete your data (17.3) leads to DS-05 14.2 |
 | SOC-03, SAFE-02 | Board 18: the list, Unblock with Undo, empty, offline |
 | SAFE-04, PRIV-09 | 19.1 (support contact, community guidelines), 19.2 (terms, privacy policy), 19.4 (the in-app browser) |
-| §21.2 forced update | Board 20: the takeover (20.1), offline from the last config (20.2), waiting for a quiz and its results (20.3); "Your progress is saved" (q19) |
+| §21.2 forced update | Board 20: the takeover (20.1), offline from the last config (20.2), waiting for a quiz and its results (20.3); "Your progress is saved" (q19); every exit from the results goes to the takeover (20.3); Contact support when the update can't be had (20.1); Android Back leaves the app (20.4) |
 | A11Y-01, -03, -05, -07 | The notes beside every row; AX frames on each screen's default and densest state; state in words beside every switch, badge and colour; targets per board |
 
 ## 4. Decisions
@@ -173,10 +173,17 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 24. **Enter a code is Compete's header action** (finding 15), so it is above any list; the empty Inbox also keeps it under its primary (1.2).
 25. **Blocked and missing look the same per channel** (finding 4, ADR 0117 q13): by code both show the sheet's error (3.3); by link both show 5.6. Expired cards and the expired landing name no duration, so a challenge a block ended reads the same (finding 11).
 26. **A sheet taller than the screen never squeezes its button** (finding 1): the sheet body lays out as grid rows at their content height, and `g-compete.mjs` adds a second probe that fails a button whose label overflows it or whose sheet edge cuts it.
+27. **Part B fix round 1** (critique B, `ds-07-critique-part-b.md`, each finding answered in its Response section). At the largest text a profile stat's value, a Settings row's trailing value and a quiet-hours time sit under their label (9.1d, 12.1d, 19.2d, 14.4d); Unblock takes its own line (18.1d).
+28. **Every primary sits in the lower half**: Save your progress (12.2) and Open system settings (14.2) are pinned at the foot; Update Octoday has Contact support pinned above it (20.1), the way out when the update can't be had (SAFE-04).
+29. **Quiet hours has its own switch** (14.1, 14.5), so turning it off needs no equal times; Times opens the quiet-hours dialog, which confirms with Save (14.4). The reminder time picker carries only its title (14.3); a reminder inside quiet hours says when it is sent (14.6).
+30. **Haptics are named on every board**: `tap` on a screen's primary (Try again, Save your progress, Open system settings, Update Octoday), `selection` on every other row and button, Unblock and Undo included; switches, sliders, dialog options and the time picker keep the platform's own (DS-03 decision 15).
+31. **While an update is pending, every exit from the results goes to the takeover** (20.3): Next quiz and Challenge a friend never start a quiz on the old version; Review answers and Share result stay. Android Back on the takeover leaves the app at once (20.4).
+32. **"Blocked players"** is the screen's title and Settings' row (11.1, 18), the glossary's word; §7.11's group name stays in the docs. Badges' "7 of 15 earned" moved from the capped header into the content (10.1, DS-03 decision 21).
+33. **Board 14 is published in two parts** (`ds07-14-notifications-1.dc.html`, `-2`): the two new states took it past 8000 px. The single file `ds07-14-notifications.dc.html` is no longer built.
 
 ## 5. Copy
 
-Final copy is on the boards, written to design standards §4. Every string, with its i18n key, plural and format forms and frames, is in [`checks/ds-07/copy.tsv`](checks/ds-07/copy.tsv) (DS-04's format; `a11y.*` rows are read by the screen reader only). It holds 408 keys: strings DS-04's `copy.tsv` already has are not repeated, and sample content (quiz questions, a typed note, codes, library names, the system share sheet's own labels) is left out. Sample values are written as placeholders: `{first}`, `{username}`, `{email}`, `{quiz}`, `{topic}`, `{n}`, `{date}`, `{time}`, `{code}`, `{url}`, `{version}`, `{updateId}`, `{marks}`.
+Final copy is on the boards, written to design standards §4. Every string, with its i18n key, plural and format forms and frames, is in [`checks/ds-07/copy.tsv`](checks/ds-07/copy.tsv) (DS-04's format; `a11y.*` rows are read by the screen reader only). It holds 442 keys: strings DS-04's `copy.tsv` already has are not repeated, and sample content (quiz questions, a typed note, codes, library names, the system share sheet's own labels) is left out. Sample values are written as placeholders: `{first}`, `{username}`, `{email}`, `{quiz}`, `{topic}`, `{n}`, `{date}`, `{time}`, `{code}`, `{url}`, `{version}`, `{updateId}`, `{marks}`.
 
 Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
@@ -189,8 +196,8 @@ Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
 ## 6. Checks run
 
-- `states.mjs --check` on this record: passes (both tables above; 32 files, 348 frames after fix round 1, part A).
-- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 29 files. Fix round 1 adds `g-compete.mjs`'s overflow probe (a label taller than its button, a sheet's button cut by its container) to boards 1 to 8: it caught 3.1d, 4.1d, 8.1d and 8.3d before the fix, and finds 0 after.
+- `states.mjs --check` on this record: passes (both tables above; 33 files, 368 frames after fix round 1, parts A and B).
+- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 33 files. Fix round 1 adds `g-compete.mjs`'s overflow probe (a label taller than its button, a sheet's button cut by its container) to boards 1 to 8: it caught 3.1d, 4.1d, 8.1d and 8.3d before the fix, and finds 0 after. It runs on boards 9 to 20 too (they build through the same `bd`): 0 issues after part B's fix round.
 - Contrast: no colour pair outside DS-03's (`contrast.txt`); `contrast.mjs` not needed.
 - Every board looked at by eye in light, dark, high contrast and largest text.
 - Finish run, screenshots of the badge sheet (10.4) and Language (16): the in-progress bar on a badge tile drew 0 wide; it now spans the tile (10.1 to 10.6). Language's notes described switches, sliders and dialogs it doesn't have; they now describe its radio and checkbox lists.
@@ -210,6 +217,9 @@ Checked by hand against standards §4 (`design:ux-copy` is not installed):
 8. DS-03: a disabled filled Button is drawn with a dashed outline (8.1); Material's disabled filled button is a flat 12% container with 38% text. DS-03's own board decides.
 9. DS-03 16.3 and ADR 0110: the report's text field and reason dropdown put their label above the outline (8.1 to 8.3); Material's outlined field floats it on the outline.
 10. DS-04's result grid wraps 7 + 1 at the largest text (6.6d); a 4 + 4 wrap would read better. DS-04's `g-results.mjs` owns it.
+11. DS-03 13.7: the dark skeleton is `#0B0A0E` on `#121116`, 1.05:1 (critique B finding 21, 9.3b), so a loading screen reads as empty in dark. DS-03 owns the token; a dark skeleton step that can be told from the ground is proposed there. The boards keep the token.
+12. FE-21: while an update is pending, every exit from the results goes to the takeover (20.3); Android Back on the takeover leaves the app (20.4).
+13. FE-20: the update ID copies on a tap and has a Copy accessibility action (19.2); the quiet-hours switch and its kept times (14.5).
 
 ## 8. Not provable here
 

@@ -3,8 +3,8 @@
  "n": 13,
  "title": "13 Settings: Play",
  "w": 2244,
- "h": 4882,
- "frames": 15,
+ "h": 6609,
+ "frames": 19,
  "ids": [
   "13.1a",
   "13.1b",
@@ -20,7 +20,11 @@
   "13.3d",
   "13.4a",
   "13.4b",
-  "13.4c"
+  "13.4c",
+  "13.5a",
+  "13.5b",
+  "13.5c",
+  "13.5d"
  ],
  "reqs": "§7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07",
  "rows": [
@@ -71,7 +75,7 @@
   },
   {
    "id": "13.3",
-   "title": "At accessibility text sizes: Untimed by default",
+   "title": "At accessibility text sizes: Untimed by default (a light and b dark at the default size, c largest text, d high contrast)",
    "ids": [
     "13.3a",
     "13.3b",
@@ -106,6 +110,27 @@
    "machine": {
     "set": [
      "Play: Default mode"
+    ]
+   }
+  },
+  {
+   "id": "13.5",
+   "title": "The timer dialog under the default at accessibility text sizes (a light and b dark at the default size, c largest text, d high contrast)",
+   "ids": [
+    "13.5a",
+    "13.5b",
+    "13.5c",
+    "13.5d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "AX",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Play: Timer"
     ]
    }
   }

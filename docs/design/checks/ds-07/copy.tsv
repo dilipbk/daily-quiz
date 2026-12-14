@@ -61,27 +61,31 @@ a11y.settings.account.username	Username, {username}	screen reader only	12.1 12.2
 a11y.settings.accountGuestSaveYour	Account, Guest. Save your progress	screen reader only	11.2
 a11y.settings.blocked.unblock	Unblock {first}	screen reader only	18.1 18.4
 a11y.settings.blocked.unblockRafaM	Unblock Rafa M.	screen reader only	18.1 18.3 18.4
-a11y.settings.blockedUsersNone	Blocked users, None	screen reader only	11.2
-a11y.settings.blockedUsersPlayers	Blocked users, {n} players	Intl number and plural; screen reader only	11.1
+a11y.settings.blockedPlayersNone	Blocked players, None	screen reader only	11.2
+a11y.settings.blockedPlayersPlayers	Blocked players, {n} players	Intl number and plural; screen reader only	11.1
 a11y.settings.help.communityGuidelinesHowTo	Community guidelines, How to play fair and be kind	screen reader only	19.1
 a11y.settings.help.contactSupportSupportOctoday	Contact support, support@octoday.app	screen reader only	19.1
+a11y.settings.help.copyAction	Copy	screen reader only (accessibility action)	19.2
 a11y.settings.help.faqAnswersToCommon	FAQ, Answers to common questions	screen reader only	19.1
 a11y.settings.help.licencesOpenSourceSoftware	Licences, Open-source software in Octoday	screen reader only	19.2
 a11y.settings.help.moreOptions	More options	screen reader only	19.4
 a11y.settings.help.reportAProblemSomething	Report a problem, Something isn’t working, or your account or progress	screen reader only	19.1
-a11y.settings.help.updateIdDoubleTap	Update ID, {updateId}. Double-tap and hold to copy.	screen reader only	19.2
+a11y.settings.help.updateId	Update ID, {updateId}	screen reader only	19.2
+a11y.settings.help.updateIdHint	Double-tap to copy	screen reader only (hint)	19.2
 a11y.settings.helpFaqContactSupport	Help, FAQ, contact support, report a problem	screen reader only	11.1 11.2
 a11y.settings.language.appLanguageUseDevice	App language, Use device language (English)	screen reader only	16.1
 a11y.settings.language.contentLanguagesEnglish	Content languages, English	screen reader only	16.1
 a11y.settings.language.useDeviceLanguageEnglish	Use device language, English (United States)	screen reader only	16.2
 a11y.settings.languageEnglish	Language, English	screen reader only	11.1 11.2
-a11y.settings.notifications.challengesYourTurnAnd	Challenges, Your turn, and results when a challenge ends	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.challengesYourTurnAnd	Challenges, Your turn, and results when a challenge ends	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
 a11y.settings.notifications.from	From, {time}	device clock format; screen reader only	14.4
 a11y.settings.notifications.notificationsAreOff	Notifications are off	screen reader only	14.2
-a11y.settings.notifications.productNewsNewFeatures	Product news, New features, now and then	screen reader only	14.1 14.2 14.3 14.4
-a11y.settings.notifications.quietHoursTo	Quiet hours, {start} to {end}	screen reader only	14.1 14.2 14.3 14.4
-a11y.settings.notifications.reminderTime	Reminder time, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4
-a11y.settings.notifications.streakRemindersOnceA	Streak reminders, Once a day, only if you haven’t played	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.productNewsNewFeatures	Product news, New features, now and then	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.quietHoursSwitch	Quiet hours, No notifications at night	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.reminderTime	Reminder time, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.reminderTimeSent	Reminder time, {time}, sent at {end} after quiet hours	device clock format; screen reader only	14.6
+a11y.settings.notifications.streakRemindersOnceA	Streak reminders, Once a day, only if you haven’t played	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.timesTo	Times, {start} to {end}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.6
 a11y.settings.notifications.to	To, {time}	device clock format; screen reader only	14.4
 a11y.settings.notificationsStreakReminderAt	Notifications, Streak reminder at {time}	device clock format; screen reader only	11.1 11.2
 a11y.settings.play.autoAdvanceGoTo	Auto-advance, Go to the next question after the explanation	screen reader only	13.1 13.2 13.3 13.4
@@ -97,7 +101,8 @@ a11y.settings.play.timerUntimedAtLarge	Timer, Untimed, at large text sizes	scree
 a11y.settings.play.untimedNoClockQuestions	Untimed, No clock. Questions never time out.	screen reader only	13.2
 a11y.settings.playStandardModeStandard	Play, Standard mode, Standard timer	screen reader only	11.1 11.2
 a11y.settings.privacy.deleteAccountDeleteYour	Delete account, Delete your account and all your progress	screen reader only	17.1 17.2
-a11y.settings.privacy.shareUsageAnalyticsWhich	Share usage analytics, Which screens and features get used, without your name. Never sold, never used for ads.	screen reader only	17.1 17.2
+a11y.settings.privacy.deleteYourDataDelete	Delete your data, Delete your progress from this phone and our servers	screen reader only	17.3
+a11y.settings.privacy.shareUsageAnalyticsWhich	Share usage analytics, Which screens and features get used, without your name. Never sold, never used for ads.	screen reader only	17.1 17.2 17.3
 a11y.settings.privacyAnalyticsDeleteAccount	Privacy, Analytics, delete account	screen reader only	11.1
 a11y.settings.privacyAnalyticsDeleteYour	Privacy, Analytics, delete your data	screen reader only	11.2
 a11y.settings.soundAndHapticsSound	Sound and haptics, Sound effects on, Haptics on	screen reader only	11.1 11.2
@@ -335,7 +340,7 @@ settings.blocked.rafaM	Rafa M.		18.1 18.3 18.4
 settings.blocked.unblock	Unblock		18.1 18.3 18.4
 settings.blocked.unblocked	{first} unblocked		18.3
 settings.blocked.youreOfflineChangesHere	You’re offline. Changes here are sent when you’re back.		18.4
-settings.blockedUsers	Blocked users		11.1 11.2 18.1 18.2 18.3 18.4
+settings.blockedPlayers	Blocked players		11.1 11.2 18.1 18.2 18.3 18.4
 settings.contrastAnswerSizeFont	Contrast, answer size, font, motion		11.1 11.2
 settings.english	English		11.1 11.2 16.1 16.2 16.3
 settings.faqContactSupportReport	FAQ, contact support, report a problem		11.1 11.2
@@ -352,10 +357,11 @@ settings.help.legal	Legal		19.2
 settings.help.licences	Licences		19.2 19.3
 settings.help.openSourceSoftwareIn	Open-source software in Octoday		19.2
 settings.help.somethingIsntWorkingOr	Something isn’t working, or your account or progress		19.1
-settings.help.supportMayAskFor	Support may ask for the update ID. Touch and hold to copy it.		19.2
+settings.help.supportMayAskFor	Support may ask for the update ID. Tap it to copy it.		19.2
 settings.help.termsOfService	Terms of service		19.2
 settings.help.thisApp	This app		19.2
 settings.help.updateId	Update ID		19.2
+settings.help.updateIdCopied	Update ID copied		19.2
 settings.help.version	Version		19.2
 settings.language	Language		11.1 11.2 16.1
 settings.language.appLanguage	App language		16.1 16.2
@@ -369,24 +375,27 @@ settings.none	None		11.2
 settings.notifications	Notifications		11.1 11.2 14.1 14.2 14.3 14.4
 settings.notifications.enterTime	Enter time		14.3
 settings.notifications.from	From		14.4
-settings.notifications.newFeaturesNowAnd	New features, now and then		14.1 14.2 14.3 14.4
+settings.notifications.newFeaturesNowAnd	New features, now and then		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.noNotificationsAtNight	No notifications at night		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.noNotificationsBetweenThese	No notifications between these times.		14.4
-settings.notifications.noNotificationsDuringQuiet	No notifications during quiet hours. Times follow this phone’s clock, so travel and daylight saving move them with you.		14.1 14.2 14.3 14.4
+settings.notifications.noNotificationsDuringQuiet	No notifications during quiet hours. Times follow this phone’s clock, so travel and daylight saving move them with you.		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.notificationsAreOffFor	Notifications are off for Octoday on this phone. Turn them on in system settings to get streak reminders and challenge news.		14.2
-settings.notifications.notifyMeAbout	Notify me about		14.1 14.2 14.3 14.4
-settings.notifications.onceADayOnly	Once a day, only if you haven’t played		14.1 14.2 14.3 14.4
+settings.notifications.notifyMeAbout	Notify me about		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.onceADayOnly	Once a day, only if you haven’t played		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.openSystemSettings	Open system settings		14.2
-settings.notifications.productNews	Product news		14.1 14.2 14.3 14.4
-settings.notifications.quietHours	Quiet hours		14.1 14.2 14.3 14.4
-settings.notifications.reminderTime	Reminder time		14.1 14.2 14.3 14.4
-settings.notifications.streakReminders	Streak reminders		14.1 14.2 14.3 14.4
-settings.notifications.to	{start} to {end}		14.1 14.2 14.3 14.4
-settings.notifications.weRemindYouOnly	We remind you only on days you haven’t played yet.		14.3
-settings.notifications.when	When		14.1 14.2 14.3 14.4
-settings.notifications.yourTurnAndResults	Your turn, and results when a challenge ends		14.1 14.2 14.3 14.4
+settings.notifications.productNews	Product news		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.quietHours	Quiet hours		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.reminderTime	Reminder time		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.save	Save		14.4
+settings.notifications.sentAfterQuietHours	{time}, sent at {end} after quiet hours	device clock format	14.6
+settings.notifications.streakReminders	Streak reminders		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.times	Times		14.1 14.2 14.3 14.4 14.6
+settings.notifications.to	{start} to {end}		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.when	When		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.yourTurnAndResults	Your turn, and results when a challenge ends		14.1 14.2 14.3 14.4 14.5 14.6
 settings.play	Play		11.1 11.2 13.1 13.2 13.3 13.4
-settings.play.aClockAndThe	A clock and the speed bonus		13.4
 settings.play.atLargeTextSizes	At large text sizes questions have no clock until you choose a timer. Speed still earns points, whichever timer you choose: the bonus counts against the standard time.		13.3
+settings.play.atLargeTextSizesDialog	At large text sizes questions have no clock until you choose. Speed still earns points, whichever you choose.		13.5
 settings.play.autoAdvance	Auto-advance		13.1 13.2 13.3 13.4
 settings.play.defaultMode	Default mode		13.1 13.2 13.3 13.4
 settings.play.extended	Extended ×{n}	Intl number and plural	13.2
@@ -400,6 +409,7 @@ settings.play.relaxed	Relaxed		13.4
 settings.play.speedStillEarnsPoints	Speed still earns points, whichever timer you choose: the bonus counts against the standard time.		13.1 13.2 13.4
 settings.play.speedStillEarnsPoints2	Speed still earns points, whichever you choose.		13.2
 settings.play.standard	Standard		13.1 13.2 13.3 13.4
+settings.play.theTimerYouSet	The timer you set, and the speed bonus		13.4
 settings.play.theUsualTimeFor	The usual time for each question		13.2
 settings.play.twiceTheUsualTime	Twice the usual time		13.2
 settings.play.untimed	Untimed		13.2
@@ -409,12 +419,15 @@ settings.players	{n} players	Intl number and plural	11.1
 settings.privacy	Privacy		11.1 11.2 17.1 17.2
 settings.privacy.deleteAccount	Delete account		17.1 17.2
 settings.privacy.deleteYourAccountAnd	Delete your account and all your progress		17.1 17.2
-settings.privacy.privacyPolicy	Privacy policy		17.1 17.2 19.2 19.4
-settings.privacy.shareUsageAnalytics	Share usage analytics		17.1 17.2
-settings.privacy.whereTheLawAsks	Where the law asks for your consent first, this starts off until you agree.		17.1 17.2
-settings.privacy.whichScreensAndFeatures	Which screens and features get used, without your name. Never sold, never used for ads.		17.1 17.2
+settings.privacy.deleteYourData	Delete your data		17.3
+settings.privacy.deleteYourProgressFrom	Delete your progress from this phone and our servers		17.3
+settings.privacy.privacyPolicy	Privacy policy		17.1 17.2 17.3 19.2 19.4
+settings.privacy.shareUsageAnalytics	Share usage analytics		17.1 17.2 17.3
+settings.privacy.whereTheLawAsks	Where the law asks for your consent first, this starts off until you agree.		17.1 17.2 17.3
+settings.privacy.whichScreensAndFeatures	Which screens and features get used, without your name. Never sold, never used for ads.		17.1 17.2 17.3
 settings.privacy.yourAccount	Your account		17.1 17.2
-settings.privacy.yourData	Your data		17.1 17.2
+settings.privacy.yourData	Your data		17.1 17.2 17.3
+settings.privacy.yourProgress	Your progress		17.3
 settings.settings	Settings		11.1 11.2
 settings.soundAndHaptics	Sound and haptics		11.1 11.2 15.2
 settings.soundEffectsOnHaptics	Sound effects on · Haptics on		11.1 11.2
@@ -422,8 +435,9 @@ settings.standardModeStandardTimer	Standard mode · Standard timer		11.1 11.2
 settings.streakReminderAt	Streak reminder at {time}	device clock format	11.1 11.2
 settings.versionTermsPrivacyPolicy	Version {version}, terms, privacy policy		11.1 11.2
 update.betterThanOfPlayers	Better than {n}% of players today	Intl number and plural	20.3
+update.contactSupport	Contact support		20.1 20.2 20.4
 update.theGreatFireOf	The Great Fire of London began in a bakery.		20.3
-update.thisVersionOfOctoday	This version of Octoday can’t connect to our servers any more. Update to keep playing. Your progress is saved.		20.1 20.2
-update.timeToUpdateOctoday	Time to update Octoday		20.1 20.2
-update.updateOctoday	Update Octoday		20.1 20.2
+update.thisVersionOfOctoday	This version of Octoday can’t connect to our servers any more. Update to keep playing. Your progress is saved.		20.1 20.2 20.4
+update.timeToUpdateOctoday	Time to update Octoday		20.1 20.2 20.4
+update.updateOctoday	Update Octoday		20.1 20.2 20.4
 update.youreOfflineConnectTo	You’re offline. Connect to update.		20.2
