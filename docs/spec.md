@@ -247,7 +247,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. The first person to accept a link or code takes the challenge; anyone who opens it later sees that it is taken and can play the quiz on their own. Points decide the winner and equal points is a draw; time is shown but breaks no tie (ADR 0117). | MVP |
+| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. The first person to accept the challenge (Play challenge on the landing its link or code opens) takes it; anyone who opens the link or code later sees that it is taken and can play the quiz on their own. Points decide the winner and equal points is a draw; time is shown but breaks no tie (ADR 0117). | MVP |
 | CHL-02 | Challenge links are **universal links** (Android App Links now; iOS universal links with iOS). They open the app if it is installed; otherwise a web share page with an install call-to-action. **Deferred deep linking** returns the user to the challenge after install. | MVP (links), V1 (deferred) |
 | CHL-03 | Pending challenges appear in a "Your turn" inbox on Today and in Compete. Challenges expire after 72 h *(tunable)*. | MVP |
 | CHL-04 | **Ghost race:** during a challenge, the opponent's recorded per-question timings show as a live progress marker. An optional "race a ghost" mode uses recorded runs from real players. | V1 |
@@ -1524,8 +1524,8 @@ Version 1.7 (2026-12-14, ticket DS-07) writes in the owner's answers to DS-07's 
 
 | Source | What changed | Where |
 |---|---|---|
-| Owner's ruling, 2026-12-14 (ADR 0117, q1) | The first person to accept a challenge link or code takes it; anyone later sees that it is taken and can play the quiz on their own. The waiting card reads "Waiting for someone to accept" until then | CHL-01, §12.9 |
-| Owner's ruling, 2026-12-14 (ADR 0117, q2) | Points decide the winner; equal points is a draw, a new `ChallengeCard` state; a draw does not count toward the challenge badge; time breaks no tie | CHL-01, BDG-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q1) | The first person to accept a challenge takes it; anyone who opens its link or code later sees that it is taken and can play the quiz on their own. The waiting card reads "Waiting for someone to accept" until then | CHL-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q2) | Points decide the winner; equal points is a draw, a new `ChallengeCard` state; a draw does not count toward the challenge badges; time breaks no tie | CHL-01, BDG-01, §12.9 |
 | Owner's ruling, 2026-12-14 (ADR 0117, q3) | A first launch from a challenge link shows the age screen, then the challenge's landing; the challenge replaces the interests step and the first quiz, and its results lead to the primer | ONB-01 |
 | PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q4) | Report on a player and Block are in the More options menu of the challenge landing and the comparison until profiles exist (PRF-04, V1) | SAFE-01, SOC-03 |
 | PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q5) | Profile visibility is V1: no one sees another player's profile until PRF-04, so the MVP's Privacy group has no such setting | §7.11 |
