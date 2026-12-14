@@ -34,7 +34,15 @@
     "HC",
     "AX"
    ],
-   "machine": null
+   "machine": {
+    "card": [
+     "won",
+     "lost",
+     "draw",
+     "expired",
+     "expiredNone"
+    ]
+   }
   },
   {
    "id": "2.2",

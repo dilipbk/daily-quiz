@@ -67,7 +67,13 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "card": [
+     "turn",
+     "progress",
+     "waiting"
+    ]
+   }
   }
  ],
  "issues": [],

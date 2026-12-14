@@ -67,7 +67,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "card": [
+     "waiting"
+    ]
+   }
   },
   {
    "id": "4.9",

@@ -40,7 +40,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "expired"
+    ]
+   }
   },
   {
    "id": "5.6",
@@ -55,7 +59,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "notAvailable"
+    ]
+   }
   },
   {
    "id": "5.7",
@@ -70,7 +78,12 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "waiting",
+     "own"
+    ]
+   }
   },
   {
    "id": "5.8",
@@ -85,7 +98,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "taken"
+    ]
+   }
   },
   {
    "id": "5.9",
@@ -115,7 +132,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "turn"
+    ]
+   }
   }
  ],
  "issues": [],

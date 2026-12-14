@@ -37,7 +37,11 @@
     "HC",
     "AX"
    ],
-   "machine": null
+   "machine": {
+    "result": [
+     "won"
+    ]
+   }
   },
   {
    "id": "6.2",
@@ -52,7 +56,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "result": [
+     "lost"
+    ]
+   }
   },
   {
    "id": "6.3",
@@ -67,7 +75,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "result": [
+     "draw"
+    ]
+   }
   },
   {
    "id": "6.4",
@@ -82,7 +94,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "result": [
+     "waiting"
+    ]
+   }
   }
  ],
  "issues": [],

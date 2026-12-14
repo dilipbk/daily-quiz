@@ -214,3 +214,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0115 | At accessibility text sizes the question screen is one page that scrolls, the timer setting defaults to Untimed and "Your turn" closes to one row; on phones the answer zone is about half the screen, with no letters |
+
+## Compete, profile and settings screens (DS-07)
+
+| ADR | Decision |
+|---|---|
+| 0117 | One person takes a challenge, the first to accept; points decide and equal points is a draw; a first launch from a challenge link starts with the age screen; Report and Block live in the challenge screens' menus until profiles exist |

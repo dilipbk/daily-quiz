@@ -39,7 +39,11 @@
     "HC",
     "AX"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "turn"
+    ]
+   }
   },
   {
    "id": "5.2",
@@ -88,7 +92,11 @@
     "D",
     "HC"
    ],
-   "machine": null
+   "machine": {
+    "landing": [
+     "turn"
+    ]
+   }
   }
  ],
  "issues": [],

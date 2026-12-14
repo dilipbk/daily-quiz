@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.6 |
+| **Version** | 1.7 |
 | **Date** | 2026-12-14 |
-| **Status** | Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Status** | Version 1.7 (2026-12-14) writes in the owner's rulings on DS-07's plan (ADR 0117): the first person to accept a challenge takes it, points decide and equal points is a draw, a first launch from a challenge link starts with the age screen, and Report and Block live in the challenge screens' menus until profiles exist. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -247,7 +247,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. | MVP |
+| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. The first person to accept a link or code takes the challenge; anyone who opens it later sees that it is taken and can play the quiz on their own. Points decide the winner and equal points is a draw; time is shown but breaks no tie (ADR 0117). | MVP |
 | CHL-02 | Challenge links are **universal links** (Android App Links now; iOS universal links with iOS). They open the app if it is installed; otherwise a web share page with an install call-to-action. **Deferred deep linking** returns the user to the challenge after install. | MVP (links), V1 (deferred) |
 | CHL-03 | Pending challenges appear in a "Your turn" inbox on Today and in Compete. Challenges expire after 72 h *(tunable)*. | MVP |
 | CHL-04 | **Ghost race:** during a challenge, the opponent's recorded per-question timings show as a live progress marker. An optional "race a ghost" mode uses recorded runs from real players. | V1 |
@@ -258,7 +258,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| BDG-01 | Badges for streak milestones, perfect scores, topic mastery and challenges won. The MVP ships a core set of about 15. | MVP |
+| BDG-01 | Badges for streak milestones, perfect scores, topic mastery and challenges won (a draw is not a win, ADR 0117). The MVP ships a core set of about 15. | MVP |
 | BDG-02 | Monthly themed seasons with limited badges and themed collections. | V1 |
 
 ### 6.8 Mistakes deck (`MST`)
@@ -288,7 +288,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, on the Untimed setting of D13: no timer is shown and the speed bonus is still scored against the Standard limit, so its scoring matches every later quiz; it is not Relaxed, PLAY-02) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today with no primer and no account step; the primer waits for their first completed quiz (NTF-01). On Android 12 and earlier, where the primer is skipped (NTF-01), the first quiz's results lead to step 7 instead. A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06), and nothing about the identity it used (the email or Google account) is kept. | MVP |
+| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, on the Untimed setting of D13: no timer is shown and the speed bonus is still scored against the Standard limit, so its scoring matches every later quiz; it is not Relaxed, PLAY-02) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today with no primer and no account step; the primer waits for their first completed quiz (NTF-01). On Android 12 and earlier, where the primer is skipped (NTF-01), the first quiz's results lead to step 7 instead. A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06), and nothing about the identity it used (the email or Google account) is kept. A first launch from a challenge link shows the age screen first (it is never skipped, ONB-06), then the challenge's landing: the challenge takes the place of steps 3 and 4, and its results lead to the primer as step 4's do (ADR 0117). | MVP |
 | ONB-02 | **Guest mode:** every core feature works without an account. Progress is stored on a server-side guest account. | MVP |
 | ONB-03 | Account prompts appear at moments of value (second streak day, first challenge, first badge), framed as "Save your progress". | MVP |
 | ONB-04 | Sign-in options: Google and email (magic link); Sign in with Apple arrives with iOS. Passkeys arrive in V1. | MVP |
@@ -446,7 +446,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| SAFE-01 | A Report option on every quiz, question and user profile, with categories and an optional note (the note itself is moderated). | MVP |
+| SAFE-01 | A Report option on every quiz, question and user profile, with categories and an optional note (the note itself is moderated). Until other players' profiles exist (PRF-04, V1), Report on a player and Block (SOC-03) are in the More options menu of the challenge landing and the challenge comparison, the two screens that show another player (ADR 0117). | MVP |
 | SAFE-02 | Blocking users (SOC-03). | MVP |
 | SAFE-03 | Usernames, quiz titles and all user text are filtered before anyone else sees them: a word list plus AI moderation on the server. | MVP |
 | SAFE-04 | A support contact is published in the app and on the store listing. | MVP |
@@ -907,7 +907,7 @@ Final values are tuned in P0.
 | `ExplanationPanel` | collapsed, expanded; sources; report | MVP |
 | `ResultSummary`, `ShareCard` | Renders to an image for sharing | MVP |
 | `CelebrationLayer` | full, reduced (Reduce Motion), off | MVP |
-| `ChallengeCard` | your turn, in progress (Continue, §9.1), waiting, won, lost, expired | MVP |
+| `ChallengeCard` | your turn, in progress (Continue, §9.1), waiting (for someone to accept, then for the player who accepted), won, lost, draw, expired | MVP |
 | `Button` | primary, secondary, tertiary, destructive; S / M / L; loading, disabled | MVP |
 | `Avatar` | sizes; cosmetic frame (V1) | MVP |
 | `BadgeTile` | locked, unlocked, new | MVP |
@@ -1517,6 +1517,17 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.7
+
+Version 1.7 (2026-12-14, ticket DS-07) writes in the owner's answers to DS-07's three grilling questions and the PM's ruling on its question 4 (`docs/plans/DS-07.md` §9), recorded in ADR 0117. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-14 (ADR 0117, q1) | The first person to accept a challenge link or code takes it; anyone later sees that it is taken and can play the quiz on their own. The waiting card reads "Waiting for someone to accept" until then | CHL-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q2) | Points decide the winner; equal points is a draw, a new `ChallengeCard` state; a draw does not count toward the challenge badge; time breaks no tie | CHL-01, BDG-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q3) | A first launch from a challenge link shows the age screen, then the challenge's landing; the challenge replaces the interests step and the first quiz, and its results lead to the primer | ONB-01 |
+| PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q4) | Report on a player and Block are in the More options menu of the challenge landing and the comparison until profiles exist (PRF-04, V1) | SAFE-01, SOC-03 |
 
 ### Version 1.6
 

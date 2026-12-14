@@ -34,7 +34,14 @@
     "HC",
     "AX"
    ],
-   "machine": null
+   "machine": {
+    "card": [
+     "turn",
+     "progress",
+     "waiting",
+     "waitingNamed"
+    ]
+   }
   },
   {
    "id": "1.2",
