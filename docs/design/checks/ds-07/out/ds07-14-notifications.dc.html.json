@@ -1,0 +1,112 @@
+{
+ "file": "ds07-14-notifications.dc.html",
+ "n": 14,
+ "title": "14 Settings: Notifications",
+ "w": 2244,
+ "h": 6074,
+ "frames": 14,
+ "ids": [
+  "14.1a",
+  "14.1b",
+  "14.1c",
+  "14.1d",
+  "14.2a",
+  "14.2b",
+  "14.2c",
+  "14.2d",
+  "14.3a",
+  "14.3b",
+  "14.3c",
+  "14.4a",
+  "14.4b",
+  "14.4c"
+ ],
+ "reqs": "§7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "14.1",
+   "title": "Permission on",
+   "ids": [
+    "14.1a",
+    "14.1b",
+    "14.1c",
+    "14.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Notifications",
+     "Notifications: Per-channel switches",
+     "Notifications: Reminder time",
+     "Notifications: Quiet hours"
+    ]
+   }
+  },
+  {
+   "id": "14.2",
+   "title": "Permission off",
+   "ids": [
+    "14.2a",
+    "14.2b",
+    "14.2c",
+    "14.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Per-channel switches"
+    ]
+   }
+  },
+  {
+   "id": "14.3",
+   "title": "The reminder time picker",
+   "ids": [
+    "14.3a",
+    "14.3b",
+    "14.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Reminder time"
+    ]
+   }
+  },
+  {
+   "id": "14.4",
+   "title": "The quiet-hours picker",
+   "ids": [
+    "14.4a",
+    "14.4b",
+    "14.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Notifications: Quiet hours"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

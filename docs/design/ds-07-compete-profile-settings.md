@@ -1,15 +1,15 @@
 # DS-07: compete, challenges, profile, badges, settings, report, block and forced update
 
-Ticket DS-07, issue #53. UI designer, 2026-12-14. Built from DS-03's tokens and components on the plan in [`docs/plans/DS-07.md`](../plans/DS-07.md), approved with the PM's and the owner's rulings of 2026-12-14 (ADR 0117 for questions 1 to 4; questions 5 to 20 as proposed in the plan). The ticket is built in two runs on one branch: **part A** (boards 1 to 8: Compete, the challenge flow, block and report) is here; **part B** (boards 9 to 20: profile, badges, Settings, forced update) adds its rows to each section below, marked "Part B".
+Ticket DS-07, issue #53. UI designer, 2026-12-14. Built from DS-03's tokens and components on the plan in [`docs/plans/DS-07.md`](../plans/DS-07.md), approved with the PM's and the owner's rulings of 2026-12-14 (ADR 0117 for questions 1 to 4; questions 5 to 20 as proposed in the plan). The ticket was built in two runs on one branch: **part A** (boards 1 to 8: Compete, the challenge flow, block and report) and **part B** (boards 9 to 20: profile, badges, Settings, forced update).
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. Part A: 8 boards in 15 files, 177 frames.
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. 20 boards in 29 files, 318 frames: part A 8 boards in 15 files, 177 frames; part B 12 boards in 14 files, 141 frames.
 
 ## 1. How to read the boards
 
 - One board per screen; one row per state; one frame per theme or text size. Frame `2.1b` is board 2, state 1, second frame (dark). A board taller than the canvas's 8000 px is published in parts (`-1`, `-2`, `-3`), frame numbers running on.
 - Android, 412 × 915 dp (ADR 0104). Every state has light, dark and high-contrast frames; the default and densest states a largest-text frame (AX5 or 200%, whichever is bigger per type token; bars and the keyboard cap at 1.6×). A dashed line marks one screen on those frames. A sheet at the largest text is drawn at full height, cut at one screen.
 - Beside each row: reading order, role, label and state, focus and announcements, haptics and sound, motion and its Reduce Motion version, taps, reach and targets, copy forms, tokens and components. Orange discs on the light frame are the reading order; behind a sheet, menu or alert the screen carries none. Each board's header lists the states not drawn, with the reason.
-- Sample data (plan §2): the player Quinn F.; opponents Amira K., Sam K., Kenji T.; the quiz "World capitals" (Geography, 8 questions).
+- Sample data (plan §2): the player Quinn F. (username Quinn, level 6, 14 of 120 XP to level 7, a 12-day streak, best 21, 48 quizzes, 78% accuracy, 7 of 15 badges); opponents Amira K., Sam K., Kenji T.; the quiz "World capitals" (Geography, 8 questions).
 - No proposals are drawn: every answer the boards show is ruled (ADR 0117, plan §9).
 
 ## 2. Index
@@ -24,12 +24,22 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 | 6 Challenge result and comparison (`ds07-06-challenge-result-1.dc.html`, `ds07-06-challenge-result-2.dc.html`) | 6.1 Won: 6.1a, 6.1b, 6.1c, 6.1d<br>6.2 Lost: 6.2a, 6.2b, 6.2c<br>6.3 Draw: 6.3a, 6.3b, 6.3c<br>6.4 The sender’s result, waiting: 6.4a, 6.4b, 6.4c<br>6.5 The opponent’s result, waiting to sync: 6.5a, 6.5b, 6.5c<br>6.6 The comparison: 6.6a, 6.6b, 6.6c, 6.6d<br>6.7 Expired, with no opponent result: 6.7a, 6.7b, 6.7c | CHL-01, CHL-05, RES-01, RES-02, RES-05, BDG-01, ADR 0117 (q2), q14, q16, A11Y-01, A11Y-05 |
 | 7 Block (`ds07-07-block-1.dc.html`, `ds07-07-block-2.dc.html`) | 7.1 The menu on the comparison: 7.1a, 7.1b, 7.1c<br>7.2 The confirmation: 7.2a, 7.2b, 7.2c, 7.2d<br>7.3 Blocked: back to Compete, with Undo: 7.3a, 7.3b, 7.3c<br>7.4 Offline: 7.4a, 7.4b, 7.4c | SOC-03, SAFE-02, ADR 0117 (q4), q13, A11Y-01, A11Y-05, A11Y-07 |
 | 8 Report (`ds07-08-report-1.dc.html`, `ds07-08-report-2.dc.html`, `ds07-08-report-3.dc.html`) | 8.1 A question: no reason chosen: 8.1a, 8.1b, 8.1c, 8.1d<br>8.2 Choosing a reason: 8.2a, 8.2b, 8.2c<br>8.3 A note typed, keyboard up: 8.3a, 8.3b, 8.3c, 8.3d<br>8.4 Sending: 8.4a, 8.4b, 8.4c<br>8.5 Sent: the acknowledgement: 8.5a, 8.5b, 8.5c<br>8.6 Couldn’t send: kept, sent later: 8.6a, 8.6b, 8.6c<br>8.7 Already reported: 8.7a, 8.7b, 8.7c<br>8.8 A quiz: 8.8a, 8.8b, 8.8c<br>8.9 A player: 8.9a, 8.9b, 8.9c<br>8.10 A player, sent: block them too?: 8.10a, 8.10b, 8.10c<br>8.11 A problem with the app: 8.11a, 8.11b, 8.11c | SAFE-01, SAFE-05, PLAY-05, SOC-03, SAFE-03, ADR 0117 (q4), q10, q11, q12, ADR 0110, A11Y-01, A11Y-07 |
-
-Part B: boards 9 to 20.
+| 9 Profile (`ds07-09-profile.dc.html`) | 9.1 Default: 9.1a, 9.1b, 9.1c, 9.1d<br>9.2 A new player: zeros, badges locked: 9.2a, 9.2b, 9.2c<br>9.3 Loading: 9.3a, 9.3b, 9.3c<br>9.4 Offline, with cached values: 9.4a, 9.4b, 9.4c<br>9.5 Couldn’t load: 9.5a, 9.5b, 9.5c | PRF-01, BDG-01, XP-02, STK-01, §8.3 (profile)/index, q18, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
+| 10 Badges (`ds07-10-badges-1.dc.html`, `ds07-10-badges-2.dc.html`, `ds07-10-badges-3.dc.html`) | 10.1 The grid: unlocked, New, locked and in progress: 10.1a, 10.1b, 10.1c, 10.1d<br>10.2 The sheet: unlocked, with its date: 10.2a, 10.2b, 10.2c<br>10.3 The sheet: in progress: 10.3a, 10.3b, 10.3c, 10.3d<br>10.4 The sheet: locked: 10.4a, 10.4b, 10.4c<br>10.5 No badges yet: 10.5a, 10.5b, 10.5c<br>10.6 Offline: 10.6a, 10.6b, 10.6c | BDG-01, STK-06, ADR 0117 (q2: a draw is not a win), §8.3 (profile)/badges, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
+| 11 Settings (`ds07-11-settings.dc.html`) | 11.1 Signed in: 11.1a, 11.1b, 11.1c, 11.1d<br>11.2 Guest: 11.2a, 11.2b, 11.2c | §7.11, §8.3 settings/index, ONB-08, q7, A11Y-01, A11Y-03, A11Y-07 |
+| 12 Settings: Account (`ds07-12-account.dc.html`) | 12.1 Signed in: 12.1a, 12.1b, 12.1c, 12.1d<br>12.2 Guest: 12.2a, 12.2b, 12.2c | §7.11 Account, ONB-04, ONB-08, PRF-02, DS-05 boards 7, 11, 12, 13, A11Y-01, A11Y-07 |
+| 13 Settings: Play (`ds07-13-play.dc.html`) | 13.1 Default: 13.1a, 13.1b, 13.1c, 13.1d<br>13.2 The timer dialog: 13.2a, 13.2b, 13.2c, 13.2d<br>13.3 At accessibility text sizes: Untimed by default: 13.3a, 13.3b, 13.3c, 13.3d<br>13.4 The default-mode dialog: 13.4a, 13.4b, 13.4c | §7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07 |
+| 14 Settings: Notifications (`ds07-14-notifications.dc.html`) | 14.1 Permission on: 14.1a, 14.1b, 14.1c, 14.1d<br>14.2 Permission off: 14.2a, 14.2b, 14.2c, 14.2d<br>14.3 The reminder time picker: 14.3a, 14.3b, 14.3c<br>14.4 The quiet-hours picker: 14.4a, 14.4b, 14.4c | §7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07 |
+| 15 Settings: Accessibility, and Sound and haptics (`ds07-15-accessibility-sound.dc.html`) | 15.1 Accessibility: 15.1a, 15.1b, 15.1c, 15.1d<br>15.2 Sound and haptics: 15.2a, 15.2b, 15.2c, 15.2d | §7.11 Accessibility, §7.11 Sound and haptics, A11Y-12, A11Y-03, A11Y-04, §12.6, A11Y-01, A11Y-07 |
+| 16 Settings: Language (`ds07-16-language.dc.html`) | 16.1 The group: 16.1a, 16.1b, 16.1c, 16.1d<br>16.2 The app-language list: 16.2a, 16.2b, 16.2c<br>16.3 The content-language list: 16.3a, 16.3b, 16.3c | §7.11 Language, L10N-03, L10N-11, q8, A11Y-01, A11Y-07 |
+| 17 Settings: Privacy (`ds07-17-privacy.dc.html`) | 17.1 Default: 17.1a, 17.1b, 17.1c, 17.1d<br>17.2 Consent off: 17.2a, 17.2b, 17.2c | §7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07 |
+| 18 Settings: Blocked users (`ds07-18-blocked-users.dc.html`) | 18.1 The list: 18.1a, 18.1b, 18.1c, 18.1d<br>18.2 Empty: 18.2a, 18.2b, 18.2c<br>18.3 Unblocked, with Undo: 18.3a, 18.3b, 18.3c<br>18.4 Offline: 18.4a, 18.4b, 18.4c | §7.11 Blocked users, SOC-03, SAFE-02, ADR 0117 (q4), q13, OFF-03, A11Y-01, A11Y-07 |
+| 19 Settings: Help, and About (`ds07-19-help-about.dc.html`) | 19.1 Help: 19.1a, 19.1b, 19.1c, 19.1d<br>19.2 About: 19.2a, 19.2b, 19.2c, 19.2d<br>19.3 The licences list: 19.3a, 19.3b, 19.3c<br>19.4 A legal page in the in-app browser: 19.4a, 19.4b, 19.4c | §7.11 Help, §7.11 About, SAFE-04, PRIV-09, SAFE-01 (8.11), §21.2 (update ID), A11Y-01, A11Y-07 |
+| 20 Forced update (`ds07-20-forced-update.dc.html`) | 20.1 The takeover: 20.1a, 20.1b, 20.1c, 20.1d<br>20.2 Offline: it still shows, from the last config: 20.2a, 20.2b, 20.2c<br>20.3 It waits for a quiz and its results, then takes over at Today: 20.3a, 20.3b, 20.3c | §21.2, /config minAppVersion and updateUrl (ADR 0024), q19, OFF-03, A11Y-01, A11Y-07 |
 
 ## 3. How each line is met
 
-The done-when's challenge half, "every challenge state has an artboard", is proven by `states.mjs --check` (§6) from the built boards: every state of §12.9's `ChallengeCard` as amended by ADR 0117, and every outcome of opening a challenge, has frames.
+The done-when's challenge half, "every challenge state has an artboard", and its settings half, "every settings group of §7.11 has an artboard", are proven by `states.mjs --check` (§6) from the built boards: every state of §12.9's `ChallengeCard` as amended by ADR 0117, and every outcome of opening a challenge, has frames. The second table follows the challenge one.
 
 <!-- states:start -->
 | Challenge state | ChallengeCard (10.6) | Landing (board 5) | Result (board 6) |
@@ -55,14 +65,83 @@ The done-when's challenge half, "every challenge state has an artboard", is prov
 | CHL-03 | Board 1's Inbox, "Ends in" forms (1.1), expired (2.1, 5.5, 6.7); Today's "Your turn" is DS-04 boards 1 and 2 |
 | CHL-05 | Rematch and Challenge back are one tap each: cards (2.1), comparison (6.6), the loading they start (4.9) |
 | SEC-07 | The link and the code open a landing; accepting takes Play challenge (5.1, 3.x) |
-| SOC-03, SAFE-02 | Board 7 (block, 7.2's alert), 5.6 (one neutral state for a blocked sender, q13); the list and Unblock are part B |
+| SOC-03, SAFE-02 | Board 7 (block, 7.2's alert), 5.6 (one neutral state for a blocked sender, q13); the list and Unblock, board 18 |
 | SAFE-01, PLAY-05 | Board 8: question, quiz, player and app targets with their reasons (q11) and the optional note |
 | SAFE-05 | 8.5's acknowledgement (q10); 8.10 offers to block after reporting a player (q12) |
 | ONB-01, ONB-06 | 5.10 (first launch from a link, after the age screen, ADR 0117 q3) |
-| BDG-01 | A draw does not count (2.1, 6.3 notes); the badge grid is part B |
+| BDG-01 | A draw does not count (2.1, 6.3 notes); the badge grid, board 10 |
 | A11Y-01, -03, -05, -07 | The notes beside every row; AX frames; won, lost and draw by words and icon; targets measured per board |
 
-Part B adds PRF-01, BDG-01's grid, every §7.11 group, NTF-02 to NTF-04, PRIV-02, PRIV-04, A11Y-08, A11Y-12, L10N-03, SAFE-04, PRIV-09 and §21.2, with the second table in `states.mjs`.
+The settings half: every group of §7.11 and each of its rows by the frames that draw it. Rows carry `machine.set` in the board sources; `states.mjs --check` fails if a row has no frame or this table differs. The V1 rows are listed and not drawn (q5, q7): profile visibility, data export and Subscription. The Language group is drawn as the MVP's structure with the launch's one language (q8).
+
+<!-- settings:start -->
+| §7.11 group | Row | Frames |
+|---|---|---|
+| Account | (the group) | 11.1a–d, 11.2a–c, 12.1a–d, 12.2a–c |
+| Account | Username | 12.1a–d, 12.2a–c |
+| Account | Avatar | 12.1a–d, 12.2a–c |
+| Account | Email | 12.1a–d |
+| Account | Linked sign-in providers | 12.1a–d |
+| Account | Sign out | 12.1a–d |
+| Play | (the group) | 11.1a–d, 11.2a–c, 13.1a–d |
+| Play | Default mode | 13.1a–d, 13.4a–c |
+| Play | Timer | 13.1a–d, 13.2a–d, 13.3a–d |
+| Play | Auto-advance | 13.1a–d |
+| Notifications | (the group) | 11.1a–d, 11.2a–c, 14.1a–d |
+| Notifications | Per-channel switches | 14.1a–d, 14.2a–d |
+| Notifications | Quiet hours | 14.1a–d, 14.4a–c |
+| Notifications | Reminder time | 14.1a–d, 14.3a–c |
+| Accessibility | (the group) | 11.1a–d, 11.2a–c, 15.1a–d |
+| Accessibility | Dyslexia-friendly font | 15.1a–d |
+| Accessibility | High contrast | 15.1a–d |
+| Accessibility | Reduce Motion override | 15.1a–d |
+| Accessibility | Larger answer buttons | 15.1a–d |
+| Sound and haptics | (the group) | 11.1a–d, 11.2a–c, 15.2a–d |
+| Sound and haptics | Sound effects | 15.2a–d |
+| Sound and haptics | Music | 15.2a–d |
+| Sound and haptics | Volume | 15.2a–d |
+| Sound and haptics | Haptics | 15.2a–d |
+| Language | (the group) | 11.1a–d, 11.2a–c, 16.1a–d |
+| Language | App language | 16.1a–d, 16.2a–c |
+| Language | Content languages | 16.1a–d, 16.3a–c |
+| Privacy | (the group) | 11.1a–d, 11.2a–c, 17.1a–d |
+| Privacy | Profile visibility (V1) | V1, not drawn |
+| Privacy | Analytics consent | 17.1a–d, 17.2a–c |
+| Privacy | Data export (V1) | V1, not drawn |
+| Privacy | Delete account | 17.1a–d |
+| Blocked users | (the group) | 11.1a–d, 11.2a–c, 18.1a–d |
+| Blocked users | List | 18.1a–d |
+| Blocked users | Unblock | 18.1a–d, 18.3a–c |
+| Subscription (V1) | (the group) | V1, not drawn |
+| Help | (the group) | 11.1a–d, 11.2a–c, 19.1a–d |
+| Help | FAQ | 19.1a–d |
+| Help | Contact support | 19.1a–d |
+| Help | Community guidelines | 19.1a–d |
+| Help | Report a problem | 19.1a–d |
+| About | (the group) | 11.1a–d, 11.2a–c, 19.2a–d |
+| About | Version | 19.2a–d |
+| About | Build | 19.2a–d |
+| About | OTA update ID | 19.2a–d |
+| About | Licences | 19.2a–d |
+| About | Terms | 19.2a–d |
+| About | Privacy policy | 19.2a–d |
+<!-- settings:end -->
+
+| Requirement | Where |
+|---|---|
+| PRF-01 | Board 9: avatar, username, level, XP to the next level, current and best streak, quizzes played, accuracy, badges (9.1); a new player's zeros (9.2) |
+| BDG-01 | Board 10: the 15 badges in four sections and four tile states (10.1); the sheet unlocked, in progress and locked (10.2 to 10.4); "A draw doesn't count" on the challenge badges' goals (ADR 0117) |
+| §7.11 (done-when) | The table above; Settings index board 11; boards 12 to 19 |
+| A11Y-08, D13 | 13.1's footer and 13.2's dialog line: speed still earns points under every timer; 13.3 Untimed by default at accessibility sizes (ADR 0115) |
+| A11Y-12 | 15.1: high-contrast theme (its HC frame shows it on), larger answer buttons, dyslexia-friendly font; the Reduce motion override |
+| NTF-02, NTF-03, NTF-04 | 14.1 (three channels, q6; the reminder once a day; quiet hours 10:00 PM to 8:00 AM); 14.2 permission off (DS-02 D4); 14.3 and 14.4 the pickers |
+| L10N-03 | 16.1 and 16.2: the device language with an English override (q8) |
+| PRIV-04 | 17.1 and 17.2: the analytics switch everywhere, its default per FE-20 and FE-21 (q9) |
+| PRIV-02, ONB-09 | 17.1's Delete account leads to DS-05 board 14 |
+| SOC-03, SAFE-02 | Board 18: the list, Unblock with Undo, empty, offline |
+| SAFE-04, PRIV-09 | 19.1 (support contact, community guidelines), 19.2 (terms, privacy policy), 19.4 (the in-app browser) |
+| §21.2 forced update | Board 20: the takeover (20.1), offline from the last config (20.2), waiting for a quiz and its results (20.3); "Your progress is saved" (q19) |
+| A11Y-01, -03, -05, -07 | The notes beside every row; AX frames on each screen's default and densest state; state in words beside every switch, badge and colour; targets per board |
 
 ## 4. Decisions
 
@@ -78,9 +157,18 @@ Part B adds PRF-01, BDG-01's grid, every §7.11 group, NTF-02 to NTF-04, PRIV-02
 10. **Report's note** is the platform text field inside the sheet (ADR 0110); DS-03 16.3 drew the sheet without it. No new component.
 11. **Generator:** the boards import DS-04's `lib.mjs` with `out` and `label` (DS-06's commit `9fee9f6`, cherry-picked); nothing in it is edited. `tagProposed`, which `lib.mjs` calls for a row's `proposed` field, is not defined there, so no row uses `proposed`.
 
-Part B adds its decisions below, numbered on.
+12. **Profile visibility is not drawn** (q5): §7.11's Privacy row now reads "(V1, with PRF-04)" in spec 1.7, and ADR 0117's consequences say why.
+13. **Settings is a stack over the tabs** with one row per MVP group, each with a live summary (11.1), in three blocks by use. Inside a group, rows have no leading icons; Material list items, switches, slider and dialogs are DS-03 16.5 and 16.6, unrestyled.
+14. **At the largest text a switch or slider sits under its label** (16.5) and leading icons drop; Settings text is system type and scales uncapped (2×), like DS-03's dialogs.
+15. **The profile shows "Level 6" once**, under the username; the XPBar beside it keeps only "14 of 120 XP to level 7" (9.1). The LevelBadge on the avatar is hidden (12.3).
+16. **The badge set** (10.1) is 15 badges: seven streak milestones (STK-06), two perfect scores, four topics, two challenge wins. Names and goals are sample content for BE's catalogue.
+17. **Timer at accessibility sizes** (13.3): the row reads "Untimed, at large text sizes" and its footer says how to change it; choosing any option makes it the player's own (ADR 0115).
+18. **Notifications with the permission off** (14.2) keep the player's choices, show every switch off and disabled, and offer only "Open system settings" (DS-02 D4).
+19. **Unblock has no confirmation**, only Undo (18.3): it is easy to reverse; Block keeps its alert (7.2). Unblock works offline, as Block does.
+20. **Contact support shows the address** with no reply-time promise (19.1), in line with q10.
+21. **The forced update** has no header, no Back and one action; offline it shows from the last config with the button enabled (20.2); a config that arrives mid-quiz waits for the results to close (20.3).
 
-## 5. Copy (part A)
+## 5. Copy
 
 Final copy is on the boards, written to design standards §4. Strings with a variable or a plural, with proposed i18n keys:
 
@@ -102,10 +190,29 @@ Final copy is on the boards, written to design standards §4. Strings with a var
 | `report.note.count` | {len} of 500. Only our team reads it. | Intl number |
 | `block.alert.body` | {first} won’t be able to challenge you, and you won’t see each other’s challenges. Open challenges between you end now. {first} isn’t told. | none |
 
-## 6. Checks run (part A)
+Part B:
 
-- `states.mjs --check` on this record: passes (table above, 15 files, 177 frames).
-- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 15 files.
+| Key | String | Forms |
+|---|---|---|
+| `profile.xp.toNext` | {at} of {range} XP to level {next} | Intl number |
+| `profile.stat.days` | {n} days / 1 day / 0 days | Intl plural |
+| `profile.badges.count` | {n} of 15 | Intl number; the total follows the catalogue |
+| `profile.offline.updated` | Updated when you were last online, today at {time}. | Intl relative date, device clock format |
+| `badges.earned` | {n} of 15 earned | Intl number |
+| `badges.sheet.earnedOn` | Earned on {date} | Intl date, no year in the current year |
+| `badges.progress` | {done} of {goal} | Intl number |
+| `settings.summary.blocked` | {n} players / 1 player / None | Intl plural |
+| `settings.notifications.reminder` | Streak reminder at {time} | device clock format |
+| `settings.play.timer.footer` | Speed still earns points, whichever timer you choose: the bonus counts against the standard time. | none |
+| `settings.play.goal` | {goal} · {xp} XP a day | Intl number |
+| `settings.blocked.date` | Blocked on {date} | Intl date |
+| `settings.blocked.undone` | {name} unblocked | none |
+| `update.body` | This version of Octoday can't connect to our servers any more. Update to keep playing. Your progress is saved. | none |
+
+## 6. Checks run
+
+- `states.mjs --check` on this record: passes (both tables above; 29 files, 318 frames).
+- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 29 files.
 - Contrast: no colour pair outside DS-03's (`contrast.txt`); `contrast.mjs` not needed.
 - Every board looked at by eye in light, dark, high contrast and largest text.
 
@@ -114,8 +221,11 @@ Final copy is on the boards, written to design standards §4. Strings with a var
 1. DS-03's ChallengeCard board does not show the draw state or the "someone" waiting copy (proposed ticket, ADR 0117 consequences).
 2. BE-15: one opponent per challenge set atomically by the first accept; the same answer for a missing code and a blocked sender (q13); the code format (q20).
 3. BE-14: the four reason lists (q11).
-4. FE-21: sync keeps running under the forced update (q19), for part B.
+4. FE-21: sync keeps running under the forced update (q19), so 20.1's "Your progress is saved" holds.
+5. FE-20: `settings/timer` (§8.3) is iPhone's menu or goes; Android uses the dialog (13.2, plan §10.5).
+6. FE-20 and FE-21: the analytics switch's default per region (17.1, q9); the channel IDs for the three switches (14.1, q6).
+7. BE: the badge catalogue (names, goals, thresholds) for the 15 drawn on board 10.
 
 ## 8. Not provable here
 
-Real-device checks (TalkBack order, the system share sheet and keyboard, Android's own dropdown and alert at 200% font) wait for FE-16 and FE-17's builds.
+Real-device checks (TalkBack order, the system share sheet and keyboard, Android's own dropdown and alert at 200% font) wait for FE-16 and FE-17's builds; part B's (the platform time picker, the in-app browser, the system notification settings, the Play Store page from Update Octoday) wait for FE-19 to FE-21's.

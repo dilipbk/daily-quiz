@@ -6,11 +6,11 @@ Build a board: `pnpm exec node docs/design/checks/ds-07/b01.mjs` (Google Chrome 
 Look at a board: `OUT=$PWD/docs/design/checks/ds-07/out sh docs/design/checks/ds-04/shot.sh <board-file> <W> <H> <x> <y> <w> <h> [scale]`.
 Only the `.json` measurements and `out/canvas.json` are committed.
 
-Part A (boards 1 to 8: compete, challenges, block, report) is built. Part B adds boards 9 to 20 (profile, badges, Settings, forced update) as `b09.mjs` on, with its own `g-*.mjs`, a second table in `states.mjs` for the §7.11 groups, and its rows in `canvas.mjs` (the last group already picks boards 9 and up).
+Part A (boards 1 to 8: compete, challenges, block, report) and part B (boards 9 to 20: profile, badges, Settings, forced update) are built. Part B's helpers are in `g-settings.mjs` (Material list rows, switch, slider, dialogs, profile and badge parts); each Settings row carries `machine.set` for the second table in `states.mjs`.
 
 ## Checks
 
-`pnpm exec node docs/design/checks/ds-07/states.mjs --check docs/design/ds-07-compete-profile-settings.md` prints the challenge-state table and fails if a state has no frame, a row lacks a light and a dark frame, a board has a layout issue, or the record's table differs.
+`pnpm exec node docs/design/checks/ds-07/states.mjs --check docs/design/ds-07-compete-profile-settings.md` prints the challenge-state table and the §7.11 table, and fails if a state or a §7.11 row has no frame, a row lacks a light and a dark frame, a board has a layout issue, or either of the record's tables differs.
 
 ## Publish to the canvas
 

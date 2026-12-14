@@ -1,0 +1,54 @@
+{
+ "file": "ds07-10-badges-1.dc.html",
+ "n": 10,
+ "title": "10 Badges (1 of 3)",
+ "w": 2244,
+ "h": 6081,
+ "frames": 7,
+ "ids": [
+  "10.1a",
+  "10.1b",
+  "10.1c",
+  "10.1d",
+  "10.2a",
+  "10.2b",
+  "10.2c"
+ ],
+ "reqs": "BDG-01, STK-06, ADR 0117 (q2: a draw is not a win), §8.3 (profile)/badges, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "10.1",
+   "title": "The grid: unlocked, New, locked and in progress",
+   "ids": [
+    "10.1a",
+    "10.1b",
+    "10.1c",
+    "10.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "10.2",
+   "title": "The sheet: unlocked, with its date",
+   "ids": [
+    "10.2a",
+    "10.2b",
+    "10.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

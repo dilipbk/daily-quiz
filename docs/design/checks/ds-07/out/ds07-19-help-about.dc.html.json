@@ -1,0 +1,111 @@
+{
+ "file": "ds07-19-help-about.dc.html",
+ "n": 19,
+ "title": "19 Settings: Help, and About",
+ "w": 2244,
+ "h": 4869,
+ "frames": 14,
+ "ids": [
+  "19.1a",
+  "19.1b",
+  "19.1c",
+  "19.1d",
+  "19.2a",
+  "19.2b",
+  "19.2c",
+  "19.2d",
+  "19.3a",
+  "19.3b",
+  "19.3c",
+  "19.4a",
+  "19.4b",
+  "19.4c"
+ ],
+ "reqs": "§7.11 Help, §7.11 About, SAFE-04, PRIV-09, SAFE-01 (8.11), §21.2 (update ID), A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "19.1",
+   "title": "Help",
+   "ids": [
+    "19.1a",
+    "19.1b",
+    "19.1c",
+    "19.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Help",
+     "Help: FAQ",
+     "Help: Contact support",
+     "Help: Community guidelines",
+     "Help: Report a problem"
+    ]
+   }
+  },
+  {
+   "id": "19.2",
+   "title": "About",
+   "ids": [
+    "19.2a",
+    "19.2b",
+    "19.2c",
+    "19.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "About",
+     "About: Version",
+     "About: Build",
+     "About: OTA update ID",
+     "About: Licences",
+     "About: Terms",
+     "About: Privacy policy"
+    ]
+   }
+  },
+  {
+   "id": "19.3",
+   "title": "The licences list",
+   "ids": [
+    "19.3a",
+    "19.3b",
+    "19.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "19.4",
+   "title": "A legal page in the in-app browser",
+   "ids": [
+    "19.4a",
+    "19.4b",
+    "19.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

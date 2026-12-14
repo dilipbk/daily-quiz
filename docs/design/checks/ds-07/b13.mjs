@@ -1,0 +1,31 @@
+import { bd, set, row, group, SN, SET_NOT } from './g-settings.mjs';
+import { choiceDialog } from '../ds-04/g-today.mjs';
+
+const D13 = 'Speed still earns points, whichever timer you choose: the bonus counts against the standard time.';
+const N = { ...SN };
+const play = (ctx, o = {}) => set(ctx, 'Play', [group(ctx, 'Quizzes', [row(ctx, { label: 'Default mode', sub: 'Standard', an: o.an ? 2 : 0 }),
+  row(ctx, { label: 'Timer', sub: o.ax ? 'Untimed, at large text sizes' : 'Standard', an: o.an ? 3 : 0 })], o.ax ? `At large text sizes questions have no clock until you choose a timer. ${D13}` : D13, { anFoot: o.an ? 4 : 0 }),
+  group(ctx, '', [row(ctx, { label: 'Auto-advance', sub: 'Go to the next question after the explanation', trail: 'switch', on: false, an: o.an ? 5 : 0 }), row(ctx, { label: 'Daily goal', sub: 'Regular · 50 XP a day', an: o.an ? 6 : 0 })])], { an: o.an ? 1 : 0, layer: o.layer });
+const TIMER = (pick) => ({ title: 'Timer', body: 'Speed still earns points, whichever you choose.', options: [['Standard', 'The usual time for each question', pick === 0], ['Extended ×1.5', 'Half as much time again', pick === 1], ['Extended ×2', 'Twice the usual time', pick === 2], ['Untimed', 'No clock. Questions never time out.', pick === 3]] });
+const MODE = { title: 'Default mode', body: 'You can change the mode for any quiz before it starts.', options: [['Standard', 'A clock and the speed bonus', true], ['Relaxed', 'No clock and no speed bonus. Full XP.', false]] };
+
+const B = { n: 13, file: 'ds07-13-play.dc.html', title: 'Settings: Play', short: 'Play', reqs: '§7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07',
+  intro: 'How quizzes play (§7.11 Play): the default mode (PLAY-02), the timer (A11Y-08) with the D13 line in its footer and in its dialog, auto-advance (off by default), and the daily goal, which opens DS-04 board 6’s dialog. On Android the timer is a single-choice dialog (DS-03 16.6), so `settings/timer` is iPhone’s menu or goes (plan §10.5; FE-20 decides).',
+  notDrawn: `The daily-goal dialog: DS-04 board 6, cited. ${SET_NOT}`,
+};
+const R = [
+  { id: '13.1', machine: { set: ['Play', 'Play: Default mode', 'Play: Timer', 'Play: Auto-advance'] }, title: 'Default', variants: 'L D HC AX', screen: (ctx) => play(ctx, { an: true }),
+    desc: 'Standard mode, Standard timer, auto-advance off. The footer under Timer is the D13 line §7.11 asks for, in words a player reads once: speed still earns points, whichever timer they choose.',
+    notes: { 'Reading order': ['“Play”, heading', '“Quizzes”, heading; “Default mode, Standard”, button', '“Timer, Standard”, button', 'Footer: the D13 line', '“Auto-advance, Go to the next question after the explanation, switch, off”', '“Daily goal, Regular, 50 XP a day”, button'], ...N,
+      'Taps': '2 to change the timer (row, option); the dialog closes on the choice.', 'Copy forms': '“{goal} · {xp} XP a day”: Intl number.' } },
+  { id: '13.2', machine: { set: ['Play: Timer'] }, title: 'The timer dialog', variants: 'L D AX', screen: (ctx) => play(ctx, { layer: choiceDialog(ctx, TIMER(0)) }),
+    desc: 'DS-03 16.6’s single-choice dialog. The supporting line repeats D13. Choosing applies and closes; Cancel, Back or the scrim keep the old value. At the largest text the options scroll inside the dialog while the title and Cancel stay (16.6).',
+    notes: { 'Reading order': ['“Timer”, dialog title', '“Speed still earns points, whichever you choose.”', '“Standard, The usual time for each question, radio button, checked, 1 of 4” (focus starts here)', 'Extended ×1.5, Extended ×2, Untimed', '“Cancel”, button'], ...N, 'Taps': '1 to choose.', 'Copy forms': 'No variable.' } },
+  { id: '13.3', machine: { set: ['Play: Timer'] }, title: 'At accessibility text sizes: Untimed by default', variants: 'AX', frames: [['a', 'L', 'Light: the copy'], ['b', 'D', 'Dark: the copy'], ['c', 'AX', 'Largest text']].map(([s, v, label]) => ({ id: `13.3${s}`, v, label, screen: (ctx) => play(ctx, { ax: true }) })),
+    desc: 'ADR 0115: at accessibility text sizes (AX1 to AX5, Android font scale 1.5 or more) the timer is Untimed until the player chooses one. The row says why, “Untimed, at large text sizes”, and the footer says how to change it. Choosing any option here, Untimed included, makes it the player’s own choice. The light and dark frames show the same copy at the default size, to check it in both themes.',
+    notes: { 'Reading order': ['“Play”', '“Default mode, Standard”', '“Timer, Untimed, at large text sizes”, button', 'Footer: “At large text sizes questions have no clock until you choose a timer.” and the D13 line', 'Auto-advance; Daily goal'], ...N, 'Taps': 'As 13.1.', 'Copy forms': 'No variable.' } },
+  { id: '13.4', machine: { set: ['Play: Default mode'] }, title: 'The default-mode dialog', variants: 'L D', screen: (ctx) => play(ctx, { layer: choiceDialog(ctx, MODE) }),
+    desc: 'Standard or Relaxed (PLAY-02). Relaxed’s line says plainly what it costs and what it keeps: no speed bonus, full XP.',
+    notes: { 'Reading order': ['“Default mode”, dialog title', 'The line', '“Standard, A clock and the speed bonus, radio button, checked, 1 of 2”', '“Relaxed, No clock and no speed bonus. Full XP.”', '“Cancel”'], ...N, 'Taps': '1 to choose.', 'Copy forms': 'No variable.' } },
+];
+bd({ ...B, rows: R });

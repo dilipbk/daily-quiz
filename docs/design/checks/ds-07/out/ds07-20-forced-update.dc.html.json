@@ -1,0 +1,81 @@
+{
+ "file": "ds07-20-forced-update.dc.html",
+ "n": 20,
+ "title": "20 Forced update",
+ "w": 2244,
+ "h": 4042,
+ "frames": 10,
+ "ids": [
+  "20.1a",
+  "20.1b",
+  "20.1c",
+  "20.1d",
+  "20.2a",
+  "20.2b",
+  "20.2c",
+  "20.3a",
+  "20.3b",
+  "20.3c"
+ ],
+ "reqs": "§21.2, /config minAppVersion and updateUrl (ADR 0024), q19, OFF-03, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "20.1",
+   "title": "The takeover",
+   "ids": [
+    "20.1a",
+    "20.1b",
+    "20.1c",
+    "20.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "20.2",
+   "title": "Offline: it still shows, from the last config",
+   "ids": [
+    "20.2a",
+    "20.2b",
+    "20.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "20.3",
+   "title": "It waits for a quiz and its results, then takes over at Today",
+   "ids": [
+    "20.3a",
+    "20.3b",
+    "20.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "20.1a:811/915",
+  "20.1b:811/915",
+  "20.1c:811/915",
+  "20.1d:1020/1230",
+  "20.2a:811/915",
+  "20.2b:811/915",
+  "20.2c:811/915",
+  "20.3b:785/915"
+ ]
+}

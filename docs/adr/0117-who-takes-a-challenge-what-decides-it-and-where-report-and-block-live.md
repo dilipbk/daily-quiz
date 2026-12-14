@@ -31,4 +31,5 @@ Spec amendments, version 1.7: CHL-01 (who takes it, what decides it), BDG-01 (a 
 - BE-15 stores one opponent per challenge, set atomically by the first accept; a second accept gets "taken". It returns the same answer for a code that does not exist and for a blocked sender (DS-07 question 13).
 - FE-16 and FE-17 draw the draw state, the taken landing and the waiting copy from DS-07 boards 1, 2, 5 and 6. DS-03's own ChallengeCard board does not yet show the draw state; that change is a proposed ticket.
 - A challenge from a group chat reaches one player. A sender who wants several opponents sends several challenges.
+- Profile visibility (§7.11 Privacy) is V1, with PRF-04: until other players' profiles exist there is nothing for it to hide, so Settings, Privacy has no such row in the MVP (the PM's ruling on DS-07's question 5; spec 1.7).
 - Rejected: everyone who opens the link plays it (a leaderboard per link), because it changes the comparison from 1v1 to a list and the metric to a ratio over many; keeping ONB-01 whole and holding the challenge on Today until after the first quiz, because it delays the reason the player installed the app.

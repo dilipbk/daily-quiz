@@ -1,0 +1,108 @@
+{
+ "file": "ds07-09-profile.dc.html",
+ "n": 9,
+ "title": "9 Profile",
+ "w": 2244,
+ "h": 6640,
+ "frames": 16,
+ "ids": [
+  "9.1a",
+  "9.1b",
+  "9.1c",
+  "9.1d",
+  "9.2a",
+  "9.2b",
+  "9.2c",
+  "9.3a",
+  "9.3b",
+  "9.3c",
+  "9.4a",
+  "9.4b",
+  "9.4c",
+  "9.5a",
+  "9.5b",
+  "9.5c"
+ ],
+ "reqs": "PRF-01, BDG-01, XP-02, STK-01, §8.3 (profile)/index, q18, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "9.1",
+   "title": "Default",
+   "ids": [
+    "9.1a",
+    "9.1b",
+    "9.1c",
+    "9.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "9.2",
+   "title": "A new player: zeros, badges locked",
+   "ids": [
+    "9.2a",
+    "9.2b",
+    "9.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "9.3",
+   "title": "Loading",
+   "ids": [
+    "9.3a",
+    "9.3b",
+    "9.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "9.4",
+   "title": "Offline, with cached values",
+   "ids": [
+    "9.4a",
+    "9.4b",
+    "9.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "9.5",
+   "title": "Couldn’t load",
+   "ids": [
+    "9.5a",
+    "9.5b",
+    "9.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

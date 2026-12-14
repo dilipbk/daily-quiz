@@ -1,0 +1,51 @@
+{
+ "file": "ds07-10-badges-3.dc.html",
+ "n": 10,
+ "title": "10 Badges (3 of 3)",
+ "w": 1792,
+ "h": 2597,
+ "frames": 6,
+ "ids": [
+  "10.5a",
+  "10.5b",
+  "10.5c",
+  "10.6a",
+  "10.6b",
+  "10.6c"
+ ],
+ "reqs": "BDG-01, STK-06, ADR 0117 (q2: a draw is not a win), §8.3 (profile)/badges, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "10.5",
+   "title": "No badges yet",
+   "ids": [
+    "10.5a",
+    "10.5b",
+    "10.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "10.6",
+   "title": "Offline",
+   "ids": [
+    "10.6a",
+    "10.6b",
+    "10.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
