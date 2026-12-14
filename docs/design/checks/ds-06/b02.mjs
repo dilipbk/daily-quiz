@@ -1,4 +1,4 @@
-import { xboard, conditions, exploreShell, homeItems, skel, skChips, skLine, px } from './g-explore.mjs';
+import { xboard, conditions, exploreShell, homeItems, skel, skChips, skLine } from './g-explore.mjs';
 
 const blocks = (ctx) => `${skChips(ctx)}${skLine(ctx)}<!--msg--><div style="display: flex; gap: 12px">${skel(ctx, 150, 16, '164px')}${skel(ctx, 150, 16, '164px')}</div>${skLine(ctx)}<div style="display: flex; gap: 12px">${skel(ctx, 150, 16, '164px')}${skel(ctx, 150, 16, '164px')}</div>${skLine(ctx, '55%')}<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">${skel(ctx, 148, 16)}${skel(ctx, 148, 16)}</div>`;
 xboard({ n: 2, file: 'ds06-02-explore-conditions.dc.html', title: 'Explore home: conditions', short: 'Explore', reqs: 'EXP-01, EXP-05, OFF-06, OFF-07, §11.4',

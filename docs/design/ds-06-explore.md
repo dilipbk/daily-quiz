@@ -18,7 +18,7 @@ This is the screen index for DS-06 until `docs/design/screens.md` exists (DS-09)
 | Board (canvas file) | Frames | Requirements |
 |---|---|---|
 | 1 Explore home (`ds06-01-explore-home-1.dc.html`) | 1.1 Default: 1.1a, 1.1b, 1.1c, 1.1d<br>1.2 Scrolled to the category grid: 1.2a, 1.2b, 1.2c, 1.2d | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
-| 1 Explore home (`ds06-01-explore-home-2.dc.html`) | 1.3 An interest chip picked: 1.3a, 1.3b, 1.3c, 1.3d | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
+| 1 Explore home (`ds06-01-explore-home-2.dc.html`) | 1.3 An interest chip picked: 1.3a, 1.3b, 1.3c, 1.3d<br>1.4 A chip with no quiz on any shelf: 1.4a, 1.4b, 1.4c | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
 | 2 Explore home: conditions (`ds06-02-explore-conditions.dc.html`) | 2.1 Loading: 2.1a, 2.1b, 2.1c<br>2.2 Slow: after 3 s and after 6 s: 2.2a, 2.2b, 2.2c, 2.2d, 2.2e<br>2.3 Error: 2.3a, 2.3b, 2.3c<br>2.4 Offline, with the saved copy: 2.4a, 2.4b, 2.4c, 2.4d<br>2.5 Offline, nothing saved: 2.5a, 2.5b, 2.5c | EXP-01, EXP-05, OFF-06, OFF-07, §11.4 |
 | 3 Domain (`ds06-03-domain.dc.html`) | 3.1 Default: 3.1a, 3.1b, 3.1c, 3.1d<br>3.2 Loading: 3.2a, 3.2b, 3.2c<br>3.3 Slow: after 3 s and after 6 s: 3.3a, 3.3b, 3.3c, 3.3d, 3.3e<br>3.4 Error: 3.4a, 3.4b, 3.4c<br>3.5 Offline, with the saved copy: 3.5a, 3.5b, 3.5c | EXP-02, EXP-05, §8.2, A11Y-01, A11Y-03 |
 | 4 Topic quiz list (`ds06-04-topic.dc.html`) | 4.1 Default: 4.1a, 4.1b, 4.1c, 4.1d<br>4.2 Filters on: 4.2a, 4.2b, 4.2c<br>4.3 No results with filters: 4.3a, 4.3b, 4.3c, 4.3d<br>4.4 Empty topic: 4.4a, 4.4b, 4.4c | EXP-02, EXP-04, EXP-05, §8.2, A11Y-01, A11Y-03 |
@@ -44,7 +44,7 @@ The done-when is that loading, empty, no-results and offline each have an artboa
 <!-- states:start -->
 | Screen | `loading` | `empty` | `no-results` | `offline` |
 |---|---|---|---|---|
-| Explore home | 2.1a–c | n/a: every domain has topics (ADR 0114 d11) | n/a: a chip that empties every shelf leaves the grid (board 1) | 2.4a–d, 2.5a–c |
+| Explore home | 2.1a–c | n/a: every domain has topics (ADR 0114 d11) | 1.4a–c | 2.4a–d, 2.5a–c |
 | Domain | 3.2a–c | n/a: every domain has topics (ADR 0114 d11) | n/a: no search or filter of its own | 3.5a–c |
 | Topic | 5.1a–c, 5.2a–c | 4.4a–c | 4.3a–d | 5.5a–c, 5.8a–c |
 | Collection | 6.3a–c | 6.2a–c | n/a: no search or filter of its own | 6.6a–c, 6.7a–c |
@@ -58,7 +58,7 @@ The done-when is that loading, empty, no-results and offline each have an artboa
 | EXP-01 | Board 1: the native search bar, interest chips (the filter row, q2), the three collections as shelves, and the category grid in category colours and icons (1.2) |
 | EXP-02 | Boards 1, 3, 4: domain, topic, quiz list, each a push. The player's level in a topic is V1 |
 | EXP-03 | Boards 7 to 9: quizzes and topics, recent searches (7.1), a typo that still finds (8.2), topics suggested on no results (8.4). Creators are V2 |
-| EXP-04 | Board 10 and the category row on board 8: chips in a sheet. No dropdown on any board. Language waits for V1 (q3) |
+| EXP-04 | Board 10 and the category row on board 8: chips in a sheet. No dropdown on any board. Language comes with content languages (q3, L10N-04, ADR 0116) |
 | EXP-05 | Board 5: first-page skeleton, next page, a failed next page, end of list, offline end. Virtualization and the cursor are annotated for FE-14 |
 | PLAY-01 | Board 11: title, cover (the category paper, since `cover` is null, ADR 0114 d4), domain and topic, question count, duration, difficulty, question types. Play is the primary, Challenge a friend the secondary. No creator and no rating (ADR 0116) |
 | PLAY-02 | Board 11: Standard or Relaxed above Play on a first play (radio rows at the largest text, where the Standard line says the clock is hidden, ADR 0115), and Practice as the primary of a completed quiz, with "Timed. Half XP." and no mode choice (q8, PM ruling of 2026-12-15) |
@@ -69,8 +69,8 @@ The done-when is that loading, empty, no-results and offline each have an artboa
 
 The PM's rulings of 2026-12-14 on the plan's questions:
 
-1. **q1, owner (grilling):** quiz detail shows neither creator nor rating at MVP. Both come in V1 with creator tools. PLAY-01 is amended and the decision is recorded in ADR 0116 (Proposed).
-2. **q2, owner (grilling):** the interest chips are DS-03 11.2's single-select filter row. Picking one filters the collection shelves to that domain. "All" clears it, and the grid stays. The catalogue's quiz already carries its domain (`quizSchema.domain`, and a collection page is a page of quizzes), so **the app filters the shelves itself**: no contract line is needed. If no shelf holds a quiz of the picked domain, the shelves collapse and the grid stays.
+1. **q1, owner (grilling):** quiz detail shows neither creator nor rating at MVP. Both come in V1 with creator tools. PLAY-01 is amended and the decision is recorded in ADR 0116 (Proposed), with q2, q3 and the Practice ruling.
+2. **q2, owner (grilling):** the interest chips are DS-03 11.2's single-select filter row. Picking one filters the collection shelves to that domain. "All" clears it, and the grid stays. The catalogue's quiz already carries its domain (`quizSchema.domain`, and a collection page is a page of quizzes), so **the app filters the shelves itself**: no contract line is needed. If no shelf holds a quiz of the picked domain, the shelves collapse, a line says so, Browse opens that domain and the grid stays (1.4).
 3. q3 to q21 as the plan proposed. No language filter while there is one content language (q3). Question types use player words (q4). Duration buckets are 3 and 6 minutes (q5). Filters apply per screen and clear on leaving (q6). Play and Challenge are disabled offline, with the reason and Go to Today (q7). Play modes are on detail, citing PLAY-02 (q8). Challenge's send flow is DS-07's (q9). Collections come before the grid (q10). Recent searches are kept on the device only, the last 8, and "Clear all" has no alert (q11). There is no "did you mean" line (q12). Search offline makes no request (q13). Suggestions start at 2 characters (q14). Tap counts: 3 from a shelf, 5 from the grid (q15). The neutral filter chip is CategoryChip's "All" variant (q16). The lib option is in the first commit (q17). Shelves use M tiles, and S rows at the largest text (q18). Collections are drawn without their rules (q19). Card states need FE-14 to join the player's sessions (q20). Topic and suggestion rows are Material list items (q21).
 4. **Drawn here, not in the plan:**
    - At the largest text, only quiz detail's primary stays pinned. Challenge a friend, then the play mode, end the page just above it, so the page keeps most of the screen and the mode comes straight before the primary in focus order.
@@ -78,7 +78,7 @@ The PM's rulings of 2026-12-14 on the plan's questions:
    - Three domain icons DS-04's set lacked (Math & Logic, Technology, Entertainment) are drawn in the same stroke style, in `g-explore.mjs`. DS-12 replaces all of them.
 
 5. **Fix round 1, after the critique of 2026-12-15** (each finding's answer is in the critique's Response):
-   - **Practice is the replay (PM ruling, PLAY-02):** a completed quiz shows Practice as its primary, with "Timed. Half XP." and no Standard or Relaxed choice. The choice appears only on a first play.
+   - **Practice is the replay (PM ruling, PLAY-02):** a completed quiz shows Practice as its primary, with "Timed. Half XP." and no Standard or Relaxed choice. The choice appears only on a first play (ADR 0116).
    - **The Standard line at accessibility text sizes (ADR 0115):** "No clock at this text size. Faster correct answers still earn bonus points."
    - **Explore's pushes keep the tab bar:** domain, topic and collection are routes in the Explore tab's stack (§8.3), so boards 3 to 6 draw it, and the filter sheet opens over it. Quiz detail is a shared route outside the tabs and has none.
    - **Largest text:** quiz detail's frames are drawn to the true end of the page, with a bottom inset as tall as the pinned bar. The filter sheet opens at its tallest detent inside one screen: its title row and primary stay, and the chip groups scroll between them. On a topic with no results, the mascot is left out and Clear filters comes before the line.
@@ -91,7 +91,7 @@ The PM's rulings of 2026-12-14 on the plan's questions:
 
 ## 5. Copy
 
-Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Practice", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." Every string has a key in `checks/ds-06/copy.tsv` (key, string, forms, frames; 129 keys, DS-04's format). Quiz titles, descriptions, topic and category names are catalogue content (ADR 0114), so they have no key. Screen-reader labels use commas, never the visible " · ", which a screen reader reads aloud, and they leave the role to the element (design standards 4.4).
+Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Practice", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." Every string has a key in `checks/ds-06/copy.tsv` (key, string, forms, frames; 130 keys, DS-04's format). Quiz titles, descriptions, topic and category names are catalogue content (ADR 0114), so they have no key. Screen-reader labels use commas, never the visible " · ", which a screen reader reads aloud, and they leave the role to the element (design standards 4.4).
 
 ## 6. Checks run
 
@@ -104,6 +104,7 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - No new colour pair and no new token: every colour on a phone comes from `tokens.json` through `mkCtx`, so `contrast.mjs` was not re-run.
 - Fix round 1 (2026-12-15): every board rebuilt with 0 layout issues and under 8000 px. Board 1 reached 8821 px with 1.2d, so it is split into `-1` and `-2`. `states.mjs --check` passes. Looked at in screenshots: 1.1d, 1.2d, 3.1a, 4.1d, 4.2a, 4.3a, 4.3d, 4.4a, 5.3a, 5.5a, 6.3a, 6.5a, 6.7a, 8.5a, 9.4a, 10.1a, 10.1d, 10.2d, 10.4a, 11.1d, 11.2d, 11.3a, 11.4a, 12.4a, 12.6a and 12.6d. The positions in §3 were measured on the built boards.
 - Fix round 2 (2026-12-15, `ds-06-critique-round-2.md` §7): every board rebuilt, 19 files and 208 frames with 0 layout issues, all under 8000 px; `states.mjs --check` passes. Looked at in screenshots: 1.1a to 1.1d, 1.2a to 1.2d, 3.1a to 3.1d, 4.1a, 6.1a, 7.1d, 9.4a to 9.4d, 10.1d, 10.2d and 11.3a. Published to the canvas page "Explore (DS-06)" as version `1797275115-f974`; every `ds06-*` file and `canvas.json` match the build by sha256, and no `ds04-*`, `ds05-*` or `ds07-*` file changed.
+- Review fix run (2026-12-15, independent review of PR #167): Explore home's no-results state is drawn as 1.4 (Arts & Literature picked, a domain no shelf holds). DS-04's lib gained `sheet` `maxHeight`, tertiary `trailing` and `keyboard` `action` options, so DS-06 no longer patches its markup; every DS-04 board rebuilt with byte-identical measurements and `ds-04/states.mjs --check` passes. Every DS-06 board rebuilt, 19 files and 211 frames with 0 layout issues; `states.mjs --check` passes. Looked at in screenshots: 1.4a to 1.4c and 10.1a to 10.1d (the only other markup change: Clear all keeps its width).
 
 ## 7. Open points for the PM
 

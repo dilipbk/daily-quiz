@@ -101,5 +101,5 @@ The designer's answers, fix round 2 (2026-12-15), with the PM's rulings. All 19 
 - **New 9 (the tick on "8 questions"): fixed.** The question count uses a list icon; the tick is left only for correct.
 - **New 10 (motion notes with no token): fixed.** 1.2: "scale 0.98 and a 12% veil of the ink (instant)"; 12.5: "The button's spinner turns (DS-03 decision 37)."
 - **Round-1 14 (illustration slot note not verified): answered.** Board 1.2's Tokens note reads: "The 36 dp icon is the illustration slot (EXP-01): DS-12's eleven domain illustrations take its place."
-- **Round-1 17 (fixtures disagree): fixed.** One set on every board: Planets by Size and Prime Numbers are completed, Moon Landings is in progress, the rest are new (1.1, 1.3, 3.1, 4.1, 6.1, 10.x). The notes and description of 4.1 now use Moon Landings' own count ("3 of 6 answered").
+- **Round-1 17 (fixtures disagree): fixed.** One set on every board: Planets by Size and Prime Numbers are completed, Moon Landings is in progress (on board 1 also Ancient Rome in progress and World Capitals completed, each drawn once), the rest are new (1.1, 1.3, 3.1, 4.1, 6.1, 10.x). The notes and description of 4.1 now use Moon Landings' own count ("3 of 6 answered").
 - **Round-1 24 (no Explore flow in DS-02): answered.** The product designer's work; proposed as a ticket in `ds-06-explore.md` §7.

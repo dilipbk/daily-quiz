@@ -307,7 +307,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | EXP-01 | The Explore tab contains a native header search bar, interest chips, a category grid (category colors and illustrations) and curated collections ("5-minute quizzes", "New this week", "Trending"). | MVP |
 | EXP-02 | Browsing goes domain → topic → quiz list. Topic pages show quizzes, difficulty, and the user's level in that topic (V1). | MVP |
 | EXP-03 | Search covers quizzes and topics (creators from V2). It tolerates typos, keeps recent searches, and suggests topics when there are no results. | MVP |
-| EXP-04 | Filters use chips or a sheet (duration, difficulty, question types, language). **Never dropdowns.** | MVP |
+| EXP-04 | Filters use chips or a sheet (duration, difficulty, question types). Language joins them when players can choose content languages (L10N-04, ADR 0116). **Never dropdowns.** | MVP |
 | EXP-05 | Lists are virtualized and scroll infinitely with cursor pagination. Skeletons show while loading. | MVP |
 | EXP-06 | Ranking weighs interests, topic ratings, freshness, popularity and quality score, and always includes about 20% exploration outside the user's interests *(tunable)*. Rule-based first; embeddings in V2. | MVP / V2 |
 | EXP-07 | Quiz cards support iOS link previews: long-press shows a preview and a menu (Play, Challenge, Save, Share). | V1 |
@@ -317,7 +317,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty and question types. Primary action: **Play**. Secondary: **Challenge a friend**. Creator and rating join the detail in V1, with creator tools (CRT; ADR 0116). | MVP / V1 |
+| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty and question types. Primary action: **Play**. Secondary: **Challenge a friend**. Creator and rating move to V1, with creator tools (CRT); "rating" means how players rate a quiz, not its difficulty, and V1 decides whether to show it (ADR 0116). | MVP / V1 |
 | PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
 | PLAY-03 | Sessions follow §10: state machine, timing, interruption handling and scoring. | MVP |
 | PLAY-04 | Lifelines (50/50, skip, +10 s) work in casual modes only. They are disabled in dailies, challenges and live events. | V1 |
@@ -1520,11 +1520,12 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 
 ### Version 1.7 (draft, DS-06)
 
-Writes in the owner's ruling of 2026-12-14 on DS-06's plan (question 1), recorded in ADR 0116 (Proposed). The PM sets the version in the header when the ADR is accepted. No requirement ID was added, renumbered or retired.
+Writes in the owner's ruling of 2026-12-14 on DS-06's plan (question 1) and the PM's ruling on question 3, recorded in ADR 0116 (Proposed). The PM sets the version in the header when the ADR is accepted. No requirement ID was added, renumbered or retired.
 
 | Source | What changed | Where |
 |---|---|---|
-| Owner's ruling, 2026-12-14 (ADR 0116) | Quiz detail shows neither creator nor rating at MVP; both come in V1 with creator tools | PLAY-01 |
+| Owner's ruling, 2026-12-14 (ADR 0116) | Quiz detail shows neither creator nor rating at MVP; both move to V1 with creator tools | PLAY-01 |
+| PM's ruling on DS-06's plan, question 3 (ADR 0116) | No language filter while there is one content language; it joins the filters with content languages | EXP-04 |
 
 ### Version 1.6
 

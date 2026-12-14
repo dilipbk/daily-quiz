@@ -3,7 +3,7 @@ import { xboard, searchShell, listItem, heading, button, say, ann, mark, RECENT,
 const kb = (ctx) => ({ bottom: searchKeyboard(ctx), barBg: ctx.c('surface.sunken') });
 const view = (q, items) => (ctx) => ({ ...searchShell(q)(ctx, items(ctx)), ...kb(ctx) });
 // At the largest text Clear all goes under the heading, as See all on the shelves, so it never breaks mid-word.
-const clearAll = (ctx) => { const b = button(ctx, 'Clear all', { variant: 'tertiary', start: true }); return ctx.ax ? b : b.replace('margin-left: -8px;', 'margin-right: -8px;'); };
+const clearAll = (ctx) => button(ctx, 'Clear all', { variant: 'tertiary', start: true, trailing: !ctx.ax });
 const recent = view('', (ctx) => [`<div style="display: flex; ${ctx.ax ? 'flex-direction: column; align-items: flex-start' : 'align-items: center; justify-content: space-between'}">${ann(ctx, 3, `<h2 style="margin: 0; ${ty(ctx, 'headline', { w: 700 })}">Recent searches</h2>`)}${ann(ctx, 4, clearAll(ctx))}</div>`,
   ...RECENT.map((t, i) => listItem(ctx, { lead: 'clock', title: t, remove: true, an: i ? 0 : 5 })), ann(ctx, 6, say(ctx, 'Recent searches stay on this phone.', { tok: 'footnote' }))]);
 const SUG_T = [['Volcanoes', 'Geography · 6 quizzes', 'geography']], SUG_Q = [['Volcanoes and Earthquakes', 'Science · 8 questions · Easy'], ['Volcano Myths', 'Geography · 5 questions · Medium'], ['Inside a Volcano', 'Science · 6 questions · Hard']];

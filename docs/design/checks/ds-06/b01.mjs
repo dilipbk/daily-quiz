@@ -1,9 +1,10 @@
-import { xboard, fr, Q, ALL, TREND, shelf, exploreShell, homeItems, filterRow, heading, grid, say, ann, LEGEND_FORMS } from './g-explore.mjs';
+import { xboard, fr, Q, ALL, TREND, shelf, exploreShell, homeItems, filterRow, heading, grid, say, ann, button, LEGEND_FORMS } from './g-explore.mjs';
 
 const chrome = exploreShell;
 const home = (ctx) => chrome(ctx, homeItems(ctx));
 const atGrid = (ctx) => chrome(ctx, [...(ctx.ax ? [] : shelf(ctx, 'Trending', TREND)), heading(ctx, 'Browse by category'), grid(ctx, ALL)], { full: true });
 const picked = (ctx) => chrome(ctx, [filterRow(ctx, 'science', ALL, { an: 3 }), ann(ctx, 4, say(ctx, 'Science. 5 quizzes', { w: 600 })), ...shelf(ctx, 'New this week', [[Q.solar, 'new'], [Q.moon, 'progress'], [Q.stars, 'new']]), ...shelf(ctx, '5-minute quizzes', [[Q.planets, 'completed'], [Q.volcano, 'new']]), heading(ctx, 'Browse by category', { an: 5 }), grid(ctx, ALL)]);
+const none = (ctx) => chrome(ctx, [filterRow(ctx, 'arts', ALL, { an: 3, scrolled: true }), ann(ctx, 4, say(ctx, 'No Arts & Literature quizzes in these collections yet.', { w: 600 })), ann(ctx, 5, button(ctx, 'Browse Arts & Literature', { variant: 'secondary', size: 'M' }), 'align-self: stretch'), heading(ctx, 'Browse by category', { an: 6 }), grid(ctx, ALL)]);
 
 const common = {
   'Haptics and sound': '<b>selection</b> on a chip toggle and on a tile or card tap (DS-03 10.3, 11.1); the search bar and tabs: the platform’s own. No sound.',
@@ -11,8 +12,8 @@ const common = {
   'Copy forms': LEGEND_FORMS + ' Collection names are titles from the catalogue (ADR 0114).',
 };
 const head = { n: 1, title: 'Explore home', short: 'Explore', reqs: 'EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03',
-  intro: 'The Explore tab (EXP-01): the native search bar, the interest chips, the three curated collections as sideways shelves, then the category grid in category colours. Collections come before the grid, so a shelf quiz is 3 taps from the tab (tab, card, Play) and a grid quiz 5 (tab, category, topic, quiz, Play) (plan q10, q15). The chips are DS-03 11.2’s single-select filter row: the player’s interests first, then the other domains; picking one filters the shelves to that domain, “All” clears it, the grid stays (owner, q2, ADR 0116). The catalogue’s quiz already carries its domain, so the app filters the shelves itself.',
-  notDrawn: 'Empty: n/a. Every domain has topics in the code taxonomy (ADR 0114 d11) and a shelf with no live quiz collapses, so Explore is never empty. No results: n/a. If no shelf holds a quiz of the picked domain, every shelf collapses, the line reads “No Entertainment quizzes in these collections yet” and the grid stays, one tap from that domain. Loading, slow, error and offline are on board 2. Saved (EXP-08) and link previews (EXP-07) are V1.',
+  intro: 'The Explore tab (EXP-01): the native search bar, the interest chips, the three curated collections as sideways shelves, then the category grid in category colours. Collections come before the grid, so a shelf quiz is 3 taps from the tab (tab, card, Play) and a grid quiz 5 (tab, category, topic, quiz, Play) (plan q10, q15). The chips are DS-03 11.2’s single-select filter row: the player’s interests first, then the other domains; picking one filters the shelves to that domain, “All” clears it, the grid stays (owner, q2; ADR 0116). The catalogue’s quiz already carries its domain, so the app filters the shelves itself.',
+  notDrawn: 'Empty: n/a. Every domain has topics in the code taxonomy (ADR 0114 d11) and a shelf with no live quiz collapses, so Explore is never empty. Loading, slow, error and offline are on board 2. Saved (EXP-08) and link previews (EXP-07) are V1.',
 };
 const rows = [
     { id: '1.1', title: 'Default', variants: 'L D HC AX', screen: home, machine: { screen: 'Explore home', state: 'default' },
@@ -41,6 +42,18 @@ const rows = [
         'Taps': '1 to filter, 1 to clear (“All”).',
         'Reach and targets': 'Chips 48 dp, 8 dp apart; the row runs to the screen edge.',
         'Tokens and components': 'CategoryChip selected: chip.selected.bg (category.science.fill), chip.selected.text, a 3 dp brand edge and a brand tick disc; the result line footnote semibold in text.secondary.',
+      } },
+    { id: '1.4', title: 'A chip with no quiz on any shelf', variants: 'L D', screen: none, machine: { screen: 'Explore home', state: 'no-results' },
+      desc: 'Arts & Literature picked (q2), and none of the three collections holds an Arts & Literature quiz: every shelf collapses, the line under the chips says so, and “Browse Arts & Literature” opens that domain (board 3) in one tap. The grid stays. The row has scrolled the picked chip to its start; “All” clears the filter.',
+      notes: {
+        'Reading order': ['“Explore”, heading', 'Search field', '“Filter by category”, group: “Arts & Literature, selected”', '“No Arts & Literature quizzes in these collections yet.”', '“Browse Arts & Literature”, button', '“Browse by category”, heading; the eleven cards', 'Tabs: Explore, selected'],
+        'Role, label, state': 'The picked chip reads “Arts & Literature, selected”. The line is plain text; the button names the domain it opens.',
+        'Focus and announcements': 'Focus stays on the chip; the line is announced politely in place of the count (DS-03 11.2).',
+        ...common,
+        'Motion': 'As 1.3: the shelves fade out (fast) and the line and button fade in where they were.',
+        'Taps': '1 to filter; 1 more to the domain (Browse); 1 to clear (“All”).',
+        'Reach and targets': 'Browse is a full-width 48 dp secondary button just under the chips; the grid below is unchanged.',
+        'Tokens and components': 'CategoryChip selected (category.arts.fill), the line callout semibold in text.secondary, Button secondary M (button.secondary.*), CategoryCard 11.4.',
       } },
   ];
 xboard({ ...head, file: 'ds06-01-explore-home-1.dc.html', rows: rows.slice(0, 2) });

@@ -1,4 +1,4 @@
-import { xboard, listShell, quizS, Q, chip, button, emptyState, say, ann, ty, esc, LIST_NOTES, LEGEND_FORMS, ic } from './g-explore.mjs';
+import { xboard, listShell, quizS, Q, chip, button, emptyState, ann, ty, esc, LIST_NOTES, LEGEND_FORMS, ic } from './g-explore.mjs';
 
 const shell = listShell('Space', { sub: 'Science' });
 const filtersBtn = (ctx, n) => `<button aria-label="Filters${n ? `, ${n} on` : ''}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 8px 16px; border-radius: 999px; border: 2px solid ${ctx.c('button.secondary.border')}; background: ${ctx.c('button.secondary.bg')}; color: ${ctx.c('button.secondary.text')}; ${ty(ctx, 'callout', { w: 700, tnum: true })} cursor: pointer">${ic('filter', 18, 2.4)}${n ? `Filters · ${n}` : 'Filters'}</button>`;

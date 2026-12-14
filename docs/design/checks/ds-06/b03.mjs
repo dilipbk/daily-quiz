@@ -1,8 +1,8 @@
-import { xboard, conditions, listShell, listItem, heading, quizS, Q, DOM, ty, esc, swatch, LIST_NOTES, LEGEND_FORMS, ann, skel, skList } from './g-explore.mjs';
+import { xboard, conditions, listShell, listItem, heading, quizS, Q, ty, swatch, LIST_NOTES, LEGEND_FORMS, ann, skel, skList } from './g-explore.mjs';
 
 const TOPICS = [['Space', 14], ['Earth science', 3], ['The human body', 2], ['Chemistry', 2], ['Physics', 2], ['Inventions', 1]];
 const shell = listShell('Science');
-const paper = (ctx) => `<div style="display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 21px 17px 23px 15px; background: ${ctx.cat('science', 'fill')}; color: ${ctx.cat('science', 'onFill')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}">${swatch(ctx, 'science', 56).replace(/background: [^;]+;/, 'background: transparent;')}<p style="margin: 0; ${ty(ctx, 'callout', { w: 600, tnum: true })}">24 quizzes in 6 topics</p></div>`;
+const paper = (ctx) => `<div style="display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 21px 17px 23px 15px; background: ${ctx.cat('science', 'fill')}; color: ${ctx.cat('science', 'onFill')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}">${swatch(ctx, 'science', 56, 'transparent')}<p style="margin: 0; ${ty(ctx, 'callout', { w: 600, tnum: true })}">24 quizzes in 6 topics</p></div>`;
 const items = (ctx) => [ann(ctx, 2, paper(ctx)), heading(ctx, 'Topics', { an: 3 }), ...TOPICS.map(([t, n], i) => listItem(ctx, { dom: 'science', title: t, sub: `${n} ${n === 1 ? 'quiz' : 'quizzes'}`, an: i ? 0 : 4 })), heading(ctx, 'All Science quizzes', { an: 5 }), quizS(ctx, Q.solar, 'new'), quizS(ctx, Q.volcano, 'new'), quizS(ctx, Q.moon, 'progress'), quizS(ctx, Q.planets, 'completed')];
 const blocks = (ctx) => `${skel(ctx, 88, 16)}<!--msg-->${skList(ctx, 4).replace('<!--msg-->', '')}`;
 

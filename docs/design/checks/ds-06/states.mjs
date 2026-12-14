@@ -8,7 +8,7 @@ const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out');
 const SCREENS = ['Explore home', 'Domain', 'Topic', 'Collection', 'Search', 'Filter sheet', 'Quiz detail'];
 const STATES = ['loading', 'empty', 'no-results', 'offline'];
 const NA = { // the reason each cell cannot occur (boards' headers say the same)
-  'Explore home/empty': 'n/a: every domain has topics (ADR 0114 d11)', 'Explore home/no-results': 'n/a: a chip that empties every shelf leaves the grid (board 1)',
+  'Explore home/empty': 'n/a: every domain has topics (ADR 0114 d11)',
   'Domain/empty': 'n/a: every domain has topics (ADR 0114 d11)', 'Domain/no-results': 'n/a: no search or filter of its own',
   'Collection/no-results': 'n/a: no search or filter of its own', 'Filter sheet/empty': 'n/a: the groups are fixed',
   'Quiz detail/no-results': 'n/a: no search or filter',

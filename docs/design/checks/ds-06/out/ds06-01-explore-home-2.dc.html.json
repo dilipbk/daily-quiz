@@ -3,13 +3,16 @@
  "n": 1,
  "title": "1 Explore home",
  "w": 2244,
- "h": 2906,
- "frames": 4,
+ "h": 3992,
+ "frames": 7,
  "ids": [
   "1.3a",
   "1.3b",
   "1.3c",
-  "1.3d"
+  "1.3d",
+  "1.4a",
+  "1.4b",
+  "1.4c"
  ],
  "reqs": "EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03",
  "rows": [
@@ -31,6 +34,24 @@
    "machine": {
     "screen": "Explore home",
     "state": "filtered"
+   }
+  },
+  {
+   "id": "1.4",
+   "title": "A chip with no quiz on any shelf",
+   "ids": [
+    "1.4a",
+    "1.4b",
+    "1.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "no-results"
    }
   }
  ],

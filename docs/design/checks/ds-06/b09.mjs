@@ -2,7 +2,7 @@ import { xboard, conditions, searchShell, listItem, heading, offlineBanner, say,
 
 const shell = searchShell('volcanoes', { tabs: true, caret: false });
 const blocks = (ctx) => `${skChips(ctx)}${skLine(ctx, '45%')}<!--msg-->${skRow(ctx)}${skRow(ctx)}${skRow(ctx)}${skRow(ctx)}`;
-const off = (ctx) => ({ ...searchShell('', { caret: false, tabs: true })(ctx, [ann(ctx, 3, say(ctx, 'Search needs a connection. Recent searches are kept for when you’re back online.', { color: 'text.primary', w: 600 })), heading(ctx, 'Recent searches'), ...RECENT.map((t, i) => listItem(ctx, { lead: 'clock', title: t, dim: true, an: i ? 0 : 4 }).replace('<a href="#"', '<a href="#" aria-disabled="true" aria-description="Needs a connection"'))]), top: searchShell('', { caret: false })(ctx, []).top + offlineBanner(ctx, 'You’re offline') });
+const off = (ctx) => ({ ...searchShell('', { caret: false, tabs: true })(ctx, [ann(ctx, 3, say(ctx, 'Search needs a connection. Recent searches are kept for when you’re back online.', { color: 'text.primary', w: 600 })), heading(ctx, 'Recent searches'), ...RECENT.map((t, i) => listItem(ctx, { lead: 'clock', title: t, dim: true, off: true, an: i ? 0 : 4 }))]), top: searchShell('', { caret: false })(ctx, []).top + offlineBanner(ctx, 'You’re offline') });
 xboard({ n: 9, file: 'ds06-09-search-conditions.dc.html', title: 'Search: conditions', short: 'Search', reqs: 'EXP-03, EXP-05, OFF-06, §11.4',
   intro: 'Search runs on the server (BE-19), so offline it makes no request: the search view still opens, recent searches stay listed but greyed, and one line says why (q13).',
   notDrawn: 'Offline with a saved copy: n/a, results are not kept between searches; offline is the one row below. Empty and no results: boards 7 and 8.',
