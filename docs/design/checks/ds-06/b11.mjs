@@ -15,7 +15,7 @@ const C = {
   'Haptics and sound': '<b>tap</b> on Play quiz, Continue quiz and Play again; the segmented control and the menu: the platform’s own. No sound.',
   'Motion': 'Pushes in with the native stack transition. Play shows its spinner (12.5), then DS-04’s session loading board takes over.',
   'Reduce Motion': 'The system cross-fade for the push; the spinner is replaced by “Starting…” text.',
-  'Reach and targets': 'The pinned bar holds the play mode, the primary and the secondary, all at least 48 dp, in the lower half where the thumb rests (rule 1.6, measured below); Back and the menu 48 dp at the top. At the largest text only the primary stays pinned, so the page keeps most of the screen; the play mode (radio rows, 16.6) and Challenge a friend move to the end of the page, above it.',
+  'Reach and targets': 'The pinned bar holds the play mode (segments drawn 40 dp tall, each with a 48 dp touch target, the Material minimum), the primary and the secondary, all at least 48 dp, in the lower half where the thumb rests (rule 1.6, measured below); Back and the menu 48 dp at the top. At the largest text only the primary stays pinned, so the page keeps most of the screen; the play mode (radio rows, 16.6) and Challenge a friend move to the end of the page, above it.',
   'Copy forms': '“8 questions” / “1 question”; “About 3 minutes” / “About 1 minute” (Intl plural rules). Question types in player words (q4).',
   'Tokens and components': 'Cover band in category.science.fill / .onFill (cover is null, ADR 0114 d4; CT-05), title1, body in text.secondary, StatusTag and ProgressBar 10.7, segmented control 16.6 (surface.sunken, border.strong), Button L primary and secondary, native menu 16.4 (Share quiz, Report a problem).',
 };

@@ -2,7 +2,7 @@
 // list item, sheet and segmented control, all from tokens.json through DS-04's lib.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { board, tokens, ty, px, esc, icon, CAT_ICON, ann, button, statusTag, line, offlineBanner, errorState, appBar, tabBar, sheet, mascot, fan } from '../ds-04/lib.mjs';
+import { keyboard, board, tokens, ty, px, esc, icon, CAT_ICON, ann, button, statusTag, line, offlineBanner, errorState, appBar, tabBar, sheet, mascot, fan } from '../ds-04/lib.mjs';
 import { skel } from '../ds-04/g-today.mjs';
 export { ty, px, esc, ann, button, statusTag, line, offlineBanner, errorState, appBar, tabBar, sheet, skel };
 
@@ -92,20 +92,20 @@ export function catCard(ctx, d, o = {}) {
 export const grid = (ctx, doms, o = {}) => ann(ctx, o.an, `<div style="display: grid; grid-template-columns: ${ctx.ax ? '1fr' : '1fr 1fr'}; gap: 12px">${doms.map((d) => catCard(ctx, d)).join('')}</div>`);
 
 // Native parts (Material). Header search bar at rest (16.7).
-export const searchBar = (ctx, o = {}) => `<div style="flex: none; padding: 4px 16px 8px">${ann(ctx, o.an, `<button aria-label="Search quizzes and topics, search field" style="display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: ${ctx.hc ? `2px solid ${ctx.c('border.strong')}` : '0'}; border-radius: 28px; background: ${ctx.c('surface.sunken')}; color: ${ctx.c('text.secondary')}; text-align: left; cursor: pointer">${icon('search', 24)}<span style="${ty(ctx, 'body', { native: true, chrome: true })} overflow-wrap: anywhere">Search quizzes and topics</span></button>`)}</div>`;
+export const searchBar = (ctx, o = {}) => `<div style="flex: none; padding: 4px 16px 8px">${ann(ctx, o.an, `<button aria-label="Search quizzes and topics" style="display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 8px 16px; border: ${ctx.hc ? `2px solid ${ctx.c('border.strong')}` : '0'}; border-radius: 28px; background: ${ctx.c('surface.sunken')}; color: ${ctx.c('text.secondary')}; text-align: left; cursor: pointer">${icon('search', 24)}<span style="${ty(ctx, 'body', { native: true, chrome: true })} overflow-wrap: anywhere">Search quizzes and topics</span></button>`)}</div>`;
 // The search view's field (16.7): up, the query, clear.
 export function searchField(ctx, query, o = {}) {
   const fg = ctx.c('text.primary');
   const btn = (label, n) => `<button aria-label="${label}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${fg}; cursor: pointer">${icon(n, 24)}</button>`;
-  return `<header style="flex: none; display: flex; align-items: center; gap: 4px; min-height: 72px; padding: 4px 4px 4px 4px; background: ${ctx.c('surface.raised')}; border-bottom: ${ctx.hc ? 2 : 1}px solid ${ctx.c(ctx.hc ? 'border.strong' : 'border')}; color: ${fg}">${ann(ctx, o.an, btn('Navigate up', 'back'))}${ann(ctx, o.an ? o.an + 1 : 0, `<span role="searchbox" aria-label="Search quizzes and topics" style="display: flex; align-items: center; min-height: 48px; ${ty(ctx, 'body', { native: true, chrome: true })} color: ${query ? fg : ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(query || 'Search quizzes and topics')}${o.caret !== false ? `<span aria-hidden="true" style="display: inline-block; width: 2px; height: 22px; margin-left: 1px; background: ${ctx.c('brand')}"></span>` : ''}</span>`, 'flex: 1; min-width: 0')}${query ? btn('Clear text', 'x') : ''}</header>`;
+  return `<header style="flex: none; display: flex; align-items: center; gap: 4px; min-height: 72px; padding: 4px 4px 4px 4px; background: ${ctx.c('surface.raised')}; border-bottom: ${ctx.hc ? 2 : 1}px solid ${ctx.c(ctx.hc ? 'border.strong' : 'border')}; color: ${fg}">${ann(ctx, o.an, btn('Navigate up', 'back').replace('flex: none;', 'flex: none; margin-left: -12px;'), 'margin-left: 12px')}${ann(ctx, o.an ? o.an + 1 : 0, `<span role="searchbox" aria-label="Search quizzes and topics" style="display: flex; align-items: center; min-height: 48px; ${ty(ctx, 'body', { native: true, chrome: true })} color: ${query ? fg : ctx.c('text.secondary')}; overflow-wrap: anywhere">${query ? esc(query) : ''}${o.caret !== false ? `<span aria-hidden="true" style="display: inline-block; width: 2px; height: 22px; margin: 0 1px; background: ${ctx.c('brand')}"></span>` : ''}${query ? '' : 'Search quizzes and topics'}</span>`, 'flex: 1; min-width: 0')}${query ? btn('Clear text', 'x') : ''}</header>`;
 }
 // Material list item (G2): topics, recent searches, suggestions. Content, so it scales uncapped.
 export function listItem(ctx, o) {
   const dim = o.dim ? ctx.c('text.secondary') : ctx.c('text.primary');
   const lead = o.dom ? swatch(ctx, o.dom, 40) : o.lead ? `<span aria-hidden="true" style="flex: none; display: flex; width: 40px; justify-content: center; color: ${ctx.c('text.secondary')}">${ic(o.lead, 24)}</span>` : '';
-  const trail = o.remove ? `<button aria-label="Remove ${esc(o.title)}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -12px; border: 0; background: transparent; color: ${ctx.c('text.secondary')}; cursor: pointer">${icon('x', 20)}</button>` : `<span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon(o.trail ?? 'chevron', 20)}</span>`;
+  const trail = o.remove ? `<button aria-label="Remove ${esc(o.title)}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -12px; border: 0; background: transparent; color: ${ctx.c('text.secondary')}; cursor: pointer">${icon('x', 20)}</button>` : o.dim ? '' : `<span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon(o.trail ?? 'chevron', 20)}</span>`;
   const row = `<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="${ty(ctx, 'body', { native: true })} color: ${dim}; overflow-wrap: anywhere">${o.html ?? esc(o.title)}</span>${o.sub ? `<span style="${ty(ctx, 'footnote', { native: true, tnum: true })} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(o.sub)}</span>` : ''}</span>`;
-  const label = o.aria ?? [o.title, o.sub].filter(Boolean).join(', ');
+  const label = (o.aria ?? [o.title, o.sub].filter(Boolean).join(', ')).replaceAll(' · ', ', '); // a screen reader reads the dot aloud
   return ann(ctx, o.an, o.remove ? `<div style="display: flex; align-items: center; gap: 16px; min-height: ${o.sub ? 72 : 56}px; margin: 0 -16px; padding: 4px 16px; box-sizing: border-box"><a href="#" aria-label="${esc(label)}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 48px; text-decoration: none">${lead}${row}</a>${trail}</div>`
     : `<a href="#" aria-label="${esc(label)}" style="display: flex; align-items: center; gap: 16px; min-height: ${o.sub ? 72 : 56}px; margin: 0 -16px; padding: 8px 24px 8px 16px; box-sizing: border-box; text-decoration: none">${lead}${row}${trail}</a>`);
 }
@@ -180,11 +180,13 @@ export const LIST_NOTES = {
   'Reach and targets': 'QuizCard S rows full width, at least 64 dp high, 12 dp apart; list items 56 or 72 dp; Back 48 dp.',
 };
 export const skList = (ctx, n = 5) => `${skLine(ctx, '50%')}<!--msg-->${Array(n).fill(0).map(() => skRow(ctx)).join('')}`;
+// The search view's keyboard shows the Search action (imeAction search), not Done.
+export const searchKeyboard = (ctx) => keyboard(ctx).replace('>Done</span>', `>${icon('search', 22)}</span>`);
 export const searchShell = (q, o = {}) => shellOf((ctx) => searchField(ctx, q, { an: 1, caret: o.caret }), { tabs: o.tabs });
 export const mark = (t, m) => esc(t).replace(new RegExp(`(${m})`, 'i'), '<b>$1</b>');
 export const RECENT = ['volcanoes', 'world capitals', 'baking', 'ancient rome'];
 // Quiz detail (PLAY-01): the top bar is Back and the menu only; the title is the page's heading.
-export const detailTop = (ctx) => `<header style="flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 8px 0 4px">${ann(ctx, 1, `<button aria-label="Back" style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('back', 24)}</button>`)}${menuBtn(ctx)}</header>`;
+export const detailTop = (ctx) => `<header style="flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 8px 0 4px">${ann(ctx, 1, `<button aria-label="Back" style="margin-left: -12px; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('back', 24)}</button>`, 'margin-left: 12px')}${menuBtn(ctx)}</header>`;
 export const detailShell = shellOf(detailTop);
 const fact = (ctx, n, t) => `<li style="display: flex; align-items: flex-start; gap: 12px; ${ty(ctx, 'callout', { tnum: true })} color: ${ctx.c('text.primary')}"><span aria-hidden="true" style="flex: none; display: flex; align-items: center; height: ${px(ctx, tokens.type.scale.callout.line)}px; color: ${ctx.c('text.secondary')}">${ic(n, px(ctx, 20, true))}</span><span style="min-width: 0; overflow-wrap: anywhere">${esc(t)}</span></li>`;
 export function detailItems(ctx, x, st = 'new', o = {}) {

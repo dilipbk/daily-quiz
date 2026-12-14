@@ -78,13 +78,16 @@ The PM's rulings of 2026-12-14 on the plan's questions:
 
 ## 5. Copy
 
-Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Play again", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." `copy.tsv` is not written yet (§8).
+Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Play again", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." Every string has a key in `checks/ds-06/copy.tsv` (key, string, forms, frames; 129 keys, DS-04's format). Quiz titles, descriptions, topic and category names are catalogue content (ADR 0114), so they have no key. Screen-reader labels use commas, never the visible " · ", which a screen reader reads aloud, and they leave the role to the element (design standards 4.4).
 
 ## 6. Checks run
 
 - Every board builds in headless Chrome with 0 layout issues, and every file is under 8000 px.
 - `states.mjs --check` passes.
 - DS-04's boards were rebuilt after the lib change, and their measurements are byte-identical.
+- An accessibility pass, run by hand because `design:accessibility-review` is not installed: a headless-Chrome audit of every phone on every board for an accessible name on each control, targets of at least 48 dp and text contrast against its real background (4.5:1, or 3:1 for large text). It found no missing name and no contrast failure. The only small targets were the play mode's segments, drawn 40 dp tall with the Material 48 dp touch target, now noted on board 11. Reading order, the largest-text frames and the Reduce Motion notes were checked by eye.
+- Boards 3 and 9 were looked at in screenshots. Board 3 needed no change. On board 9 the offline row now has the keyboard up, as on board 7. Its notes are now its own, where before they were the list notes, out of order. Its dimmed rows lost their chevrons.
+- An `impeccable` critique (native, Assessment A only) and an `expo-native-ui` check of Material fidelity. Changes: the caret sits before the placeholder in an empty search field; the search keyboard shows the Search action, not Done; "Clear all" is dimmed when no filter is picked (10.1); the first reading-order disc no longer falls off the frame on the search and detail headers; list-item labels use commas; the Explore search bar's label drops "search field".
 - No new colour pair and no new token: every colour on a phone comes from `tokens.json` through `mkCtx`, so `contrast.mjs` was not re-run.
 
 ## 7. Open points for the PM
@@ -93,9 +96,10 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - Proposed ticket: the rules that fill "New this week", "Trending" and "5-minute quizzes" (q19).
 - Proposed ticket: iPhone frames of Explore and detail for the iOS phase.
 - For the PD: confirm the player words for the question types (q4), and decide whether DS-02 gains an Explore flow (q15).
+- For the PM, from the Material check (DS-03's components, not changed here): Material list items and QuizCard S carry a trailing chevron, which is an iOS idiom; Google's own lists don't. Unselected filter chips are filled in light where Material's are outlined. Neither breaks a rule; both are DS-03's to decide.
+- For the PM: the "Filters" button is a noun, where design standards 4.1 asks for a verb. It is Material's own label for this control, so it is kept until you rule.
 - For BE-19: confirm that one endpoint serves both suggestions and results (q14).
 
 ## 8. Not provable here
 
-- `copy.tsv` (key, string, forms, frames) for DS-06's strings is not written.
 - The device checks: the native search field not truncating its placeholder at the largest size (16.7), virtualized paging on a real phone, and TalkBack order. These belong to FE-14 and FE-15 on the emulator and the device.

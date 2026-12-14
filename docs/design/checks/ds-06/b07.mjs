@@ -1,7 +1,6 @@
-import { xboard, searchShell, listItem, heading, button, say, ann, mark, RECENT, ty } from './g-explore.mjs';
-import { keyboard } from '../ds-04/lib.mjs';
+import { xboard, searchShell, listItem, heading, button, say, ann, mark, RECENT, ty, searchKeyboard } from './g-explore.mjs';
 
-const kb = (ctx) => ({ bottom: keyboard(ctx), barBg: ctx.c('surface.sunken') });
+const kb = (ctx) => ({ bottom: searchKeyboard(ctx), barBg: ctx.c('surface.sunken') });
 const view = (q, items) => (ctx) => ({ ...searchShell(q)(ctx, items(ctx)), ...kb(ctx) });
 const recent = view('', (ctx) => [`<div style="display: flex; align-items: center; justify-content: space-between">${ann(ctx, 3, `<h2 style="margin: 0; ${ty(ctx, 'headline', { w: 700 })}">Recent searches</h2>`)}${ann(ctx, 4, button(ctx, 'Clear all', { variant: 'tertiary', start: true }).replace('margin-left: -8px;', 'margin-right: -8px;'))}</div>`,
   ...RECENT.map((t, i) => listItem(ctx, { lead: 'clock', title: t, remove: true, an: i ? 0 : 5 })), ann(ctx, 6, say(ctx, 'Recent searches stay on this phone.', { tok: 'footnote' }))]);
