@@ -1,0 +1,106 @@
+{
+ "file": "ds07-05-challenge-landing-1.dc.html",
+ "n": 5,
+ "title": "5 Challenge landing (1 of 2)",
+ "w": 2696,
+ "h": 5466,
+ "frames": 15,
+ "ids": [
+  "5.1a",
+  "5.1b",
+  "5.1c",
+  "5.1d",
+  "5.2a",
+  "5.2b",
+  "5.2c",
+  "5.3a",
+  "5.3b",
+  "5.3c",
+  "5.3d",
+  "5.3e",
+  "5.4a",
+  "5.4b",
+  "5.4c"
+ ],
+ "reqs": "CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "5.1",
+   "title": "Default: from a link",
+   "ids": [
+    "5.1a",
+    "5.1b",
+    "5.1c",
+    "5.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.2",
+   "title": "Loading",
+   "ids": [
+    "5.2a",
+    "5.2b",
+    "5.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.3",
+   "title": "Slow: after 3 s and after 6 s",
+   "ids": [
+    "5.3a",
+    "5.3b",
+    "5.3c",
+    "5.3d",
+    "5.3e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.4",
+   "title": "Offline: the link is kept",
+   "ids": [
+    "5.4a",
+    "5.4b",
+    "5.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "5.1a:811/915",
+  "5.1b:811/915",
+  "5.1c:811/915",
+  "5.1d:1410/1620",
+  "5.3c:811/915",
+  "5.3d:811/915",
+  "5.4a:811/915",
+  "5.4b:811/915",
+  "5.4c:811/915"
+ ]
+}

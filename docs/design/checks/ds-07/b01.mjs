@@ -1,0 +1,41 @@
+import { parts, card, segmented, compete, listTitle, enterCode, skelCard, empty, button, ann, offlineBanner, p } from './g-compete.mjs';
+
+const N = {
+  'Role, label, state': 'Header title is a heading. Inbox and History are tabs of a segmented control (16.6): “Inbox, tab, 1 of 2, selected”. Each ChallengeCard is one article read tag first (10.6); its avatar is hidden. Section titles are headings, so a screen reader can jump between Your turn, In progress and Waiting.',
+  'Focus and announcements': 'Focus starts on the header title. A card that changes state while on screen (the opponent plays) keeps focus and its new tag is read (10.6).',
+  'Haptics and sound': 'tap on Play challenge and Continue challenge; selection on Enter a code. Segments: the platform’s own. No sound.',
+  'Motion': 'Cards fade in with the list (opacity, base). A card that changes state cross-fades its content; one that leaves closes the list up (base, gentle).',
+  'Reduce Motion': 'Fades of at most 150 ms; the list closes up without movement.',
+  'Reach and targets': 'Buttons 48 dp, full width of the card, 8 apart; Enter a code a 48 dp box. Segments 40 dp drawn, 48 dp target. iPhone 390 × 844: the first card’s button sits at about 380 pt, inside the natural thumb zone.',
+  'Tokens and components': 'Native header 16.2, tab bar 16.1, segmented control 16.6, ChallengeCard 10.6, StatusTag 10.7, Button 13.1 (M), Avatar 13.3 (Md).',
+};
+const inbox = (ctx, o = {}) => [segmented(ctx, 'Inbox', o.an ? 2 : 0), listTitle(ctx, 'Your turn'), card(ctx, 'turn', { an: o.an ? [3, 4] : [], ...o.turn }), listTitle(ctx, 'In progress'), card(ctx, 'progress', { who: 'kenji', an: o.an ? [5, 6] : [] }), listTitle(ctx, 'Waiting'), card(ctx, 'waiting', { an: o.an ? [7] : [] }), card(ctx, 'waitingNamed', { who: 'sam' }), enterCode(ctx, o.an ? 8 : 0)];
+const slow = (s) => (ctx) => compete(ctx, [segmented(ctx), skelCard(ctx), skelCard(ctx), p(ctx, s === 3 ? 'Still loading your challenges.' : 'This is taking longer than usual.', { an: 2 }), s === 6 ? ann(ctx, 3, button(ctx, 'Try again', { variant: 'tertiary', icon: 'reload' })) : '']);
+
+const B = { n: 1, file: 'ds07-01-compete-inbox.dc.html', title: 'Compete: Inbox', short: 'Inbox', reqs: 'CHL-01, CHL-03, CHL-05, §8.3 (compete)/index, §9.1, §10.1, OFF-03, ADR 0117 (q1), A11Y-01, A11Y-03, A11Y-05, A11Y-07',
+  intro: 'The Compete tab opens on the Inbox: every open challenge, grouped by what the player can do. Your turn first (the one primary on the screen when it is alone, 10.6 “weight on Today”), then In progress, then Waiting. A challenge sent by link waits for someone to accept it (ADR 0117, q1): “Waiting for someone to accept”, then “Waiting for Sam” once Sam has accepted. Every card opens its screen: the landing (board 5) or the comparison (board 6). Enter a code opens board 3.',
+  notDrawn: 'Leagues, friends and ghosts in Compete: V1 (CHL-04, SOC). A card in every state is on board 2 (History) and here; the draw and expired cards are History’s, since a settled challenge leaves the Inbox. Pull to refresh is the platform’s own.',
+};
+const R = [
+    { id: '1.1', title: 'Default: your turn, in progress and waiting', variants: 'L D HC AX', screen: (ctx) => compete(ctx, inbox(ctx, { an: true }), { an: 1, scrolls: true }),
+      desc: 'All three open states at once. The list scrolls under the header; the tab bar stays. At the largest text the segmented control becomes radio rows (16.6) and the avatars drop (they are decorative; the name is in the title).',
+      notes: { 'Reading order': ['“Compete”, heading', 'Inbox, History: tabs', '“Your turn”, heading; the card: “Your turn. Amira challenged you. World capitals, Geography. Ends in 2 days.”', '“Play challenge”, button', '“In progress”; the card with “3 of 8 answered”', '“Continue challenge”, button', '“Waiting”; “Waiting. Waiting for someone to accept. World capitals, Geography. You got 6 of 8. Ends in 3 days.” Waiting cards have no control.', '“Enter a code”, button'], ...N,
+        'Taps': '1 to play or continue a challenge. 2 to Enter a code and type it (board 3).',
+        'Copy forms': '“Ends in 2 days” / “Ends in 1 day” / “Ends in 20 hr” (read “20 hours”), counted from <code>expiresAt</code> in UTC, so a DST change moves no deadline. “3 of 8 answered”, “You got 6 of 8”: Intl plural rules (L10N-09).' } },
+    { id: '1.2', title: 'Empty: no challenge yet', variants: 'L D HC', screen: (ctx) => compete(ctx, [segmented(ctx), empty(ctx, { title: 'No challenges yet', body: 'Play a quiz, then challenge a friend to beat your score.', an: [2, 3] }), ann(ctx, 4, button(ctx, 'Challenge a friend')), enterCode(ctx, 5)], { an: 1 }),
+      desc: 'EmptyState 13.8. A challenge starts from a played quiz (CHL-01), so “Challenge a friend” opens today’s Global Daily, or its results if it is already played, where the send sheet is (board 4). Someone who was sent a code types it here.',
+      notes: { 'Reading order': ['“Compete”, heading', '“No challenges yet”, heading', 'The line', '“Challenge a friend”, button', '“Enter a code”, button'], ...N, 'Taps': '1 to today’s quiz, then 1 on its results to send.', 'Copy forms': 'No variable.' } },
+    { id: '1.3', title: 'Loading', variants: 'L D', screen: (ctx) => compete(ctx, [segmented(ctx), skelCard(ctx), skelCard(ctx)], { an: 1 }),
+      desc: 'Skeleton 13.7 in the cards’ shape. Shown only when nothing is cached (first visit); otherwise the cached list shows at once and refreshes in place.',
+      notes: { 'Reading order': ['“Compete”, heading', 'Tabs', '“Loading challenges”, announced once (the skeletons are hidden)'], ...N, 'Motion': 'Skeleton shimmer per 13.7.', 'Reduce Motion': 'No shimmer: the blocks hold still.', 'Taps': '0.', 'Copy forms': 'No variable.' } },
+    { id: '1.4', title: 'Slow: after 3 s and after 6 s', frames: [['a', 'L', 3], ['b', 'D', 3], ['c', 'L', 6], ['d', 'D', 6]].map(([s, v, t]) => ({ id: `1.4${s}`, v, label: `${t} s · ${v === 'L' ? 'Light' : 'Dark'}`, screen: slow(t) })),
+      desc: 'As DS-04 5.2: a line after 3 s, and Try again after 6 s. The request is not cancelled by the line; Try again restarts it.',
+      notes: { 'Reading order': ['“Compete”, heading', 'Tabs', '“Still loading your challenges.” (status, read once)', 'At 6 s: “Try again”, button'], ...N, 'Taps': '1 to try again.', 'Copy forms': 'No variable.' } },
+    { id: '1.5', title: 'Couldn’t load', variants: 'L D', screen: (ctx) => compete(ctx, [segmented(ctx), empty(ctx, { sad: true, title: 'We couldn’t load your challenges', body: 'Check your connection and try again.', an: [2, 3] }), ann(ctx, 4, button(ctx, 'Try again', { icon: 'reload' }))], { an: 1 }),
+      desc: 'ErrorState 13.9 with nothing cached. Try again returns to loading (1.3) and its button shows the loading state while it runs.',
+      notes: { 'Reading order': ['“Compete”, heading', '“We couldn’t load your challenges”, heading (focus moves here)', 'The line', '“Try again”, button'], ...N, 'Taps': '1.', 'Copy forms': 'No variable.' } },
+    { id: '1.6', title: 'Offline, with the cached list', variants: 'L D', screen: (ctx) => compete(ctx, [segmented(ctx), listTitle(ctx, 'Your turn'), card(ctx, 'turn', { disabled: true, note: 'Ends in 2 days. Connect to the internet to start it.', an: [2, 3] }), listTitle(ctx, 'In progress'), card(ctx, 'progress', { who: 'kenji', an: [4, 5] }), listTitle(ctx, 'Waiting'), card(ctx, 'waiting')], { an: 1, scrolls: true, banner: offlineBanner(ctx, 'You’re offline. Showing challenges from your last visit.') }),
+      desc: 'OfflineBanner 13.5 over the list from the last visit (OFF-03). A challenge already accepted has its questions on the phone, so Continue challenge works offline and its result waits in the outbox (§10.1 Tier B, q15). A challenge not yet accepted needs the server to start: its button is disabled (DS-03 decision 37) and the card says why in words.',
+      notes: { 'Reading order': ['“Compete”, heading', '“You’re offline. Showing challenges from your last visit.” (status)', 'The Your turn card, “Connect to the internet to start it.”', '“Play challenge”, button, dimmed', 'The In progress card', '“Continue challenge”, button'], ...N, 'Taps': '1 to continue the challenge already started.', 'Copy forms': 'As 1.1.' } },
+  ];
+parts(B, [R.slice(0, 3), R.slice(3)]);
