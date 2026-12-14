@@ -6,7 +6,7 @@
 | **Applies to** | The product designer (`PD`) and the UI designer (`UI`) on every DS ticket; the design critique (§6); engineers building a screen from an artboard |
 | **Sources** | Spec §4, §5, §9.2, §12, §13, §14, §15.2; roadmap §5 (G1) and §7; ADR 0078 |
 | **Final word** | What people do in the prototype sessions (§7). On how a design looks and behaves, a session finding overrules this file, a critique and a designer; where it contradicts the spec, the spec stands until it is amended. |
-| **Changes** | 2026-12-10: first version (pull request 118, ADR 0089). 2026-12-14: rule 4.1 lets "Next question" and "Next quiz" pass (DS-04 ruling 15, pull request 165). |
+| **Changes** | 2026-12-10: first version (pull request 118, ADR 0089). 2026-12-14: rule 4.1 lets "Next question" and "Next quiz" pass (DS-04 ruling 15, pull request 165). 2026-12-15: rule 4.1 lets "Filters" pass (DS-06 critique finding 6, pull request 167). |
 
 Each rule is written so a reviewer can say pass or fail by looking at the artboards, their annotations and the tokens. A finding cites the rule by its number (for example "1.4") or the requirement ID it protects. Where this file and the spec disagree, the spec wins: report the conflict to the PM.
 
@@ -64,7 +64,7 @@ The spec's requirements, and the check that proves each one in a design. Prove a
 
 ## 4. Copy
 
-1. Every button and link names its action with a verb ("Play today's quiz", "Send challenge"). "OK", "Submit" and "Continue" alone fail. Exception: the session's "Next question" (spec §9.2's Next) and the results' "Next quiz" (RES-02) pass as written.
+1. Every button and link names its action with a verb ("Play today's quiz", "Send challenge"). "OK", "Submit" and "Continue" alone fail. Exception: the session's "Next question" (spec §9.2's Next) and the results' "Next quiz" (RES-02) pass as written, and so does the filter button's "Filters" (with its count, "Filters · 2"), Material's own label for the control (EXP-04, DS-06).
 2. Copy states facts and the next step. Streak, reminder and loss copy tells the player what is true and what they can do, with no blame, false urgency or invented scarcity (spec §5 principle 5).
 3. An error says what happened and what the player can do now, in words; it never shows an error code alone.
 4. A screen-reader label names the element without its role ("Settings", not "Settings button"); state is announced separately (A11Y-01).

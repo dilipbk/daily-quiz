@@ -220,4 +220,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 
 | ADR | Decision |
 |---|---|
-| 0116 | Explore and quiz detail at MVP: no creator or rating until V1, interest chips filter the collections, no language filter while there is one content language, and a completed quiz's replay is Practice (Proposed) |
+| 0116 | Explore and quiz detail at MVP: no creator or rating until V1, interest chips filter the collections, no language filter while there is one content language, and a completed quiz's replay is Practice |

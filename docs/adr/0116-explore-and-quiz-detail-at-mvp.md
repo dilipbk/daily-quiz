@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `DS-06` (issue #52) |
 | **Requirements** | PLAY-01, PLAY-02, EXP-01, EXP-03, EXP-04, CRT-01, L10N-04 |
