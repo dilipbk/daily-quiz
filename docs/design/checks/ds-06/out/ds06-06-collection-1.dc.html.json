@@ -1,0 +1,81 @@
+{
+ "file": "ds06-06-collection-1.dc.html",
+ "n": 6,
+ "title": "6 Collection",
+ "w": 2244,
+ "h": 4763,
+ "frames": 10,
+ "ids": [
+  "6.1a",
+  "6.1b",
+  "6.1c",
+  "6.1d",
+  "6.2a",
+  "6.2b",
+  "6.2c",
+  "6.3a",
+  "6.3b",
+  "6.3c"
+ ],
+ "reqs": "EXP-01, EXP-05, §8.2, OFF-07",
+ "rows": [
+  {
+   "id": "6.1",
+   "title": "Default",
+   "ids": [
+    "6.1a",
+    "6.1b",
+    "6.1c",
+    "6.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "default"
+   }
+  },
+  {
+   "id": "6.2",
+   "title": "Empty collection",
+   "ids": [
+    "6.2a",
+    "6.2b",
+    "6.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "empty"
+   }
+  },
+  {
+   "id": "6.3",
+   "title": "Loading",
+   "ids": [
+    "6.3a",
+    "6.3b",
+    "6.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "loading"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

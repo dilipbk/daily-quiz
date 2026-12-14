@@ -1,0 +1,78 @@
+{
+ "file": "ds06-10-filter-sheet-2.dc.html",
+ "n": 10,
+ "title": "10 Filter sheet",
+ "w": 1792,
+ "h": 3685,
+ "frames": 9,
+ "ids": [
+  "10.3a",
+  "10.3b",
+  "10.3c",
+  "10.4a",
+  "10.4b",
+  "10.4c",
+  "10.5a",
+  "10.5b",
+  "10.5c"
+ ],
+ "reqs": "EXP-04, §8.2, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "10.3",
+   "title": "Counting",
+   "ids": [
+    "10.3a",
+    "10.3b",
+    "10.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Filter sheet",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "10.4",
+   "title": "None match",
+   "ids": [
+    "10.4a",
+    "10.4b",
+    "10.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Filter sheet",
+    "state": "no-results"
+   }
+  },
+  {
+   "id": "10.5",
+   "title": "Offline",
+   "ids": [
+    "10.5a",
+    "10.5b",
+    "10.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Filter sheet",
+    "state": "offline"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

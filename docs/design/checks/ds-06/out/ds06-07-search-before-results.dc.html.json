@@ -1,0 +1,84 @@
+{
+ "file": "ds06-07-search-before-results.dc.html",
+ "n": 7,
+ "title": "7 Search: before results",
+ "w": 2244,
+ "h": 4988,
+ "frames": 11,
+ "ids": [
+  "7.1a",
+  "7.1b",
+  "7.1c",
+  "7.1d",
+  "7.2a",
+  "7.2b",
+  "7.2c",
+  "7.2d",
+  "7.3a",
+  "7.3b",
+  "7.3c"
+ ],
+ "reqs": "EXP-03, §8.2, PRIV, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "7.1",
+   "title": "Recent searches",
+   "ids": [
+    "7.1a",
+    "7.1b",
+    "7.1c",
+    "7.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "recent"
+   }
+  },
+  {
+   "id": "7.2",
+   "title": "Suggestions while typing",
+   "ids": [
+    "7.2a",
+    "7.2b",
+    "7.2c",
+    "7.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "suggestions"
+   }
+  },
+  {
+   "id": "7.3",
+   "title": "Empty: no recent searches yet",
+   "ids": [
+    "7.3a",
+    "7.3b",
+    "7.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "empty"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

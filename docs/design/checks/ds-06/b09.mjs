@@ -1,0 +1,12 @@
+import { xboard, conditions, searchShell, listItem, heading, offlineBanner, say, ann, RECENT, skRow, skLine, skChips, LIST_NOTES } from './g-explore.mjs';
+
+const shell = searchShell('volcanoes', { tabs: true, caret: false });
+const blocks = (ctx) => `${skChips(ctx)}${skLine(ctx, '45%')}<!--msg-->${skRow(ctx)}${skRow(ctx)}${skRow(ctx)}${skRow(ctx)}`;
+const off = (ctx) => ({ ...searchShell('')(ctx, [ann(ctx, 3, say(ctx, 'Search needs a connection. Recent searches are kept for when you’re back online.', { color: 'text.primary', w: 600 })), heading(ctx, 'Recent searches'), ...RECENT.map((t, i) => listItem(ctx, { lead: 'clock', title: t, dim: true, an: i ? 0 : 4, aria: `${t}, unavailable offline` }))]), top: searchShell('')(ctx, []).top + offlineBanner(ctx, 'You’re offline') });
+xboard({ n: 9, file: 'ds06-09-search-conditions.dc.html', title: 'Search: conditions', short: 'Search', reqs: 'EXP-03, EXP-05, OFF-06, §11.4',
+  intro: 'Search runs on the server (BE-19), so offline it makes no request: the search view still opens, recent searches stay listed but greyed, and one line says why (q13).',
+  notDrawn: 'Offline with a saved copy: n/a, results are not kept between searches; offline is the one row below. Empty and no results: boards 7 and 8.',
+  rows: [...conditions({ n: 9, start: 1, screen: 'Search', shell, blocks, what: 'the results', kinds: ['loading', 'slow', 'error'], errTitle: 'Search didn’t work', errBody: 'Check your connection, then try again.' }),
+    { id: '9.4', title: 'Offline', variants: 'L D AX', screen: off, machine: { screen: 'Search', state: 'offline' }, desc: 'Opened offline. The field takes text, but Search on the keyboard does nothing except repeat the line; the recent searches are dimmed and say “unavailable offline”. When the connection returns, they light up and a pending query runs.',
+      notes: { ...LIST_NOTES, 'Reading order': ['“Navigate up”; the field', '“You’re offline”, status', '“Search needs a connection. Recent searches are kept for when you’re back online.”', '“Recent searches”, heading', 'Each recent search, “volcanoes, unavailable offline”, dimmed'], 'Role, label, state': 'Recent rows are links marked unavailable (aria-disabled), not hidden.', 'Focus and announcements': 'The line is announced politely when the view opens offline.', 'Taps': 'None that need the server; Up and the tabs work.', 'Copy forms': 'Says what is needed and what is kept; no error tone.', 'Tokens and components': 'OfflineBanner 13.5; list items in text.secondary (G2).' } },
+  ] });

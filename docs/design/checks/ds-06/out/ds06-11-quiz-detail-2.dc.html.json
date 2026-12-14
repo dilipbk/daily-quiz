@@ -1,0 +1,56 @@
+{
+ "file": "ds06-11-quiz-detail-2.dc.html",
+ "n": 11,
+ "title": "11 Quiz detail",
+ "w": 1792,
+ "h": 3917,
+ "frames": 4,
+ "ids": [
+  "11.3a",
+  "11.3b",
+  "11.3c",
+  "11.4a"
+ ],
+ "reqs": "PLAY-01, PLAY-02, CHL-01, §8.2, A11Y-01, A11Y-03, A11Y-07",
+ "rows": [
+  {
+   "id": "11.3",
+   "title": "Completed: Practice",
+   "ids": [
+    "11.3a",
+    "11.3b",
+    "11.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "completed"
+   }
+  },
+  {
+   "id": "11.4",
+   "title": "Long description (the densest)",
+   "ids": [
+    "11.4a"
+   ],
+   "vs": [
+    "AX"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "default"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "11.3a:665/915",
+  "11.3b:665/915",
+  "11.3c:665/915",
+  "11.4a:2012/2153"
+ ]
+}

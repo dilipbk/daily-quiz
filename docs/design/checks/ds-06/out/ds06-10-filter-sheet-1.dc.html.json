@@ -1,0 +1,63 @@
+{
+ "file": "ds06-10-filter-sheet-1.dc.html",
+ "n": 10,
+ "title": "10 Filter sheet",
+ "w": 2244,
+ "h": 4852,
+ "frames": 8,
+ "ids": [
+  "10.1a",
+  "10.1b",
+  "10.1c",
+  "10.1d",
+  "10.2a",
+  "10.2b",
+  "10.2c",
+  "10.2d"
+ ],
+ "reqs": "EXP-04, §8.2, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "10.1",
+   "title": "Nothing picked",
+   "ids": [
+    "10.1a",
+    "10.1b",
+    "10.1c",
+    "10.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Filter sheet",
+    "state": "default"
+   }
+  },
+  {
+   "id": "10.2",
+   "title": "Some picked",
+   "ids": [
+    "10.2a",
+    "10.2b",
+    "10.2c",
+    "10.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Filter sheet",
+    "state": "picked"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
