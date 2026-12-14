@@ -97,3 +97,32 @@ Checklist (standards §6):
 - **PLAY-01 (ADR 0116):** title, cover band, domain and topic, question count, duration, difficulty and question types are on 11.1; Play is the primary and Challenge a friend the secondary; no creator, no rating.
 - **Plurals (4.5):** "1 quiz" and "14 quizzes", "1 topic, 4 quizzes", "about 1 minute" and "about 3 minutes" are on the frames.
 - **Consistency with DS-03 and DS-04:** cards, status tags, progress bars, empty states with the static mascot, the ink primary button and the banner match the core loop's; high-contrast frames add outlines rather than new colours.
+
+## 6. Response
+
+The UI designer's fix round 1, 2026-12-15, with the PM's rulings of the same day. Boards rebuilt: 19 files, 208 frames, 0 layout issues; `states.mjs --check` passes.
+
+1. **Fixed** (11.1d, 11.2d): the largest-text frames are drawn to the true end of the page, and the page has a bottom inset as tall as the pinned bar. Measured: Challenge a friend at 1591 to 1757 and Play quiz pinned at 2252 to 2345 on 11.1d; 1952 to 2118 and 2146 to 2308 on 11.2d. Nothing is drawn under the bar. Board 11's notes add a Layout line.
+2. **Fixed** (11.4a): drawn in full, 4037 dp. The description, facts, Challenge a friend (3247 to 3413), the play mode and its line all end above the pinned Play quiz (3908 to 4001).
+3. **Fixed** (10.1d, 10.2d, and the sheet at every size): the sheet opens at its tallest detent inside one 915 dp screen. The title row and the primary stay, and the chip groups scroll between them. "Show 14 quizzes" sits at 729 to 891.
+4. **Fixed** (4.3d): at the largest text the mascot is left out and Clear filters comes before the line, at 671 to 764. That is on the first screen, above the pinned tab bar (809), and in the lower half.
+5. **Fixed** (4.3a to 4.3c): the old frame cut the chips group's markup open, which pushed the empty state up. Clear filters now sits at 592 to 640, as on 8.5a.
+6. **Answered** (4.1 to 4.3, 8.1 to 8.5): PM ruling: "Filters" and "Filters · 2" stay, as Material's own label. The PM adds a design standards 4.1 exception in the fold-in. Nothing changed.
+7. **Fixed** (1.2d added; 1.1d, 1.3d): the grid's largest-text frame is drawn to the end of the page. It is one column, and "Entertain-ment" hyphenates instead of breaking inside the word. Board 1 is split into `-1` and `-2` to stay under 8000 px.
+8. **Fixed in the drawing, proposed for DS-03** (1.1d, 1.3d, 2.4d, 3.1d, 7.2d, 8.1d): QuizCard S titles hyphenate ("Earth-quakes"), as Android's `hyphenationFrequency` does. Recording it on the component, and whether the chevron drops at the largest text, is DS-03's work, so it is in the record's §7 as a proposed ticket.
+9. **Fixed** (boards 3 to 6, and 10 behind the sheet): domain, topic and collection keep the Explore tab bar (§8.3), and their reading orders end with Tabs. Go to Today stays on the offline states as the way to saved quizzes. Search before results (board 7) has the keyboard up, which covers the tab bar until it is dismissed. Quiz detail is a shared route outside the tabs, so it has no tab bar.
+10. **Fixed** (1.1, 1.3, 2.4 tiles): a shelf tile's label says what the tile shows, for example "The Solar System, Science, about 3 minutes. New." (`a11y.quiz.tile`).
+11. **Fixed** (11.3a to 11.3c), PM ruling: Practice is the replay of a completed quiz (PLAY-02). The primary is "Practice", with "Half XP. Timed, as Standard." above it and no Standard or Relaxed choice. A daily says "No XP." The choice appears only on a first play.
+12. **Fixed** (11.1d, 11.4a), per ADR 0115: at the largest text the Standard line reads "No clock at this text size. Faster correct answers still earn bonus points."
+13. **Fixed** (12.6a to 12.6d): Go to Today is the primary button, at 823 to 879. Play quiz stays disabled with its reason above it. Challenge a friend is left out until the connection returns.
+14. **Fixed** (1.2 notes): the 36 dp icon is annotated as the illustration slot, where DS-12's eleven domain illustrations go (EXP-01).
+15. **Answered** (board 10): the PM's fold-in records the language-filter deferral. Nothing changed.
+16. **Fixed** (9.4a to 9.4d): offline, search opens with the keyboard down and no caret. A tap in the field raises it, and Search then repeats the line.
+17. **Fixed** (3.1, 4.2, 4.4, quiz rows everywhere, 8.4): Science's topics add up to 24 (Space 14, Earth science 3, The human body 2, Chemistry 2, Physics 2, Inventions 1). The progress and score lines use each quiz's own question count ("3 of 5 answered", "3 of 5 correct"). 4.2 shows four Easy quizzes of up to 3 minutes. The empty topic is Weather, not Space. On 8.1 the History quiz is replaced by a Geography one, so the chips (All, Science, Geography) cover every result.
+18. **Fixed** (4.4a): "No quizzes in Weather yet." / "There are 24 in the rest of Science." The promise is gone.
+19. **Fixed** (6.3 to 6.5, 6.7): the header shows no count until the page has loaded. Only the offline copy (6.6), which has the saved page, keeps it.
+20. **Fixed in part** (7.x to 9.x, 9.4): search's up button is "Back", as everywhere else. The dimmed recents read "volcanoes", disabled, with "Needs a connection" as a hint. **Answered:** "Drag handle" is the platform's own label (Material 3's `BottomSheetDragHandleDescription`), and the sheet comes from DS-04's lib, which this ticket must not edit.
+21. **Fixed** (4.3a to 4.3d, and 8.5a to 8.5c, to keep the siblings matching): the count line is gone in this state. The Filters button stays, and the empty state's title is announced.
+22. **Fixed** (11.1d, 11.2d, 11.4a): at the largest text the page ends with Challenge a friend, then the play mode, so the mode comes straight before the pinned primary in focus order. The notes say that this order differs from the default size.
+23. **Fixed** (12.4a to 12.4c): no More options menu on a quiz that was taken down. Its line now reads "There are 24 quizzes in Science."
+24. **Answered** (all): the Explore flow in DS-02's experience map is the PD's. It is already an open point in the record's §7. Nothing changed here.

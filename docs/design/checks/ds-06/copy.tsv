@@ -1,8 +1,7 @@
 key	string	forms	frames
-a11y.back	Back	the platform’s own label	3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.1 6.2 6.3 6.4 6.5 6.6 6.7 10.1 10.2 10.3 10.4 10.5 11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.4 12.5 12.6 12.7
-a11y.nav.up	Navigate up	Android; the platform’s own string	7.1 7.2 7.3 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4
-a11y.more	More options	the platform’s own label	11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.4 12.5 12.6 12.7
-a11y.tabs	Tabs		1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+a11y.back	Back	the platform’s own label	3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 7.3 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4 10.1 10.2 10.3 10.4 10.5 11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.4 12.5 12.6 12.7
+a11y.more	More options	the platform’s own label	11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.5 12.6 12.7
+a11y.tabs	Tabs		1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.1 6.2 6.3 6.4 6.5 6.6 6.7 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 10.1 10.2 10.3 10.4 10.5
 a11y.sheet.handle	Drag handle	the platform’s own label	10.1 10.2 10.3 10.4 10.5
 a11y.loading	Loading	progress indicator label	2.1 3.2 5.1 5.2 6.3 9.1 12.1
 a11y.loading.slow	Still loading	progress indicator label after 6 s	2.2 3.3 5.6 6.4 9.2 12.2
@@ -11,7 +10,7 @@ a11y.search.clear	Clear text	the platform’s own label	7.2 8.1 8.2 8.3 8.4 8.5 
 a11y.search.recent.remove	Remove {query}	the query as typed, e.g. “Remove volcanoes”	7.1
 a11y.search.recent.removed	Removed {query}	announcement	7.1 (notes)
 a11y.search.recent.cleared	Recent searches cleared	announcement	7.1 (notes)
-a11y.search.recent.offline	{query}, unavailable offline	dimmed row	9.4
+a11y.search.recent.offline.hint	Needs a connection	hint on each dimmed recent search, apart from its label (the query alone)	9.4
 a11y.search.suggestions	{count} suggestions	“1 suggestion” / “4 suggestions”; announced after typing pauses	7.2 (notes)
 a11y.search.suggestion.topic	{topic}, topic, {domain}, {count} quizzes	e.g. “Volcanoes, topic, Geography, 6 quizzes”	7.2 8.1 8.2
 a11y.search.suggestion.quiz	{title}, quiz, {domain}, {n} questions, {difficulty}		7.2
@@ -22,6 +21,7 @@ a11y.explore.seeAll	See all, {shelf}	e.g. “See all, Trending”	1.1 1.2 1.3 2.
 a11y.category	{domain}, {count} quizzes	“Inventions, 1 quiz”; categories and topics	1.1 1.2 1.3 2.4 3.1 3.5
 a11y.topic.inDomain	{topic}, {domain}, {count} quizzes	topic rows in search	7.3 8.4
 a11y.quiz.card	{title}, {domain}, {n} questions, {difficulty}. {state}	state: “New.” / “In progress, {answered} of {total} answered.” / “Completed, {correct} of {total} correct.”	1.1 1.2 1.3 2.4 3.1 3.5 4.1 4.2 5.2 5.3 5.4 5.5 6.1 6.6 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5
+a11y.quiz.tile	{title}, {domain}, about {n} minutes. {state}	QuizCard M: what the tile shows; “about 1 minute”; state as a11y.quiz.card	1.1 1.2 1.3 2.4
 a11y.filters.button	Filters	“Filters” / “Filters, {count} on”	4.1 4.2 4.3 8.1 8.2 8.3 8.5 10.1 10.2 10.3 10.4 10.5
 a11y.filters.on	Filters on	status on the topic list	4.2 4.3 8.5
 a11y.filters.counting	Counting quizzes	primary button while the count runs	10.3
@@ -30,7 +30,7 @@ a11y.filters.group.difficulty	Difficulty	group label	10.1 10.2 10.3 10.4 10.5
 a11y.filters.group.types	Question types	group label	10.1 10.2 10.3 10.4 10.5
 a11y.filters.count	{count} quizzes	announced after a chip toggle; “1 quiz” / “4 quizzes”	10.2 (notes)
 a11y.detail.about	About this quiz	group label	11.1 11.2 11.3 11.4 12.5 12.6
-a11y.detail.mode	Play mode	radio group label	11.1 11.3 11.4 12.5
+a11y.detail.mode	Play mode	radio group label	11.1 11.4 12.5
 tabs.today	Today		1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
 tabs.explore	Explore	also the Explore app bar title	1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
 tabs.compete	Compete		1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
@@ -70,8 +70,8 @@ difficulty.hard	Hard	also a filter chip	8.5 10.1 10.2 10.3 10.4 10.5
 domain.header	{count} quizzes in {topics} topics	“1 quiz in 1 topic” / “24 quizzes in 6 topics”	3.1 3.5
 domain.topics.heading	Topics	also the search results heading	3.1 3.5 7.2 8.1 8.2
 domain.all.heading	All {domain} quizzes		3.1 3.5
-topic.empty.title	No quizzes here yet		4.4
-topic.empty.body	New {topic} quizzes are on their way. There are {count} more in {domain}.	Intl plural on count	4.4
+topic.empty.title	No quizzes in {topic} yet		4.4
+topic.empty.body	There are {count} in the rest of {domain}.	Intl plural: “There is 1 in the rest of …”	4.4
 topic.empty.action	Browse {domain}		4.4 12.4
 topic.end	That’s all {count} quizzes in {topic}.	“That’s the 1 quiz in {topic}.” for one	5.4
 topic.page.error	Couldn’t load more quizzes.	announced	5.3
@@ -91,7 +91,6 @@ type.picture	Picture choice		10.1 10.2 10.3 10.4 10.5
 type.typed	Type the answer		10.1 10.2 10.3 10.4 10.5
 type.order	Put in order		10.1 10.2 10.3 10.4 10.5
 filters.show	Show {count} quizzes	“Show 1 quiz” / “Show 14 quizzes”; “Show quizzes” when the count fails	10.1 10.2 10.3 10.4 10.5
-filters.none.button	No quizzes match	the disabled primary; announced	4.3 8.5
 filters.none	No quizzes match all of these. Turn one off to see some.		10.4
 filters.offline	You’re offline. Filters apply to the quizzes saved on this phone.		10.5
 filters.noResults.title	No quizzes match these filters		4.3 8.5
@@ -114,17 +113,18 @@ search.offline	Search needs a connection. Recent searches are kept for when you�
 detail.facts.minutes	About {n} minutes	“About 1 minute” / “About 3 minutes”	11.1 11.2 11.3 11.4 12.5 12.6
 detail.facts.types	{types}	Intl.ListFormat, unit style: “Multiple choice, True or false, Picture choice”	11.1 11.2 11.3 11.4 12.5 12.6
 detail.crumb	{domain} · {topic}		11.1 11.2 11.3 11.4 12.5 12.6
-detail.mode.standard	Standard		11.1 11.3 11.4 12.5
-detail.mode.relaxed	Relaxed		11.1 11.3 11.4 12.5
+detail.mode.standard	Standard		11.1 11.4 12.5
+detail.mode.relaxed	Relaxed		11.1 11.4 12.5
 detail.mode.timed	Timed. Faster correct answers earn bonus points.	the Standard line	11.1 11.4 12.5
+detail.mode.untimed	No clock at this text size. Faster correct answers still earn bonus points.	the Standard line at accessibility text sizes, where the timer setting defaults to Untimed (ADR 0115)	11.1 11.4
 detail.play	Play quiz		11.1 11.4 12.6
 detail.continue	Continue quiz		11.2
-detail.again	Play again		11.3
+detail.practice.action	Practice	the primary on a completed quiz (PLAY-02)	11.3
 detail.starting	Starting	the primary while the session starts (spinner)	12.5
-detail.challenge	Challenge a friend		11.1 11.2 11.3 11.4 12.5 12.6
+detail.challenge	Challenge a friend		11.1 11.2 11.3 11.4 12.5
 detail.progress.open	{answered} of {total} answered · open until you finish		11.2
 detail.result	You got {correct} of {total} correct		11.3
-detail.practice	Practice: half XP.	replay of a completed quiz	11.3
+detail.practice	Half XP. Timed, as Standard.	“No XP. Timed, as Standard.” for a daily (DLY-03); “Half XP. No clock at this text size.” at accessibility text sizes (ADR 0115)	11.3
 detail.gone.title	This quiz isn’t available		12.4
-detail.gone.body	It was taken down or changed. There are {count} more quizzes in {domain}.	Intl plural	12.4
+detail.gone.body	It was taken down or changed. There are {count} quizzes in {domain}.	Intl plural: “There is 1 quiz in …”; with none, the line ends at “changed.”	12.4
 detail.offline	Playing this quiz needs a connection. Today’s quizzes work offline.		12.6

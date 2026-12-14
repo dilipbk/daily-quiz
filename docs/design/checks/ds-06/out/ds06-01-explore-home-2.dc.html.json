@@ -1,0 +1,39 @@
+{
+ "file": "ds06-01-explore-home-2.dc.html",
+ "n": 1,
+ "title": "1 Explore home",
+ "w": 2244,
+ "h": 2906,
+ "frames": 4,
+ "ids": [
+  "1.3a",
+  "1.3b",
+  "1.3c",
+  "1.3d"
+ ],
+ "reqs": "EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "1.3",
+   "title": "An interest chip picked",
+   "ids": [
+    "1.3a",
+    "1.3b",
+    "1.3c",
+    "1.3d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "filtered"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

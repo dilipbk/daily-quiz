@@ -13,6 +13,9 @@ export const fr = (id, label, v, screen) => ({ id, label, v, screen });
 // The three domains DS-04's icon set lacks; same stroke style.
 const EXTRA = { math: 'M5 7h6M8 4v6M14 7h5M5 14l5 5M10 14l-5 5M14 16h5M14 19h5', technology: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', entertainment: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', filter: 'M4 6h16M7 12h10M10 18h4' };
 export const ic = (n, s = 20, sw = 2) => EXTRA[n] ? `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${EXTRA[n]}"/></svg>` : icon(n, s, sw);
+// Long titles hyphenate (Android hyphenationFrequency normal) rather than break inside a word.
+// shortcut: soft hyphens for the sample data's long words, as headless Chrome has no hyphenation dictionary; add words as boards need them.
+const hy = (t) => t.replace('Entertainment', 'Enter\u00ADtain\u00ADment').replace('Earthquakes', 'Earth\u00ADquakes');
 const domIcon = (d) => CAT_ICON[d] ?? d;
 const r4 = (s) => s.split(' ').map((n) => n + 'px').join(' ');
 const CUT_M = r4('21 17 23 15'), CUT_S = r4('17 13 18 12');
@@ -38,26 +41,28 @@ export const Q = {
 };
 export const meta = (x) => `${DOM[x.d][0]} · ${x.n} questions · ${x.diff}`;
 const about = (m) => `about ${m} minute${m === 1 ? '' : 's'}`;
-const stateWords = (st) => st === 'progress' ? 'In progress, 3 of 8 answered.' : st === 'completed' ? 'Completed, 6 of 8 correct.' : 'New.';
-export const quizLabel = (x, st = 'new') => `${x.t}, ${DOM[x.d][0]}, ${x.n} questions, ${x.diff}. ${stateWords(st)}`;
+const stateWords = (x, st) => st === 'progress' ? `In progress, 3 of ${x.n} answered.` : st === 'completed' ? `Completed, ${x.n - 2} of ${x.n} correct.` : 'New.';
+export const quizLabel = (x, st = 'new') => `${x.t}, ${DOM[x.d][0]}, ${x.n} questions, ${x.diff}. ${stateWords(x, st)}`;
+// A shelf tile's label says what the tile shows: title, domain, duration, state.
+const tileLabel = (x, st) => `${x.t}, ${DOM[x.d][0]}, ${about(x.min)}. ${stateWords(x, st)}`;
 
 export const swatch = (ctx, d, s = 48) => `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: ${s}px; height: ${s}px; box-sizing: border-box; border-radius: ${CUT_S}; background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}">${ic(domIcon(d), Math.round(s / 2))}</span>`;
 export const progressBar = (ctx, f) => `<span aria-hidden="true" style="display: block; align-self: stretch; height: 4px; border-radius: 999px; background: ${ctx.c('progress.track')}; ${ctx.hc ? `outline: 2px solid ${ctx.c('border.strong')};` : ''}"><span style="display: block; width: ${Math.round(f * 100)}%; height: 4px; border-radius: 999px; background: ${ctx.c('progress.fill')}"></span></span>`;
 const tick = (ctx) => `<span aria-hidden="true" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: ${px(ctx, 20)}px; height: ${px(ctx, 20)}px; border-radius: 999px; background: ${ctx.c('brand')}; color: ${ctx.c('brand.contrast')}">${icon('check', px(ctx, 14), 3)}</span>`;
-function stateBlock(ctx, st) {
+function stateBlock(ctx, x, st) {
   const meta = ctx.c('card.meta');
-  if (st === 'progress') return `${statusTag(ctx, 'In progress')}<span style="${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${meta}">3 of 8 answered</span>${progressBar(ctx, 3 / 8)}`;
-  if (st === 'completed') return `<span style="display: flex; align-items: center; gap: 6px; ${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${ctx.c('card.title')}">${tick(ctx)}6 of 8 correct</span>`;
+  if (st === 'progress') return `${statusTag(ctx, 'In progress')}<span style="${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${meta}">3 of ${x.n} answered</span>${progressBar(ctx, 3 / x.n)}`;
+  if (st === 'completed') return `<span style="display: flex; align-items: center; gap: 6px; ${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${ctx.c('card.title')}">${tick(ctx)}${x.n - 2} of ${x.n} correct</span>`;
   return statusTag(ctx, 'New', { kind: 'strong', icon: 'star', on: ctx.c('text.inverse') });
 }
 const cardEdge = (ctx) => ctx.hc ? `border: 2px solid ${ctx.c('card.border')};` : 'border: 0;';
 // QuizCard S (DS-03 10.3): one button per row.
 export function quizS(ctx, x, st = 'new', o = {}) {
-  return ann(ctx, o.an, `<button aria-label="${esc(quizLabel(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere">${esc(x.t)}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta(x))}</span>${o.noState ? '' : stateBlock(ctx, st)}</span><span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon('chevron', 20)}</span></button>`);
+  return ann(ctx, o.an, `<button aria-label="${esc(quizLabel(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta(x))}</span>${o.noState ? '' : stateBlock(ctx, x, st)}</span><span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon('chevron', 20)}</span></button>`);
 }
 // QuizCard M (DS-03 10.4): a shelf tile.
 export function quizM(ctx, x, st = 'new', w = 164) {
-  return `<button aria-label="${esc(quizLabel(x, st))}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: ${w}px; min-height: 150px; box-sizing: border-box; padding: 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, 40)}<span style="${ty(ctx, 'headline')} overflow-wrap: anywhere">${esc(x.t)}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}">${esc(DOM[x.d][0])} · ${esc(about(x.min))}</span>${stateBlock(ctx, st)}</button>`;
+  return `<button aria-label="${esc(tileLabel(x, st))}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: ${w}px; min-height: 150px; box-sizing: border-box; padding: 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, 40)}<span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}">${esc(DOM[x.d][0])} · ${esc(about(x.min))}</span>${stateBlock(ctx, x, st)}</button>`;
 }
 // A sideways row: what fits, then one item cut at the screen edge. The cut item is hidden from the layout probe:
 // on the device it is the next item of the same row, read in its turn.
@@ -87,7 +92,7 @@ export function filterRow(ctx, picked, doms = ['science', 'history', 'geography'
 // CategoryCard (DS-03 11.3, 11.4).
 export function catCard(ctx, d, o = {}) {
   const [name, n] = DOM[d];
-  return `<button aria-label="${esc(`${name}, ${quizzes(n)}`)}" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: ${ctx.ax ? 0 : 148}px; box-sizing: border-box; padding: 16px; border-radius: ${CUT_M}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : 'border: 0;'} background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; text-align: left; font: inherit; cursor: pointer">${ic(domIcon(d), 36, 1.8)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'title3')} overflow-wrap: anywhere; hyphens: manual">${esc(name)}</span><span style="${ty(ctx, 'footnote', { w: 600, tnum: true })}">${quizzes(n)}</span></span></button>`;
+  return `<button aria-label="${esc(`${name}, ${quizzes(n)}`)}" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: ${ctx.ax ? 0 : 148}px; box-sizing: border-box; padding: 16px; border-radius: ${CUT_M}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : 'border: 0;'} background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; text-align: left; font: inherit; cursor: pointer">${ic(domIcon(d), 36, 1.8)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'title3')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(name))}</span><span style="${ty(ctx, 'footnote', { w: 600, tnum: true })}">${quizzes(n)}</span></span></button>`;
 }
 export const grid = (ctx, doms, o = {}) => ann(ctx, o.an, `<div style="display: grid; grid-template-columns: ${ctx.ax ? '1fr' : '1fr 1fr'}; gap: 12px">${doms.map((d) => catCard(ctx, d)).join('')}</div>`);
 
@@ -97,7 +102,7 @@ export const searchBar = (ctx, o = {}) => `<div style="flex: none; padding: 4px 
 export function searchField(ctx, query, o = {}) {
   const fg = ctx.c('text.primary');
   const btn = (label, n) => `<button aria-label="${label}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${fg}; cursor: pointer">${icon(n, 24)}</button>`;
-  return `<header style="flex: none; display: flex; align-items: center; gap: 4px; min-height: 72px; padding: 4px 4px 4px 4px; background: ${ctx.c('surface.raised')}; border-bottom: ${ctx.hc ? 2 : 1}px solid ${ctx.c(ctx.hc ? 'border.strong' : 'border')}; color: ${fg}">${ann(ctx, o.an, btn('Navigate up', 'back').replace('flex: none;', 'flex: none; margin-left: -12px;'), 'margin-left: 12px')}${ann(ctx, o.an ? o.an + 1 : 0, `<span role="searchbox" aria-label="Search quizzes and topics" style="display: flex; align-items: center; min-height: 48px; ${ty(ctx, 'body', { native: true, chrome: true })} color: ${query ? fg : ctx.c('text.secondary')}; overflow-wrap: anywhere">${query ? esc(query) : ''}${o.caret !== false ? `<span aria-hidden="true" style="display: inline-block; width: 2px; height: 22px; margin: 0 1px; background: ${ctx.c('brand')}"></span>` : ''}${query ? '' : 'Search quizzes and topics'}</span>`, 'flex: 1; min-width: 0')}${query ? btn('Clear text', 'x') : ''}</header>`;
+  return `<header style="flex: none; display: flex; align-items: center; gap: 4px; min-height: 72px; padding: 4px 4px 4px 4px; background: ${ctx.c('surface.raised')}; border-bottom: ${ctx.hc ? 2 : 1}px solid ${ctx.c(ctx.hc ? 'border.strong' : 'border')}; color: ${fg}">${ann(ctx, o.an, btn('Back', 'back').replace('flex: none;', 'flex: none; margin-left: -12px;'), 'margin-left: 12px')}${ann(ctx, o.an ? o.an + 1 : 0, `<span role="searchbox" aria-label="Search quizzes and topics" style="display: flex; align-items: center; min-height: 48px; ${ty(ctx, 'body', { native: true, chrome: true })} color: ${query ? fg : ctx.c('text.secondary')}; overflow-wrap: anywhere">${query ? esc(query) : ''}${o.caret !== false ? `<span aria-hidden="true" style="display: inline-block; width: 2px; height: 22px; margin: 0 1px; background: ${ctx.c('brand')}"></span>` : ''}${query ? '' : 'Search quizzes and topics'}</span>`, 'flex: 1; min-width: 0')}${query ? btn('Clear text', 'x') : ''}</header>`;
 }
 // Material list item (G2): topics, recent searches, suggestions. Content, so it scales uncapped.
 export function listItem(ctx, o) {
@@ -113,7 +118,10 @@ export const heading = (ctx, t, o = {}) => ann(ctx, o.an, `<div style="display: 
 export const say = (ctx, t, o = {}) => line(ctx, o.tok ?? 'callout', esc(t), { color: ctx.c(o.color ?? 'text.secondary'), w: o.w });
 // EmptyState (DS-03 13.8): the mascot, a title, one line and one primary action.
 export function emptyState(ctx, o) {
-  return `<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 16px 8px">${mascot(ctx.ax ? 64 : 96, ctx.c('brand'), ctx.c('brand.contrast'), o.pose ?? 'idle')}${ann(ctx, o.an?.[0], `<h2 style="margin: 0; ${ty(ctx, 'title3')} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere">${esc(o.title)}</h2>`)}${ann(ctx, o.an?.[1], `<p style="margin: 0; ${ty(ctx, 'body')} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(o.body)}</p>`)}${o.action ? ann(ctx, o.an?.[2], button(ctx, o.action, { size: 'M', icon: o.icon }), 'align-self: stretch') : ''}${o.after ?? ''}</div>`;
+  const tight = ctx.ax && o.tight; // largest text: no mascot and the action before the line, so it stays on the first screen
+  const body = ann(ctx, o.an?.[1], `<p style="margin: 0; ${ty(ctx, 'body')} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(o.body)}</p>`);
+  const act = o.action ? ann(ctx, o.an?.[2], button(ctx, o.action, { size: 'M', icon: o.icon }), 'align-self: stretch') : '';
+  return `<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 16px 8px">${tight ? '' : mascot(ctx.ax ? 64 : 96, ctx.c('brand'), ctx.c('brand.contrast'), o.pose ?? 'idle')}${ann(ctx, o.an?.[0], `<h2 style="margin: 0; ${ty(ctx, 'title3')} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere">${esc(o.title)}</h2>`)}${tight ? act + body : body + act}${o.after ?? ''}</div>`;
 }
 // The cover band: the quiz's cover is null at MVP (ADR 0114 d4), so the category paper stands in (CT-05).
 export const coverBand = (ctx, d) => `<div aria-hidden="true" style="flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; height: ${ctx.ax ? 120 : 152}px; box-sizing: border-box; padding: 0 24px; border-radius: ${CUT_M}; background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''} overflow: hidden">${ic(domIcon(d), ctx.ax ? 56 : 72, 1.6)}${ctx.ax ? '' : fan(ctx, [d, d, d, d, d], 150, ctx.cat(d, 'onFill'))}</div>`;
@@ -159,7 +167,7 @@ export function conditions(o) {
   return rows;
 }
 // A screen builder: header (and the offline banner under it), a body that scrolls or a body that fills, optional tabs.
-export const shellOf = (topFn, o = {}) => (ctx, items, extra = {}) => ({ top: topFn(ctx) + (extra.banner ?? ''), ...(o.tabs ? { bottom: tabBar(ctx, 'Explore'), barBg: ctx.c('surface') } : {}), ...(extra.flex ? { body: items.join('') } : scrollBody(ctx, items)), ...(extra.pinned ? { pinned: extra.pinned } : {}), ...(extra.layer ? { layer: extra.layer } : {}) });
+export const shellOf = (topFn, o = {}) => (ctx, items, extra = {}) => ({ top: topFn(ctx) + (extra.banner ?? ''), ...(o.tabs ? { bottom: tabBar(ctx, 'Explore'), barBg: ctx.c('surface') } : {}), ...(extra.flex ? { body: items.join('') } : scrollBody(ctx, items, extra.full ? { bodyStyle: 'overflow: hidden" data-scrolls="1' } : {})), ...(extra.pinned ? { pinned: extra.pinned } : {}), ...(extra.layer ? { layer: extra.layer } : {}) });
 // A shelf of a collection: M tiles sideways; at the largest text three S rows, then "See all" (plan q18).
 export const shelf = (ctx, title, list, an) => ctx.ax
   ? [heading(ctx, title, { an }), ...list.slice(0, 3).map(([x, st]) => quizS(ctx, x, st)), button(ctx, 'See all', { variant: 'tertiary', start: true, attrs: ` aria-label="See all, ${esc(title)}"` })]
@@ -171,7 +179,7 @@ export const TREND = [[Q.olympics, 'new'], [Q.web, 'new'], [Q.volcano, 'new'], [
 export const exploreShell = shellOf((ctx) => appBar(ctx, 'Explore', { an: 1 }) + searchBar(ctx, { an: 2 }), { tabs: true });
 export const homeItems = (ctx) => [filterRow(ctx, null, ALL, { an: 3 }), ...shelf(ctx, 'New this week', NEW, 4), ...shelf(ctx, '5-minute quizzes', FIVE), ...shelf(ctx, 'Trending', TREND), heading(ctx, 'Browse by category', { an: 5 }), grid(ctx, ALL)];
 export const backBar = (title, o = {}) => (ctx) => appBar(ctx, title, { back: true, an: 1, sub: o.sub, trail: o.trail?.(ctx) });
-export const listShell = (title, o) => shellOf(backBar(title, o));
+export const listShell = (title, o) => shellOf(backBar(title, o), { tabs: true }); // Explore's stack keeps the tab bar (§8.3)
 // Notes shared by every list of quizzes (boards 3 to 6, 8).
 export const LIST_NOTES = {
   'Haptics and sound': '<b>selection</b> on a row tap and a chip toggle; <b>tap</b> on a primary button. No sound.',
@@ -186,7 +194,7 @@ export const searchShell = (q, o = {}) => shellOf((ctx) => searchField(ctx, q, {
 export const mark = (t, m) => esc(t).replace(new RegExp(`(${m})`, 'i'), '<b>$1</b>');
 export const RECENT = ['volcanoes', 'world capitals', 'baking', 'ancient rome'];
 // Quiz detail (PLAY-01): the top bar is Back and the menu only; the title is the page's heading.
-export const detailTop = (ctx) => `<header style="flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 8px 0 4px">${ann(ctx, 1, `<button aria-label="Back" style="margin-left: -12px; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('back', 24)}</button>`, 'margin-left: 12px')}${menuBtn(ctx)}</header>`;
+export const detailTop = (ctx, o = {}) => `<header style="flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0 8px 0 4px">${ann(ctx, 1, `<button aria-label="Back" style="margin-left: -12px; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('back', 24)}</button>`, 'margin-left: 12px')}${o.menu === false ? '' : menuBtn(ctx)}</header>`;
 export const detailShell = shellOf(detailTop);
 const fact = (ctx, n, t) => `<li style="display: flex; align-items: flex-start; gap: 12px; ${ty(ctx, 'callout', { tnum: true })} color: ${ctx.c('text.primary')}"><span aria-hidden="true" style="flex: none; display: flex; align-items: center; height: ${px(ctx, tokens.type.scale.callout.line)}px; color: ${ctx.c('text.secondary')}">${ic(n, px(ctx, 20, true))}</span><span style="min-width: 0; overflow-wrap: anywhere">${esc(t)}</span></li>`;
 export function detailItems(ctx, x, st = 'new', o = {}) {
@@ -199,4 +207,8 @@ export function detailItems(ctx, x, st = 'new', o = {}) {
     ...(status ? [ann(ctx, 6, status)] : [])];
 }
 export const MODES = ['Standard', 'Relaxed'];
-export const modeLine = (ctx, i = 0) => say(ctx, i ? 'No timer and no speed bonus. Full XP.' : 'Timed. Faster correct answers earn bonus points.', { tok: 'footnote' });
+// At accessibility text sizes the timer setting defaults to Untimed (ADR 0115): no clock, the same scoring.
+export const modeLine = (ctx, i = 0) => say(ctx, i ? 'No timer and no speed bonus. Full XP.' : ctx.ax ? 'No clock at this text size. Faster correct answers still earn bonus points.' : 'Timed. Faster correct answers earn bonus points.', { tok: 'footnote' });
+// The sheet at its tallest: the title row stays, the middle scrolls, the foot (the primary) stays pinned.
+export const pinSheet = (ctx, title, head, mid, foot) => sheet(ctx, title, `${head}<div data-scrolls="1" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">${mid}</div>${foot}`)
+  .replace('gap: 12px; padding: 0 16px 24px;', 'gap: 12px; max-height: calc(100% - 64px); box-sizing: border-box; padding: 0 16px 24px;');

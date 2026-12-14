@@ -2,13 +2,13 @@
 
 Ticket DS-06, issue #52. UI designer, 2026-12-14. Built from DS-03's tokens and components on the approved plan [`docs/plans/DS-06.md`](../plans/DS-06.md), with the PM's rulings of 2026-12-14.
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Explore (DS-06)**: 12 boards in 18 files, 207 frames. The generator is in [`checks/ds-06/`](checks/ds-06/README.md). The independent critique comes next and is not part of this record yet.
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Explore (DS-06)**: 12 boards in 19 files, 208 frames. The generator is in [`checks/ds-06/`](checks/ds-06/README.md). The independent critique, and the answer to each finding, are in [`ds-06-critique.md`](ds-06-critique.md).
 
 ## 1. How to read the boards
 
 - One board per screen, one row per state, one frame per theme or text size. Frame `4.3b` is board 4, state 3, second frame. Boards taller than the canvas's 8000 px are split into `-1` and `-2` files.
 - Frames are Android, 412 × 915 dp, the Galaxy A14 class (§15.1, ADR 0104). iPhone frames come with the iOS phase.
-- Every state has a light and a dark frame. DS-04's lib adds a high-contrast frame to every row that has a light one (design standards 1.2), so each state also has one. That is why there are 207 frames, not the plan's 142. The default and the densest state of each screen have a largest-text frame: AX5 or 200%, whichever is bigger, per type token. Only bars cap at 1.6×. A dashed line marks one screen's height.
+- Every state has a light and a dark frame. DS-04's lib adds a high-contrast frame to every row that has a light one (design standards 1.2), so each state also has one. That is why there are 208 frames, not the plan's 142. The default and the densest state of each screen have a largest-text frame: AX5 or 200%, whichever is bigger, per type token. Only bars cap at 1.6×. A dashed line marks one screen's height.
 - Beside each row: reading order, role, label and state, focus and announcements, haptics, motion and its Reduce Motion version, taps, reach and targets, copy forms and tokens. The orange discs on the light frame match the reading order. Each board's header lists the states that can't occur, with the reason.
 
 ## 2. Index
@@ -17,7 +17,8 @@ This is the screen index for DS-06 until `docs/design/screens.md` exists (DS-09)
 
 | Board (canvas file) | Frames | Requirements |
 |---|---|---|
-| 1 Explore home (`ds06-01-explore-home.dc.html`) | 1.1 Default: 1.1a, 1.1b, 1.1c, 1.1d<br>1.2 Scrolled to the category grid: 1.2a, 1.2b, 1.2c<br>1.3 An interest chip picked: 1.3a, 1.3b, 1.3c, 1.3d | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
+| 1 Explore home (`ds06-01-explore-home-1.dc.html`) | 1.1 Default: 1.1a, 1.1b, 1.1c, 1.1d<br>1.2 Scrolled to the category grid: 1.2a, 1.2b, 1.2c, 1.2d | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
+| 1 Explore home (`ds06-01-explore-home-2.dc.html`) | 1.3 An interest chip picked: 1.3a, 1.3b, 1.3c, 1.3d | EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03 |
 | 2 Explore home: conditions (`ds06-02-explore-conditions.dc.html`) | 2.1 Loading: 2.1a, 2.1b, 2.1c<br>2.2 Slow: after 3 s and after 6 s: 2.2a, 2.2b, 2.2c, 2.2d, 2.2e<br>2.3 Error: 2.3a, 2.3b, 2.3c<br>2.4 Offline, with the saved copy: 2.4a, 2.4b, 2.4c, 2.4d<br>2.5 Offline, nothing saved: 2.5a, 2.5b, 2.5c | EXP-01, EXP-05, OFF-06, OFF-07, §11.4 |
 | 3 Domain (`ds06-03-domain.dc.html`) | 3.1 Default: 3.1a, 3.1b, 3.1c, 3.1d<br>3.2 Loading: 3.2a, 3.2b, 3.2c<br>3.3 Slow: after 3 s and after 6 s: 3.3a, 3.3b, 3.3c, 3.3d, 3.3e<br>3.4 Error: 3.4a, 3.4b, 3.4c<br>3.5 Offline, with the saved copy: 3.5a, 3.5b, 3.5c | EXP-02, EXP-05, §8.2, A11Y-01, A11Y-03 |
 | 4 Topic quiz list (`ds06-04-topic.dc.html`) | 4.1 Default: 4.1a, 4.1b, 4.1c, 4.1d<br>4.2 Filters on: 4.2a, 4.2b, 4.2c<br>4.3 No results with filters: 4.3a, 4.3b, 4.3c, 4.3d<br>4.4 Empty topic: 4.4a, 4.4b, 4.4c | EXP-02, EXP-04, EXP-05, §8.2, A11Y-01, A11Y-03 |
@@ -60,9 +61,9 @@ The done-when is that loading, empty, no-results and offline each have an artboa
 | EXP-04 | Board 10 and the category row on board 8: chips in a sheet. No dropdown on any board. Language waits for V1 (q3) |
 | EXP-05 | Board 5: first-page skeleton, next page, a failed next page, end of list, offline end. Virtualization and the cursor are annotated for FE-14 |
 | PLAY-01 | Board 11: title, cover (the category paper, since `cover` is null, ADR 0114 d4), domain and topic, question count, duration, difficulty, question types. Play is the primary, Challenge a friend the secondary. No creator and no rating (ADR 0116) |
-| PLAY-02 | Board 11: Standard or Relaxed above Play (radio rows at the largest text), and Practice on a completed quiz with "Practice: half XP." (q8) |
+| PLAY-02 | Board 11: Standard or Relaxed above Play on a first play (radio rows at the largest text, where the Standard line says the clock is hidden, ADR 0115), and Practice as the primary of a completed quiz, with "Half XP. Timed, as Standard." and no mode choice (q8, PM ruling of 2026-12-15) |
 | OFF-06, OFF-07 | Boards 2, 3, 5, 6, 9, 10, 12: the saved copy under the banner. Anything that needs the server says why where it is |
-| Design standards 1.6 | The pinned bar on quiz detail starts at 665 or 747 of 915 dp, which is in the lower half. At the largest text only the primary stays pinned (measured in `out/ds06-11-*.json`) |
+| Design standards 1.6 | The pinned bar on quiz detail starts at 665, 721 or 747 of 915 dp, which is in the lower half. At the largest text only the primary stays pinned, and the page, drawn to its true end, has a bottom inset clear of it (measured in `out/ds06-11-*.json`). The filter sheet's primary sits at 729 to 891 dp at the largest text; Clear filters at 592 to 640 on 4.3a and 671 to 764 on 4.3d, above the tab bar's 809 |
 
 ## 4. Decisions
 
@@ -72,13 +73,24 @@ The PM's rulings of 2026-12-14 on the plan's questions:
 2. **q2, owner (grilling):** the interest chips are DS-03 11.2's single-select filter row. Picking one filters the collection shelves to that domain. "All" clears it, and the grid stays. The catalogue's quiz already carries its domain (`quizSchema.domain`, and a collection page is a page of quizzes), so **the app filters the shelves itself**: no contract line is needed. If no shelf holds a quiz of the picked domain, the shelves collapse and the grid stays.
 3. q3 to q21 as the plan proposed. No language filter while there is one content language (q3). Question types use player words (q4). Duration buckets are 3 and 6 minutes (q5). Filters apply per screen and clear on leaving (q6). Play and Challenge are disabled offline, with the reason and Go to Today (q7). Play modes are on detail, citing PLAY-02 (q8). Challenge's send flow is DS-07's (q9). Collections come before the grid (q10). Recent searches are kept on the device only, the last 8, and "Clear all" has no alert (q11). There is no "did you mean" line (q12). Search offline makes no request (q13). Suggestions start at 2 characters (q14). Tap counts: 3 from a shelf, 5 from the grid (q15). The neutral filter chip is CategoryChip's "All" variant (q16). The lib option is in the first commit (q17). Shelves use M tiles, and S rows at the largest text (q18). Collections are drawn without their rules (q19). Card states need FE-14 to join the player's sessions (q20). Topic and suggestion rows are Material list items (q21).
 4. **Drawn here, not in the plan:**
-   - At the largest text, only quiz detail's primary stays pinned. The play mode and Challenge a friend move to the end of the page, so the page keeps most of the screen.
+   - At the largest text, only quiz detail's primary stays pinned. Challenge a friend, then the play mode, end the page just above it, so the page keeps most of the screen and the mode comes straight before the primary in focus order.
    - The Filters button is drawn at 48 dp (Button M) rather than S, so it meets its target without padding.
    - Three domain icons DS-04's set lacked (Math & Logic, Technology, Entertainment) are drawn in the same stroke style, in `g-explore.mjs`. DS-12 replaces all of them.
 
+5. **Fix round 1, after the critique of 2026-12-15** (each finding's answer is in the critique's Response):
+   - **Practice is the replay (PM ruling, PLAY-02):** a completed quiz shows Practice as its primary, with "Half XP. Timed, as Standard." and no Standard or Relaxed choice. The choice appears only on a first play.
+   - **The Standard line at accessibility text sizes (ADR 0115):** "No clock at this text size. Faster correct answers still earn bonus points."
+   - **Explore's pushes keep the tab bar:** domain, topic and collection are routes in the Explore tab's stack (§8.3), so boards 3 to 6 draw it, and the filter sheet opens over it. Quiz detail is a shared route outside the tabs and has none.
+   - **Largest text:** quiz detail's frames are drawn to the true end of the page, with a bottom inset as tall as the pinned bar. The filter sheet opens at its tallest detent inside one screen: its title row and primary stay, and the chip groups scroll between them. On a topic with no results, the mascot is left out and Clear filters comes before the line.
+   - **Long titles hyphenate** (Android `hyphenationFrequency` normal) on QuizCard S and CategoryCard, never breaking inside a word. Headless Chrome has no hyphenation dictionary, so the boards place soft hyphens where Android would break.
+   - **Offline quiz detail:** Go to Today is the primary. Play quiz stays disabled with its reason, and Challenge a friend is left out until the connection returns.
+   - **Search offline** opens with the keyboard down.
+   - **"Filters" stays** (PM ruling): it is Material's own label. The PM adds a design standards 4.1 exception in the fold-in.
+   - **One set of sample data:** Science's six topics add up to its 24 quizzes. The progress and score lines follow each quiz's own question count. The empty topic is Weather, not Space.
+
 ## 5. Copy
 
-Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Play again", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." Every string has a key in `checks/ds-06/copy.tsv` (key, string, forms, frames; 129 keys, DS-04's format). Quiz titles, descriptions, topic and category names are catalogue content (ADR 0114), so they have no key. Screen-reader labels use commas, never the visible " · ", which a screen reader reads aloud, and they leave the role to the element (design standards 4.4).
+Every string is in Cut paper's voice, to design standards §4. Every button has a verb ("Play quiz", "Continue quiz", "Practice", "Challenge a friend", "Clear filters", "Show 12 quizzes", "Browse Science", "Go to Today"). Errors say what to do now ("Check your connection, then try again."). Nothing invents scarcity. Plural forms use Intl rules: "1 quiz" / "24 quizzes", "1 question" / "8 questions", "About 1 minute" / "About 3 minutes", "Show 1 quiz" / "Show 12 quizzes", "1 topic, 4 quizzes". The offline lines are "You're offline. Showing Explore as you last saw it.", "Playing this quiz needs a connection. Today's quizzes work offline." and "Search needs a connection. Recent searches are kept for when you're back online." Every string has a key in `checks/ds-06/copy.tsv` (key, string, forms, frames; 129 keys, DS-04's format). Quiz titles, descriptions, topic and category names are catalogue content (ADR 0114), so they have no key. Screen-reader labels use commas, never the visible " · ", which a screen reader reads aloud, and they leave the role to the element (design standards 4.4).
 
 ## 6. Checks run
 
@@ -86,9 +98,10 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - `states.mjs --check` passes.
 - DS-04's boards were rebuilt after the lib change, and their measurements are byte-identical.
 - An accessibility pass, run by hand because `design:accessibility-review` is not installed: a headless-Chrome audit of every phone on every board for an accessible name on each control, targets of at least 48 dp and text contrast against its real background (4.5:1, or 3:1 for large text). It found no missing name and no contrast failure. The only small targets were the play mode's segments, drawn 40 dp tall with the Material 48 dp touch target, now noted on board 11. Reading order, the largest-text frames and the Reduce Motion notes were checked by eye.
-- Boards 3 and 9 were looked at in screenshots. Board 3 needed no change. On board 9 the offline row now has the keyboard up, as on board 7. Its notes are now its own, where before they were the list notes, out of order. Its dimmed rows lost their chevrons.
+- Boards 3 and 9 were looked at in screenshots. Board 3 needed no change. On board 9 the offline row had the keyboard up, as on board 7; the fix round puts it down (critique finding 16). Its notes are now its own, where before they were the list notes, out of order. Its dimmed rows lost their chevrons.
 - An `impeccable` critique (native, Assessment A only) and an `expo-native-ui` check of Material fidelity. Changes: the caret sits before the placeholder in an empty search field; the search keyboard shows the Search action, not Done; "Clear all" is dimmed when no filter is picked (10.1); the first reading-order disc no longer falls off the frame on the search and detail headers; list-item labels use commas; the Explore search bar's label drops "search field".
 - No new colour pair and no new token: every colour on a phone comes from `tokens.json` through `mkCtx`, so `contrast.mjs` was not re-run.
+- Fix round 1 (2026-12-15): every board rebuilt with 0 layout issues and under 8000 px. Board 1 reached 8821 px with 1.2d, so it is split into `-1` and `-2`. `states.mjs --check` passes. Looked at in screenshots: 1.1d, 1.2d, 3.1a, 4.1d, 4.2a, 4.3a, 4.3d, 4.4a, 5.3a, 5.5a, 6.3a, 6.5a, 6.7a, 8.5a, 9.4a, 10.1a, 10.1d, 10.2d, 10.4a, 11.1d, 11.2d, 11.3a, 11.4a, 12.4a, 12.6a and 12.6d. The positions in §3 were measured on the built boards.
 
 ## 7. Open points for the PM
 
@@ -97,7 +110,7 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - Proposed ticket: iPhone frames of Explore and detail for the iOS phase.
 - For the PD: confirm the player words for the question types (q4), and decide whether DS-02 gains an Explore flow (q15).
 - For the PM, from the Material check (DS-03's components, not changed here): Material list items and QuizCard S carry a trailing chevron, which is an iOS idiom; Google's own lists don't. Unselected filter chips are filled in light where Material's are outlined. Neither breaks a rule; both are DS-03's to decide.
-- For the PM: the "Filters" button is a noun, where design standards 4.1 asks for a verb. It is Material's own label for this control, so it is kept until you rule.
+- Proposed ticket for DS-03: record hyphenation on QuizCard S and CategoryCard titles, and decide whether QuizCard S drops its chevron at the largest text (critique finding 8).
 - For BE-19: confirm that one endpoint serves both suggestions and results (q14).
 
 ## 8. Not provable here
