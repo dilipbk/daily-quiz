@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ContentRefusal,
   importBank,
+  publishCollection,
   liveQuestion,
   liveQuiz,
   memoryMediaStore,
@@ -234,6 +235,12 @@ describe('spec §11.2: a published quiz pins its questions', () => {
     ).rejects.toThrow(/example-home-galaxy/);
   });
 
+  it('ADR 0114: refuses a collection with a quiz that is not published', async () => {
+    await expect(
+      publishCollection(deps(), { id: 'example-starter-quizzes', version: 1, reviewer, today }),
+    ).rejects.toThrow(/quizzes that are not published: example-science-warm-up/);
+  });
+
   it('pins each question to its newest publication, and keeps the pin', async () => {
     for (const id of quizQuestions.slice(1)) {
       await publishQuestion(deps(), { id, version: 1, reviewer, today });
@@ -245,6 +252,29 @@ describe('spec §11.2: a published quiz pins its questions', () => {
       quizQuestions.map((id) => ({ id, version: id === 'example-red-planet' ? 2 : 1 })),
     );
     expect(await liveQuiz(deps().db, 'example-science-warm-up')).toEqual(quiz);
+    // ADR 0114: four choice questions and a true-or-false at 20 s, two typed and one ordering
+    // at 30 s (spec §10.3); two easy, four medium and two hard; no region tag.
+    expect(quiz.card).toEqual({
+      questionCount: 8,
+      estimatedSeconds: 190,
+      difficulty: 'medium',
+      questionTypes: ['single_choice', 'true_false', 'type_answer', 'ordering'],
+      regionTags: [],
+    });
+
+    const collection = (
+      await publishCollection(deps(), {
+        id: 'example-starter-quizzes',
+        version: 1,
+        reviewer,
+        today,
+      })
+    ).stored;
+    expect(collection).toMatchObject({
+      slug: 'example-starter-quizzes',
+      version: 1,
+      quizzes: ['example-science-warm-up'],
+    });
 
     await store('example-home-galaxy', {}, 2);
     await publishQuestion(deps(), { id: 'example-home-galaxy', version: 2, reviewer, today });

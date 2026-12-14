@@ -54,11 +54,11 @@ describe('ADR 0082: an import refuses a file whose level is below ready', () => 
     );
   });
 
-  it("stores the repository's ready questions and its quiz, and names the draft it refused", async () => {
+  it("stores the repository's ready questions, its quiz and its collection, and names the draft it refused", async () => {
     const report = await expectAtMostQueries(db, 6, () =>
       importBank(createDb(db.pool), bank, today),
     );
-    expect(report.added).toHaveLength(14);
+    expect(report.added).toHaveLength(15);
     expect(report).toMatchObject({ unchanged: 0, refused: [{ path: draft, level: 'draft' }] });
     expect(await versions('example-which-is-stegosaurus')).toEqual([]);
     expect(await versions('example-red-planet')).toEqual([1]);
@@ -77,8 +77,8 @@ describe('spec §11.2: an edit is a new version', () => {
     const report = await expectAtMostQueries(db, 4, () =>
       importBank(createDb(db.pool), bank, today),
     );
-    expect(report).toMatchObject({ added: [], unchanged: 14 });
-    expect(await count()).toBe(14);
+    expect(report).toMatchObject({ added: [], unchanged: 15 });
+    expect(await count()).toBe(15);
   });
 
   it('adds one version for a changed file, however many imports race (roadmap §7)', async () => {
@@ -116,7 +116,7 @@ describe('ADR 0108: content:import', () => {
     expect(code).toBe(0);
     expect(lines).toEqual([
       `refused ${draft}: it is draft, not ready`,
-      'imported 0, unchanged 14, refused 1',
+      'imported 0, unchanged 15, refused 1',
     ]);
   });
 

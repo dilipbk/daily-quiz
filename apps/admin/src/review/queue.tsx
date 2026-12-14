@@ -13,6 +13,7 @@ import {
 export const kindChoices = [
   { id: 'question', name: 'kinds.question' },
   { id: 'quiz', name: 'kinds.quiz' },
+  { id: 'collection', name: 'kinds.collection' },
 ];
 
 const filters = [

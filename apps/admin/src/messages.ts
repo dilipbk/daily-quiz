@@ -34,7 +34,7 @@ const messages = {
       },
     },
   },
-  kinds: { question: 'Question', quiz: 'Quiz' },
+  kinds: { question: 'Question', quiz: 'Quiz', collection: 'Collection' },
   actions: {
     sign_in_attempt: 'Sign-in attempt',
     sign_in: 'Sign-in',

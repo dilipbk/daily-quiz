@@ -124,14 +124,30 @@ export type {
 } from './areas/identity.ts';
 
 export {
+  collectionPageSchema,
+  collectionParamsSchema,
+  collectionQuizPageSchema,
+  collectionSchema,
   domainSchema,
   domainsSchema,
+  pageQuerySchema,
   quizPageSchema,
   quizParamsSchema,
   quizSchema,
   quizzesQuerySchema,
+  topicParamsSchema,
+  topicSchema,
 } from './areas/content.ts';
-export type { Domain, Domains, Quiz, QuizPage } from './areas/content.ts';
+export type {
+  Collection,
+  CollectionPage,
+  CollectionQuizPage,
+  Domain,
+  Domains,
+  Quiz,
+  QuizPage,
+  Topic,
+} from './areas/content.ts';
 
 export { dailySetSchema, globalSetParamsSchema } from './areas/dailies.ts';
 export type { DailySet } from './areas/dailies.ts';

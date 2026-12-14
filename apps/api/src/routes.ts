@@ -3,6 +3,8 @@
 // its checks pass.
 import type { endpoints } from '@repo/contracts';
 import { createConfigModule, type ConfigService } from './config/index.ts';
+import { catalogueHandlers } from './content/index.ts';
+import type { Db } from './db/client.ts';
 import type { Handlers } from './http/route.ts';
 import { createIdentityModule, type IdentityService } from './identity/index.ts';
 
@@ -11,11 +13,14 @@ export interface Services {
   readonly config: ConfigService;
   /** Left out, the identity endpoints answer 404: an app built without a database. */
   readonly identity?: IdentityService;
+  /** The application's database; left out, the catalogue answers 404. */
+  readonly db?: Db;
 }
 
-export function handlersOf({ config, identity }: Services): Handlers<typeof endpoints> {
+export function handlersOf({ config, identity, db }: Services): Handlers<typeof endpoints> {
   return {
     ...createConfigModule({ service: config }).handlers,
     ...(identity && createIdentityModule({ service: identity }).handlers),
+    ...(db && catalogueHandlers(db)),
   };
 }

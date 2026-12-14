@@ -56,7 +56,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | EXP-05 | Virtualized infinite lists with skeletons | BE-13, FE-14 | todo |
 | EXP-06 | Rule-based ranking with ~20% exploration | BE-19 | todo |
 | PLAY-01 | Quiz detail | FE-15 | todo |
-| PLAY-02 | Standard, Relaxed, Practice | BE-13, FE-15 | todo |
+| PLAY-02 | Standard, Relaxed, Practice | BE-13b, FE-15 | todo |
 | PLAY-03 | Sessions follow spec §10 | FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
 | PLAY-06 | Explanation and sources on every question | FE-02, CT-02 | todo |
@@ -114,7 +114,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | L10N-01 | Every string externalized | FE-01 | todo |
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
 | L10N-03 | Language follows the device, with an override | FE-01, FE-20 | todo |
-| L10N-06 | Region tags on questions | CT-02, BE-13 | todo |
+| L10N-06 | Region tags on questions | CT-02, BE-13 | built |
 | L10N-09 | `Intl` formatting | FE-01 | todo |
 | L10N-11 | Launch in English | CT-06, REL-01 | todo |
 

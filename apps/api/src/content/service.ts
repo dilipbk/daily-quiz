@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   buildEngineQuestion,
+  collectionFileSchema,
   handleSchema,
   levelOf,
   quizFileSchema,
@@ -10,10 +11,20 @@ import {
   typeMap,
   validateQuestion,
 } from '@repo/content-tools';
-import type { BankFile, Issue, Level, QuestionFile, QuizFile } from '@repo/content-tools';
+import type {
+  BankFile,
+  CollectionFile,
+  Issue,
+  Level,
+  QuestionFile,
+  QuizFile,
+} from '@repo/content-tools';
 import { blockSchema } from '@repo/content-blocks';
 import type { Block } from '@repo/content-blocks';
+import { specTimingConfig } from '@repo/quiz-engine';
 import * as z from 'zod';
+import { cardOf, decodeCursor, difficulties, encodeCursor } from './catalogue.ts';
+import type { QuizCard } from './catalogue.ts';
 import type { MediaStore } from './media-store.ts';
 import type { ContentFolder } from '@repo/content-tools/node';
 import {
@@ -23,6 +34,7 @@ import {
   unrenderedBlocks,
 } from '@repo/contracts';
 import type { ImageAsset, Renderings } from '@repo/contracts';
+import { contentKindSchema } from '@repo/contracts/admin';
 import type { ContentVersion, Rejection, ReviewQueue } from '@repo/contracts/admin';
 import { maxPageSize } from '@repo/contracts';
 import type { LocalDate } from '@repo/game-rules';
@@ -30,7 +42,6 @@ import { inTransaction } from '../db/client.ts';
 import type { Db, Executor } from '../db/client.ts';
 import * as queries from './queries.ts';
 import type { Kind } from './queries.ts';
-import { ApiError } from '../http/problem.ts';
 import { recordAudit } from '../staff/index.ts';
 import { ContentRefusal } from './refusal.ts';
 
@@ -59,6 +70,11 @@ function read(source: BankFile, today: LocalDate): { kind: Kind; id: string; fil
     if (!quiz.success) throw refusal;
     return { kind: 'quiz', id: quiz.data.id, file: quiz.data };
   }
+  if (source.kind === 'collection') {
+    const collection = collectionFileSchema.safeParse(value);
+    if (!collection.success) throw refusal;
+    return { kind: 'collection', id: collection.data.slug, file: collection.data };
+  }
   const { file } = validateQuestion(value, { today });
   const built = file && asStored(file);
   if (built === undefined) throw refusal;
@@ -75,8 +91,8 @@ function asStored(file: QuestionFile) {
 const hashOf = (file: unknown): string => createHash('sha256').update(stable(file)).digest('hex');
 
 /**
- * Stores every ready question and quiz of a content folder as a new version, where it is new or
- * has changed. A file below `ready` is left out and named; one invalid file refuses the folder.
+ * Stores every ready question, quiz and collection of a content folder as a new version, where
+ * it is new or has changed. A file below `ready` is left out and named; one invalid file refuses the folder.
  */
 export async function importBank(
   db: Db,
@@ -94,10 +110,10 @@ export async function importBank(
       `Nothing was imported. Run content:validate and fix: ${invalid.join(', ')}`,
     );
   }
-  // Daily sets and collections are validated with the bank and not stored.
+  // Daily sets are validated with the bank and not stored.
   const levels = new Map(report.files.map((file) => [file.path, file.level]));
   const stored = folder.files
-    .filter((file) => file.kind === 'question' || file.kind === 'quiz')
+    .filter((file) => file.kind !== 'daily')
     .map((file) => ({ file, level: levels.get(file.path) ?? 'invalid' }));
   const ready = stored
     .filter(({ level }) => level === 'ready')
@@ -160,7 +176,20 @@ export type StoredQuiz = Omit<QuizFile, 'questions' | 'drafter'> & {
   readonly version: number;
   /** Each question at the version that was live when the quiz was published (spec §11.2). */
   readonly questionRefs: readonly { readonly id: string; readonly version: number }[];
+  /** What a list shows of the quiz, as its questions were when it was published (ADR 0114). */
+  readonly card: QuizCard;
 };
+
+export type StoredCollection = CollectionFile & { readonly version: number };
+
+/** A question's live publication with the labels of its file that a quiz's card reads. */
+const cardRowSchema = z.object({
+  id: z.string(),
+  version: z.int(),
+  published: z.unknown(),
+  difficulty: z.enum(difficulties),
+  regionTags: z.array(z.string()).nullish(),
+});
 
 /** What publishing adds to a quiz file. The rest was validated when the file was imported. */
 const quizPinsSchema = z.looseObject({
@@ -389,24 +418,64 @@ export async function publishQuiz(
   const { questions, drafter, ...shown } = file.data;
   refuseAuthor(input.reviewer, [drafter]);
   const live = new Map(
-    (await queries.livePublications(deps.db, 'question', questions)).map((row) => [
-      row.id,
-      row.version,
-    ]),
+    (await queries.livePublications(deps.db, 'question', questions)).map((row) => [row.id, row]),
   );
-  const questionRefs = questions.flatMap((id) => {
-    const version = live.get(id);
-    return version === undefined ? [] : [{ id, version }];
-  });
   const missing = questions.filter((id) => !live.has(id));
   if (missing.length > 0) {
     throw new ContentRefusal(
       `The quiz "${input.id}" names questions that are not published: ${missing.join(', ')}`,
     );
   }
-  const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs };
+  const rows = z.array(cardRowSchema).safeParse(questions.flatMap((id) => live.get(id) ?? []));
+  if (!rows.success) {
+    throw new ContentRefusal(
+      `The quiz "${input.id}" can't be published: ${z.prettifyError(rows.error)}`,
+    );
+  }
+  // The timing values are the config's, which are constants until a store holds them (ADR 0088).
+  const card = cardOf(
+    rows.data.map(({ published, difficulty, regionTags }) => {
+      const { question, renderings } = published as StoredQuestion;
+      return {
+        type: question.type,
+        hasMediaOrMath: renderings.math.length + renderings.media.length > 0,
+        difficulty,
+        regionTags: regionTags ?? [],
+      };
+    }),
+    specTimingConfig,
+  );
+  const questionRefs = rows.data.map(({ id, version }) => ({ id, version }));
+  const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs, card };
   const published = await store(deps.db, 'quiz', input, quiz);
   return { ...published, stored: storedQuiz(published.stored) };
+}
+
+/** Publishes a collection. It pins nothing: a collection shows each quiz as it is live. */
+export async function publishCollection(
+  deps: PublishDeps,
+  input: PublishInput,
+): Promise<Published<StoredCollection>> {
+  const found = await toPublish(deps.db, 'collection', input);
+  if ('stored' in found) return { ...found, stored: found.stored as StoredCollection };
+  const file = collectionFileSchema.safeParse(found.file);
+  if (!file.success) {
+    throw new ContentRefusal(
+      `The collection "${input.id}" can't be published: ${z.prettifyError(file.error)}`,
+    );
+  }
+  const live = new Set(
+    (await queries.livePublications(deps.db, 'quiz', file.data.quizzes)).map((row) => row.id),
+  );
+  const missing = file.data.quizzes.filter((id) => !live.has(id));
+  if (missing.length > 0) {
+    throw new ContentRefusal(
+      `The collection "${input.id}" names quizzes that are not published: ${missing.join(', ')}`,
+    );
+  }
+  const collection: StoredCollection = { ...file.data, version: input.version };
+  const published = await store(deps.db, 'collection', input, collection);
+  return { ...published, stored: published.stored as StoredCollection };
 }
 
 /**
@@ -439,7 +508,8 @@ export async function approveVersion(
   kind: Kind,
   input: PublishInput,
 ): Promise<Decision> {
-  const { reviewer, at } = await (kind === 'quiz' ? publishQuiz : publishQuestion)(deps, input);
+  const publish = { question: publishQuestion, quiz: publishQuiz, collection: publishCollection };
+  const { reviewer, at } = await publish[kind](deps, input);
   return { reviewer, at };
 }
 
@@ -500,7 +570,7 @@ export async function editVersion(
 ): Promise<{ version: number; added: boolean }> {
   const { kind, id, baseVersion, editor } = input;
   if (kind !== 'question') {
-    throw new ContentRefusal('A quiz is edited as a file and imported again.');
+    throw new ContentRefusal(`A ${kind} is edited as a file and imported again.`);
   }
   const { file, issues } = validateQuestion(input.file, { today: input.today });
   if (file === undefined || levelOf(issues) !== 'ready') {
@@ -549,11 +619,7 @@ export async function editVersion(
   });
 }
 
-const QUEUE_CURSOR = z.tuple([
-  z.iso.datetime({ precision: 6 }),
-  z.enum(['question', 'quiz']),
-  z.string(),
-]);
+const QUEUE_CURSOR = z.tuple([z.iso.datetime({ precision: 6 }), contentKindSchema, z.string()]);
 
 /** One page of the versions waiting for review, oldest first, and how many wait in all. */
 export async function reviewQueue(
@@ -561,14 +627,7 @@ export async function reviewQueue(
   filter: { kind?: Kind; domain?: string; cursor?: string; limit?: number },
 ): Promise<ReviewQueue> {
   const limit = filter.limit ?? maxPageSize;
-  let after: z.infer<typeof QUEUE_CURSOR> | undefined;
-  if (filter.cursor !== undefined) {
-    try {
-      after = QUEUE_CURSOR.parse(JSON.parse(Buffer.from(filter.cursor, 'base64url').toString()));
-    } catch {
-      throw new ApiError('invalid_request');
-    }
-  }
+  const after = decodeCursor(QUEUE_CURSOR, filter.cursor);
   const rows = await queries.reviewQueue(db, { ...filter, after }, limit + 1);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
@@ -584,7 +643,7 @@ export async function reviewQueue(
     })),
     nextCursor:
       rows.length > limit && last !== undefined
-        ? Buffer.from(JSON.stringify([last.created_at, last.kind, last.id])).toString('base64url')
+        ? encodeCursor([last.created_at, last.kind, last.id])
         : null,
     waiting: await queries.countWaiting(db, filter),
   };
@@ -595,7 +654,7 @@ async function preview(
   kind: Kind,
   file: unknown,
 ): Promise<Pick<ContentVersion, 'renderings' | 'renderRefusal'>> {
-  if (kind === 'quiz')
+  if (kind !== 'question')
     return { renderings: { math: [], code: [], media: [] }, renderRefusal: null };
   const parsed = questionVersionSchema.safeParse(file);
   if (!parsed.success) return { renderings: null, renderRefusal: z.prettifyError(parsed.error) };
@@ -617,11 +676,14 @@ export async function reviewVersion(
   today: LocalDate,
 ): Promise<ContentVersion> {
   const held = await found(db, kind, id, version);
-  const quiz = kind === 'quiz' ? quizFileSchema.safeParse(held.file) : undefined;
+  const parsed =
+    kind === 'question'
+      ? undefined
+      : (kind === 'quiz' ? quizFileSchema : collectionFileSchema).safeParse(held.file);
   const issues =
-    quiz === undefined
+    parsed === undefined
       ? validateQuestion(held.file, { today }).issues
-      : (quiz.error?.issues ?? []).map((issue) => ({
+      : (parsed.error?.issues ?? []).map((issue) => ({
           path: issue.path as (string | number)[],
           code: 'schema.invalid',
           severity: 'error' as const,
@@ -681,8 +743,13 @@ export const liveQuestion = async (db: Db, id: string) =>
   (await queries.livePublications(db, 'question', [id]))[0]?.published as
     StoredQuestion | undefined;
 
+/** The quiz as a new session is given it: nothing once it or one of its questions is retired. */
 export const liveQuiz = async (db: Db, id: string) =>
-  (await queries.livePublications(db, 'quiz', [id]))[0]?.published as StoredQuiz | undefined;
+  (await queries.livePage(db, 'quiz', { id }, 1))[0]?.published as StoredQuiz | undefined;
+
+/** The questions a new session of the quiz plays, in order, each at its live version (ADR 0114). */
+export const quizQuestionIds = async (db: Db, id: string) =>
+  (await liveQuiz(db, id))?.questionRefs.map((ref) => ref.id);
 
 /**
  * A retired item is never served again and stays readable by version (spec §11.2). Nothing

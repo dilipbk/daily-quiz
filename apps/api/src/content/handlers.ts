@@ -1,8 +1,11 @@
+import type { endpoints } from '@repo/contracts';
 import type { adminEndpoints } from '@repo/contracts/admin';
 import { parseLocalDate } from '@repo/game-rules';
+import type { Db } from '../db/client.ts';
 import { adminRoleOf, staffOf } from '../http/access.ts';
 import { ApiError } from '../http/problem.ts';
 import type { Handlers } from '../http/route.ts';
+import * as catalogue from './catalogue.ts';
 import { ContentRefusal, type RefusalReason } from './refusal.ts';
 import {
   approveVersion,
@@ -84,5 +87,30 @@ export function contentHandlers(deps: PublishDeps): ContentHandlers {
         await retireItem(deps.db, kind, id, adminRoleOf(principal).handle);
         return { body: undefined };
       }),
+  };
+}
+
+export type CatalogueHandlers = Pick<
+  Handlers<typeof endpoints>,
+  'getDomains' | 'getTopic' | 'listQuizzes' | 'getQuiz' | 'listCollections' | 'getCollection'
+>;
+
+/** A body with its tag, or 404 for nothing. */
+function answer<T>(body: T | undefined): { body: T; tag: string } {
+  if (body === undefined) throw new ApiError('not_found');
+  return { body, tag: catalogue.tagOf(body) };
+}
+
+/** The catalogue (ADR 0114): public reads, each one statement at most. */
+export function catalogueHandlers(db: Db): CatalogueHandlers {
+  const domains = answer(catalogue.domains);
+  return {
+    getDomains: () => domains,
+    getTopic: ({ params }) => answer(catalogue.topic(params.topicSlug)),
+    listQuizzes: async ({ query }) => answer(await catalogue.quizPage(db, query)),
+    getQuiz: async ({ params }) => answer(await catalogue.quiz(db, params.quizId)),
+    listCollections: async ({ query }) => answer(await catalogue.collectionPage(db, query)),
+    getCollection: async ({ params, query }) =>
+      answer(await catalogue.collectionQuizPage(db, params.collectionSlug, query)),
   };
 }
