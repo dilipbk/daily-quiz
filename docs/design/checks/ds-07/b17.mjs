@@ -2,8 +2,8 @@ import { bd, set, row, group, SN, SET_NOT } from './g-settings.mjs';
 
 const N = { ...SN, 'Role, label, state': 'Header title is a heading; group titles are headings. Analytics is one switch read label, line and state. Delete account is a button in the error colour with a line that says what it does, so the colour is never the only sign (A11Y-05). Privacy policy is a link that opens in the in-app browser.' };
 const FOOT = 'Where the law asks for your consent first, this starts off until you agree.';
-const priv = (ctx, on, an) => set(ctx, 'Privacy', [group(ctx, 'Your data', [row(ctx, { label: 'Share usage analytics', sub: 'Which screens and features get used, without your name. Never sold, never used for ads.', trail: 'switch', on, an: an ? 2 : 0 }),
-  row(ctx, { label: 'Privacy policy', trail: 'external', role: 'link', an: an ? 4 : 0 })], FOOT, { anFoot: an ? 3 : 0 }),
+const priv = (ctx, on, an) => set(ctx, 'Privacy', [group(ctx, 'Your data', [row(ctx, { label: 'Share usage analytics', sub: 'Which screens and features get used, without your name. Never sold, never used for ads.', trail: 'switch', on, an: an ? 2 : 0 })], FOOT, { anFoot: an ? 3 : 0 }),
+  group(ctx, '', [row(ctx, { label: 'Privacy policy', trail: 'external', role: 'link', an: an ? 4 : 0 })]),
   group(ctx, 'Your account', [row(ctx, { label: 'Delete account', sub: 'Delete your account and all your progress', danger: true, an: an ? 5 : 0 })])], { an: an ? 1 : 0 });
 
 const B = { n: 17, file: 'ds07-17-privacy.dc.html', title: 'Settings: Privacy', short: 'Privacy', reqs: '§7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07',
