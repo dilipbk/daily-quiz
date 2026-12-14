@@ -317,7 +317,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty, question types, creator and rating. Primary action: **Play**. Secondary: **Challenge a friend**. | MVP |
+| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty and question types. Primary action: **Play**. Secondary: **Challenge a friend**. Creator and rating join the detail in V1, with creator tools (CRT; ADR 0116). | MVP / V1 |
 | PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
 | PLAY-03 | Sessions follow §10: state machine, timing, interruption handling and scoring. | MVP |
 | PLAY-04 | Lifelines (50/50, skip, +10 s) work in casual modes only. They are disabled in dailies, challenges and live events. | V1 |
@@ -1517,6 +1517,14 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.7 (draft, DS-06)
+
+Writes in the owner's ruling of 2026-12-14 on DS-06's plan (question 1), recorded in ADR 0116 (Proposed). The PM sets the version in the header when the ADR is accepted. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-14 (ADR 0116) | Quiz detail shows neither creator nor rating at MVP; both come in V1 with creator tools | PLAY-01 |
 
 ### Version 1.6
 

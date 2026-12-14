@@ -214,3 +214,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0115 | At accessibility text sizes the question screen is one page that scrolls, the timer setting defaults to Untimed and "Your turn" closes to one row; on phones the answer zone is about half the screen, with no letters |
+
+## Explore screens (DS-06)
+
+| ADR | Decision |
+|---|---|
+| 0116 | Quiz detail shows neither creator nor rating at MVP; both come in V1 with creator tools (Proposed) |
