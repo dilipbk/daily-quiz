@@ -1,0 +1,67 @@
+// Results group (board 17): ResultSummary 14.2, XPBar 12.2, LevelBadge 12.3, BadgeTile's disc 12.5, CelebrationLayer 14.4, pending sync 13.6.
+import { ty, px, esc, icon, mascot, button, appBar, ann, RESULT } from './lib.mjs';
+
+const flame = (ctx, size, lit = true) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12.4 2.5c.6 3.2 2.3 4.6 3.8 6.4 1.4 1.7 2.3 3.5 2.3 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.600 2-4.900.2 1.5.8 2.5 1.8 3 .1-3.600 1-7.200 3.100-10.100z" fill="${lit ? ctx.c('streak.lit') : 'none'}" stroke="${lit ? 'none' : ctx.c('streak.inactive')}" stroke-width="1.8"/></svg>`;
+// LevelBadge: an uneven cut-paper hexagon; the number is chrome (capped), always beside the words "Level N".
+const levelBadge = (ctx, n, size = 32) => `<svg width="${px(ctx, size, true)}" height="${px(ctx, size, true)}" viewBox="0 0 48 48" aria-hidden="true" style="flex: none"><path d="M24 3l17 9.500 1 21L25 45 6 35.500 5 13z" fill="${ctx.c('level.bg')}" ${ctx.hc ? `stroke="${ctx.c('border')}" stroke-width="2"` : ''}/><text x="24" y="31" text-anchor="middle" font-family="Figtree, Inter, sans-serif" font-size="20" font-weight="800" fill="${ctx.c('level.text')}">${n}</text></svg>`;
+const badgeDisc = (ctx, b, size = 40) => { const s = b.streak ? [ctx.c('streak.tint'), flame(ctx, size * 0.6)] : [ctx.cat(b.dom, 'fill'), `<span style="display: flex; color: ${ctx.cat(b.dom, 'onFill')}">${icon(b.icon, size * 0.55, 2.2)}</span>`];
+  return `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: ${size}px; height: ${size}px; box-sizing: border-box; border-radius: 999px; background: ${s[0]}; border: 2px solid ${ctx.c('text.primary')}">${s[1]}</span>`; };
+
+// One mark per question: filled with a tick, or outlined with a cross (A11Y-05).
+export function marks(ctx, res) {
+  const s = px(ctx, 28, true);
+  return `<div role="img" aria-label="Results: ${res.map((m) => (m === 'c' ? 'correct' : 'incorrect')).join(', ')}" style="display: flex; flex-wrap: wrap; gap: 4px">${res.map((m) => m === 'c'
+    ? `<span style="display: flex; align-items: center; justify-content: center; width: ${s}px; height: ${s}px; border-radius: 8px; background: ${ctx.c('progress.correct.bg')}; color: ${ctx.c('progress.correct.mark')}">${icon('check', s * 0.6, 3.2)}</span>`
+    : `<span style="display: flex; align-items: center; justify-content: center; width: ${s}px; height: ${s}px; box-sizing: border-box; border-radius: 8px; border: 2px solid ${ctx.c('progress.incorrect.border')}; color: ${ctx.c('progress.incorrect.mark')}">${icon('x', s * 0.6, 3.2)}</span>`).join('')}</div>`;
+}
+// XPBar: the level being earned, the words, then the 12 dp pill. `at` of `range`; `from` draws the bar before its fill (RES-01 step 3).
+function xpBar(ctx, x) {
+  const at = x.from ?? x.at;
+  return `<div role="progressbar" aria-valuemin="0" aria-valuemax="${x.range}" aria-valuenow="${at}" aria-label="Level ${x.level}. ${at} of ${x.range} XP to level ${x.level + 1}." style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px"><div style="display: flex; ${ctx.ax || x.isNew ? 'flex-direction: column;' : 'align-items: center; justify-content: space-between;'} gap: 4px 8px; color: ${ctx.c('text.secondary')}"><span style="display: flex; align-items: center; gap: 8px; color: ${ctx.c('text.primary')}; ${ty(ctx, 'footnote', { w: 700 })}">${levelBadge(ctx, x.level, 24)}Level ${x.level}${x.isNew ? `<span style="padding: 0 6px; border-radius: 6px; background: ${ctx.c('text.primary')}; color: ${ctx.c('text.inverse')}; ${ty(ctx, 'caption', { w: 700 })}">New level</span>` : ''}</span><span style="${ty(ctx, 'footnote', { w: 600, tnum: true })}">${at} of ${x.range} XP to level ${x.level + 1}</span></div><div aria-hidden="true" style="height: 12px; box-sizing: border-box; border-radius: 999px; background: ${ctx.c('xpbar.track')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''} overflow: hidden"><div style="width: ${Math.round(100 * at / x.range)}%; height: 100%; box-sizing: border-box; border-radius: 999px; background: ${ctx.c('xpbar.fill')}; border: 1.5px solid ${ctx.c('xpbar.edge')}"></div></div></div>`;
+}
+const row = (ctx, lead, label, value, o = {}) => `<div ${o.live ? 'aria-live="polite" ' : ''}style="display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; ${o.first ? '' : `border-top: 1px solid ${ctx.c('border')};`} ${o.hide ? 'visibility: hidden;' : ''}">${ctx.ax ? '' : `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; color: ${ctx.c('text.primary')}">${lead}</span>`}<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${esc(label)}</span><span style="${ty(ctx, o.held ? 'callout' : 'headline', { tnum: true })} color: ${ctx.c(o.held ? 'text.secondary' : 'text.primary')}; overflow-wrap: anywhere">${value}</span>${o.extra ?? ''}</div></div>`;
+const syncStrip = (ctx, s) => `<div role="status" style="display: flex; ${ctx.ax ? 'flex-direction: column; align-items: flex-start;' : 'align-items: center;'} gap: 4px 8px; padding: ${s === 'waiting' ? '8px 12px' : '2px 4px 2px 12px'}; border-radius: 12px; background: ${ctx.c('surface.sunken')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''} color: ${ctx.c(s === 'waiting' ? 'text.secondary' : 'text.primary')}; ${ty(ctx, 'footnote', { w: 600 })}"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px">${icon(s === 'waiting' ? 'cloudUp' : 'alert', px(ctx, 18, true))}<span style="min-width: 0; overflow-wrap: anywhere">${s === 'waiting' ? 'Saved on this device. Syncs when you’re back online.' : 'Couldn’t sync yet. We’ll keep trying.'}</span></span>${s === 'waiting' ? '' : `<span style="flex: none; display: flex">${button(ctx, s === 'sending' ? 'Trying now' : 'Try now', { variant: 'tertiary', start: true, attrs: s === 'sending' ? ' aria-busy="true"' : '' })}</span>`}</div>`;
+// DS-05 frame 10.1's card (ONB-03), drawn in place with its copy; DS-05 owns the card.
+const slotCard = (ctx) => `<section aria-label="Save your progress" style="display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 16px; border-radius: 21px 17px 23px 15px; background: ${ctx.c('card.bg')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''}"><h2 style="margin: 0; ${ty(ctx, 'headline')} color: ${ctx.c('card.title')}">Save your progress</h2><p style="margin: 0; ${ty(ctx, 'callout')} color: ${ctx.c('card.meta')}">You’re on a 13-day streak. Sign in so it’s safe if you change phones.</p>${button(ctx, 'Sign in to save it', { variant: 'secondary', size: 'M' })}${button(ctx, 'Skip for now', { variant: 'tertiary' })}</section>`;
+
+export const NEXT = { d5: { up: 'Up next: Daily 5, 5 questions', label: 'Next quiz' }, interest: { up: 'Up next: World capitals, 6 questions', label: 'Next quiz' }, none: { label: 'Back to Today' } };
+const pinned = (ctx, o) => { const nx = o.next ?? NEXT.d5; return `${nx.up ? `<p style="margin: 0; text-align: center; ${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${esc(nx.up)}</p>` : ''}${ann(ctx, o.an?.next, button(ctx, nx.label, { icon: nx.up ? 'play' : undefined }))}`; };
+const top = (ctx, an) => appBar(ctx, 'Results', { back: true, an });
+
+// o: kind, res, pose, show (RES-01 step reached, default 7), time, xp { gain, level, at, range, from, isNew }, streak, rank (string | 'held' | null),
+// badge { name, dom, icon | streak }, sync (waiting | failed | sending), note, slot, next, actions (false = Review answers alone), an
+export function results(ctx, o = {}) {
+  const res = o.res ?? RESULT, n = res.length, right = res.filter((m) => m === 'c').length, show = o.show ?? 7, an = o.an ?? {};
+  const hid = (step) => (show < step ? 'visibility: hidden;' : '');
+  const text = `<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">${ann(ctx, an.head, `<h2 style="margin: 0; display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'footnote', { w: 600 })} color: ${ctx.c('text.secondary')}">${esc(o.kind ?? 'Global Daily')}</span><span style="${ty(ctx, 'display', { tnum: true })} ${hid(2)}">${right} of ${n}</span><span style="${ty(ctx, 'callout')} color: ${ctx.c('text.secondary')}; ${hid(2)}">${Math.round(100 * right / n)}% correct</span></h2>`)}${ann(ctx, an.marks, `<div style="${hid(2)}">${marks(ctx, res)}</div>`)}</div>`;
+  const m = mascot(ctx.ax ? 64 : 96, ctx.c('text.primary'), ctx.c('bg'), o.pose ?? 'celebrate');
+  const hero = ctx.ax ? `<div style="display: flex; flex-direction: column; gap: 12px">${m}${text}</div>` : `<div style="display: flex; align-items: center; gap: 16px; padding: 8px 8px 4px">${text}${m}</div>`;
+  const rows = [
+    row(ctx, icon('clock', 22), 'Time', esc(o.time ?? '1 min, 40 sec'), { first: true, hide: show < 2 }),
+    o.xp === null ? '' : row(ctx, icon('bolt', 22), 'XP earned', `<span style="display: inline-block; padding: 0 8px; border-radius: 8px; background: ${ctx.c('xp.fill')}; color: ${ctx.c('xp.onFill')}">+${(o.xp ?? {}).gain ?? 22} XP</span>`, { hide: show < 3, extra: xpBar(ctx, { level: 5, at: 70, range: 100, ...o.xp }) }),
+    o.streak === null ? '' : row(ctx, flame(ctx, 26, show >= 4), 'Streak', esc(o.streak ?? '13 days'), { hide: show < 4 }),
+    o.rank === null ? '' : row(ctx, icon('trophy', 22), 'Your rank today', esc(o.rank === 'held' ? 'Your rank shows when this result syncs.' : (o.rank ?? 'Better than 72% of players today')), { hide: show < 4, held: o.rank === 'held', live: true }),
+    o.badge ? row(ctx, badgeDisc(ctx, o.badge, 36), 'Badge earned', esc(o.badge.name), { hide: show < 6 }) : '',
+    o.note ? row(ctx, icon('alert', 22), 'Practice', esc(o.note), { held: true }) : '',
+  ].join('');
+  const card = ann(ctx, an.rows, `<section aria-label="Summary" style="padding: 2px 16px; border-radius: 16px; background: ${ctx.c('card.bg')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''} ${hid(2)}">${rows}</section>`);
+  const two = (a, b) => `<div style="display: flex; ${ctx.ax ? 'flex-direction: column;' : ''} gap: 12px">${a}${b}</div>`;
+  const acts = o.actions === false ? ann(ctx, an.review, button(ctx, 'Review answers', { variant: 'secondary' }))
+    : `${two(ann(ctx, an.review, button(ctx, 'Review answers', { variant: 'secondary', flex: !ctx.ax }), 'flex: 1; display: flex'), ann(ctx, an.share, button(ctx, 'Share result', { variant: 'secondary', icon: 'share', flex: !ctx.ax }), 'flex: 1; display: flex'))}${ann(ctx, an.challenge, button(ctx, 'Challenge a friend', { variant: 'tertiary' }))}`;
+  return { top: top(ctx, an.title), body: [hero, card, o.sync ? ann(ctx, an.sync, syncStrip(ctx, o.sync)) : '', o.slot ? slotCard(ctx) : '', `<div style="display: flex; flex-direction: column; gap: 12px; ${ctx.ax ? '' : 'margin-top: auto;'}">${acts}</div>`].join(''), pinned: pinned(ctx, o) };
+}
+
+// CelebrationLayer (14.4): fills the area above the pinned bar while it plays; hidden from the screen reader; takes no taps.
+const SHAPES = [[30, 40, 't', 'science', 20], [78, 96, 'd', 'sports', -10], [112, 28, 's', 'arts', 35], [160, 62, 'd', 'geography', 0], [214, 20, 't', 'history', -25], [262, 70, 's', 'sports', -40], [300, 30, 'd', 'science', 0], [344, 92, 't', 'arts', 50], [20, 150, 's', 'geography', 60], [58, 196, 'd', 'history', 0], [330, 160, 't', 'geography', 15], [356, 214, 's', 'science', -20]];
+const confetti = (ctx) => `<svg width="380" height="240" viewBox="0 0 380 240" style="position: absolute; top: 0; left: 50%; margin-left: -190px">${SHAPES.map(([x, y, k, d, r]) => { const a = `fill="${ctx.cat(d, 'fill')}" stroke="${ctx.c('text.primary')}" stroke-width="1.5" transform="rotate(${r} ${x} ${y})"`; return k === 't' ? `<path d="M${x} ${y - 10}l10 18h-20z" ${a}/>` : k === 'd' ? `<circle cx="${x}" cy="${y}" r="8" ${a}/>` : `<rect x="${x - 4}" y="${y - 13}" width="8" height="26" rx="2" ${a}/>`; }).join('')}</svg>`;
+const MARK = {
+  perfect: (ctx) => `<span style="display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 999px; background: ${ctx.c('brand')}; color: ${ctx.c('brand.contrast')}">${icon('check', 44, 3)}</span>`,
+  level: (ctx, r) => levelBadge(ctx, r.level, ctx.ax ? 45 : 72),
+  streak: (ctx) => flame(ctx, 72),
+  badge: (ctx, r) => badgeDisc(ctx, r.badge, 88),
+};
+// r: { kind: perfect | level | streak | badge, title, sub, i, of, level, badge }; reduced = the Reduce Motion frame (no particles, no scale).
+export function celebration(ctx, r, o = {}) {
+  const layer = `<div aria-hidden="true" style="flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: ${ctx.ax ? '24px 0' : '0 8px'}; text-align: center; pointer-events: none">${o.reduced || ctx.ax ? '' : confetti(ctx)}${mascot(ctx.ax ? 64 : 96, ctx.c('text.primary'), ctx.c('bg'), 'celebrate')}${MARK[r.kind](ctx, r)}<p style="margin: 0; ${ty(ctx, 'title1')} overflow-wrap: anywhere">${esc(r.title)}</p><p style="margin: 0; ${ty(ctx, 'body')} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(r.sub)}</p>${r.of > 1 ? `<p style="margin: 4px 0 0; ${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${ctx.c('text.secondary')}">${r.i} of ${r.of}</p>` : ''}</div>`;
+  return { top: top(ctx), body: layer, pinned: pinned(ctx, o) };
+}

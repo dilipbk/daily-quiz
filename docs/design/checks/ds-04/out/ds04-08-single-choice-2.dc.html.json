@@ -1,0 +1,91 @@
+{
+ "file": "ds04-08-single-choice-2.dc.html",
+ "n": 8,
+ "title": "8 Session: single_choice, presenting, with long text and pictures (part 2 of 5)",
+ "w": 2696,
+ "h": 7594,
+ "frames": 12,
+ "ids": [
+  "8.5a",
+  "8.5b",
+  "8.5c",
+  "8.5d",
+  "8.6a",
+  "8.6b",
+  "8.6c",
+  "8.7a",
+  "8.7b",
+  "8.7c",
+  "8.7d",
+  "8.7e"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
+ "rows": [
+  {
+   "id": "8.5",
+   "title": "presenting: a long question",
+   "ids": [
+    "8.5a",
+    "8.5b",
+    "8.5c",
+    "8.5d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.6",
+   "title": "presenting: a question with a picture",
+   "ids": [
+    "8.6a",
+    "8.6b",
+    "8.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.7",
+   "title": "presenting: the picture is slow, then fails",
+   "ids": [
+    "8.7a",
+    "8.7b",
+    "8.7c",
+    "8.7d",
+    "8.7e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "single_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "8.5a:479/915",
+  "8.5b:479/915",
+  "8.5c:479/915"
+ ]
+}

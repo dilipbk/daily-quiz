@@ -1,0 +1,140 @@
+{
+ "file": "ds04-12-ordering-1.dc.html",
+ "n": 12,
+ "title": "12 ordering: presenting (part 1 of 3)",
+ "w": 2244,
+ "h": 6846,
+ "frames": 16,
+ "ids": [
+  "12.1a",
+  "12.1b",
+  "12.1c",
+  "12.1d",
+  "12.2a",
+  "12.2b",
+  "12.2c",
+  "12.3a",
+  "12.3b",
+  "12.3c",
+  "12.4a",
+  "12.4b",
+  "12.4c",
+  "12.5a",
+  "12.5b",
+  "12.5c"
+ ],
+ "reqs": "§10.2 (presenting, locked, revealing, explaining), §7.4 QT ordering, §9.2, §10.3, §10.4, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07, A11Y-09",
+ "rows": [
+  {
+   "id": "12.1",
+   "title": "presenting: the starting order",
+   "ids": [
+    "12.1a",
+    "12.1b",
+    "12.1c",
+    "12.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.2",
+   "title": "presenting: a row picked up (drag)",
+   "ids": [
+    "12.2a",
+    "12.2b",
+    "12.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.3",
+   "title": "presenting: tap a row, then tap its place",
+   "ids": [
+    "12.3a",
+    "12.3b",
+    "12.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.4",
+   "title": "presenting: “Move up” and “Move down” (screen reader, switch, keyboard)",
+   "ids": [
+    "12.4a",
+    "12.4b",
+    "12.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "ordering"
+   }
+  },
+  {
+   "id": "12.5",
+   "title": "presenting: the last 5 seconds",
+   "ids": [
+    "12.5a",
+    "12.5b",
+    "12.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "presenting",
+    "type": "ordering"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "12.1a:811/915",
+  "12.1b:811/915",
+  "12.1c:811/915",
+  "12.1d:1437/1647",
+  "12.2a:811/915",
+  "12.2b:811/915",
+  "12.2c:811/915",
+  "12.3a:811/915",
+  "12.3b:811/915",
+  "12.3c:811/915",
+  "12.4a:811/915",
+  "12.4b:811/915",
+  "12.4c:811/915",
+  "12.5a:811/915",
+  "12.5b:811/915",
+  "12.5c:811/915"
+ ]
+}

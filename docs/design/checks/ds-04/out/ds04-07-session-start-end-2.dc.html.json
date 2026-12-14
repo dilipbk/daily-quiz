@@ -1,0 +1,141 @@
+{
+ "file": "ds04-07-session-start-end-2.dc.html",
+ "n": 7,
+ "title": "7 Session: start and end (part 2 of 2)",
+ "w": 3148,
+ "h": 6047,
+ "frames": 20,
+ "ids": [
+  "7.5a",
+  "7.5b",
+  "7.5c",
+  "7.5d",
+  "7.5e",
+  "7.5f",
+  "7.6a",
+  "7.6b",
+  "7.6c",
+  "7.7a",
+  "7.7b",
+  "7.7c",
+  "7.7d",
+  "7.7e",
+  "7.8a",
+  "7.8b",
+  "7.8c",
+  "7.9a",
+  "7.9b",
+  "7.9c"
+ ],
+ "reqs": "§10.2 intro, finishing, abandoned, reconnecting; §9.2, §10.6, DLY-04, RES-05, OFF-06, PLAY-07, A11Y-02, A11Y-04, A11Y-13",
+ "rows": [
+  {
+   "id": "7.5",
+   "title": "intro: 3, 2, 1",
+   "ids": [
+    "7.5a",
+    "7.5b",
+    "7.5c",
+    "7.5d",
+    "7.5e",
+    "7.5f"
+   ],
+   "vs": [
+    "L",
+    "L",
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "intro",
+    "type": "all"
+   }
+  },
+  {
+   "id": "7.6",
+   "title": "intro with Reduce Motion",
+   "ids": [
+    "7.6a",
+    "7.6b",
+    "7.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "intro",
+    "type": "all"
+   }
+  },
+  {
+   "id": "7.7",
+   "title": "finishing: after the last question",
+   "ids": [
+    "7.7a",
+    "7.7b",
+    "7.7c",
+    "7.7d",
+    "7.7e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "finishing",
+    "type": "all"
+   }
+  },
+  {
+   "id": "7.8",
+   "title": "abandoned: back on Today, the card in progress",
+   "ids": [
+    "7.8a",
+    "7.8b",
+    "7.8c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "abandoned",
+    "type": "all"
+   }
+  },
+  {
+   "id": "7.9",
+   "title": "reconnecting (Tier A, V2): reference only",
+   "ids": [
+    "7.9a",
+    "7.9b",
+    "7.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "reconnecting",
+    "type": "all"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "7.7a:811/915",
+  "7.7b:811/915",
+  "7.7c:811/915",
+  "7.7d:811/915",
+  "7.7e:811/915"
+ ]
+}

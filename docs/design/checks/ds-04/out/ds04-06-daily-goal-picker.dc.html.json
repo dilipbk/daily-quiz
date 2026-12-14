@@ -1,0 +1,36 @@
+{
+ "file": "ds04-06-daily-goal-picker.dc.html",
+ "n": 6,
+ "title": "6 Daily goal picker",
+ "w": 2244,
+ "h": 1534,
+ "frames": 4,
+ "ids": [
+  "6.1a",
+  "6.1b",
+  "6.1c",
+  "6.1d"
+ ],
+ "reqs": "XP-03, §9.1 (item 5), §12.1, A11Y-01, A11Y-03, A11Y-07",
+ "rows": [
+  {
+   "id": "6.1",
+   "title": "The goal choices",
+   "ids": [
+    "6.1a",
+    "6.1b",
+    "6.1c",
+    "6.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

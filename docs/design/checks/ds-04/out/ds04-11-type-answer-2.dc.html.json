@@ -1,0 +1,148 @@
+{
+ "file": "ds04-11-type-answer-2.dc.html",
+ "n": 11,
+ "title": "11 type_answer: revealing and explaining (part 2 of 2)",
+ "w": 2696,
+ "h": 6066,
+ "frames": 18,
+ "ids": [
+  "11.5a",
+  "11.5b",
+  "11.5c",
+  "11.5d",
+  "11.6a",
+  "11.6b",
+  "11.6c",
+  "11.6d",
+  "11.6e",
+  "11.7a",
+  "11.7b",
+  "11.7c",
+  "11.8a",
+  "11.8b",
+  "11.8c",
+  "11.9a",
+  "11.9b",
+  "11.9c"
+ ],
+ "reqs": "§7.4, QT-03, QT-05, §9.2, §10.2, §10.3, §10.4, ADR 0084, ADR 0110, A11Y-01, A11Y-02, A11Y-03, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "11.5",
+   "title": "Revealing: correct",
+   "ids": [
+    "11.5a",
+    "11.5b",
+    "11.5c",
+    "11.5d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "type_answer"
+   }
+  },
+  {
+   "id": "11.6",
+   "title": "Revealing: correct by an accepted alias, or with a forgiven typo",
+   "ids": [
+    "11.6a",
+    "11.6b",
+    "11.6c",
+    "11.6d",
+    "11.6e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "type_answer"
+   }
+  },
+  {
+   "id": "11.7",
+   "title": "Revealing: incorrect",
+   "ids": [
+    "11.7a",
+    "11.7b",
+    "11.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "type_answer"
+   }
+  },
+  {
+   "id": "11.8",
+   "title": "Revealing: timed out with text typed",
+   "ids": [
+    "11.8a",
+    "11.8b",
+    "11.8c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "revealing",
+    "type": "type_answer"
+   }
+  },
+  {
+   "id": "11.9",
+   "title": "Explaining",
+   "ids": [
+    "11.9a",
+    "11.9b",
+    "11.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "type_answer"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "11.5a:599/915",
+  "11.5b:599/915",
+  "11.5c:599/915",
+  "11.5d:489/915",
+  "11.6a:599/915",
+  "11.6b:599/915",
+  "11.6c:599/915",
+  "11.6d:599/915",
+  "11.6e:599/915",
+  "11.7a:599/915",
+  "11.7b:599/915",
+  "11.7c:599/915",
+  "11.8a:599/915",
+  "11.8b:599/915",
+  "11.8c:599/915",
+  "11.9a:811/915",
+  "11.9b:811/915",
+  "11.9c:811/915"
+ ]
+}

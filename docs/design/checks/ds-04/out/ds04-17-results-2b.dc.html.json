@@ -1,0 +1,54 @@
+{
+ "file": "ds04-17-results-2b.dc.html",
+ "n": 17,
+ "title": "17 Results sequence (part 2 of 4, continued)",
+ "w": 2244,
+ "h": 6300,
+ "frames": 5,
+ "ids": [
+  "17.10a",
+  "17.10b",
+  "17.10c",
+  "17.10d",
+  "17.20d"
+ ],
+ "reqs": "RES-01, RES-02, RES-05, §9.3, DLY-03, DLY-06, XP-01, XP-02, STK-01, STK-06, BDG-01, A11Y-02, A11Y-03, A11Y-04",
+ "rows": [
+  {
+   "id": "17.10",
+   "title": "Settled, with the rewards in their rows",
+   "ids": [
+    "17.10a",
+    "17.10b",
+    "17.10c",
+    "17.10d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "17.20",
+   "title": "With the save-progress card: largest text",
+   "ids": [
+    "17.20d"
+   ],
+   "vs": [
+    "AX"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "17.10a:785/915",
+  "17.10b:785/915",
+  "17.10c:785/915",
+  "17.10d:2131/2402",
+  "17.20d:2792/3063"
+ ]
+}

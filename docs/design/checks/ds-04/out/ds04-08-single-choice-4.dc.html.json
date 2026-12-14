@@ -1,0 +1,68 @@
+{
+ "file": "ds04-08-single-choice-4.dc.html",
+ "n": 8,
+ "title": "8 Session: single_choice, explaining (part 4 of 5)",
+ "w": 2244,
+ "h": 5049,
+ "frames": 7,
+ "ids": [
+  "8.12a",
+  "8.12b",
+  "8.12c",
+  "8.12d",
+  "8.13a",
+  "8.13b",
+  "8.13c"
+ ],
+ "reqs": "§9.2, §10.2, §10.3, §10.4, §10.5, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-08, A11Y-10, A11Y-13",
+ "rows": [
+  {
+   "id": "8.12",
+   "title": "explaining: correct, the explanation collapsed",
+   "ids": [
+    "8.12a",
+    "8.12b",
+    "8.12c",
+    "8.12d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "single_choice"
+   }
+  },
+  {
+   "id": "8.13",
+   "title": "explaining: incorrect, the explanation open",
+   "ids": [
+    "8.13a",
+    "8.13b",
+    "8.13c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "explaining",
+    "type": "single_choice"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "8.12a:811/915",
+  "8.12b:811/915",
+  "8.12c:811/915",
+  "8.12d:2988/3198",
+  "8.13a:811/915",
+  "8.13b:811/915",
+  "8.13c:811/915"
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "file": "ds04-14-pause.dc.html",
+ "n": 14,
+ "title": "14 Pause",
+ "w": 2244,
+ "h": 4858,
+ "frames": 13,
+ "ids": [
+  "14.1a",
+  "14.1b",
+  "14.1c",
+  "14.2a",
+  "14.2b",
+  "14.2c",
+  "14.3a",
+  "14.3b",
+  "14.3c",
+  "14.4a",
+  "14.4b",
+  "14.4c",
+  "14.4d"
+ ],
+ "reqs": "§10.2 paused; §10.3, §10.6, DLY-04, PLAY-07, A11Y-01, A11Y-02, A11Y-03, A11Y-04, A11Y-08",
+ "rows": [
+  {
+   "id": "14.1",
+   "title": "paused: back from the background, on a timed question",
+   "ids": [
+    "14.1a",
+    "14.1b",
+    "14.1c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "paused",
+    "type": "all"
+   }
+  },
+  {
+   "id": "14.2",
+   "title": "paused: a restored session, opened by Continue quiz",
+   "ids": [
+    "14.2a",
+    "14.2b",
+    "14.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "paused",
+    "type": "all"
+   }
+  },
+  {
+   "id": "14.3",
+   "title": "paused: while the explanation was open",
+   "ids": [
+    "14.3a",
+    "14.3b",
+    "14.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "state": "paused",
+    "type": "all"
+   }
+  },
+  {
+   "id": "14.4",
+   "title": "paused: with the Untimed setting",
+   "ids": [
+    "14.4a",
+    "14.4b",
+    "14.4c",
+    "14.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "state": "paused",
+    "type": "all"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "14.1a:811/915",
+  "14.1b:811/915",
+  "14.1c:811/915",
+  "14.2a:811/915",
+  "14.2b:811/915",
+  "14.2c:811/915",
+  "14.3a:811/915",
+  "14.3b:811/915",
+  "14.3c:811/915",
+  "14.4a:811/915",
+  "14.4b:811/915",
+  "14.4c:811/915",
+  "14.4d:774/915"
+ ]
+}

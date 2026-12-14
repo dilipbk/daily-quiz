@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.5 |
-| **Date** | 2026-12-13 |
-| **Status** | Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Version** | 1.6 |
+| **Date** | 2026-12-14 |
+| **Status** | Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -318,7 +318,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty, question types, creator and rating. Primary action: **Play**. Secondary: **Challenge a friend**. | MVP |
-| PLAY-02 | Play modes: **Standard** (timed, the default), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
+| PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
 | PLAY-03 | Sessions follow §10: state machine, timing, interruption handling and scoring. | MVP |
 | PLAY-04 | Lifelines (50/50, skip, +10 s) work in casual modes only. They are disabled in dailies, challenges and live events. | V1 |
 | PLAY-05 | A question can be reported from its explanation step (wrong answer, unclear, offensive, other). | MVP |
@@ -562,8 +562,8 @@ src/app/
 
 Modules are ordered by urgency. Modules with nothing to show collapse.
 
-1. **Header:** streak flame and count, coins (V1), avatar.
-2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03).
+1. **Header:** the platform's native header, with the streak flame and count, coins (V1) and the avatar as its bar items (ADR 0115).
+2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03). At accessibility text sizes the module closes to a one-line title row that a tap opens, so the Global Daily card's primary stays on the first screen; it stays open when it holds Today's one primary (ADR 0115).
 3. **Global Daily card:** in one of the DLY-04 states.
 4. **Daily 5 card.**
 5. **Daily goal ring.**
@@ -575,25 +575,28 @@ Modules are ordered by urgency. Modules with nothing to show collapse.
 ```
 ┌─────────────────────────────────────┐
 │ ✕    ▰▰▰▰▱▱▱▱     ⏱ 12     ★ 340    │  top bar: exit, progress, timer, points
+│▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬               │  timer bar (timed play only)
 ├─────────────────────────────────────┤
 │  [category tint]                    │
-│  (media: image / math / code)       │  question zone (~45%)
+│  (media: image / math / code)       │  question zone (about half)
 │  Question text …                    │  scrolls if the question is long
 ├─────────────────────────────────────┤
 │ ┌─────────────────────────────────┐ │
-│ │ A   Answer one                  │ │
-│ ├─────────────────────────────────┤ │  answer zone (~55%)
-│ │ B   Answer two                  │ │  within thumb reach, pinned in place
-│ ├─────────────────────────────────┤ │  answer buttons ≥ 56 pt tall
-│ │ C   Answer three                │ │
+│ │ Answer one                      │ │  answer zone (about half)
+│ ├─────────────────────────────────┤ │  within thumb reach, pinned in place
+│ │ Answer two                      │ │  answer buttons ≥ 56 pt tall, no letters
 │ ├─────────────────────────────────┤ │
-│ │ D   Answer four                 │ │
+│ │ Answer three                    │ │  accessibility text sizes: nothing
+│ ├─────────────────────────────────┤ │  pinned, the whole screen scrolls
+│ │ Answer four                     │ │
 │ └─────────────────────────────────┘ │
 └─────────────────────────────────────┘
 ```
 
 - **Timer** (timed play, unless the Untimed setting hides the clock, §10.3): the ring in the top bar shows the seconds; a full-width bar under the top bar burns down
   with it, and both turn to the warning color in the last 5 s. A 3-2-1 intro covers the first question (§10.2).
+- **Accessibility text sizes:** the answer zone is not pinned. The question and the answers are one page that scrolls, question first. The timer setting defaults to Untimed (D13) unless the player has chosen one in Settings: no clock is shown and nothing times out, but scoring is unchanged, so the speed bonus is still measured against the Standard limit and the DLY-06 percentile is unaffected. This default applies wherever the timer setting does: a Standard quiz, a Practice replay that has a clock, the Global Daily, the Daily 5 and an async challenge; not Relaxed or Tier A play (§10.1, ADR 0115).
+- **Phones:** the answer zone takes about half the screen and the answers carry no letters; a hardware keyboard shows the keys 1–4 in their place (ADR 0115).
 - **Result card:** after the reveal, the explanation card replaces the answers and **Next** is pinned under it. A long
   card scrolls above Next and never pushes it off the screen (A11Y-03).
 - **Tablet, landscape:** the question zone sits on the left and the answer zone on the right.
@@ -654,6 +657,7 @@ The session is an explicit state machine (XState v5). It is independent of the U
 | `paused` | App in the background (§10.3 says which sessions pause and how) | `RESUME` → previous state |
 | `reconnecting` | Tier A only: connection lost | `RESYNCED` → server-dictated state |
 | `abandoned` | User confirmed exit | Terminal |
+| `error` | The session could not be fetched or restored | Try again → `loading`; Close returns to where the session was opened |
 
 These events apply in every state:
 - `BACKGROUND` / `FOREGROUND`
@@ -1513,6 +1517,17 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.6
+
+Version 1.6 (2026-12-14, ticket DS-04) writes in the owner's and the PM's rulings of 2026-12-13 and 2026-12-14 on DS-04's plan and critique (`docs/design/ds-04-core-loop.md` §4.1), recorded in ADR 0115. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's rulings, 2026-12-13 and 2026-12-14 (ADR 0115) | At accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed (D13) unless the player has chosen one; scoring is unchanged. On phones the answer zone is about half the screen and answers carry no letters, and the diagram is redrawn to match | §9.2, PLAY-02 |
+| PM's ruling on DS-04's plan, 2026-12-13 (ADR 0115) | Today's header is the native header, with the streak and the avatar as its bar items | §9.1 |
+| Owner's ruling, 2026-12-13 (ADR 0115) | At accessibility text sizes "Your turn" closes to a one-line title row above the Global Daily card | §9.1 |
+| PM's ruling on DS-04's plan, 2026-12-13 (question 3) | `FAILED` leads to an `error` state: Try again returns to `loading`; Close returns to where the session was opened | §10.2 |
 
 ### Version 1.5
 

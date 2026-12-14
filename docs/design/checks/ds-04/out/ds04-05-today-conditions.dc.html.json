@@ -1,0 +1,117 @@
+{
+ "file": "ds04-05-today-conditions.dc.html",
+ "n": 5,
+ "title": "5 Today: conditions",
+ "w": 2696,
+ "h": 7623,
+ "frames": 19,
+ "ids": [
+  "5.1a",
+  "5.1b",
+  "5.1c",
+  "5.2a",
+  "5.2b",
+  "5.2c",
+  "5.2d",
+  "5.2e",
+  "5.3a",
+  "5.3b",
+  "5.3c",
+  "5.3d",
+  "5.4a",
+  "5.4b",
+  "5.4c",
+  "5.4d",
+  "5.5a",
+  "5.5b",
+  "5.5c"
+ ],
+ "reqs": "§9.1, §15.2, DLY-07, OFF-01, OFF-06, OFF-07, EXP-05, A11Y-01, A11Y-03, A11Y-04",
+ "rows": [
+  {
+   "id": "5.1",
+   "title": "Loading",
+   "ids": [
+    "5.1a",
+    "5.1b",
+    "5.1c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.2",
+   "title": "Slow: after 3 s and after 6 s",
+   "ids": [
+    "5.2a",
+    "5.2b",
+    "5.2c",
+    "5.2d",
+    "5.2e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.3",
+   "title": "Today’s quiz could not load",
+   "ids": [
+    "5.3a",
+    "5.3b",
+    "5.3c",
+    "5.3d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.4",
+   "title": "Offline, with today’s quizzes on the phone",
+   "ids": [
+    "5.4a",
+    "5.4b",
+    "5.4c",
+    "5.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.5",
+   "title": "Offline, with nothing prefetched",
+   "ids": [
+    "5.5a",
+    "5.5b",
+    "5.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
