@@ -32,6 +32,11 @@
     "16.1b",
     "16.1c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "all"
@@ -44,6 +49,11 @@
     "16.2a",
     "16.2b",
     "16.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "presenting",
@@ -58,6 +68,11 @@
     "16.3b",
     "16.3c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "all"
@@ -71,6 +86,11 @@
     "16.4b",
     "16.4c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "all"
@@ -83,6 +103,10 @@
     "16.5a",
     "16.5b"
    ],
+   "vs": [
+    "L",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "all"
@@ -93,6 +117,9 @@
    "title": "Tablet, landscape, with a hardware keyboard: dark",
    "ids": [
     "16.6a"
+   ],
+   "vs": [
+    "D"
    ],
    "machine": {
     "state": "presenting",

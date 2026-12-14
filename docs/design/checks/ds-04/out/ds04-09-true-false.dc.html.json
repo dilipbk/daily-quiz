@@ -38,6 +38,12 @@
     "9.1c",
     "9.1d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "presenting",
     "type": "true_false"
@@ -50,6 +56,11 @@
     "9.2a",
     "9.2b",
     "9.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "locked",
@@ -65,6 +76,12 @@
     "9.3c",
     "9.3d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "revealing",
     "type": "true_false"
@@ -77,6 +94,11 @@
     "9.4a",
     "9.4b",
     "9.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "revealing",
@@ -91,6 +113,11 @@
     "9.5b",
     "9.5c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "revealing",
     "type": "true_false"
@@ -103,6 +130,11 @@
     "9.6a",
     "9.6b",
     "9.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "explaining",

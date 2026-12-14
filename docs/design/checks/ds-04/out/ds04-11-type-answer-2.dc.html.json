@@ -3,7 +3,7 @@
  "n": 11,
  "title": "11 type_answer: revealing and explaining (part 2 of 2)",
  "w": 2696,
- "h": 6044,
+ "h": 6066,
  "frames": 18,
  "ids": [
   "11.5a",
@@ -36,6 +36,12 @@
     "11.5c",
     "11.5d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "revealing",
     "type": "type_answer"
@@ -51,6 +57,13 @@
     "11.6d",
     "11.6e"
    ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "revealing",
     "type": "type_answer"
@@ -63,6 +76,11 @@
     "11.7a",
     "11.7b",
     "11.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "revealing",
@@ -77,6 +95,11 @@
     "11.8b",
     "11.8c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "revealing",
     "type": "type_answer"
@@ -89,6 +112,11 @@
     "11.9a",
     "11.9b",
     "11.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "explaining",

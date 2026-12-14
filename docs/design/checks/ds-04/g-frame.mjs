@@ -1,5 +1,5 @@
 // Helpers for boards 7, 14, 15 and 16: the session's frame around the question (start, end, pause, exit, accessibility settings).
-import { tokens, ty, px, esc, icon, ann, button, mascot, phone, sessionHeader, questionCard, answers, answerButton, alertDialog, skeleton, QUIZ, marksAt } from './lib.mjs';
+import { tokens, ty, px, esc, icon, ann, button, leaveButton, mascot, phone, sessionHeader, questionCard, answers, answerButton, alertDialog, skeleton, QUIZ, marksAt } from './lib.mjs';
 import { screen, explain as explainZone } from './g-choice.mjs';
 
 const N = QUIZ.length;
@@ -32,12 +32,11 @@ export function leave(ctx, i, body, o = {}) {
   const buttons = [['Keep playing'], ['Leave quiz', o.destructive]];
   return cover(ctx, i, { ...o, line: o.line ?? `You’re on question ${i + 1} of ${N}.`, layer: alertDialog(ctx, { title: 'Leave quiz?', body, buttons: ctx.ax ? buttons.reverse() : buttons }) });
 }
-export const leaveBtn = (ctx) => `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`;
 const sk = (ctx, h, r, w) => skeleton(ctx, h, r, w).replace('style="', `style="flex: none; ${ctx.hc ? `box-sizing: border-box; border: 2px solid ${ctx.c('border.strong')}; ` : ''}`);
 // `loading`: the session's shape in skeleton blocks; Leave quiz works from the first frame.
 export function loadingScreen(ctx, o = {}) {
   const msg = o.msg ? `<p role="status" style="margin: 0; ${ty(ctx, 'callout', { w: 600 })} color: ${ctx.c('text.primary')}">${esc(o.msg)}</p>${o.retry ? button(ctx, 'Try again', { variant: 'tertiary', start: true, icon: 'reload' }) : ''}` : '';
-  return { top: `<header style="flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 4px">${ann(ctx, o.an?.[0], leaveBtn(ctx))}<div style="flex: 1">${sk(ctx, 16, 8)}</div>${sk(ctx, 40, 20, '40px')}${sk(ctx, 20, 8, '48px')}</header>`,
+  return { top: `<header style="flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 4px">${ann(ctx, o.an?.[0], leaveButton(ctx))}<div style="flex: 1">${sk(ctx, 16, 8)}</div>${sk(ctx, 40, 20, '40px')}${sk(ctx, 20, 8, '48px')}</header>`,
     body: `<div role="progressbar" aria-busy="true" aria-label="${o.msg ? 'Still loading' : 'Loading'}" style="flex: 1; display: flex; flex-direction: column; gap: 12px">${ann(ctx, o.an?.[1], sk(ctx, 176, 24))}${ann(ctx, o.an?.[2], msg ? `<div style="display: flex; flex-direction: column; gap: 4px">${msg}</div>` : '')}<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">${[0, 1, 2, 3].map(() => sk(ctx, 88, 16)).join('')}</div></div>` };
 }
 // `intro`: the 3-2-1 covers the first question (spec §9.2). The number is the `countdown` type token on the category paper.

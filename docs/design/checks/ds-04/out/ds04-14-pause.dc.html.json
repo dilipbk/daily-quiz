@@ -30,6 +30,11 @@
     "14.1b",
     "14.1c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "paused",
     "type": "all"
@@ -42,6 +47,11 @@
     "14.2a",
     "14.2b",
     "14.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "paused",
@@ -56,6 +66,11 @@
     "14.3b",
     "14.3c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "paused",
     "type": "all"
@@ -69,6 +84,12 @@
     "14.4b",
     "14.4c",
     "14.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
    ],
    "machine": {
     "state": "paused",

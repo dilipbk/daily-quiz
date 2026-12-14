@@ -33,6 +33,11 @@
     "7.1b",
     "7.1c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "loading",
     "type": "all"
@@ -47,6 +52,13 @@
     "7.2c",
     "7.2d",
     "7.2e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "loading",
@@ -63,6 +75,13 @@
     "7.3d",
     "7.3e"
    ],
+   "vs": [
+    "L",
+    "D",
+    "AX",
+    "L",
+    "HC"
+   ],
    "machine": {
     "state": "error",
     "type": "all"
@@ -75,6 +94,11 @@
     "7.4a",
     "7.4b",
     "7.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "error",

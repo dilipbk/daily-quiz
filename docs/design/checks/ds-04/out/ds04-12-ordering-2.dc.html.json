@@ -31,6 +31,11 @@
     "12.6b",
     "12.6c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "locked",
     "type": "ordering"
@@ -44,6 +49,12 @@
     "12.7b",
     "12.7c",
     "12.7d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
    ],
    "machine": {
     "state": "revealing",
@@ -59,6 +70,12 @@
     "12.8c",
     "12.8d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "revealing",
     "type": "ordering"
@@ -71,6 +88,11 @@
     "12.9a",
     "12.9b",
     "12.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "revealing",

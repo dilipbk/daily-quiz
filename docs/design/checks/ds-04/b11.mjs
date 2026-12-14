@@ -92,7 +92,7 @@ board({ ...base, file: 'ds04-11-type-answer-2.dc.html', title: 'type_answer: rev
   notDrawn: 'Presenting and locked: part 1. The last question (“See results”), auto-advance, the explanation for an incorrect answer, expanded and at the largest text size: board 8, the panel is the same. Empty, loading, offline: n/a, as part 1.',
   rows: [
     { id: '11.5', title: 'Revealing: correct', variants: 'L D HC AX', screen: correct, machine: { state: 'revealing', type: 'type_answer' },
-      desc: 'The typed text is shown as typed, in the correct colours with the tick. The progress segment fills and the points count up (271 to 402).',
+      desc: 'The typed text is shown as typed, in the correct colours with the tick. The progress segment fills and the points count up (271 to 402). FE-04: 11.5d draws the keyboard still up while revealing; settle on device whether it closes on submit.',
       notes: {
         'Reading order': ['“Leave quiz”, button', '“Question 4 of 8. 3 correct, 1 incorrect.”', 'The timer, stopped', '“402 points”', 'The question heading', '“Correct. Vincent van Gogh.”, text', '“Check answer”, button, dimmed'],
         'Role, label, state': 'The result tile is one text item: the result word, then the answer. It is not a button.',

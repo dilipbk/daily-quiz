@@ -3,7 +3,7 @@
  "n": 8,
  "title": "8 Session: single_choice, locked and revealing (part 3 of 5)",
  "w": 2244,
- "h": 5356,
+ "h": 5378,
  "frames": 14,
  "ids": [
   "8.8a",
@@ -32,6 +32,12 @@
     "8.8c",
     "8.8d"
    ],
+   "vs": [
+    "L",
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "locked",
     "type": "single_choice"
@@ -46,6 +52,12 @@
     "8.9c",
     "8.9d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "revealing",
     "type": "single_choice"
@@ -59,6 +71,11 @@
     "8.10b",
     "8.10c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "revealing",
     "type": "single_choice"
@@ -71,6 +88,11 @@
     "8.11a",
     "8.11b",
     "8.11c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "revealing",

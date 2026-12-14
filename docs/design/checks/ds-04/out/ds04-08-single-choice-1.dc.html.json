@@ -31,6 +31,12 @@
     "8.1c",
     "8.1d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "presenting",
     "type": "single_choice"
@@ -43,6 +49,11 @@
     "8.2a",
     "8.2b",
     "8.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "presenting",
@@ -57,6 +68,11 @@
     "8.3b",
     "8.3c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "single_choice"
@@ -69,6 +85,11 @@
     "8.4a",
     "8.4b",
     "8.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "presenting",

@@ -32,6 +32,12 @@
     "11.1c",
     "11.1d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "presenting",
     "type": "type_answer"
@@ -46,6 +52,12 @@
     "11.2c",
     "11.2d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "presenting",
     "type": "type_answer"
@@ -59,6 +71,11 @@
     "11.3b",
     "11.3c"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
    "machine": {
     "state": "presenting",
     "type": "type_answer"
@@ -71,6 +88,11 @@
     "11.4a",
     "11.4b",
     "11.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "locked",

@@ -4,10 +4,10 @@ import { mkCtx, ty, px, esc, icon, ann, button, orderingRow, sessionHeader, ques
 export const Q = QUIZ[4], DOM = Q.dom, N = Q.options.length;
 export const START = Q.options; // Rio de Janeiro, Paris, London, Tokyo
 export const MOVED = ['London', 'Tokyo', 'Rio de Janeiro', 'Paris']; // the incorrect attempt: places 2 and 3 swapped
-export const ORDER_LINE = 'The order is London, Rio de Janeiro, Tokyo, Paris.';
+const ORDER_LINE = 'The order is London, Rio de Janeiro, Tokyo, Paris.';
 export const tint = (ctx) => ctx.cat(DOM, 'tint');
 // Largest text in dark and high contrast: lib's AX is light only.
-export const axCtx = (v) => ({ ...mkCtx(v), ax: true, mark: false });
+const axCtx = (v) => ({ ...mkCtx(v), ax: true, mark: false });
 
 // lib's row, with three fixes for large text: “Tap a place” goes under the text, not beside it; words break only when one
 // is wider than the row; and the grip is dropped at the largest size, as buttons drop their icons (DS-03 13.2), so the text has the width.

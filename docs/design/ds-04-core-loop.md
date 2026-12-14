@@ -9,7 +9,7 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 - One board per screen; one row per state; one frame per theme or text size. Frame `7.3b` is board 7, state 3, second frame (dark). A board taller than the canvas's 8000 px limit is split into parts, one file each; the frame numbers run on across the parts.
 - A row that holds two moments (for example 5.2: after 3 s and after 6 s) has a light and a dark frame for each; the row's description names them.
 - Frames are Android, 412 × 915 dp, the Galaxy A14 class of spec §15.1 (ADR 0104). Branded content is the same on iPhone; each board notes where its primary sits on a 390 × 844 iPhone (rule 1.6). iPhone chrome comes with the iOS phase. Board 16's tablet frames are drawn at 1280 × 800 dp and shown at 67.5%.
-- Every state has a light and a dark frame. Every row also has a high-contrast frame (light high contrast; design standards 1.2). The default and densest states have a largest-text frame: AX5 or 200%, whichever is bigger, per type token; chrome caps at 1.6× (DS-03 decision 7). A dashed line marks one screen's height on those frames; the bar under it is pinned and the content scrolls above it. A largest-text question frame is one page that scrolls, with nothing pinned and no timer: at accessibility text sizes a quiz is Relaxed by default (ADR 0115).
+- Every state has a light and a dark frame. Every row also has a high-contrast frame (light high contrast; design standards 1.2). The default and densest states have a largest-text frame: AX5 or 200%, whichever is bigger, per type token; chrome caps at 1.6× (DS-03 decision 7). A dashed line marks one screen's height on those frames; the bar under it is pinned and the content scrolls above it. A largest-text question frame is one page that scrolls, with nothing pinned and no timer: at accessibility text sizes the timer setting is Untimed by default (ADR 0115, owner, 2026-12-14). Its points are scored as Standard, speed bonus included (D13, §10.5).
 - Beside each row: reading order, role, label and state, focus and announcements, haptics and sound, motion with its Reduce Motion version, taps, reach and targets, copy forms and tokens. Each board's header lists the states that are not drawn, with the reason.
 - The session boards draw the machine states of spec §10.2. Rows 7.1 to 7.9 and board 14 hold the states that do not depend on the question type; boards 8 to 12 hold `presenting`, `locked`, `revealing` and `explaining` once per type. The table in §3 maps each state and type to its frames.
 - Sample content: one Global Daily of 8 questions across five domains, holding all five types, so every board shows the same quiz; Daily 5 at 5 questions proves any count.
@@ -241,7 +241,7 @@ Review and share (boards 18, 19)
 65. Image grid: portrait has one row up to 5 squares, then two rows (72 dp squares at 8); square has one row. Both formats are made; the sheet previews portrait. Which one a receiving app gets is FE-18's (proposed: portrait).
 66. A result waiting to sync is shared as it stands: the percentile is on neither the image nor the text.
 
-No new token. ADR 0115 was reserved for DS-04 and is unused.
+No new token. ADR 0115 records the accessibility-size and phone rulings.
 
 ### 4.4 For the PM's fold-in
 
@@ -249,7 +249,7 @@ Not on this branch:
 
 - Spec §10.2 gains an `error` row (ruling 3): Try again returns to `loading`; Close returns to where the session was opened.
 - Design standards 4.1 gains an exception for the spec's "Next question" and "Next quiz" (ruling 15).
-- ADR 0115 to accept. Its Android threshold (font scale ≥ 1.5) is still Proposed: the PM puts it to the owner. The spec's version line for the §9.1, §9.2 and Appendix D amendments is the PM's.
+- ADR 0115 to accept. The owner kept its Android threshold (font scale ≥ 1.5) on 2026-12-14. The spec's version line for the PLAY-02, §9.1, §9.2 and Appendix D amendments is the PM's.
 
 ## 5. Copy
 

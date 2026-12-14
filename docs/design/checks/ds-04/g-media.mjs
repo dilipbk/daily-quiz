@@ -22,7 +22,7 @@ export const FLAGS = [
 
 // AnswerButton, image variant (DS-03 8.2): the text variant's tokens and marks, on a picture tile.
 // state: idle | pressed | locked | correct | incorrect | revealed | disabled. o.pic: svg | 'loading' | 'slow' | 'failed'.
-export function imageAnswer(ctx, f, state = 'idle', o = {}) {
+function imageAnswer(ctx, f, state = 'idle', o = {}) {
   const S = {
     idle: [ctx.c('answer.idle.bg'), ctx.c('answer.idle.text'), ctx.hc ? `2px solid ${ctx.c('border')}` : '0'],
     pressed: [ctx.c('answer.idle.bg'), ctx.c('answer.idle.text'), '0'],

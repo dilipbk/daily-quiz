@@ -5,9 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const REPO = path.resolve(HERE, '../../../..');
+const REPO = path.resolve(HERE, '../../../..');
 export const OUT = path.join(HERE, 'out');
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const tokens = JSON.parse(fs.readFileSync(`${REPO}/docs/design/tokens.json`, 'utf8'));
 
 // ---------- theme and type ----------
@@ -85,7 +85,6 @@ export function fan(ctx, doms, w = 112, edge) {
 
 // ---------- board furniture ----------
 export const ann = (ctx, n, html, style = '') => ctx.mark && n ? `<div style="position: relative; ${style}">${html}<span data-ann aria-hidden="true" style="position: absolute; top: -6px; left: -15px; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 8px; background: #C2410C; color: #FFFFFF; font-family: ${FAM.text}; font-size: 10px; line-height: 10px; font-weight: 700; z-index: 5">${n}</span></div>` : (style ? `<div style="${style}">${html}</div>` : html);
-export const tagProposed = (text) => `<span data-furniture style="align-self: flex-start; display: inline-block; padding: 2px 8px; border: 2px dashed #C2410C; border-radius: 6px; color: #9A3412; background: #FFF7ED; font-family: ${FAM.text}; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase">${esc(text)}</span>`;
 
 // ---------- components ----------
 export function button(ctx, label, o = {}) { // variant: primary | secondary | tertiary | destructive | paper(dom)
@@ -201,11 +200,13 @@ export function sheet(ctx, title, body) { // Material bottom sheet (DS-03 16.3):
 
 // ---------- session parts (DS-03 boards 8, 9, 14) ----------
 // marks: array of 'c' | 'i' | 'now' | 'up'. timer: { secs, state: running | warning | paused | up, ext } or null for Untimed.
-// The session score from the progress marks (spec §10.5): each question's base and speed bonus (sample values on QUIZ) and the combo. Relaxed play earns no speed bonus.
-export function score(marks, relaxed) {
+// The session score from the progress marks (spec §10.5): each question's base and speed bonus (sample values on QUIZ) and the combo.
+// Every frame scores as Standard: the Untimed setting keeps the speed bonus (D13).
+function score(marks) {
   let run = 0;
-  return marks.reduce((sum, m, i) => { run = m === 'c' ? run + 1 : m === 'i' ? 0 : run; return m === 'c' ? sum + QUIZ[i].base + Math.min(10 * (run - 1), 50) + (relaxed ? 0 : QUIZ[i].speed) : sum; }, 0);
+  return marks.reduce((sum, m, i) => { run = m === 'c' ? run + 1 : m === 'i' ? 0 : run; return m === 'c' ? sum + QUIZ[i].base + Math.min(10 * (run - 1), 50) + QUIZ[i].speed : sum; }, 0);
 }
+export const leaveButton = (ctx) => `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`;
 export function sessionHeader(ctx, o) {
   const dom = o.dom ?? 'science', fg = ctx.c('text.primary');
   const seg = (m) => m === 'c' ? `<span style="flex: 1; display: flex; align-items: center; justify-content: center; height: ${px(ctx, 16, true)}px; box-sizing: border-box; border-radius: 8px; background: ${ctx.c('progress.correct.bg')}; color: ${ctx.c('progress.correct.mark')}">${icon('check', px(ctx, 10, true), 4)}</span>`
@@ -214,9 +215,8 @@ export function sessionHeader(ctx, o) {
     : `<span style="flex: 1; height: ${px(ctx, 16, true)}px; box-sizing: border-box; border-radius: 8px; border: 2px solid ${ctx.c('progress.upcoming.border')}"></span>`;
   const n = o.marks.length, at = o.marks.indexOf('now') + 1 || o.marks.filter((m) => m !== 'up').length, nc = o.marks.filter((m) => m === 'c').length, ni = o.marks.filter((m) => m === 'i').length;
   const segs = ann(ctx, o.an?.[1], `<div role="img" aria-label="Question ${at} of ${n}. ${nc} correct, ${ni} incorrect." style="display: flex; gap: 4px">${o.marks.map(seg).join('')}</div>`, 'flex: 1; min-width: 0');
-  const leave = ann(ctx, o.an?.[0], `<button aria-label="Leave quiz" style="display: flex; align-items: center; justify-content: center; width: ${px(ctx, 48, true)}px; height: ${px(ctx, 48, true)}px; border: 0; background: transparent; color: ${fg}; cursor: pointer">${icon('x', px(ctx, 24, true))}</button>`);
-  const relaxed = ctx.ax && !o.standard; // accessibility text sizes default to Relaxed: no timer, no speed bonus (ADR 0115)
-  const timer = relaxed ? null : o.timer, points = score(o.marks, relaxed);
+  const leave = ann(ctx, o.an?.[0], leaveButton(ctx));
+  const timer = ctx.ax && !o.standard ? null : o.timer, points = score(o.marks); // accessibility text sizes default to the Untimed setting (ADR 0115)
   const ring = timer ? ann(ctx, o.an?.[2], timerRing(ctx, timer)) : '';
   const pts = ann(ctx, o.an?.[3], `<span aria-label="${points} points" style="display: flex; align-items: center; gap: 4px; color: ${fg}; ${ty(ctx, 'callout', { w: 700, tnum: true })}"><svg width="${px(ctx, 16, true)}" height="${px(ctx, 16, true)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.star}" fill="currentColor"/></svg>${points.toLocaleString('en-US')}</span>`);
   const bar = timer ? timerBar(ctx, timer) : '';
@@ -224,14 +224,14 @@ export function sessionHeader(ctx, o) {
   const rows = ctx.ax ? `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 0 4px">${leave}<span style="flex: 1"></span>${ring}${pts}</div><div style="display: flex; padding: 8px 16px">${segs}</div>` : `<div style="display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 4px">${leave}${segs}${ring}${pts}</div>`;
   return `<header style="flex: none; display: flex; flex-direction: column">${rows}${bar}</header>`;
 }
-export function timerRing(ctx, t) {
+function timerRing(ctx, t) {
   const size = px(ctx, 40, true), r = 16, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, t.frac ?? 0.6));
   const warn = t.state === 'warning' || t.state === 'up', col = warn ? ctx.c('timer.warning') : t.state === 'paused' ? ctx.c('timer.paused') : ctx.c('timer.running');
   const label = t.state === 'paused' ? `Paused, ${t.secs} seconds left` : t.state === 'up' ? 'Time’s up' : `${t.secs} second${t.secs === 1 ? '' : 's'} left`;
   const inner = t.state === 'paused' ? `<path d="M17 14v12M23 14v12" stroke="${ctx.c('text.primary')}" stroke-width="3" stroke-linecap="round"/>` : `${warn ? `<circle cx="20" cy="20" r="11" fill="${ctx.c('warning.fill')}"/>` : ''}<text x="20" y="24.500" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="${warn ? ctx.c('warning.onFill') : ctx.c('text.primary')}" style="font-variant-numeric: tabular-nums">${t.state === 'up' ? 0 : t.secs}</text>`;
   return `<span role="timer" aria-label="Timer, ${label}${t.ext ? `. Extended time, ${t.ext} times as long` : ''}" style="display: flex; flex-direction: column; align-items: center; flex: none"><svg width="${size}" height="${size}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" fill="none" stroke="${ctx.c('timer.track')}" stroke-width="4"/>${ctx.hc ? `<circle cx="20" cy="20" r="19" fill="none" stroke="${ctx.c('border.strong')}" stroke-width="1"/>` : ''}${t.state !== 'up' ? `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${col}" stroke-width="${warn ? 6 : 4}" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 20 20)"/>` : ''}${inner}</svg>${t.ext ? `<span style="${ty(ctx, 'caption', { w: 700, chrome: true })} color: ${ctx.c('text.primary')}">×${t.ext}</span>` : ''}</span>`;
 }
-export function timerBar(ctx, t) {
+function timerBar(ctx, t) {
   const warn = t.state === 'warning' || t.state === 'up', col = warn ? ctx.c('timer.warning') : t.state === 'paused' ? ctx.c('timer.paused') : ctx.c('timer.running');
   const f = t.state === 'up' ? 0 : (t.frac ?? 0.6);
   return `<div aria-hidden="true" style="height: ${warn ? 8 : 6}px; background: ${ctx.c('timer.track')}; ${ctx.hc ? `border-top: 2px solid ${ctx.c('border.strong')}; border-bottom: 2px solid ${ctx.c('border.strong')};` : ''}"><div style="width: ${(f * 100).toFixed(0)}%; height: 100%; background: ${col}"></div></div>`;
@@ -267,7 +267,7 @@ export function answerButton(ctx, label, state = 'idle', o = {}) {
 }
 export const answers = (ctx, list, o = {}) => ann(ctx, o.an, `<div role="radiogroup" aria-label="Answers" style="display: flex; flex-direction: column; gap: 12px">${list.map(([l, s, sub]) => answerButton(ctx, l, s, { minH: o.minH, sub })).join('')}</div>`, ctx.ax ? '' : 'margin-top: auto');
 // The source is one link, a 48 dp row of its own, so it clears "Read more" above and "Report a problem" below by the 8 dp gap (A11Y-07).
-export const sourceLink = (ctx, name) => `<a data-src href="#" aria-label="Source: ${esc(name)}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; text-decoration: none; ${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${icon('link', px(ctx, 16, true))}<span style="min-width: 0; overflow-wrap: anywhere">Source: <span style="color: ${ctx.c('text.primary')}; font-weight: 600; text-decoration: underline; text-underline-offset: 4px">${esc(name)}</span></span></a>`;
+const sourceLink = (ctx, name) => `<a data-src href="#" aria-label="Source: ${esc(name)}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; text-decoration: none; ${ty(ctx, 'footnote')} color: ${ctx.c('text.secondary')}">${icon('link', px(ctx, 16, true))}<span style="min-width: 0; overflow-wrap: anywhere">Source: <span style="color: ${ctx.c('text.primary')}; font-weight: 600; text-decoration: underline; text-underline-offset: 4px">${esc(name)}</span></span></a>`;
 // ExplanationPanel (DS-03 14.1): verdict, explanation, sources and Report a problem always on screen in `explaining`.
 export function explanation(ctx, o) {
   const ok = o.verdict === 'correct', col = ok ? ctx.c('success') : o.verdict === 'timeout' ? ctx.c('text.primary') : ctx.c('error');
@@ -337,12 +337,12 @@ function rowHtml(b, r) {
   let frames = r.frames ?? vs.map((v, i) => ({ id: `${r.id}${'abcdefgh'[i]}`, label: VNAME[v], v, screen: r.screen }));
   if (!frames.some((f) => f.v === 'HC') && frames.some((f) => f.v === 'L')) frames = [...frames, { ...frames[0], id: `${r.id}${'abcdefgh'[frames.length]}`, v: 'HC', label: VNAME.HC }];
   const figs = frames.map((f) => { const ctx = mkCtx(f.v); const s = f.screen(ctx); return `<figure data-frame="${f.id}" data-v="${f.v}" style="margin: 0; display: flex; flex-direction: column; gap: 8px; flex: none; width: ${f.w ?? 412}px"><figcaption style="display: flex; flex-direction: column; gap: 2px; font-family: ${FAM.text}; color: #17161C"><span style="font-size: 15px; line-height: 20px; font-weight: 700">${f.id} ${esc(f.name ?? b.short)} · ${f.label}</span></figcaption>${typeof s === 'string' ? s : phone(ctx, s)}</figure>`; }).join('');
-  return { n: frames.length, w: frames.reduce((x, f) => x + (f.w ?? 412) + 40, 0), ids: frames.map((f) => f.id), html: `<section data-state="${esc(r.id + ' ' + r.title)}" style="display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 2px solid #17161C">
+  return { n: frames.length, w: frames.reduce((x, f) => x + (f.w ?? 412) + 40, 0), ids: frames.map((f) => f.id), vs: frames.map((f) => f.v), html: `<section data-state="${esc(r.id + ' ' + r.title)}" style="display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 2px solid #17161C">
 <div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-family: ${FAM.display}; font-size: 26px; line-height: 32px; font-weight: 800; color: #17161C">${r.id} ${esc(r.title)}</h2>${r.proposed ? tagProposed(r.proposed) : ''}<p style="margin: 0; font-family: ${FAM.text}; font-size: 15px; line-height: 22px; color: #3A3944; max-width: 1100px">${r.desc}</p></div>
 <div style="display: flex; gap: 40px; align-items: flex-start"><dl data-notes style="display: flex; flex-direction: column; gap: 10px; width: 340px; flex: none; margin: 0; font-family: ${FAM.text}; color: #17161C">${Object.entries(r.notes).map(([k, v]) => note(k, v)).join('')}</dl>${figs}</div>
 </section>` };
 }
-const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the quiz is Relaxed by default, so no timer is drawn and the points carry no speed bonus (ADR 0115, §10.5).';
+const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the timer setting is Untimed by default, so no timer is drawn; the points still carry the speed bonus, measured against the Standard limit (ADR 0115, D13, §10.5).';
 export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows }
   const rows = b.rows.map((r) => rowHtml(b, r));
   const width = 48 * 2 + 340 + Math.max(...rows.map((r) => r.w));
@@ -398,7 +398,7 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
   if (res.h > 8000) res.issues.push(`board is ${res.h}px tall: over the canvas's 8000 limit, split it`);
   fs.writeFileSync(`${OUT}/${b.file}`, page(res.h));
   const frames = rows.reduce((a, r) => a + r.n, 0);
-  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
+  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, vs: rows[i].vs, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
   console.log(`${b.file}: ${width} × ${res.h}, ${frames} frames, ${res.issues.length} issues`);
   for (const i of res.issues.slice(0, 40)) console.log('  ! ' + i);
   return res;

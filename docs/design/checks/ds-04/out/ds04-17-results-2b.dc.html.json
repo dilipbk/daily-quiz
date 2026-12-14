@@ -23,6 +23,12 @@
     "17.10c",
     "17.10d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": null
   },
   {
@@ -30,6 +36,9 @@
    "title": "With the save-progress card: largest text",
    "ids": [
     "17.20d"
+   ],
+   "vs": [
+    "AX"
    ],
    "machine": null
   }

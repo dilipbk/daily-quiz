@@ -1,6 +1,6 @@
 // Proves DS-04's done-when from the built boards: every §10.2 state has a frame, per question type where the state depends on it,
 // every row has a light and a dark frame, and no board has a layout issue. Prints the table the record carries.
-// `--check <record.md>` also fails when the record's table (between the states markers) differs from the boards.
+// Reads only the committed `out/*.dc.html.json` measurements. `--check <record.md>` also fails when the record's table (between the states markers) differs from the boards.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,9 +12,7 @@ const metas = fs.readdirSync(OUT).filter((f) => f.endsWith('.dc.html.json')).sor
 const cell = {}, themes = {}, fails = [];
 for (const m of metas) {
   if (m.issues.length) fails.push(`${m.file}: ${m.issues.length} layout issues`);
-  const html = fs.readFileSync(`${OUT}/${m.file}`, 'utf8');
-  for (const r of m.rows) {
-    const vs = r.ids.map((id) => html.match(new RegExp(`data-frame="${id.replace('.', '\\.')}" data-v="(\\w+)"`))?.[1]);
+  for (const { vs, ...r } of m.rows) {
     // A state may spread its themes over rows: a largest-text row, or a pair of rows titled "…: light" and "…: dark".
     const key = `${m.n} ${r.title.replace(/: (light|dark)$/, '')}`;
     if (!vs.every((v) => v === 'AX')) (themes[key] ??= { id: r.id, vs: [] }).vs.push(...vs);

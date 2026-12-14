@@ -14,7 +14,7 @@ const FLAG = {
 export const flag = (ctx, name, w = 60) => `<svg role="img" aria-label="Flag of ${name}" width="${w}" height="${Math.round(w * 2 / 3)}" viewBox="0 0 60 40" style="flex: none; border-radius: 4px; outline: 1px solid ${ctx.c('border.strong')}">${FLAG[name]}</svg>`;
 
 // QuestionView, compact (DS-03 8.3 at list size): the category paper with the counter and the question as a heading.
-export function qPaper(ctx, i) {
+function qPaper(ctx, i) {
   const q = QUIZ[i], fill = ctx.cat(q.dom, 'fill'), on = ctx.cat(q.dom, 'onFill');
   return `<div style="box-sizing: border-box; padding: 16px; border-radius: 21px 17px 23px 15px; background: ${fill}; color: ${on}; ${ctx.hc ? `border: 2px solid ${ctx.c('text.primary')};` : ''} display: flex; flex-direction: column; gap: 4px"><p style="margin: 0; display: flex; align-items: center; gap: 8px; ${ty(ctx, 'footnote', { w: 600 })}">${icon(CAT_ICON[q.dom], px(ctx, 16, true))}<span>Question ${i + 1} of ${QUIZ.length} · ${tokens.category[q.dom].label}</span></p><h3 style="margin: 0; ${ty(ctx, 'headline', { w: 700 })} overflow-wrap: anywhere">${esc(q.text)}</h3></div>`;
 }

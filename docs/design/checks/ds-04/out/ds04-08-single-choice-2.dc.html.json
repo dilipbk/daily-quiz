@@ -30,6 +30,12 @@
     "8.5c",
     "8.5d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "presenting",
     "type": "single_choice"
@@ -42,6 +48,11 @@
     "8.6a",
     "8.6b",
     "8.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "presenting",
@@ -57,6 +68,13 @@
     "8.7c",
     "8.7d",
     "8.7e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "presenting",

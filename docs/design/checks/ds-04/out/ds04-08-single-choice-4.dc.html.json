@@ -25,6 +25,12 @@
     "8.12c",
     "8.12d"
    ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
    "machine": {
     "state": "explaining",
     "type": "single_choice"
@@ -37,6 +43,11 @@
     "8.13a",
     "8.13b",
     "8.13c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
    ],
    "machine": {
     "state": "explaining",
