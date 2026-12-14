@@ -86,6 +86,7 @@ The PM's rulings of 2026-12-14 on the plan's questions:
    - **Offline quiz detail:** Go to Today is the primary. Play quiz stays disabled with its reason, and Challenge a friend is left out until the connection returns.
    - **Search offline** opens with the keyboard down.
    - **"Filters" stays** (PM ruling): it is Material's own label. The PM adds a design standards 4.1 exception in the fold-in.
+   - **No trailing chevrons on Android** (PM ruling): list items and QuizCard S rows drop them on every board, as DS-03 says (standards 1.10).
    - **One set of sample data:** Science's six topics add up to its 24 quizzes. The progress and score lines follow each quiz's own question count. The empty topic is Weather, not Space.
 
 ## 5. Copy
@@ -109,8 +110,9 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - Proposed ticket: the rules that fill "New this week", "Trending" and "5-minute quizzes" (q19).
 - Proposed ticket: iPhone frames of Explore and detail for the iOS phase.
 - For the PD: confirm the player words for the question types (q4), and decide whether DS-02 gains an Explore flow (q15).
-- For the PM, from the Material check (DS-03's components, not changed here): Material list items and QuizCard S carry a trailing chevron, which is an iOS idiom; Google's own lists don't. Unselected filter chips are filled in light where Material's are outlined. Neither breaks a rule; both are DS-03's to decide.
-- Proposed ticket for DS-03: record hyphenation on QuizCard S and CategoryCard titles, and decide whether QuizCard S drops its chevron at the largest text (critique finding 8).
+- Fixed in fix round 1 (PM ruling, 2026-12-15): list items and QuizCard S rows carried a trailing chevron, an iOS idiom. DS-03 already rules it out on Android ("no chevrons or iOS switches on Android", standards 1.10), so every DS-06 board drops it.
+- For the PM, from the Material check (DS-03's to decide): Unselected filter chips are filled in light where Material's are outlined. Neither breaks a rule; both are DS-03's to decide.
+- Proposed ticket for DS-03: record hyphenation on QuizCard S and CategoryCard titles, (critique finding 8).
 - For BE-19: confirm that one endpoint serves both suggestions and results (q14).
 
 ## 8. Not provable here

@@ -15,7 +15,7 @@ const EXTRA = { math: 'M5 7h6M8 4v6M14 7h5M5 14l5 5M10 14l-5 5M14 16h5M14 19h5',
 export const ic = (n, s = 20, sw = 2) => EXTRA[n] ? `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${EXTRA[n]}"/></svg>` : icon(n, s, sw);
 // Long titles hyphenate (Android hyphenationFrequency normal) rather than break inside a word.
 // shortcut: soft hyphens for the sample data's long words, as headless Chrome has no hyphenation dictionary; add words as boards need them.
-const hy = (t) => t.replace('Entertainment', 'Enter\u00ADtain\u00ADment').replace('Earthquakes', 'Earth\u00ADquakes');
+const hyphenate = (t) => t.replace('Entertainment', 'Enter\u00ADtain\u00ADment').replace('Earthquakes', 'Earth\u00ADquakes');
 const domIcon = (d) => CAT_ICON[d] ?? d;
 const r4 = (s) => s.split(' ').map((n) => n + 'px').join(' ');
 const CUT_M = r4('21 17 23 15'), CUT_S = r4('17 13 18 12');
@@ -58,11 +58,11 @@ function stateBlock(ctx, x, st) {
 const cardEdge = (ctx) => ctx.hc ? `border: 2px solid ${ctx.c('card.border')};` : 'border: 0;';
 // QuizCard S (DS-03 10.3): one button per row.
 export function quizS(ctx, x, st = 'new', o = {}) {
-  return ann(ctx, o.an, `<button aria-label="${esc(quizLabel(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta(x))}</span>${o.noState ? '' : stateBlock(ctx, x, st)}</span><span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon('chevron', 20)}</span></button>`);
+  return ann(ctx, o.an, `<button aria-label="${esc(quizLabel(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hyphenate(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta(x))}</span>${o.noState ? '' : stateBlock(ctx, x, st)}</span></button>`);
 }
 // QuizCard M (DS-03 10.4): a shelf tile.
 export function quizM(ctx, x, st = 'new', w = 164) {
-  return `<button aria-label="${esc(tileLabel(x, st))}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: ${w}px; min-height: 150px; box-sizing: border-box; padding: 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, 40)}<span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}">${esc(DOM[x.d][0])} · ${esc(about(x.min))}</span>${stateBlock(ctx, x, st)}</button>`;
+  return `<button aria-label="${esc(tileLabel(x, st))}" style="flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: ${w}px; min-height: 150px; box-sizing: border-box; padding: 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, 40)}<span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hyphenate(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}">${esc(DOM[x.d][0])} · ${esc(about(x.min))}</span>${stateBlock(ctx, x, st)}</button>`;
 }
 // A sideways row: what fits, then one item cut at the screen edge. The cut item is hidden from the layout probe:
 // on the device it is the next item of the same row, read in its turn.
@@ -92,7 +92,7 @@ export function filterRow(ctx, picked, doms = ['science', 'history', 'geography'
 // CategoryCard (DS-03 11.3, 11.4).
 export function catCard(ctx, d, o = {}) {
   const [name, n] = DOM[d];
-  return `<button aria-label="${esc(`${name}, ${quizzes(n)}`)}" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: ${ctx.ax ? 0 : 148}px; box-sizing: border-box; padding: 16px; border-radius: ${CUT_M}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : 'border: 0;'} background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; text-align: left; font: inherit; cursor: pointer">${ic(domIcon(d), 36, 1.8)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'title3')} overflow-wrap: anywhere; hyphens: manual">${hy(esc(name))}</span><span style="${ty(ctx, 'footnote', { w: 600, tnum: true })}">${quizzes(n)}</span></span></button>`;
+  return `<button aria-label="${esc(`${name}, ${quizzes(n)}`)}" style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: ${ctx.ax ? 0 : 148}px; box-sizing: border-box; padding: 16px; border-radius: ${CUT_M}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : 'border: 0;'} background: ${ctx.cat(d, 'fill')}; color: ${ctx.cat(d, 'onFill')}; text-align: left; font: inherit; cursor: pointer">${ic(domIcon(d), 36, 1.8)}<span style="display: flex; flex-direction: column; gap: 2px"><span style="${ty(ctx, 'title3')} overflow-wrap: anywhere; hyphens: manual">${hyphenate(esc(name))}</span><span style="${ty(ctx, 'footnote', { w: 600, tnum: true })}">${quizzes(n)}</span></span></button>`;
 }
 export const grid = (ctx, doms, o = {}) => ann(ctx, o.an, `<div style="display: grid; grid-template-columns: ${ctx.ax ? '1fr' : '1fr 1fr'}; gap: 12px">${doms.map((d) => catCard(ctx, d)).join('')}</div>`);
 
@@ -108,7 +108,7 @@ export function searchField(ctx, query, o = {}) {
 export function listItem(ctx, o) {
   const dim = o.dim ? ctx.c('text.secondary') : ctx.c('text.primary');
   const lead = o.dom ? swatch(ctx, o.dom, 40) : o.lead ? `<span aria-hidden="true" style="flex: none; display: flex; width: 40px; justify-content: center; color: ${ctx.c('text.secondary')}">${ic(o.lead, 24)}</span>` : '';
-  const trail = o.remove ? `<button aria-label="Remove ${esc(o.title)}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -12px; border: 0; background: transparent; color: ${ctx.c('text.secondary')}; cursor: pointer">${icon('x', 20)}</button>` : o.dim ? '' : `<span aria-hidden="true" style="flex: none; display: flex; color: ${ctx.c('text.secondary')}">${icon(o.trail ?? 'chevron', 20)}</span>`;
+  const trail = o.remove ? `<button aria-label="Remove ${esc(o.title)}" style="flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-right: -12px; border: 0; background: transparent; color: ${ctx.c('text.secondary')}; cursor: pointer">${icon('x', 20)}</button>` : '';
   const row = `<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="${ty(ctx, 'body', { native: true })} color: ${dim}; overflow-wrap: anywhere">${o.html ?? esc(o.title)}</span>${o.sub ? `<span style="${ty(ctx, 'footnote', { native: true, tnum: true })} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(o.sub)}</span>` : ''}</span>`;
   const label = (o.aria ?? [o.title, o.sub].filter(Boolean).join(', ')).replaceAll(' · ', ', '); // a screen reader reads the dot aloud
   return ann(ctx, o.an, o.remove ? `<div style="display: flex; align-items: center; gap: 16px; min-height: ${o.sub ? 72 : 56}px; margin: 0 -16px; padding: 4px 16px; box-sizing: border-box"><a href="#" aria-label="${esc(label)}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 48px; text-decoration: none">${lead}${row}</a>${trail}</div>`
@@ -210,5 +210,9 @@ export const MODES = ['Standard', 'Relaxed'];
 // At accessibility text sizes the timer setting defaults to Untimed (ADR 0115): no clock, the same scoring.
 export const modeLine = (ctx, i = 0) => say(ctx, i ? 'No timer and no speed bonus. Full XP.' : ctx.ax ? 'No clock at this text size. Faster correct answers still earn bonus points.' : 'Timed. Faster correct answers earn bonus points.', { tok: 'footnote' });
 // The sheet at its tallest: the title row stays, the middle scrolls, the foot (the primary) stays pinned.
-export const pinSheet = (ctx, title, head, mid, foot) => sheet(ctx, title, `${head}<div data-scrolls="1" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">${mid}</div>${foot}`)
-  .replace('gap: 12px; padding: 0 16px 24px;', 'gap: 12px; max-height: calc(100% - 64px); box-sizing: border-box; padding: 0 16px 24px;');
+export function pinSheet(ctx, title, head, mid, foot) {
+  const s = sheet(ctx, title, `${head}<div data-scrolls="1" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">${mid}</div>${foot}`);
+  const out = s.replace('gap: 12px; padding: 0 16px 24px;', 'gap: 12px; max-height: calc(100% - 64px); box-sizing: border-box; padding: 0 16px 24px;');
+  if (out === s) throw new Error('pinSheet: DS-04’s sheet markup changed'); // DS-04's lib can't be edited, so fail loudly
+  return out;
+}
