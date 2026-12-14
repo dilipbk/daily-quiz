@@ -343,18 +343,19 @@ function rowHtml(b, r) {
 </section>` };
 }
 const LEGEND = 'Android, 412 × 915 dp (the Galaxy A14 class, spec §15.1; ADR 0104). Numbered orange discs on the light frame of each row are the reading order; they and the dashed orange tags are board furniture and never ship. Largest text is AX5 or 200%, whichever is bigger, per type token; only bars and the keyboard cap at 1.6×. A dashed line on a largest-text frame marks one screen’s height; the bar under it is pinned and the content scrolls above it. At the largest text a question is one page that scrolls, and the timer setting is Untimed by default, so no timer is drawn; the points still carry the speed bonus, measured against the Standard limit (ADR 0115, D13, §10.5).';
-export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows }
+export function board(b) { // { n, file, title, short, reqs, intro, notDrawn, rows, out, label }
+  const out = b.out ?? OUT, label = b.label ?? 'DS-04 core loop'; // out: the folder written to; label: the board's ticket line
   const rows = b.rows.map((r) => rowHtml(b, r));
   const width = 48 * 2 + 340 + Math.max(...rows.map((r) => r.w));
   const body = (h) => `<div data-board style="width: ${width}px; ${h ? `height: ${h}px;` : ''} box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 40px; background: #E9E6DF; color: #17161C; overflow: hidden">
-<div style="display: flex; flex-direction: column; gap: 10px; max-width: 1200px"><p style="margin: 0; font-family: ${FAM.text}; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5A5866">Octoday · DS-04 core loop · ${esc(b.reqs)}</p><h1 style="margin: 0; font-family: ${FAM.display}; font-size: 56px; line-height: 60px; font-weight: 800; color: #17161C">${b.n} ${esc(b.title)}</h1><p style="margin: 0; font-family: ${FAM.text}; font-size: 17px; line-height: 25px; color: #17161C">${b.intro}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 14px; line-height: 21px; color: #3A3944"><strong>States not drawn:</strong> ${b.notDrawn}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 13px; line-height: 19px; color: #5A5866">${LEGEND}</p></div>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 1200px"><p style="margin: 0; font-family: ${FAM.text}; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5A5866">Octoday · ${esc(label)} · ${esc(b.reqs)}</p><h1 style="margin: 0; font-family: ${FAM.display}; font-size: 56px; line-height: 60px; font-weight: 800; color: #17161C">${b.n} ${esc(b.title)}</h1><p style="margin: 0; font-family: ${FAM.text}; font-size: 17px; line-height: 25px; color: #17161C">${b.intro}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 14px; line-height: 21px; color: #3A3944"><strong>States not drawn:</strong> ${b.notDrawn}</p><p style="margin: 0; font-family: ${FAM.text}; font-size: 13px; line-height: 19px; color: #5A5866">${LEGEND}</p></div>
 ${rows.map((r) => r.html).join('\n')}
 </div>`;
   const page = (h, extra = '') => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Octoday DS-04: ${b.n} ${esc(b.title)}</title>
+<title>Octoday ${esc(label.split(' ')[0])}: ${b.n} ${esc(b.title)}</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -377,8 +378,8 @@ return {};
 </body>
 </html>`;
   // Measure and check in headless Chrome: board height, text outside its box, content taller than a default phone, missing variants.
-  fs.mkdirSync(OUT, { recursive: true });
-  const probe = `${OUT}/_probe-${b.file}`;
+  fs.mkdirSync(out, { recursive: true });
+  const probe = `${out}/_probe-${b.file}`;
   fs.writeFileSync(probe, page(0, `<script>
 addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {}
 const out = { h: Math.ceil(document.querySelector('[data-board]').getBoundingClientRect().height), issues: [], pinned: [] };
@@ -396,9 +397,9 @@ const pre = document.createElement('pre'); pre.id = 'probe'; pre.textContent = J
   if (!m) throw new Error('probe failed for ' + b.file);
   const res = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
   if (res.h > 8000) res.issues.push(`board is ${res.h}px tall: over the canvas's 8000 limit, split it`);
-  fs.writeFileSync(`${OUT}/${b.file}`, page(res.h));
+  fs.writeFileSync(`${out}/${b.file}`, page(res.h));
   const frames = rows.reduce((a, r) => a + r.n, 0);
-  fs.writeFileSync(`${OUT}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, vs: rows[i].vs, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
+  fs.writeFileSync(`${out}/${b.file}.json`, JSON.stringify({ file: b.file, n: b.n, title: `${b.n} ${b.title}`, w: width, h: res.h, frames, ids: rows.flatMap((r) => r.ids), reqs: b.reqs, rows: b.rows.map((r, i) => ({ id: r.id, title: r.title, ids: rows[i].ids, vs: rows[i].vs, machine: r.machine ?? null })), issues: res.issues, pinned: res.pinned }, null, 1));
   console.log(`${b.file}: ${width} × ${res.h}, ${frames} frames, ${res.issues.length} issues`);
   for (const i of res.issues.slice(0, 40)) console.log('  ! ' + i);
   return res;
