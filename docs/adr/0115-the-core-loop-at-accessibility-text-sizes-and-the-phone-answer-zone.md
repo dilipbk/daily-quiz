@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
-| **Date** | 2026-12-13 |
+| **Status** | Accepted |
+| **Date** | 2026-12-14 |
 | **Ticket** | `DS-04` (issue #50) |
 | **Requirements** | §9.1, §9.2, PLAY-02, D13, DLY-06, A11Y-03, A11Y-08, DLY-04; design standards 1.3 and 1.6; DS-04 critique findings 1, 2 and 3 |
 

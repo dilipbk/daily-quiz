@@ -208,3 +208,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0114 | The catalogue serves live publications: a card stored at publish, a keyset on the item's creation, and the serving rule |
+
+## Core loop screens (DS-04)
+
+| ADR | Decision |
+|---|---|
+| 0115 | At accessibility text sizes the question screen is one page that scrolls, the timer setting defaults to Untimed and "Your turn" closes to one row; on phones the answer zone is about half the screen, with no letters |

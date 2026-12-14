@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.5 |
-| **Date** | 2026-12-13 |
-| **Status** | Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Version** | 1.6 |
+| **Date** | 2026-12-14 |
+| **Status** | Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -657,6 +657,7 @@ The session is an explicit state machine (XState v5). It is independent of the U
 | `paused` | App in the background (§10.3 says which sessions pause and how) | `RESUME` → previous state |
 | `reconnecting` | Tier A only: connection lost | `RESYNCED` → server-dictated state |
 | `abandoned` | User confirmed exit | Terminal |
+| `error` | The session could not be fetched or restored | Try again → `loading`; Close returns to where the session was opened |
 
 These events apply in every state:
 - `BACKGROUND` / `FOREGROUND`
@@ -1517,15 +1518,23 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 
 ## Appendix D: Changes since version 1.0
 
-### Version 1.5
+### Version 1.6
 
-Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's rulings of that day on DS-05's plan (`docs/plans/DS-05.md` §8), which answer questions 4, 6, 21 and 22 of the experience map. No requirement ID was added, renumbered or retired.
+Version 1.6 (2026-12-14, ticket DS-04) writes in the owner's and the PM's rulings of 2026-12-13 and 2026-12-14 on DS-04's plan and critique (`docs/design/ds-04-core-loop.md` §4.1), recorded in ADR 0115. No requirement ID was added, renumbered or retired.
 
 | Source | What changed | Where |
 |---|---|---|
 | Owner's rulings, 2026-12-13 and 2026-12-14 (ADR 0115) | At accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed (D13) unless the player has chosen one; scoring is unchanged. On phones the answer zone is about half the screen and answers carry no letters, and the diagram is redrawn to match | §9.2, PLAY-02 |
 | PM's ruling on DS-04's plan, 2026-12-13 (ADR 0115) | Today's header is the native header, with the streak and the avatar as its bar items | §9.1 |
 | Owner's ruling, 2026-12-13 (ADR 0115) | At accessibility text sizes "Your turn" closes to a one-line title row above the Global Daily card | §9.1 |
+| PM's ruling on DS-04's plan, 2026-12-13 (question 3) | `FAILED` leads to an `error` state: Try again returns to `loading`; Close returns to where the session was opened | §10.2 |
+
+### Version 1.5
+
+Version 1.5 (2026-12-13, ticket DS-05) writes in the owner's and the PM's rulings of that day on DS-05's plan (`docs/plans/DS-05.md` §8), which answer questions 4, 6, 21 and 22 of the experience map. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
 | Owner's ruling, 2026-12-13 | The first quiz of onboarding uses the Untimed setting (D13): no timer is shown, and speed is still scored against the Standard limit. It is not Relaxed (PLAY-02) | ONB-01 |
 | PM's ruling, 2026-12-13 | The first quiz's results lead to the notification primer; RES-02's Next quiz is not offered there | ONB-01, RES-02 |
 | Owner's ruling, 2026-12-13 | A player who leaves the first quiz goes to Today with no primer and no account step, and the primer waits for a completed quiz | ONB-01 |
