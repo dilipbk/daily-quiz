@@ -1,4 +1,4 @@
-import { bd, parts, appBar, badgeGrid, badgeArt, progressBar, earnedOn, BADGES, button, ann, offlineBanner, ty, esc, tag, p } from './g-settings.mjs';
+import { parts, appBar, badgeGrid, badgeArt, progressBar, earnedOn, BADGES, button, ann, offlineBanner, ty, esc, tag, p } from './g-settings.mjs';
 import { sheet } from '../ds-04/lib.mjs';
 
 const N = {

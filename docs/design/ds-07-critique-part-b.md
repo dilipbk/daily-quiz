@@ -137,7 +137,7 @@ Every finding is fixed or answered on `design/DS-07-compete-profile-settings`; b
 2. Fixed: Save your progress is pinned at the foot, 811 to 867 of 915 dp (12.2a–c).
 3. Fixed: the quiet-hours dialog confirms with Save, key `settings.notifications.save` (14.4a–d); the platform picker keeps its own OK (14.3).
 4. Fixed: the row fades out (opacity, fast), then the rows below move up by transform (base, gentle); Reduce Motion swaps at once (18.1, 18.3 notes).
-5. Fixed by the PM's q6 ruling: spec 1.7's NTF-02 now names three MVP channels, Friends (V1) and Events (V2) arrive with their features; recorded in ADR 0117's consequences and Appendix D (14.1, 14.2 unchanged).
+5. Fixed by the PM's q6 ruling: spec 1.7's NTF-02 now names three MVP channels, Friends (V1) and Events (V2) arrive with their features; recorded in ADR 0117's consequences and spec Appendix D, version 1.7 (14.1, 14.2 unchanged).
 6. Fixed: largest-text frames 14.4d (each time under its label), 16.2d, 16.3d, 19.3d.
 7. Fixed: haptics named on every board. `tap` on Try again (9.5), Save your progress (12.2), Open system settings (14.2), Update Octoday (20.1, 20.2, 20.4); `selection` on Close (10.2–10.4), Sign out (12.1), Unblock and Undo (18.1, 18.3), Contact support (20.x) and every other row; the shared Settings note now says so (11 to 19).
 8. Fixed: See all badges stays on the offline profile, the way into 10.6 (9.4a–c).
@@ -146,7 +146,7 @@ Every finding is fixed or answered on `design/DS-07-compete-profile-settings`; b
 11. Fixed: Unblock takes its own line under the date at the trailing edge (18.1d).
 12. Fixed: Open system settings is the pinned primary at the foot; the line stays at the top (14.2a–d).
 13. Fixed: the picker carries only its title; the notes say it opens on its dial and the keyboard mode drawn is the system's choice (14.3a–c).
-14. Fixed in part: Quiet hours has its own switch (14.1, 14.5), so off needs no equal times; the described values are drawn (14.5 off, 14.6 "11:00 PM, sent at 8:00 AM after quiet hours"). Answered: the dialog stays by the PM's ruling (finding 3); quiet hours are set once, and it keeps both ends together (4 taps for one end, 6 for both, written on 14.1).
+14. Fixed in part: Quiet hours has its own switch (14.1, 14.5), so off needs no equal times; the described values are drawn (14.5 off, 14.6 "11:00 PM, sent at 8:00 AM after quiet hours"). Answered: the dialog stays by the PM's ruling (finding 3); quiet hours are set once, and it keeps both ends together (4 taps for one end, 6 for both, written on 14.1; 14.4 counts the 3 and 5 inside the dialog). New states 14.5, 17.3 and 20.4 are neither a default nor a densest state, so they have no largest-text frame (1.3); 14.6, with the longest row line, has one (14.6d).
 15. Fixed: while an update is pending every exit from the results goes to the takeover; Review answers and Share result stay (20.3 desc; record §7 FE-21).
 16. Fixed: Contact support, pinned above Update Octoday, opens mail to the support address with version and update ID (20.1a–d, 20.2).
 17. Fixed: Back leaves the app at once; the takeover is there on return, stated in the notes and drawn as 20.4a–c.
@@ -160,5 +160,5 @@ Every finding is fixed or answered on `design/DS-07-compete-profile-settings`; b
 25. Fixed in part: an earned tile at the largest text keeps no empty line (no minimum height there; 9.1d, 10.1d). Answered: names wrap by width, as each language will break them; the tiles in a row share the tallest's height (10.1a–c).
 26. Fixed: 10.3d is cut at one screen with the sheet over it.
 27. Fixed: Email and Google carry their value at the trailing edge, as About's Version does; at the largest text the value sits under the label (12.1a–d).
-28. Fixed: the screen and Settings' row read "Blocked players" (11.1, 11.2, 18.1–18.4); §7.11's group name stays in the docs.
+28. Fixed: the screen, the board title and Settings' row read "Blocked players" (11.1, 11.2, 18.1–18.4); §7.11's group name stays in the docs, and the file name keeps "blocked-users" so the canvas file stays put.
 29. Fixed: 13.3 and 13.5 titles name each frame (a light, b dark at the default size, c largest text, d high contrast); 20.3's title names a quiz light, results dark, a quiz high contrast.

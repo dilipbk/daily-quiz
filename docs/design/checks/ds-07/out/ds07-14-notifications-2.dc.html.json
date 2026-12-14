@@ -3,8 +3,8 @@
  "n": 14,
  "title": "14 Settings: Notifications (2 of 2)",
  "w": 2244,
- "h": 3770,
- "frames": 10,
+ "h": 4282,
+ "frames": 11,
  "ids": [
   "14.4a",
   "14.4b",
@@ -15,7 +15,8 @@
   "14.5c",
   "14.6a",
   "14.6b",
-  "14.6c"
+  "14.6c",
+  "14.6d"
  ],
  "reqs": "§7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07",
  "rows": [
@@ -65,12 +66,14 @@
    "ids": [
     "14.6a",
     "14.6b",
-    "14.6c"
+    "14.6c",
+    "14.6d"
    ],
    "vs": [
     "L",
     "D",
-    "HC"
+    "HC",
+    "AX"
    ],
    "machine": {
     "set": [

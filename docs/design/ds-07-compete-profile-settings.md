@@ -2,7 +2,7 @@
 
 Ticket DS-07, issue #53. UI designer, 2026-12-14. Built from DS-03's tokens and components on the plan in [`docs/plans/DS-07.md`](../plans/DS-07.md), approved with the PM's and the owner's rulings of 2026-12-14 (ADR 0117 for questions 1 to 4; questions 5 to 20 as proposed in the plan). The ticket was built in two runs on one branch: **part A** (boards 1 to 8: Compete, the challenge flow, block and report) and **part B** (boards 9 to 20: profile, badges, Settings, forced update).
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. 20 boards in 33 files, 368 frames: part A 8 boards in 18 files, 207 frames; part B 12 boards in 15 files, 161 frames.
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6), page **Compete, profile and settings (DS-07)**. 20 boards in 33 files, 369 frames: part A 8 boards in 18 files, 207 frames; part B 12 boards in 15 files, 162 frames.
 
 ## 1. How to read the boards
 
@@ -29,11 +29,11 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 | 11 Settings (`ds07-11-settings.dc.html`) | 11.1 Signed in: 11.1a, 11.1b, 11.1c, 11.1d<br>11.2 Guest: 11.2a, 11.2b, 11.2c | §7.11, §8.3 settings/index, ONB-08, q7, A11Y-01, A11Y-03, A11Y-07 |
 | 12 Settings: Account (`ds07-12-account.dc.html`) | 12.1 Signed in: 12.1a, 12.1b, 12.1c, 12.1d<br>12.2 Guest: 12.2a, 12.2b, 12.2c | §7.11 Account, ONB-04, ONB-08, PRF-02, DS-05 boards 7, 11, 12, 13, A11Y-01, A11Y-07 |
 | 13 Settings: Play (`ds07-13-play.dc.html`) | 13.1 Default: 13.1a, 13.1b, 13.1c, 13.1d<br>13.2 The timer dialog: 13.2a, 13.2b, 13.2c, 13.2d<br>13.3 At accessibility text sizes: Untimed by default (a light and b dark at the default size, c largest text, d high contrast): 13.3a, 13.3b, 13.3c, 13.3d<br>13.4 The default-mode dialog: 13.4a, 13.4b, 13.4c<br>13.5 The timer dialog under the default at accessibility text sizes (a light and b dark at the default size, c largest text, d high contrast): 13.5a, 13.5b, 13.5c, 13.5d | §7.11 Play, A11Y-08, D13, PLAY-02, ADR 0115, XP-03, §8.3 settings/timer, A11Y-01, A11Y-03, A11Y-07 |
-| 14 Settings: Notifications (`ds07-14-notifications-1.dc.html`, `ds07-14-notifications-2.dc.html`) | 14.1 Permission on: 14.1a, 14.1b, 14.1c, 14.1d<br>14.2 Permission off: 14.2a, 14.2b, 14.2c, 14.2d<br>14.3 The reminder time picker: 14.3a, 14.3b, 14.3c<br>14.4 The quiet-hours dialog: 14.4a, 14.4b, 14.4c, 14.4d<br>14.5 Quiet hours off: 14.5a, 14.5b, 14.5c<br>14.6 A reminder time inside quiet hours: 14.6a, 14.6b, 14.6c | §7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07 |
+| 14 Settings: Notifications (`ds07-14-notifications-1.dc.html`, `ds07-14-notifications-2.dc.html`) | 14.1 Permission on: 14.1a, 14.1b, 14.1c, 14.1d<br>14.2 Permission off: 14.2a, 14.2b, 14.2c, 14.2d<br>14.3 The reminder time picker: 14.3a, 14.3b, 14.3c<br>14.4 The quiet-hours dialog: 14.4a, 14.4b, 14.4c, 14.4d<br>14.5 Quiet hours off: 14.5a, 14.5b, 14.5c<br>14.6 A reminder time inside quiet hours: 14.6a, 14.6b, 14.6c, 14.6d | §7.11 Notifications, NTF-02, NTF-03, NTF-04, NTF-01, DS-02 D4, q6, A11Y-01, A11Y-07 |
 | 15 Settings: Accessibility, and Sound and haptics (`ds07-15-accessibility-sound.dc.html`) | 15.1 Accessibility: 15.1a, 15.1b, 15.1c, 15.1d<br>15.2 Sound and haptics: 15.2a, 15.2b, 15.2c, 15.2d | §7.11 Accessibility, §7.11 Sound and haptics, A11Y-12, A11Y-03, A11Y-04, §12.6, A11Y-01, A11Y-07 |
 | 16 Settings: Language (`ds07-16-language.dc.html`) | 16.1 The group: 16.1a, 16.1b, 16.1c, 16.1d<br>16.2 The app-language list: 16.2a, 16.2b, 16.2c, 16.2d<br>16.3 The content-language list: 16.3a, 16.3b, 16.3c, 16.3d | §7.11 Language, L10N-03, L10N-11, q8, A11Y-01, A11Y-07 |
 | 17 Settings: Privacy (`ds07-17-privacy.dc.html`) | 17.1 Default: 17.1a, 17.1b, 17.1c, 17.1d<br>17.2 Consent off: 17.2a, 17.2b, 17.2c<br>17.3 Guest: 17.3a, 17.3b, 17.3c | §7.11 Privacy, PRIV-04, PRIV-02, ONB-09, PRIV-09, q5, q9, A11Y-01, A11Y-05, A11Y-07 |
-| 18 Settings: Blocked users (`ds07-18-blocked-users.dc.html`) | 18.1 The list: 18.1a, 18.1b, 18.1c, 18.1d<br>18.2 Empty: 18.2a, 18.2b, 18.2c<br>18.3 Unblocked, with Undo: 18.3a, 18.3b, 18.3c<br>18.4 Offline: 18.4a, 18.4b, 18.4c | §7.11 Blocked users, SOC-03, SAFE-02, ADR 0117 (q4), q13, OFF-03, A11Y-01, A11Y-07 |
+| 18 Settings: Blocked players (`ds07-18-blocked-users.dc.html`) | 18.1 The list: 18.1a, 18.1b, 18.1c, 18.1d<br>18.2 Empty: 18.2a, 18.2b, 18.2c<br>18.3 Unblocked, with Undo: 18.3a, 18.3b, 18.3c<br>18.4 Offline: 18.4a, 18.4b, 18.4c | §7.11 Blocked users, SOC-03, SAFE-02, ADR 0117 (q4), q13, OFF-03, A11Y-01, A11Y-07 |
 | 19 Settings: Help, and About (`ds07-19-help-about.dc.html`) | 19.1 Help: 19.1a, 19.1b, 19.1c, 19.1d<br>19.2 About: 19.2a, 19.2b, 19.2c, 19.2d<br>19.3 The licences list: 19.3a, 19.3b, 19.3c, 19.3d<br>19.4 A legal page in the in-app browser: 19.4a, 19.4b, 19.4c | §7.11 Help, §7.11 About, SAFE-04, PRIV-09, SAFE-01 (8.11), §21.2 (update ID), A11Y-01, A11Y-07 |
 | 20 Forced update (`ds07-20-forced-update.dc.html`) | 20.1 The takeover: 20.1a, 20.1b, 20.1c, 20.1d<br>20.2 Offline: it still shows, from the last config: 20.2a, 20.2b, 20.2c<br>20.3 It waits for a quiz and its results, then takes over (a light: a quiz; b dark: its results; c high contrast: a quiz): 20.3a, 20.3b, 20.3c<br>20.4 Android Back leaves the app: 20.4a, 20.4b, 20.4c | §21.2, /config minAppVersion and updateUrl (ADR 0024), q19, OFF-03, A11Y-01, A11Y-07 |
 
@@ -91,7 +91,7 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 | Notifications | (the group) | 11.1a–d, 11.2a–c, 14.1a–d |
 | Notifications | Per-channel switches | 14.1a–d, 14.2a–d |
 | Notifications | Quiet hours | 14.1a–d, 14.4a–d, 14.5a–c |
-| Notifications | Reminder time | 14.1a–d, 14.3a–c, 14.6a–c |
+| Notifications | Reminder time | 14.1a–d, 14.3a–c, 14.6a–d |
 | Accessibility | (the group) | 11.1a–d, 11.2a–c, 15.1a–d |
 | Accessibility | Dyslexia-friendly font | 15.1a–d |
 | Accessibility | High contrast | 15.1a–d |
@@ -183,7 +183,7 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 
 ## 5. Copy
 
-Final copy is on the boards, written to design standards §4. Every string, with its i18n key, plural and format forms and frames, is in [`checks/ds-07/copy.tsv`](checks/ds-07/copy.tsv) (DS-04's format; `a11y.*` rows are read by the screen reader only). It holds 442 keys: strings DS-04's `copy.tsv` already has are not repeated, and sample content (quiz questions, a typed note, codes, library names, the system share sheet's own labels) is left out. Sample values are written as placeholders: `{first}`, `{username}`, `{email}`, `{quiz}`, `{topic}`, `{n}`, `{date}`, `{time}`, `{code}`, `{url}`, `{version}`, `{updateId}`, `{marks}`.
+Final copy is on the boards, written to design standards §4. Every string, with its i18n key, plural and format forms and frames, is in [`checks/ds-07/copy.tsv`](checks/ds-07/copy.tsv) (DS-04's format; `a11y.*` rows are read by the screen reader only). It holds 443 keys: strings DS-04's `copy.tsv` already has are not repeated, and sample content (quiz questions, a typed note, codes, library names, the system share sheet's own labels) is left out. Sample values are written as placeholders: `{first}`, `{username}`, `{email}`, `{quiz}`, `{topic}`, `{n}`, `{date}`, `{time}`, `{code}`, `{url}`, `{version}`, `{updateId}`, `{marks}`.
 
 Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
@@ -196,7 +196,7 @@ Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
 ## 6. Checks run
 
-- `states.mjs --check` on this record: passes (both tables above; 33 files, 368 frames after fix round 1, parts A and B).
+- `states.mjs --check` on this record: passes (both tables above; 33 files, 369 frames after fix round 1, parts A and B).
 - Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 33 files. Fix round 1 adds `g-compete.mjs`'s overflow probe (a label taller than its button, a sheet's button cut by its container) to boards 1 to 8: it caught 3.1d, 4.1d, 8.1d and 8.3d before the fix, and finds 0 after. It runs on boards 9 to 20 too (they build through the same `bd`): 0 issues after part B's fix round.
 - Contrast: no colour pair outside DS-03's (`contrast.txt`); `contrast.mjs` not needed.
 - Every board looked at by eye in light, dark, high contrast and largest text.

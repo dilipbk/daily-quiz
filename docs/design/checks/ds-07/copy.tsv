@@ -391,6 +391,7 @@ settings.notifications.sentAfterQuietHours	{time}, sent at {end} after quiet hou
 settings.notifications.streakReminders	Streak reminders		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.times	Times		14.1 14.2 14.3 14.4 14.6
 settings.notifications.to	{start} to {end}		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.toLabel	To		14.4
 settings.notifications.when	When		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.yourTurnAndResults	Your turn, and results when a challenge ends		14.1 14.2 14.3 14.4 14.5 14.6
 settings.play	Play		11.1 11.2 13.1 13.2 13.3 13.4
