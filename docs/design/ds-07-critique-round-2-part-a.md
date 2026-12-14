@@ -5,7 +5,7 @@ Second independent critique of DS-07 (issue #53), boards 1 to 8, after the desig
 | | |
 |---|---|
 | **Critic** | Claude Fable 5.2, a subagent in a fresh context (worktree `agent-a447e477f166e2b0c`), 2026-12-15 |
-| **Judged** | Branch `design/DS-07-compete-profile-settings` at `e7d4442`; boards rebuilt from `b01.mjs` to `b08.mjs` (18 files, 220 frames, both probes: 0 issues). The canvas page was not opened; the boards were judged from the generator's output. |
+| **Judged** | Branch `design/DS-07-compete-profile-settings` at `e7d4442`; boards rebuilt from `b01.mjs` to `b08.mjs` (18 files, 207 frames, both probes: 0 issues). The canvas page was not opened; the boards were judged from the generator's output. |
 | **Skills** | `design:design-critique` and `design:accessibility-review` (standards §6) are not installed here; done by hand against the rules |
 | **Result** | Round 1: 22 of 23 closed, 1 open (finding 11, should-fix, in part). New: 1 blocker, 7 should-fix, 3 minor |
 
