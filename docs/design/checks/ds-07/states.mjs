@@ -10,7 +10,7 @@ const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out');
 const STATES = [['turn', 'Your turn', ['card', 'landing']], ['progress', 'In progress', ['card']], ['waiting', 'Waiting for someone to accept (ADR 0117)', ['card', 'landing', 'result']],
   ['waitingNamed', 'Waiting for a named player', ['card']], ['won', 'Won', ['card', 'result']], ['lost', 'Lost', ['card', 'result']], ['draw', 'Draw (ADR 0117)', ['card', 'result']],
   ['expired', 'Expired, received and not played', ['card', 'landing']], ['expiredNone', 'Expired, no one accepted', ['card', 'result']],
-  ['taken', 'Taken by someone else (ADR 0117)', ['landing']], ['notAvailable', 'Not available: no such code, or blocked', ['landing']], ['own', 'Your own challenge', ['landing']]];
+  ['taken', 'Taken by someone else (ADR 0117)', ['landing']], ['notAvailable', 'Not available by link: no such code, or blocked (by code: 3.3)', ['landing']], ['own', 'Your own challenge', ['landing']]];
 const PLACES = ['card', 'landing', 'result'];
 const metas = fs.readdirSync(OUT).filter((f) => f.startsWith('ds07-') && f.endsWith('.dc.html.json')).sort().map((f) => JSON.parse(fs.readFileSync(`${OUT}/${f}`, 'utf8')));
 const cell = {}, themes = {}, fails = [];

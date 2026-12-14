@@ -143,3 +143,31 @@ Roadmap done-when, challenge half ("every challenge state has an artboard"): **p
 - The notes beside each row were read from the board sources (`b01.mjs` to `b08.mjs`), not from the rendered boards.
 - Not checked: tap counts against the experience map (DS-02), `copy.tsv` and its keys (4.7), iPhone, anything on a real device (TalkBack order, the system share sheet, the platform alert at 200%).
 - 4.6 is my judgement from the default frames; no frame draws longer strings.
+
+## 8. Response (designer, fix round 1, part A)
+
+Boards 1 to 8 rebuilt at the fix commit: 18 files, all under 8000 px, layout probe and the new overflow probe 0 issues, `states.mjs --check` passes.
+
+1. Fixed: the sheet body lays out as grid rows at content height, so Button L grows with its label (3.1d, 4.1d, 8.1d, 8.3d); 8.1d is drawn scrolled to Send report. `g-compete.mjs` adds a probe for a label taller than its button and a sheet button cut by its container; it caught all four frames before the fix.
+2. Fixed: the first challenge the player can play owns the one primary, pinned above the tab bar; every card button is secondary (1.1, 1.6, 7.3, 7.4). New 1.7 draws two Your turn cards with one primary.
+3. Fixed: the card is not a control. Each card carries its route as a button: Open challenge (to 5.1), Continue challenge, See the challenge (to 5.7 or 5.5), See the comparison, See your result (1.1, 1.6, 1.7, 2.1, 2.3, 4.8). Tap counts agree: 2 to play from the Inbox (1.1, 1.7, 5.1).
+4. Fixed: by code, a missing code and a blocked sender both show 3.3's error; by link, both show 5.6 (3.3 note, board 3 "not drawn", 5.6, the state table's label).
+5. Fixed: the challenge results keep DS-04's streak row; the summary scrolls above the pinned Next quiz (6.1 to 6.5, 6.11, 4.6, 4.7).
+6. Fixed: new 6.8 (comparison loading, 3 s, 6 s), 6.9 (couldn't load), 6.10 (offline, not on this phone); new 2.4 (History offline, Rematch and Challenge back disabled, reason in words); new 4.10 (Rematch couldn't start, Try again).
+7. Fixed: the expired landing keeps More options (5.5); new 5.11 draws its menu with Report Amira K. and Block Amira K.; the expired card reaches it by See the challenge (2.1, 2.3).
+8. Fixed: the primary is pinned in the lower half, 747 to 803 of 915 dp, about 690 pt on a 390 × 844 iPhone (1.1, 1.6, 1.7); the reach note is corrected. No new exception.
+9. Fixed: "Done" is "Close" (8.5, 8.6, 8.7, 8.10); "Not now" is "Play later" (5.10). No new exception to 4.1.
+10. Fixed: the waiting and no-one-accepted cards show a person outline instead of initials until someone accepts (1.1, 1.6, 1.7, 2.1, 2.3, 4.8).
+11. Fixed: expired copy names no duration: "It ended before you played it.", "Your challenge has ended.", "Amira's challenge ended before you played it." (2.1, 2.3, 5.5, 5.11); the received expired card's action is "Play World capitals" (2.1, 2.3); board 7's intro says why.
+12. Fixed: 8.6 reads "We couldn't send your report yet. It's saved, and we'll send it when we can."
+13. Fixed: 4.6 now shows 6.4's waiting verdict, the one screen after sending; 6.4's line is "You'll see who won in Compete."; new 6.11 draws the rematch result, "Waiting for Sam".
+14. Fixed: at the largest text Block stacks above Cancel, and 7.2d is cut at one screen.
+15. Fixed: Enter a code is Compete's header action on every Compete frame (1.1 to 1.7, 2.x, 4.8, 7.3, 7.4); the empty Inbox also keeps it under its primary (1.2).
+16. Fixed: new 5.12 draws a first launch from a link that has ended (no Back, "Choose your interests" goes on with onboarding at the interests step); 5.4, 5.5, 5.6, 5.8 and 5.10 say so in their notes.
+17. Fixed: every Button's haptic is named by variant on boards 1, 2, 4, 5, 6, 7 and 8 (Challenge a friend, Try again, Play later, Undo, Block Amira K., the new buttons); the comparison's fade names its token (opacity, base).
+18. Fixed: the challenge results keep DS-04's actions, Share result and Challenge a friend included (6.1 to 6.5, 6.11). No spec change.
+19. Fixed: "Amira will see your username and your score." (5.1, 5.9, 5.10).
+20. Fixed: one Intl.DurationFormat short style: "1 min, 40 sec" and "4 sec" on the comparison as on the results (6.6, 6.7, 7.1, 7.2, 8.x backgrounds).
+21. Fixed: card labels use commas, not " · " (every card frame; `copy.tsv`'s `a11y.*` rows). Answered: the handle keeps "Drag handle", the platform's own label for Material's sheet drag handle, which TalkBack reads with its expand, collapse and dismiss actions (rule 1.10); DS-04's `lib.mjs` sheet uses it too.
+22. Fixed: "your username, Quinn" (4.1), as the record's sample data.
+23. Fixed: the toast sits just above the pinned bar, clear of the score (4.6, 4.7).

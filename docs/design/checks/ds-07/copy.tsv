@@ -9,6 +9,7 @@ a11y.badges.labRegularLockedAnswer	Lab regular. Locked. Answer {n} {topic} quest
 a11y.badges.perfectDayLockedGet	Perfect day. Locked. Get every answer right in the Global Daily.	screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
 a11y.badges.perfectScoreUnlocked	Perfect score. Unlocked.	screen reader only	10.1 10.2 10.3 10.4 10.6
 a11y.badges.timeTravellerLockedOf	Time traveller. Locked, {n} of {n2}. Answer {n3} History questions right.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.challenge.compare.loading	Loading the comparison	screen reader only	6.8
 a11y.challenge.landing.codeKQM	Code: K, {n}, Q, {n2}, M, X	Intl number and plural; screen reader only	5.7
 a11y.challenge.landing.moreOptionsForS	More options for {first}’s challenge	screen reader only	5.1 5.10 5.9 8.10 8.11 8.8 8.9
 a11y.challenge.result.challengeResult	Challenge result	screen reader only	6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
@@ -17,17 +18,17 @@ a11y.challenge.result.moreOptionsForThe	More options for the challenge with {fir
 a11y.challenge.send.levelOfXpTo	Level {n}. {n2} of {n3} XP to level {n4}.	Intl number and plural; screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 9.1 9.2 9.4 20.3
 a11y.challenge.send.results	Results: {marks}	screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7 20.3
 a11y.challenge.send.summary	Summary	screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
-a11y.compete.drawADrawWith	Draw. A draw with {first}. {quiz} · {topic}. You both scored {n} points.	Intl number and plural; screen reader only	2.1 2.3
-a11y.compete.expiredNoOneAccepted	Expired. No one accepted. {quiz} · {topic}. Your challenge was open for {n} days.	Intl number and plural; screen reader only	2.1 2.3
-a11y.compete.expiredSChallengeEnded	Expired. {first}’s challenge ended. {quiz} · {topic}. It was open for {n} days.	Intl number and plural; screen reader only	2.1 2.3
-a11y.compete.inProgressYourePlaying	In progress. You’re playing {first}’s challenge. {quiz} · {topic}. Ends in {n} hr	Intl number and plural; screen reader only	1.1 1.6 7.3 7.4
+a11y.compete.drawADrawWith	Draw. A draw with {first}. {quiz}, {topic}. You both scored {n} points.	Intl number and plural; screen reader only	2.1 2.3
+a11y.compete.expiredNoOneAccepted	Expired. No one accepted. {quiz}, {topic}. Your challenge has ended.	screen reader only	2.1 2.3
+a11y.compete.expiredSChallengeEnded	Expired. {first}’s challenge ended. {quiz}, {topic}. It ended before you played it.	screen reader only	2.1 2.3
+a11y.compete.inProgressYourePlaying	In progress. You’re playing {first}’s challenge. {quiz}, {topic}. Ends in {n} hr	Intl number and plural; screen reader only	1.1 1.6 7.3 7.4
 a11y.compete.show	Show	screen reader only	1.1 2.1 3.1
-a11y.compete.waitingWaitingForSomeone	Waiting. Waiting for someone to accept. {quiz} · {topic}. You got {n} of {n2}. Ends in {n3} days.	Intl number and plural; screen reader only	1.1 1.6 4.8
-a11y.compete.waitingWaitingForYou	Waiting. Waiting for {first}. {quiz} · {topic}. You got {n} of {n2}. {first} has {n3} days to play.	Intl number and plural; screen reader only	1.1 7.3 7.4
-a11y.compete.youLostWonPoints	You lost. {first} won. {quiz} · {topic}. {first}: {n} points. You: {n2}.	Intl number and plural; screen reader only	2.1
-a11y.compete.yourTurnChallengedYou	Your turn. {first} challenged you. {quiz} · {topic}. Ends in {n} days	Intl number and plural; screen reader only	1.1 3.1 3.2 3.3 3.4
-a11y.compete.yourTurnChallengedYou2	Your turn. {first} challenged you. {quiz} · {topic}. Ends in {n} days. Connect to the internet to start it.	Intl number and plural; screen reader only	1.6
-a11y.compete.youWonYouWon	You won. You won against {first}. {quiz} · {topic}. You: {n} points. {first}: {n2}.	Intl number and plural; screen reader only	2.1
+a11y.compete.waitingWaitingForSomeone	Waiting. Waiting for someone to accept. {quiz}, {topic}. You got {n} of {n2}. Ends in {n3} days.	Intl number and plural; screen reader only	1.1 1.6 4.8
+a11y.compete.waitingWaitingForYou	Waiting. Waiting for {first}. {quiz}, {topic}. You got {n} of {n2}. {first} has {n3} days to play.	Intl number and plural; screen reader only	1.1 7.3 7.4
+a11y.compete.youLostWonPoints	You lost. {first} won. {quiz}, {topic}. {first}: {n} points. You: {n2}.	Intl number and plural; screen reader only	2.1
+a11y.compete.yourTurnChallengedYou	Your turn. {first} challenged you. {quiz}, {topic}. Ends in {n} days	Intl number and plural; screen reader only	1.1 3.1 3.2 3.3 3.4
+a11y.compete.yourTurnChallengedYou2	Your turn. {first} challenged you. {quiz}, {topic}. Ends in {n} days. Connect to the internet to open it.	Intl number and plural; screen reader only	1.6
+a11y.compete.youWonYouWon	You won. You won against {first}. {quiz}, {topic}. You: {n} points. {first}: {n2}.	Intl number and plural; screen reader only	2.1
 a11y.profile.accuracyNoAnswersYet	Accuracy: no answers yet	screen reader only	9.2
 a11y.profile.accuracyOfAnswersRight	Accuracy: {n}% of answers right	Intl number and plural; screen reader only	9.1 9.4
 a11y.profile.bestStreakDays	Best streak: {n} days	Intl number and plural; screen reader only	9.1 9.2 9.4
@@ -126,53 +127,65 @@ block.blocked	{first} blocked		7.3
 block.blockedOnThisPhone	{first} blocked on this phone. It applies everywhere when you’re back online.		7.4
 block.undo	Undo		7.3 7.4 18.3
 block.wontBeAbleTo	{first} won’t be able to challenge you, and you won’t see each other’s challenges. Open challenges between you end now. {first} isn’t told.		7.2
+challenge.compare.checkYourConnection	Check your connection and try again. Your result is saved.		6.9
+challenge.compare.connectToSee	Connect to see the comparison		6.10
+challenge.compare.couldntLoad	We couldn’t load the comparison		6.9
+challenge.compare.notOnThisPhone	{first}’s answers aren’t on this phone yet. A comparison you’ve opened before stays here.		6.10
+challenge.compare.stillLoading	Still loading the comparison.		6.8
+challenge.compare.youreOffline	You’re offline.		6.10
 challenge.landing.block	Block {first}		5.9 7.1 8.10
 challenge.landing.challenge	Challenge		5.1 5.10 5.2 5.3 5.4 5.5 5.6 5.8 5.9 8.10 8.11 8.8 8.9
 challenge.landing.checkTheLinkOr	Check the link or the code with the person who sent it.		5.6
+challenge.landing.chooseYourInterests	Choose your interests		5.4 5.12
 challenge.landing.eachChallengeIsFor	Each challenge is for one player. You can still play {quiz} on your own.		5.8
 challenge.landing.endsInDaysThe	Ends in {n} days. The first person to accept plays it.	Intl number and plural	5.7
 challenge.landing.goToCompete	Go to Compete		5.6
 challenge.landing.gotOf	{first} got {n} of {n2}	Intl number and plural	5.1 5.10 5.9 8.10 8.11 8.8 8.9
-challenge.landing.notNow	Not now		5.10
-challenge.landing.play	Play {quiz}		5.5 5.8
+challenge.landing.play	Play {quiz}		2.1 2.3 5.5 5.8 5.11
+challenge.landing.playLater	Play later		5.10
 challenge.landing.report	Report {first}		5.9 7.1 8.9
 challenge.landing.reportQuiz	Report quiz		5.9 7.1
-challenge.landing.sChallengeWasOpen	{first}’s challenge was open for {n} days. You can still play {quiz} on your own.	Intl number and plural	5.5
+challenge.landing.sChallengeEndedBefore	{first}’s challenge ended before you played it. You can still play {quiz} on your own.		5.5 5.11
+challenge.landing.sChallengeEndedFirstLaunch	{first}’s challenge ended before you played it. Choose what you like, and we’ll find your first quiz.		5.12
 challenge.landing.shareAgain	Share again		5.7
 challenge.landing.someoneAlreadyTookThis	Someone already took this challenge		5.8
 challenge.landing.stillLoadingTheChallenge	Still loading the challenge.		5.3
 challenge.landing.thisChallengeHasEnded	This challenge has ended		5.5
 challenge.landing.thisChallengeIsntAvailable	This challenge isn’t available		5.6
-challenge.landing.thisIsTakingLonger	This is taking longer than usual. Check your connection.		5.3
+challenge.landing.thisIsTakingLonger	This is taking longer than usual. Check your connection.		5.3 6.8
 challenge.landing.weveKeptThisChallenge	We’ve kept this challenge. Connect to the internet to open it.		5.4
 challenge.landing.youGotOf	You got {n} of {n2}	Intl number and plural	5.7
-challenge.landing.youllPlayTheSame	You’ll play the same {n} questions. {first} will see your score.	Intl number and plural	5.1 5.10 5.9 8.10 8.11 8.8 8.9
+challenge.landing.youllPlayTheSame	You’ll play the same {n} questions. {first} will see your username and your score.	Intl number and plural	5.1 5.10 5.9 8.10 8.11 8.8 8.9
 challenge.landing.yourChallenge	Your challenge		5.7
 challenge.landing.youreOffline	You’re offline		5.4
+challenge.rematch.couldntStart	We couldn’t start the rematch		4.10
+challenge.rematch.couldntStartChallenge	We couldn’t start the challenge		4.10
+challenge.rematch.nothingWasSent	Check your connection and try again. Nothing was sent to {first}.		4.10
 challenge.result.comparison	Comparison		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
-challenge.result.correctS	{first}: correct, {n} s	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.correctS	{first}: correct, {n} sec	Intl.DurationFormat, short	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 challenge.result.correctYouOfOf	Correct: you {n} of {n2}, {first} {n3} of {n4}	Intl number and plural	6.6 7.2 8.1 8.3
-challenge.result.incorrectS	{first}: incorrect, {n} s	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
-challenge.result.minS	{n} min {n2} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.hasDaysToPlay	{first} has {n} days to play. You’ll see who won in Compete.	Intl number and plural	6.11
+challenge.result.incorrectS	{first}: incorrect, {n} sec	Intl.DurationFormat, short	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 challenge.result.notSyncedYet	Not synced yet		6.5
 challenge.result.points	Points		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 challenge.result.pointsTo	{n} points to {n2}	Intl number and plural	6.1
 challenge.result.pointsToPointsDecide	{n} points to {n2}. Points decide; time breaks no tie.	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 challenge.result.pointsYou	Points: you {n}, {first} {n2}	Intl number and plural	6.6 7.2 8.1 8.3
+challenge.result.rematchWith	Rematch with {first} · {quiz}		6.11
 challenge.result.sChallenge	{first}’s challenge · {quiz}		6.1 6.2 6.3 6.4 6.5
-challenge.result.timeYouMinS	Time: you {n} min {n2} s, {first} {n3} min {n4} s	Intl number and plural	6.6 7.2 8.1 8.3
-challenge.result.wellTellYouWhen	We’ll tell you when they’ve played.		6.4
+challenge.result.timeYouMinS	Time: you {n} min, {n2} sec, {first} {n3} min, {n4} sec	Intl.DurationFormat, short	6.6 7.2 8.1 8.3
 challenge.result.whoWonShowsWhen	Who won shows when your result syncs		6.5
 challenge.result.you	You		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
-challenge.result.youCorrectS	You: correct, {n} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
-challenge.result.youIncorrectS	You: incorrect, {n} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.youCorrectS	You: correct, {n} sec	Intl.DurationFormat, short	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.youIncorrectS	You: incorrect, {n} sec	Intl.DurationFormat, short	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.youllSeeWhoWon	You’ll see who won in Compete.		4.6 4.7 6.4
 challenge.send.canYouBeatMy	Can you beat my {n} of {n2} on {quiz}? Play my challenge on Octoday: octoday.app/c/{code} (code K{n3}Q {n4}MX)	Intl number and plural; code and URL not translated	4.5
 challenge.send.challengeSentItsIn	Challenge sent. It’s in Compete.		4.6 4.7
 challenge.send.correct	{n}% correct	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
 challenge.send.creatingChallenge	Creating challenge		4.2
 challenge.send.days	{n} days	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 9.1 9.2 9.4 20.3
 challenge.send.email	Email		4.5 12.1
-challenge.send.minSec	{n} min, {n2} sec	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+challenge.send.minSec	{n} min, {n2} sec	Intl.DurationFormat, short (the results and the comparison)	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 challenge.send.newQuestionsFromYou	{n} new questions from {topic}. You play first, then it goes to {first}’s Your turn.	Intl number and plural	4.9
 challenge.send.of	{n} of {n2}	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7 9.1 9.2 9.4 10.1 10.2 10.3 10.4 10.5 10.6 20.3
 challenge.send.ofXpToLevel	{n} of {n2} XP to level {n3}	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 9.1 9.2 9.4 20.3
@@ -198,30 +211,35 @@ compete.code.findingChallenge	Finding challenge		3.2
 compete.code.weCantFindThis	We can’t find this code. Check it with the person who sent it.		3.3
 compete.code.youreOfflineConnectTo	You’re offline. Connect to the internet to find this challenge.		3.4
 compete.continueChallenge	Continue challenge		1.1 1.6 7.3 7.4
+compete.continueSChallenge	Continue {first}’s challenge		1.6 7.3 7.4
 compete.draw	Draw		2.1 2.3 6.3
 compete.endsInDays	Ends in {n} days	Intl number and plural	1.1 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
-compete.endsInDaysConnect	Ends in {n} days. Connect to the internet to start it.	Intl number and plural	1.6
+compete.endsInDaysConnect	Ends in {n} days. Connect to the internet to open it.	Intl number and plural	1.6
 compete.endsInHr	Ends in {n} hr	Intl number and plural	1.1 1.6 7.3 7.4
-compete.enterACode	Enter a code		1.1 1.2 3.1 3.2 3.3 3.4
+compete.enterACode	Enter a code	header action label; visible text on 1.2	1.1 1.2 1.3 1.4 1.5 1.6 1.7 2.1 2.2 2.3 2.4 3.1 3.2 3.3 3.4 4.8 7.3 7.4
 compete.expired	Expired		2.1 2.3 6.7
 compete.inbox	Inbox		1.1 1.2 1.3 1.4 1.5 1.6 2.1 2.2 2.3 3.1 3.2 3.3 3.4 4.8 7.3 7.4
-compete.itWasOpenFor	It was open for {n} days.	Intl number and plural	2.1 2.3
+compete.itEndedBeforeYouPlayed	It ended before you played it.		2.1 2.3
 compete.loadingMore	Loading more		2.3
 compete.noChallengesYet	No challenges yet		1.2
 compete.noFinishedChallengesYet	No finished challenges yet		2.2
 compete.noOneAccepted	No one accepted		2.1 2.3 6.7
 compete.ofAnswered	{n} of {n2} answered	Intl number and plural	1.1 1.6 7.3 7.4
+compete.openChallenge	Open challenge		1.6 1.7
+compete.openSChallenge	Open {first}’s challenge		1.1 1.7
 compete.playAQuizThen	Play a quiz, then challenge a friend to beat your score.		1.2
-compete.playChallenge	Play challenge		1.1 1.6 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
+compete.playChallenge	Play challenge		3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
 compete.pointsYou	{first}: {n} points. You: {n2}.	Intl number and plural	2.1 6.2
 compete.rematch	Rematch		2.1 4.9
 compete.sChallengeEnded	{first}’s challenge ended		2.1 2.3
+compete.seeTheChallenge	See the challenge		1.1 1.6 1.7 2.1 2.3 4.8 7.3 7.4
 compete.seeTheComparison	See the comparison		2.1 2.3 6.1 6.2 6.3
+compete.seeYourResult	See your result		2.1 2.3
 compete.startANewChallenge	Start a new challenge		2.1 2.3 6.7
 compete.stillLoadingYourChallenges	Still loading your challenges.		1.4
 compete.thisIsTakingLonger	This is taking longer than usual.		1.4
 compete.waiting	Waiting		1.1 1.6 4.8 5.7 6.4 7.3 7.4
-compete.waitingFor	Waiting for {first}		1.1 7.3 7.4
+compete.waitingFor	Waiting for {first}		1.1 7.3 7.4 6.11
 compete.waitingForSomeoneTo	Waiting for someone to accept		1.1 1.6 4.8 5.7 6.4
 compete.weCouldntLoadYour	We couldn’t load your challenges		1.5
 compete.whenAChallengeEnds	When a challenge ends, you’ll see who won here.		2.2
@@ -231,11 +249,13 @@ compete.youGotOfEnds	You got {n} of {n2}. Ends in {n3} days.	Intl number and plu
 compete.youGotOfHas	You got {n} of {n2}. {first} has {n3} days to play.	Intl number and plural	1.1 7.3 7.4
 compete.youLost	You lost		2.1 6.2
 compete.youPoints	You: {n} points. {first}: {n2}.	Intl number and plural	2.1
-compete.yourChallengeWasOpen	Your challenge was open for {n} days.	Intl number and plural	2.1 2.3 6.7
+compete.yourChallengeHasEnded	Your challenge has ended.		2.1 2.3 6.7
 compete.youreOfflineShowingChallenges	You’re offline. Showing challenges from your last visit.		1.6 7.4
 compete.yourePlayingSChallenge	You’re playing {first}’s challenge		1.1 1.6 7.3 7.4
 compete.youWon	You won		2.1 6.1 6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 compete.youWonAgainst	You won against {first}		2.1 6.1 6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+history.connectToChallengeBack	{first}: {n} points. You: {n2}. Connect to the internet to challenge back.	Intl number and plural	2.4
+history.connectToRematch	You: {n} points. {first}: {n2}. Connect to the internet to rematch.	Intl number and plural	2.4
 profile.accuracy	Accuracy		9.1 9.2 9.4
 profile.badges	Badges		9.1 9.2 9.4 10.1 10.2 10.3 10.4 10.5 10.6
 profile.bestStreak	Best streak		9.1 9.2 9.4
@@ -273,9 +293,9 @@ report.somethingElse	Something else		8.2
 report.thanksForTellingUs	Thanks for telling us		8.10 8.5
 report.thanksOurTeamHas	Thanks. Our team has your report about this question.		8.7
 report.unclear	Unclear		8.2
+report.weCouldntSendYet	We couldn’t send your report yet. It’s saved, and we’ll send it when we can.		8.6
 report.wrongAnswer	Wrong answer		8.2 8.3 8.4
 report.wrongTopic	Wrong topic		8.8
-report.youreOfflineWellSend	You’re offline. We’ll send your report when you’re back online.		8.6
 report.youveAlreadyReportedThis	You’ve already reported this		8.7
 settings.about	About		11.1 11.2 19.2
 settings.accessibility	Accessibility		11.1 11.2 15.1

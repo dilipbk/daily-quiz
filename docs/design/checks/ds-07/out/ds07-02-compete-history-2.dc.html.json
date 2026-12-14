@@ -1,0 +1,51 @@
+{
+ "file": "ds07-02-compete-history-2.dc.html",
+ "n": 2,
+ "title": "2 Compete: History (2 of 2)",
+ "w": 1792,
+ "h": 2670,
+ "frames": 6,
+ "ids": [
+  "2.3a",
+  "2.3b",
+  "2.3c",
+  "2.4a",
+  "2.4b",
+  "2.4c"
+ ],
+ "reqs": "CHL-01, CHL-03, CHL-05, BDG-01, ADR 0117 (q1, q2), A11Y-01, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "2.3",
+   "title": "Loading more at the list’s end",
+   "ids": [
+    "2.3a",
+    "2.3b",
+    "2.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "2.4",
+   "title": "Offline, with the cached list",
+   "ids": [
+    "2.4a",
+    "2.4b",
+    "2.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

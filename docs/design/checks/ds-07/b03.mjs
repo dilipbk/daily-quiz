@@ -14,7 +14,7 @@ const code = (ctx, o) => back(ctx, sheetKb(ctx, 'Enter a code', [h(ctx, 'Enter a
 
 bd({ n: 3, file: 'ds07-03-enter-code.dc.html', title: 'Enter a code', short: 'Enter a code', reqs: 'CHL-01, CHL-02, SEC-07, DS-02 D3, ADR 0110, q20, A11Y-01, A11Y-07',
   intro: 'For a challenge shared as a code, not a link (DS-02 D3). The code is 6 characters from letters and digits with no look-alikes (no 0, O, 1 or I), shown as two groups of 3 (q20, BE-15 to confirm). Typed in any case; the space is added as you type. A found code opens the landing (board 5): the code itself accepts nothing (SEC-07).',
-  notDrawn: 'Empty: the sheet opens with an empty field and Find challenge disabled, as 3.1 with no text. A code that is found but expired, taken, blocked or your own: the landing’s own states (board 5), so this sheet has one error only.',
+  notDrawn: 'Empty: the sheet opens with an empty field and Find challenge disabled, as 3.1 with no text. A code that is found but expired, taken or your own: the landing’s own states (5.5, 5.8, 5.7). A code from or to a blocked player: 3.3, the same as a code that does not exist (q13). So this sheet has one error only.',
   rows: [
     { id: '3.1', title: 'Typing, keyboard up', variants: 'L D AX', screen: (ctx) => code(ctx, { disabled: true }),
       desc: 'Five of six characters typed: Find challenge stays disabled, with its dashed edge, until the sixth. At the largest text the sheet opens at full height and scrolls; it is drawn scrolled to the field and the button, above the keyboard.',
@@ -23,7 +23,7 @@ bd({ n: 3, file: 'ds07-03-enter-code.dc.html', title: 'Enter a code', short: 'En
       desc: 'The button’s loading state. A second tap does nothing while it runs, so one code is checked once.',
       notes: { 'Reading order': ['As 3.1', '“Finding challenge, button, busy”'], ...N, 'Taps': '0 while it runs.', 'Copy forms': 'No variable.' } },
     { id: '3.3', title: 'Code not found', variants: 'L D', screen: (ctx) => code(ctx, { value: 'K7Q 4MW', error: true, help: 'We can’t find this code. Check it with the person who sent it.' }),
-      desc: 'One neutral error for a code that does not exist (q13): a blocked player sees “This challenge isn’t available” on the landing, never a hint that they were blocked.',
+      desc: 'One neutral error for a code that does not exist and for a challenge between two players when one has blocked the other: BE-15 returns the same answer for both (ADR 0117, q13), so by code both show this error in the sheet and nothing hints at a block. By link, both show the landing’s 5.6.',
       notes: { 'Reading order': ['As 3.1', 'The field: “K7Q 4MW, invalid entry. We can’t find this code. Check it with the person who sent it.”'], ...N, 'Taps': 'Edit, then 1.', 'Copy forms': 'No variable.' } },
     { id: '3.4', title: 'Offline', variants: 'L D', screen: (ctx) => code(ctx, { value: 'K7Q 4MX', disabled: true, line: p(ctx, 'You’re offline. Connect to the internet to find this challenge.', { icon: 'offline', strong: true }) }),
       desc: 'The code stays typed; Find challenge comes back when the connection does.',

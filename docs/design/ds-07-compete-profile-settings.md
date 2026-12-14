@@ -16,12 +16,12 @@ The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9
 
 | Board (canvas files) | Frames | Requirements |
 |---|---|---|
-| 1 Compete: Inbox (`ds07-01-compete-inbox-1.dc.html`, `ds07-01-compete-inbox-2.dc.html`) | 1.1 Default: your turn, in progress and waiting: 1.1a, 1.1b, 1.1c, 1.1d<br>1.2 Empty: no challenge yet: 1.2a, 1.2b, 1.2c<br>1.3 Loading: 1.3a, 1.3b, 1.3c<br>1.4 Slow: after 3 s and after 6 s: 1.4a, 1.4b, 1.4c, 1.4d, 1.4e<br>1.5 Couldn’t load: 1.5a, 1.5b, 1.5c<br>1.6 Offline, with the cached list: 1.6a, 1.6b, 1.6c | CHL-01, CHL-03, CHL-05, §8.3 (compete)/index, §9.1, §10.1, OFF-03, ADR 0117 (q1), A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
-| 2 Compete: History (`ds07-02-compete-history.dc.html`) | 2.1 Won, lost, draw and expired: 2.1a, 2.1b, 2.1c, 2.1d<br>2.2 Empty history: 2.2a, 2.2b, 2.2c<br>2.3 Loading more at the list’s end: 2.3a, 2.3b, 2.3c | CHL-01, CHL-03, CHL-05, BDG-01, ADR 0117 (q1, q2), A11Y-01, A11Y-05, A11Y-07 |
+| 1 Compete: Inbox (`ds07-01-compete-inbox-1.dc.html`, `ds07-01-compete-inbox-2.dc.html`) | 1.1 Default: your turn, in progress and waiting: 1.1a, 1.1b, 1.1c, 1.1d<br>1.2 Empty: no challenge yet: 1.2a, 1.2b, 1.2c<br>1.3 Loading: 1.3a, 1.3b, 1.3c<br>1.4 Slow: after 3 s and after 6 s: 1.4a, 1.4b, 1.4c, 1.4d, 1.4e<br>1.5 Couldn’t load: 1.5a, 1.5b, 1.5c<br>1.6 Offline, with the cached list: 1.6a, 1.6b, 1.6c<br>1.7 Two Your turn challenges: one primary: 1.7a, 1.7b, 1.7c | CHL-01, CHL-03, CHL-05, §8.3 (compete)/index, §9.1, §10.1, OFF-03, ADR 0117 (q1), A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
+| 2 Compete: History (`ds07-02-compete-history-1.dc.html`, `ds07-02-compete-history-2.dc.html`) | 2.1 Won, lost, draw and expired: 2.1a, 2.1b, 2.1c, 2.1d<br>2.2 Empty history: 2.2a, 2.2b, 2.2c<br>2.3 Loading more at the list’s end: 2.3a, 2.3b, 2.3c<br>2.4 Offline, with the cached list: 2.4a, 2.4b, 2.4c | CHL-01, CHL-03, CHL-05, BDG-01, ADR 0117 (q1, q2), A11Y-01, A11Y-05, A11Y-07 |
 | 3 Enter a code (`ds07-03-enter-code.dc.html`) | 3.1 Typing, keyboard up: 3.1a, 3.1b, 3.1c, 3.1d<br>3.2 Checking: 3.2a, 3.2b, 3.2c<br>3.3 Code not found: 3.3a, 3.3b, 3.3c<br>3.4 Offline: 3.4a, 3.4b, 3.4c | CHL-01, CHL-02, SEC-07, DS-02 D3, ADR 0110, q20, A11Y-01, A11Y-07 |
-| 4 Send a challenge (`ds07-04-send-challenge-1.dc.html`, `ds07-04-send-challenge-2.dc.html`) | 4.1 The sheet: 4.1a, 4.1b, 4.1c, 4.1d<br>4.2 Creating: 4.2a, 4.2b, 4.2c<br>4.3 Couldn’t create: 4.3a, 4.3b, 4.3c<br>4.4 Offline: 4.4a, 4.4b, 4.4c<br>4.5 The system share sheet (stand-in): 4.5a, 4.5b, 4.5c<br>4.6 Challenge sent: 4.6a, 4.6b, 4.6c<br>4.7 First challenge sent: the save-progress card: 4.7a, 4.7b, 4.7c, 4.7d<br>4.8 Sent: the waiting card on Compete: 4.8a, 4.8b, 4.8c<br>4.9 Rematch and Challenge back: one tap: 4.9a, 4.9b, 4.9c | CHL-01, CHL-02, CHL-05, ONB-03, NTF-01, §10.1, ADR 0117 (q1), q14, q15, A11Y-01, A11Y-07 |
-| 5 Challenge landing (`ds07-05-challenge-landing-1.dc.html`, `ds07-05-challenge-landing-2.dc.html`) | 5.1 Default: from a link: 5.1a, 5.1b, 5.1c, 5.1d<br>5.2 Loading: 5.2a, 5.2b, 5.2c<br>5.3 Slow: after 3 s and after 6 s: 5.3a, 5.3b, 5.3c, 5.3d, 5.3e<br>5.4 Offline: the link is kept: 5.4a, 5.4b, 5.4c<br>5.5 Expired: 5.5a, 5.5b, 5.5c<br>5.6 Not available: no such code, or blocked: 5.6a, 5.6b, 5.6c<br>5.7 Your own challenge: 5.7a, 5.7b, 5.7c<br>5.8 Already taken: 5.8a, 5.8b, 5.8c<br>5.9 More options: Report and Block: 5.9a, 5.9b, 5.9c<br>5.10 First launch from a link: 5.10a, 5.10b, 5.10c | CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07 |
-| 6 Challenge result and comparison (`ds07-06-challenge-result-1.dc.html`, `ds07-06-challenge-result-2.dc.html`) | 6.1 Won: 6.1a, 6.1b, 6.1c, 6.1d<br>6.2 Lost: 6.2a, 6.2b, 6.2c<br>6.3 Draw: 6.3a, 6.3b, 6.3c<br>6.4 The sender’s result, waiting: 6.4a, 6.4b, 6.4c<br>6.5 The opponent’s result, waiting to sync: 6.5a, 6.5b, 6.5c<br>6.6 The comparison: 6.6a, 6.6b, 6.6c, 6.6d<br>6.7 Expired, with no opponent result: 6.7a, 6.7b, 6.7c | CHL-01, CHL-05, RES-01, RES-02, RES-05, BDG-01, ADR 0117 (q2), q14, q16, A11Y-01, A11Y-05 |
+| 4 Send a challenge (`ds07-04-send-challenge-1.dc.html`, `ds07-04-send-challenge-2.dc.html`) | 4.1 The sheet: 4.1a, 4.1b, 4.1c, 4.1d<br>4.2 Creating: 4.2a, 4.2b, 4.2c<br>4.3 Couldn’t create: 4.3a, 4.3b, 4.3c<br>4.4 Offline: 4.4a, 4.4b, 4.4c<br>4.5 The system share sheet (stand-in): 4.5a, 4.5b, 4.5c<br>4.6 Challenge sent: 4.6a, 4.6b, 4.6c<br>4.7 First challenge sent: the save-progress card: 4.7a, 4.7b, 4.7c, 4.7d<br>4.8 Sent: the waiting card on Compete: 4.8a, 4.8b, 4.8c<br>4.9 Rematch and Challenge back: one tap: 4.9a, 4.9b, 4.9c<br>4.10 Rematch or Challenge back couldn’t start: 4.10a, 4.10b, 4.10c | CHL-01, CHL-02, CHL-05, ONB-03, NTF-01, §10.1, ADR 0117 (q1), q14, q15, A11Y-01, A11Y-07 |
+| 5 Challenge landing (`ds07-05-challenge-landing-1.dc.html`, `ds07-05-challenge-landing-2.dc.html`, `ds07-05-challenge-landing-3.dc.html`) | 5.1 Default: from a link: 5.1a, 5.1b, 5.1c, 5.1d<br>5.2 Loading: 5.2a, 5.2b, 5.2c<br>5.3 Slow: after 3 s and after 6 s: 5.3a, 5.3b, 5.3c, 5.3d, 5.3e<br>5.4 Offline: the link is kept: 5.4a, 5.4b, 5.4c<br>5.5 Expired: 5.5a, 5.5b, 5.5c<br>5.6 Not available: no such code, or blocked: 5.6a, 5.6b, 5.6c<br>5.7 Your own challenge: 5.7a, 5.7b, 5.7c<br>5.8 Already taken: 5.8a, 5.8b, 5.8c<br>5.9 More options: Report and Block: 5.9a, 5.9b, 5.9c<br>5.10 First launch from a link: 5.10a, 5.10b, 5.10c<br>5.11 Expired: More options: 5.11a, 5.11b, 5.11c<br>5.12 First launch: the challenge has ended, is taken or isn’t available: 5.12a, 5.12b, 5.12c | CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07 |
+| 6 Challenge result and comparison (`ds07-06-challenge-result-1.dc.html`, `ds07-06-challenge-result-2.dc.html`, `ds07-06-challenge-result-3.dc.html`) | 6.1 Won: 6.1a, 6.1b, 6.1c, 6.1d<br>6.2 Lost: 6.2a, 6.2b, 6.2c<br>6.3 Draw: 6.3a, 6.3b, 6.3c<br>6.4 The sender’s result, waiting: 6.4a, 6.4b, 6.4c<br>6.5 The opponent’s result, waiting to sync: 6.5a, 6.5b, 6.5c<br>6.6 The comparison: 6.6a, 6.6b, 6.6c, 6.6d<br>6.7 Expired, with no opponent result: 6.7a, 6.7b, 6.7c<br>6.8 The comparison: loading and slow: 6.8a, 6.8b, 6.8c, 6.8d, 6.8e, 6.8f<br>6.9 The comparison: couldn’t load: 6.9a, 6.9b, 6.9c<br>6.10 The comparison: offline, not on this phone: 6.10a, 6.10b, 6.10c<br>6.11 After a rematch: waiting for Sam: 6.11a, 6.11b, 6.11c | CHL-01, CHL-05, RES-01, RES-02, RES-05, BDG-01, ADR 0117 (q2), q14, q16, A11Y-01, A11Y-05 |
 | 7 Block (`ds07-07-block-1.dc.html`, `ds07-07-block-2.dc.html`) | 7.1 The menu on the comparison: 7.1a, 7.1b, 7.1c<br>7.2 The confirmation: 7.2a, 7.2b, 7.2c, 7.2d<br>7.3 Blocked: back to Compete, with Undo: 7.3a, 7.3b, 7.3c<br>7.4 Offline: 7.4a, 7.4b, 7.4c | SOC-03, SAFE-02, ADR 0117 (q4), q13, A11Y-01, A11Y-05, A11Y-07 |
 | 8 Report (`ds07-08-report-1.dc.html`, `ds07-08-report-2.dc.html`, `ds07-08-report-3.dc.html`) | 8.1 A question: no reason chosen: 8.1a, 8.1b, 8.1c, 8.1d<br>8.2 Choosing a reason: 8.2a, 8.2b, 8.2c<br>8.3 A note typed, keyboard up: 8.3a, 8.3b, 8.3c, 8.3d<br>8.4 Sending: 8.4a, 8.4b, 8.4c<br>8.5 Sent: the acknowledgement: 8.5a, 8.5b, 8.5c<br>8.6 Couldn’t send: kept, sent later: 8.6a, 8.6b, 8.6c<br>8.7 Already reported: 8.7a, 8.7b, 8.7c<br>8.8 A quiz: 8.8a, 8.8b, 8.8c<br>8.9 A player: 8.9a, 8.9b, 8.9c<br>8.10 A player, sent: block them too?: 8.10a, 8.10b, 8.10c<br>8.11 A problem with the app: 8.11a, 8.11b, 8.11c | SAFE-01, SAFE-05, PLAY-05, SOC-03, SAFE-03, ADR 0117 (q4), q10, q11, q12, ADR 0110, A11Y-01, A11Y-07 |
 | 9 Profile (`ds07-09-profile.dc.html`) | 9.1 Default: 9.1a, 9.1b, 9.1c, 9.1d<br>9.2 A new player: zeros, badges locked: 9.2a, 9.2b, 9.2c<br>9.3 Loading: 9.3a, 9.3b, 9.3c<br>9.4 Offline, with cached values: 9.4a, 9.4b, 9.4c<br>9.5 Couldn’t load: 9.5a, 9.5b, 9.5c | PRF-01, BDG-01, XP-02, STK-01, §8.3 (profile)/index, q18, OFF-03, A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
@@ -44,17 +44,17 @@ The done-when's challenge half, "every challenge state has an artboard", and its
 <!-- states:start -->
 | Challenge state | ChallengeCard (10.6) | Landing (board 5) | Result (board 6) |
 |---|---|---|---|
-| Your turn | 1.1a–d, 1.6a–c | 5.1a–d, 5.4a–c, 5.10a–c | n/a |
+| Your turn | 1.1a–d, 1.6a–c, 1.7a–c | 5.1a–d, 5.4a–c, 5.10a–c | n/a |
 | In progress | 1.1a–d, 1.6a–c | n/a | n/a |
 | Waiting for someone to accept (ADR 0117) | 1.1a–d, 1.6a–c, 4.8a–c | 5.7a–c | 6.4a–c |
-| Waiting for a named player | 1.1a–d | n/a | n/a |
+| Waiting for a named player | 1.1a–d | n/a | 6.11a–c |
 | Won | 2.1a–d | n/a | 6.1a–d, 6.6a–d |
 | Lost | 2.1a–d | n/a | 6.2a–c |
 | Draw (ADR 0117) | 2.1a–d | n/a | 6.3a–c |
 | Expired, received and not played | 2.1a–d | 5.5a–c | n/a |
 | Expired, no one accepted | 2.1a–d | n/a | 6.7a–c |
 | Taken by someone else (ADR 0117) | n/a | 5.8a–c | n/a |
-| Not available: no such code, or blocked | n/a | 5.6a–c | n/a |
+| Not available by link: no such code, or blocked (by code: 3.3) | n/a | 5.6a–c | n/a |
 | Your own challenge | n/a | 5.7a–c | n/a |
 <!-- states:end -->
 
@@ -63,10 +63,11 @@ The done-when's challenge half, "every challenge state has an artboard", and its
 | CHL-01 | Board 4 (send), board 5 (accept: Play challenge), board 6 (comparison: score, time and each question, 6.6); draw and taken per ADR 0117 (2.1, 6.3, 5.8) |
 | CHL-02 | 5.1 is the link's landing; 4.5 the message with the App Link and the code; the web page is DS-08's |
 | CHL-03 | Board 1's Inbox, "Ends in" forms (1.1), expired (2.1, 5.5, 6.7); Today's "Your turn" is DS-04 boards 1 and 2 |
-| CHL-05 | Rematch and Challenge back are one tap each: cards (2.1), comparison (6.6), the loading they start (4.9) |
+| CHL-05 | Rematch and Challenge back are one tap each: cards (2.1), comparison (6.6), the loading they start (4.9), a start that fails (4.10), disabled offline (2.4) |
 | SEC-07 | The link and the code open a landing; accepting takes Play challenge (5.1, 3.x) |
-| SOC-03, SAFE-02 | Board 7 (block, 7.2's alert), 5.6 (one neutral state for a blocked sender, q13); the list and Unblock, board 18 |
-| SAFE-01, PLAY-05 | Board 8: question, quiz, player and app targets with their reasons (q11) and the optional note |
+| SOC-03, SAFE-02 | Board 7 (block, 7.2's alert); a blocked sender looks like a missing code by code (3.3) and by link (5.6, q13); expired copy names no duration (2.1, 5.5); the list and Unblock, board 18 |
+| SAFE-01, PLAY-05 | Board 8: question, quiz, player and app targets with their reasons (q11) and the optional note; Report and Block on the landing (5.9), the expired landing (5.11) and the comparison (7.1) |
+| RES-01, RES-02, STK-01 | A challenge's results keep DS-04's streak row and actions, Share result included (6.1 to 6.5, 6.11); the comparison's own loading, slow, error and offline (6.8 to 6.10) |
 | SAFE-05 | 8.5's acknowledgement (q10); 8.10 offers to block after reporting a player (q12) |
 | ONB-01, ONB-06 | 5.10 (first launch from a link, after the age screen, ADR 0117 q3) |
 | BDG-01 | A draw does not count (2.1, 6.3 notes); the badge grid, board 10 |
@@ -148,11 +149,11 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 1. **ADR 0117 (Proposed)** records the owner's answers to q1 to q3 and the PM's ruling on q4, with spec 1.7's amendments (CHL-01, BDG-01, ONB-01, SAFE-01, §12.9).
 2. **ChallengeCard's draw state** is drawn in DS-07's frames (2.1, 6.3): an outline StatusTag "Draw" with an equals sign, the title "A draw with Kenji" and "You both scored 940 points". Won keeps the positive tag with a tick; lost takes an outline tag with a flag. DS-03's own board is unchanged (proposed ticket).
 3. **Waiting before anyone accepts**: the neutral tag with a clock and "Waiting for someone to accept"; it names the player in place once someone accepts (1.1, 4.8, 5.7).
-4. **At the largest text a ChallengeCard puts its action directly under its title**, as the DailyCard does (DS-03 10.1), so Play challenge stays on the first screen of the Inbox (1.1d). The avatar drops there: it is decorative.
-5. **Report and Block** are in the More options menu (16.4) of the landing and the comparison, not on ChallengeCard (q4): every card opens one of those screens, so the card keeps DS-03's design.
+4. **At the largest text a ChallengeCard puts its action directly under its title**, as the DailyCard does (DS-03 10.1), so a card's button stays near its title at the largest text (1.1d, 2.1d). The avatar drops there: it is decorative.
+5. **Report and Block** are in the More options menu (16.4) of the landing and the comparison, not on ChallengeCard (q4): every card reaches one of those screens through its own button (decision 22), so the card keeps DS-03's design. An expired landing keeps More options too (5.11).
 6. **The send sheet at the largest text** puts Send challenge directly under its heading, then the line and the quiz paper (4.1d), so the action is on the first screen.
 7. **Rematch and Challenge back** start the new quiz at once (4.9): the session's loading with the challenge line, no sheet and no link (q14).
-8. **A challenge's results** are DS-04's results with the verdict block on top; Next quiz stays the pinned primary (q16); the streak row drops to keep one screen, since the verdict holds the challenge's news.
+8. **A challenge's results** are DS-04's results with the verdict block on top; Next quiz stays the pinned primary (q16); the streak row (RES-01, STK-01) and the results' actions, Share result included (RES-02), stay as DS-04 draws them; the summary scrolls above the pinned Next quiz. After sending, the sender's results carry the waiting verdict (4.6, 6.4); after a rematch it names the player (6.11).
 9. **Block works offline**: it applies on the phone and goes out with the outbox (7.4). A report that can't be sent is kept and sent once (8.6).
 10. **Report's note** is the platform text field inside the sheet (ADR 0110); DS-03 16.3 drew the sheet without it. No new component.
 11. **Generator:** the boards import DS-04's `lib.mjs` with `out` and `label` (DS-06's commit `9fee9f6`, cherry-picked); nothing in it is edited. `tagProposed`, which `lib.mjs` calls for a row's `proposed` field, is not defined there, so no row uses `proposed`.
@@ -167,6 +168,11 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 19. **Unblock has no confirmation**, only Undo (18.3): it is easy to reverse; Block keeps its alert (7.2). Unblock works offline, as Block does.
 20. **Contact support shows the address** with no reply-time promise (19.1), in line with q10.
 21. **The forced update** has no header, no Back and one action; offline it shows from the last config with the button enabled (20.2); a config that arrives mid-quiz waits for the results to close (20.3).
+22. **A ChallengeCard is not a control** (fix round 1, critique A finding 3): each card carries its route as a button read after it: Open challenge (the landing, 5.1, where Play challenge accepts, so 2 taps to play from the Inbox), Continue challenge, See the challenge (5.7 or 5.5), See the comparison, See your result (6.7).
+23. **One primary on Compete** (findings 2 and 8): the first challenge the player can play (the Your turn that ends soonest, else In progress) owns the one filled button, pinned above the tab bar in the lower half (747 to 803 of 915 dp); every card button is secondary (1.1, 1.6, 1.7, 7.3).
+24. **Enter a code is Compete's header action** (finding 15), so it is above any list; the empty Inbox also keeps it under its primary (1.2).
+25. **Blocked and missing look the same per channel** (finding 4, ADR 0117 q13): by code both show the sheet's error (3.3); by link both show 5.6. Expired cards and the expired landing name no duration, so a challenge a block ended reads the same (finding 11).
+26. **A sheet taller than the screen never squeezes its button** (finding 1): the sheet body lays out as grid rows at their content height, and `g-compete.mjs` adds a second probe that fails a button whose label overflows it or whose sheet edge cuts it.
 
 ## 5. Copy
 
@@ -174,7 +180,7 @@ Final copy is on the boards, written to design standards §4. Every string, with
 
 Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
-1. Buttons and links name their action with a verb (Play challenge, Send report, Challenge back, Unblock, Open system settings, Update Octoday). Not now dismisses without acting. No OK, Submit or Continue alone.
+1. Buttons and links name their action with a verb (Play challenge, Send report, Challenge back, Unblock, Open system settings, Update Octoday). No OK, Done, Not now, Submit or Continue alone: sheets end with Close, the first launch's dismissal is Play later (5.10).
 2. Facts and the next step: deadlines are stated ("Ends in 2 days"), with no urgency or blame; a draw is a draw, never a loss.
 3. Errors say what happened and what to do ("We couldn't create the challenge. Try again."; "We couldn't load your profile" with "Check your connection and try again. Your progress is safe on this phone.").
 4. Screen-reader labels carry no role word and no " · " (the audit in §6 checks every frame).
@@ -183,8 +189,8 @@ Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
 ## 6. Checks run
 
-- `states.mjs --check` on this record: passes (both tables above; 29 files, 318 frames).
-- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 29 files.
+- `states.mjs --check` on this record: passes (both tables above; 32 files, 348 frames after fix round 1, part A).
+- Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 29 files. Fix round 1 adds `g-compete.mjs`'s overflow probe (a label taller than its button, a sheet's button cut by its container) to boards 1 to 8: it caught 3.1d, 4.1d, 8.1d and 8.3d before the fix, and finds 0 after.
 - Contrast: no colour pair outside DS-03's (`contrast.txt`); `contrast.mjs` not needed.
 - Every board looked at by eye in light, dark, high contrast and largest text.
 - Finish run, screenshots of the badge sheet (10.4) and Language (16): the in-progress bar on a badge tile drew 0 wide; it now spans the tile (10.1 to 10.6). Language's notes described switches, sliders and dialogs it doesn't have; they now describe its radio and checkbox lists.

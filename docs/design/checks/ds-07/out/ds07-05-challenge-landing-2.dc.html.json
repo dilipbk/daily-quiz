@@ -1,10 +1,10 @@
 {
  "file": "ds07-05-challenge-landing-2.dc.html",
  "n": 5,
- "title": "5 Challenge landing (2 of 2)",
+ "title": "5 Challenge landing (2 of 3)",
  "w": 1792,
- "h": 7063,
- "frames": 18,
+ "h": 4893,
+ "frames": 12,
  "ids": [
   "5.5a",
   "5.5b",
@@ -17,13 +17,7 @@
   "5.7c",
   "5.8a",
   "5.8b",
-  "5.8c",
-  "5.9a",
-  "5.9b",
-  "5.9c",
-  "5.10a",
-  "5.10b",
-  "5.10c"
+  "5.8c"
  ],
  "reqs": "CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07",
  "rows": [
@@ -103,40 +97,6 @@
      "taken"
     ]
    }
-  },
-  {
-   "id": "5.9",
-   "title": "More options: Report and Block",
-   "ids": [
-    "5.9a",
-    "5.9b",
-    "5.9c"
-   ],
-   "vs": [
-    "L",
-    "D",
-    "HC"
-   ],
-   "machine": null
-  },
-  {
-   "id": "5.10",
-   "title": "First launch from a link",
-   "ids": [
-    "5.10a",
-    "5.10b",
-    "5.10c"
-   ],
-   "vs": [
-    "L",
-    "D",
-    "HC"
-   ],
-   "machine": {
-    "landing": [
-     "turn"
-    ]
-   }
   }
  ],
  "issues": [],
@@ -152,12 +112,6 @@
   "5.7c:811/915",
   "5.8a:811/915",
   "5.8b:811/915",
-  "5.8c:811/915",
-  "5.9a:811/915",
-  "5.9b:811/915",
-  "5.9c:811/915",
-  "5.10a:755/915",
-  "5.10b:755/915",
-  "5.10c:755/915"
+  "5.8c:811/915"
  ]
 }
