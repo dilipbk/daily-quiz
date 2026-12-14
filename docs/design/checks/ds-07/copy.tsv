@@ -1,0 +1,409 @@
+key	string	forms	frames
+a11y.badges.bookwormLockedOfAnswer	Bookworm. Locked, {n} of {n2}. Answer {n3} Arts & Literature questions right.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.badges.dayStreakLockedOf	{n}-day streak. Locked, {n2} of {n3}. Play {n4} days in a row.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.badges.dayStreakLockedPlay	{n}-day streak. Locked. Play every day for a year.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.badges.dayStreakUnlocked	{n}-day streak. Unlocked.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.6
+a11y.badges.fiveWinsLockedOf	Five wins. Locked, {n} of {n2}. Win {n3} challenges. A draw doesn’t count.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.badges.globetrotterLockedAnswerQuestions	Globetrotter. Locked. Answer {n} {topic} questions right.	Intl number and plural; screen reader only	10.5
+a11y.badges.labRegularLockedAnswer	Lab regular. Locked. Answer {n} {topic} questions right.	Intl number and plural; screen reader only	10.5
+a11y.badges.perfectDayLockedGet	Perfect day. Locked. Get every answer right in the Global Daily.	screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.badges.perfectScoreUnlocked	Perfect score. Unlocked.	screen reader only	10.1 10.2 10.3 10.4 10.6
+a11y.badges.timeTravellerLockedOf	Time traveller. Locked, {n} of {n2}. Answer {n3} History questions right.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
+a11y.challenge.landing.codeKQM	Code: K, {n}, Q, {n2}, M, X	Intl number and plural; screen reader only	5.7
+a11y.challenge.landing.moreOptionsForS	More options for {first}’s challenge	screen reader only	5.1 5.10 5.9 8.10 8.11 8.8 8.9
+a11y.challenge.result.challengeResult	Challenge result	screen reader only	6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+a11y.challenge.result.eachQuestion	Each question	screen reader only	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+a11y.challenge.result.moreOptionsForThe	More options for the challenge with {first}	screen reader only	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+a11y.challenge.send.levelOfXpTo	Level {n}. {n2} of {n3} XP to level {n4}.	Intl number and plural; screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 9.1 9.2 9.4 20.3
+a11y.challenge.send.results	Results: {marks}	screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7 20.3
+a11y.challenge.send.summary	Summary	screen reader only	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+a11y.compete.drawADrawWith	Draw. A draw with {first}. {quiz} · {topic}. You both scored {n} points.	Intl number and plural; screen reader only	2.1 2.3
+a11y.compete.expiredNoOneAccepted	Expired. No one accepted. {quiz} · {topic}. Your challenge was open for {n} days.	Intl number and plural; screen reader only	2.1 2.3
+a11y.compete.expiredSChallengeEnded	Expired. {first}’s challenge ended. {quiz} · {topic}. It was open for {n} days.	Intl number and plural; screen reader only	2.1 2.3
+a11y.compete.inProgressYourePlaying	In progress. You’re playing {first}’s challenge. {quiz} · {topic}. Ends in {n} hr	Intl number and plural; screen reader only	1.1 1.6 7.3 7.4
+a11y.compete.show	Show	screen reader only	1.1 2.1 3.1
+a11y.compete.waitingWaitingForSomeone	Waiting. Waiting for someone to accept. {quiz} · {topic}. You got {n} of {n2}. Ends in {n3} days.	Intl number and plural; screen reader only	1.1 1.6 4.8
+a11y.compete.waitingWaitingForYou	Waiting. Waiting for {first}. {quiz} · {topic}. You got {n} of {n2}. {first} has {n3} days to play.	Intl number and plural; screen reader only	1.1 7.3 7.4
+a11y.compete.youLostWonPoints	You lost. {first} won. {quiz} · {topic}. {first}: {n} points. You: {n2}.	Intl number and plural; screen reader only	2.1
+a11y.compete.yourTurnChallengedYou	Your turn. {first} challenged you. {quiz} · {topic}. Ends in {n} days	Intl number and plural; screen reader only	1.1 3.1 3.2 3.3 3.4
+a11y.compete.yourTurnChallengedYou2	Your turn. {first} challenged you. {quiz} · {topic}. Ends in {n} days. Connect to the internet to start it.	Intl number and plural; screen reader only	1.6
+a11y.compete.youWonYouWon	You won. You won against {first}. {quiz} · {topic}. You: {n} points. {first}: {n2}.	Intl number and plural; screen reader only	2.1
+a11y.profile.accuracyNoAnswersYet	Accuracy: no answers yet	screen reader only	9.2
+a11y.profile.accuracyOfAnswersRight	Accuracy: {n}% of answers right	Intl number and plural; screen reader only	9.1 9.4
+a11y.profile.bestStreakDays	Best streak: {n} days	Intl number and plural; screen reader only	9.1 9.2 9.4
+a11y.profile.currentStreakDays	Current streak: {n} days	Intl number and plural; screen reader only	9.1 9.2 9.4
+a11y.profile.dayStreakLockedPlay	{n}-day streak. Locked. Play {n2} days in a row.	Intl number and plural; screen reader only	9.2 10.1 10.2 10.3 10.4 10.5 10.6
+a11y.profile.firstWinLockedWin	First win. Locked. Win a challenge. A draw doesn’t count.	screen reader only	9.2 10.5
+a11y.profile.firstWinUnlocked	First win. Unlocked.	screen reader only	9.1 9.4 10.1 10.2 10.3 10.4 10.6
+a11y.profile.globetrotterNew	Globetrotter. New.	screen reader only	9.1 9.4 10.1 10.2 10.3 10.4 10.6
+a11y.profile.labRegularUnlocked	Lab regular. Unlocked.	screen reader only	9.1 9.4 10.1 10.2 10.3 10.4 10.6
+a11y.profile.perfectScoreLockedGet	Perfect score. Locked. Get every answer right in any quiz.	screen reader only	9.2 10.5
+a11y.profile.quizzesPlayed	Quizzes played: {n}	Intl number and plural; screen reader only	9.1 9.2 9.4
+a11y.report.reasonNotChosen	Reason, not chosen	screen reader only	8.1 8.11 8.2
+a11y.report.reasonOffensiveUsername	Reason, Offensive username	screen reader only	8.9
+a11y.report.reasonWrongAnswer	Reason, Wrong answer	screen reader only	8.3 8.4
+a11y.report.reasonWrongTopic	Reason, Wrong topic	screen reader only	8.8
+a11y.settings.aboutVersionTermsPrivacy	About, Version {version}, terms, privacy policy	screen reader only	11.1 11.2
+a11y.settings.accessibility.dyslexiaFriendlyFontLexend	Dyslexia-friendly font, Lexend for questions and answers	screen reader only	15.1
+a11y.settings.accessibility.hapticsVibrationOnAnswers	Haptics, Vibration on answers and rewards	screen reader only	15.2
+a11y.settings.accessibility.highContrastThemeStronger	High-contrast theme, Stronger colours and borders everywhere	screen reader only	15.1
+a11y.settings.accessibility.largerAnswerButtonsTaller	Larger answer buttons, Taller buttons with bigger text in quizzes	screen reader only	15.1
+a11y.settings.accessibility.reduceMotionFewerAnimations	Reduce motion, Fewer animations and no shaking	screen reader only	15.1
+a11y.settings.accessibility.soundEffectsAnswersRewards	Sound effects, Answers, rewards and the timer	screen reader only	15.2
+a11y.settings.accessibility.volume	Volume, {n}%	Intl number and plural; screen reader only	15.2
+a11y.settings.accessibilityContrastAnswerSize	Accessibility, Contrast, answer size, font, motion	screen reader only	11.1 11.2
+a11y.settings.account	Account, {username}, {email}	screen reader only	11.1
+a11y.settings.account.avatarChangeYourLook	Avatar, Change your look	screen reader only	12.1 12.2
+a11y.settings.account.email	Email, {email}	screen reader only	12.1
+a11y.settings.account.googleConnected	Google, Connected	screen reader only	12.1
+a11y.settings.account.username	Username, {username}	screen reader only	12.1 12.2
+a11y.settings.accountGuestSaveYour	Account, Guest. Save your progress	screen reader only	11.2
+a11y.settings.blocked.unblock	Unblock {first}	screen reader only	18.1 18.4
+a11y.settings.blocked.unblockRafaM	Unblock Rafa M.	screen reader only	18.1 18.3 18.4
+a11y.settings.blockedUsersNone	Blocked users, None	screen reader only	11.2
+a11y.settings.blockedUsersPlayers	Blocked users, {n} players	Intl number and plural; screen reader only	11.1
+a11y.settings.help.communityGuidelinesHowTo	Community guidelines, How to play fair and be kind	screen reader only	19.1
+a11y.settings.help.contactSupportSupportOctoday	Contact support, support@octoday.app	screen reader only	19.1
+a11y.settings.help.faqAnswersToCommon	FAQ, Answers to common questions	screen reader only	19.1
+a11y.settings.help.licencesOpenSourceSoftware	Licences, Open-source software in Octoday	screen reader only	19.2
+a11y.settings.help.moreOptions	More options	screen reader only	19.4
+a11y.settings.help.reportAProblemSomething	Report a problem, Something isn’t working, or your account or progress	screen reader only	19.1
+a11y.settings.help.updateIdDoubleTap	Update ID, {updateId}. Double-tap and hold to copy.	screen reader only	19.2
+a11y.settings.helpFaqContactSupport	Help, FAQ, contact support, report a problem	screen reader only	11.1 11.2
+a11y.settings.language.appLanguageUseDevice	App language, Use device language (English)	screen reader only	16.1
+a11y.settings.language.contentLanguagesEnglish	Content languages, English	screen reader only	16.1
+a11y.settings.language.useDeviceLanguageEnglish	Use device language, English (United States)	screen reader only	16.2
+a11y.settings.languageEnglish	Language, English	screen reader only	11.1 11.2
+a11y.settings.notifications.challengesYourTurnAnd	Challenges, Your turn, and results when a challenge ends	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.from	From, {time}	device clock format; screen reader only	14.4
+a11y.settings.notifications.notificationsAreOff	Notifications are off	screen reader only	14.2
+a11y.settings.notifications.productNewsNewFeatures	Product news, New features, now and then	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.quietHoursTo	Quiet hours, {start} to {end}	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.reminderTime	Reminder time, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.streakRemindersOnceA	Streak reminders, Once a day, only if you haven’t played	screen reader only	14.1 14.2 14.3 14.4
+a11y.settings.notifications.to	To, {time}	device clock format; screen reader only	14.4
+a11y.settings.notificationsStreakReminderAt	Notifications, Streak reminder at {time}	device clock format; screen reader only	11.1 11.2
+a11y.settings.play.autoAdvanceGoTo	Auto-advance, Go to the next question after the explanation	screen reader only	13.1 13.2 13.3 13.4
+a11y.settings.play.dailyGoalRegularXp	Daily goal, Regular, {n} XP a day	Intl number and plural; screen reader only	13.1 13.2 13.3 13.4
+a11y.settings.play.defaultModeStandard	Default mode, Standard	screen reader only	13.1 13.2 13.3 13.4
+a11y.settings.play.extendedHalfAsMuch	Extended ×{n}, Half as much time again	Intl number and plural; screen reader only	13.2
+a11y.settings.play.extendedTwiceTheUsual	Extended ×{n}, Twice the usual time	Intl number and plural; screen reader only	13.2
+a11y.settings.play.relaxedNoClockAnd	Relaxed, No clock and no speed bonus. Full XP.	screen reader only	13.4
+a11y.settings.play.standardAClockAnd	Standard, A clock and the speed bonus	screen reader only	13.4
+a11y.settings.play.standardTheUsualTime	Standard, The usual time for each question	screen reader only	13.2
+a11y.settings.play.timerStandard	Timer, Standard	screen reader only	13.1 13.2 13.4
+a11y.settings.play.timerUntimedAtLarge	Timer, Untimed, at large text sizes	screen reader only	13.3
+a11y.settings.play.untimedNoClockQuestions	Untimed, No clock. Questions never time out.	screen reader only	13.2
+a11y.settings.playStandardModeStandard	Play, Standard mode, Standard timer	screen reader only	11.1 11.2
+a11y.settings.privacy.deleteAccountDeleteYour	Delete account, Delete your account and all your progress	screen reader only	17.1 17.2
+a11y.settings.privacy.shareUsageAnalyticsWhich	Share usage analytics, Which screens and features get used, without your name. Never sold, never used for ads.	screen reader only	17.1 17.2
+a11y.settings.privacyAnalyticsDeleteAccount	Privacy, Analytics, delete account	screen reader only	11.1
+a11y.settings.privacyAnalyticsDeleteYour	Privacy, Analytics, delete your data	screen reader only	11.2
+a11y.settings.soundAndHapticsSound	Sound and haptics, Sound effects on, Haptics on	screen reader only	11.1 11.2
+a11y.update.points	{n} points	Intl number and plural; screen reader only	20.3
+a11y.update.timerSecondsLeft	Timer, {n} seconds left	Intl number and plural; screen reader only	20.3
+badges.answerArtsLiteratureQuestions	Answer {n} Arts & Literature questions right.	Intl number and plural	10.1 10.3
+badges.answerHistoryQuestionsRight	Answer {n} History questions right.	Intl number and plural	10.1 10.3
+badges.bookworm	Bookworm		10.1 10.2 10.3 10.4 10.5 10.6
+badges.challenges	Challenges		10.1 10.2 10.3 10.4 10.5 10.6 14.1 14.2 14.3 14.4
+badges.earnedOn	Earned on {date}	Intl date	10.2
+badges.fiveWins	Five wins		10.1 10.2 10.3 10.4 10.5 10.6
+badges.getEveryAnswerRight	Get every answer right in the Global Daily.		10.1 10.3 10.4
+badges.notEarnedYet	Not earned yet		10.4
+badges.ofEarned	{n} of {n2} earned	Intl number and plural	10.1 10.2 10.3 10.4 10.5 10.6
+badges.perfectScores	Perfect scores		10.1 10.2 10.3 10.4 10.5 10.6
+badges.playDaysInA	Play {n} days in a row.	Intl number and plural	10.1 10.3
+badges.playEveryDayFor	Play every day for a year.		10.1 10.3
+badges.streaks	Streaks		10.1 10.2 10.3 10.4 10.5 10.6
+badges.timeTraveller	Time traveller		10.1 10.2 10.3 10.4 10.5 10.6
+badges.topics	Topics		10.1 10.2 10.3 10.4 10.5 10.6
+badges.winChallengesADraw	Win {n} challenges. A draw doesn’t count.	Intl number and plural	10.1 10.3
+badges.youEarnedItAnswer	You earned it: answer {n} {topic} questions right.	Intl number and plural	10.2
+badges.youreOfflineShowingBadges	You’re offline. Showing badges from your last visit.		10.6
+block.block	Block {first}?		7.2
+block.block2	Block		7.2
+block.blocked	{first} blocked		7.3
+block.blockedOnThisPhone	{first} blocked on this phone. It applies everywhere when you’re back online.		7.4
+block.undo	Undo		7.3 7.4 18.3
+block.wontBeAbleTo	{first} won’t be able to challenge you, and you won’t see each other’s challenges. Open challenges between you end now. {first} isn’t told.		7.2
+challenge.landing.block	Block {first}		5.9 7.1 8.10
+challenge.landing.challenge	Challenge		5.1 5.10 5.2 5.3 5.4 5.5 5.6 5.8 5.9 8.10 8.11 8.8 8.9
+challenge.landing.checkTheLinkOr	Check the link or the code with the person who sent it.		5.6
+challenge.landing.eachChallengeIsFor	Each challenge is for one player. You can still play {quiz} on your own.		5.8
+challenge.landing.endsInDaysThe	Ends in {n} days. The first person to accept plays it.	Intl number and plural	5.7
+challenge.landing.goToCompete	Go to Compete		5.6
+challenge.landing.gotOf	{first} got {n} of {n2}	Intl number and plural	5.1 5.10 5.9 8.10 8.11 8.8 8.9
+challenge.landing.notNow	Not now		5.10
+challenge.landing.play	Play {quiz}		5.5 5.8
+challenge.landing.report	Report {first}		5.9 7.1 8.9
+challenge.landing.reportQuiz	Report quiz		5.9 7.1
+challenge.landing.sChallengeWasOpen	{first}’s challenge was open for {n} days. You can still play {quiz} on your own.	Intl number and plural	5.5
+challenge.landing.shareAgain	Share again		5.7
+challenge.landing.someoneAlreadyTookThis	Someone already took this challenge		5.8
+challenge.landing.stillLoadingTheChallenge	Still loading the challenge.		5.3
+challenge.landing.thisChallengeHasEnded	This challenge has ended		5.5
+challenge.landing.thisChallengeIsntAvailable	This challenge isn’t available		5.6
+challenge.landing.thisIsTakingLonger	This is taking longer than usual. Check your connection.		5.3
+challenge.landing.weveKeptThisChallenge	We’ve kept this challenge. Connect to the internet to open it.		5.4
+challenge.landing.youGotOf	You got {n} of {n2}	Intl number and plural	5.7
+challenge.landing.youllPlayTheSame	You’ll play the same {n} questions. {first} will see your score.	Intl number and plural	5.1 5.10 5.9 8.10 8.11 8.8 8.9
+challenge.landing.yourChallenge	Your challenge		5.7
+challenge.landing.youreOffline	You’re offline		5.4
+challenge.result.comparison	Comparison		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.correctS	{first}: correct, {n} s	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.correctYouOfOf	Correct: you {n} of {n2}, {first} {n3} of {n4}	Intl number and plural	6.6 7.2 8.1 8.3
+challenge.result.incorrectS	{first}: incorrect, {n} s	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.minS	{n} min {n2} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.notSyncedYet	Not synced yet		6.5
+challenge.result.points	Points		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.pointsTo	{n} points to {n2}	Intl number and plural	6.1
+challenge.result.pointsToPointsDecide	{n} points to {n2}. Points decide; time breaks no tie.	Intl number and plural	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.pointsYou	Points: you {n}, {first} {n2}	Intl number and plural	6.6 7.2 8.1 8.3
+challenge.result.sChallenge	{first}’s challenge · {quiz}		6.1 6.2 6.3 6.4 6.5
+challenge.result.timeYouMinS	Time: you {n} min {n2} s, {first} {n3} min {n4} s	Intl number and plural	6.6 7.2 8.1 8.3
+challenge.result.wellTellYouWhen	We’ll tell you when they’ve played.		6.4
+challenge.result.whoWonShowsWhen	Who won shows when your result syncs		6.5
+challenge.result.you	You		6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.youCorrectS	You: correct, {n} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.result.youIncorrectS	You: incorrect, {n} s	Intl number and plural	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+challenge.send.canYouBeatMy	Can you beat my {n} of {n2} on {quiz}? Play my challenge on Octoday: octoday.app/c/{code} (code K{n3}Q {n4}MX)	Intl number and plural; code and URL not translated	4.5
+challenge.send.challengeSentItsIn	Challenge sent. It’s in Compete.		4.6 4.7
+challenge.send.correct	{n}% correct	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+challenge.send.creatingChallenge	Creating challenge		4.2
+challenge.send.days	{n} days	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 9.1 9.2 9.4 20.3
+challenge.send.email	Email		4.5 12.1
+challenge.send.minSec	{n} min, {n2} sec	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+challenge.send.newQuestionsFromYou	{n} new questions from {topic}. You play first, then it goes to {first}’s Your turn.	Intl number and plural	4.9
+challenge.send.of	{n} of {n2}	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7 9.1 9.2 9.4 10.1 10.2 10.3 10.4 10.5 10.6 20.3
+challenge.send.ofXpToLevel	{n} of {n2} XP to level {n3}	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 9.1 9.2 9.4 20.3
+challenge.send.questionsAboutMinutes	{topic} · {n} questions · about {n2} minutes	Intl number and plural	4.1 4.2 4.3 4.4 5.1 5.10 5.7 5.9 8.10 8.11 8.8 8.9
+challenge.send.rematchWith	Rematch with {first}		4.9
+challenge.send.sendChallenge	Send challenge		4.1 4.4
+challenge.send.systemShareSheetStand	System share sheet (stand-in)		4.5
+challenge.send.theFirstPersonTo	The first person to accept plays the same {n} questions. They have {n2} days. They’ll see your username, {username} F., and your score.	Intl number and plural	4.1 4.2 4.3 4.4
+challenge.send.upNextDailyQuestions	Up next: Daily {n}, {n2} questions	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+challenge.send.weCouldntCreateThe	We couldn’t create the challenge. Try again.		4.3
+challenge.send.xp	+{n} XP	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 20.3
+challenge.send.youGotOfPoints	You got {n} of {n2} · {n3} points	Intl number and plural	4.1 4.2 4.3 4.4
+challenge.send.youreOfflineConnectTo	You’re offline. Connect to the internet to send this challenge.		4.4
+challenge.send.youreOnADay	You’re on a {n}-day streak. Sign in so it’s safe if you change phones.	Intl number and plural	4.7
+compete.aDrawWith	A draw with {first}		2.1 2.3 6.3
+compete.challengeBack	Challenge back		2.1 2.3 6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+compete.challengedYou	{first} challenged you		1.1 1.6 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
+compete.code.askThePersonWho	Ask the person who sent the challenge. The code has {n} letters and numbers.	Intl number and plural	3.1 3.2 3.3 3.4
+compete.code.capitalsOrNotIt	Capitals or not, it doesn’t matter.		3.1 3.2 3.4
+compete.code.challengeCode	Challenge code		3.1 3.2 3.3 3.4 5.7
+compete.code.findChallenge	Find challenge		3.1 3.3 3.4
+compete.code.findingChallenge	Finding challenge		3.2
+compete.code.weCantFindThis	We can’t find this code. Check it with the person who sent it.		3.3
+compete.code.youreOfflineConnectTo	You’re offline. Connect to the internet to find this challenge.		3.4
+compete.continueChallenge	Continue challenge		1.1 1.6 7.3 7.4
+compete.draw	Draw		2.1 2.3 6.3
+compete.endsInDays	Ends in {n} days	Intl number and plural	1.1 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
+compete.endsInDaysConnect	Ends in {n} days. Connect to the internet to start it.	Intl number and plural	1.6
+compete.endsInHr	Ends in {n} hr	Intl number and plural	1.1 1.6 7.3 7.4
+compete.enterACode	Enter a code		1.1 1.2 3.1 3.2 3.3 3.4
+compete.expired	Expired		2.1 2.3 6.7
+compete.inbox	Inbox		1.1 1.2 1.3 1.4 1.5 1.6 2.1 2.2 2.3 3.1 3.2 3.3 3.4 4.8 7.3 7.4
+compete.itWasOpenFor	It was open for {n} days.	Intl number and plural	2.1 2.3
+compete.loadingMore	Loading more		2.3
+compete.noChallengesYet	No challenges yet		1.2
+compete.noFinishedChallengesYet	No finished challenges yet		2.2
+compete.noOneAccepted	No one accepted		2.1 2.3 6.7
+compete.ofAnswered	{n} of {n2} answered	Intl number and plural	1.1 1.6 7.3 7.4
+compete.playAQuizThen	Play a quiz, then challenge a friend to beat your score.		1.2
+compete.playChallenge	Play challenge		1.1 1.6 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
+compete.pointsYou	{first}: {n} points. You: {n2}.	Intl number and plural	2.1 6.2
+compete.rematch	Rematch		2.1 4.9
+compete.sChallengeEnded	{first}’s challenge ended		2.1 2.3
+compete.seeTheComparison	See the comparison		2.1 2.3 6.1 6.2 6.3
+compete.startANewChallenge	Start a new challenge		2.1 2.3 6.7
+compete.stillLoadingYourChallenges	Still loading your challenges.		1.4
+compete.thisIsTakingLonger	This is taking longer than usual.		1.4
+compete.waiting	Waiting		1.1 1.6 4.8 5.7 6.4 7.3 7.4
+compete.waitingFor	Waiting for {first}		1.1 7.3 7.4
+compete.waitingForSomeoneTo	Waiting for someone to accept		1.1 1.6 4.8 5.7 6.4
+compete.weCouldntLoadYour	We couldn’t load your challenges		1.5
+compete.whenAChallengeEnds	When a challenge ends, you’ll see who won here.		2.2
+compete.won	{first} won		2.1 6.2
+compete.youBothScoredPoints	You both scored {n} points.	Intl number and plural	2.1 2.3 6.3
+compete.youGotOfEnds	You got {n} of {n2}. Ends in {n3} days.	Intl number and plural	1.1 1.6 4.8
+compete.youGotOfHas	You got {n} of {n2}. {first} has {n3} days to play.	Intl number and plural	1.1 7.3 7.4
+compete.youLost	You lost		2.1 6.2
+compete.youPoints	You: {n} points. {first}: {n2}.	Intl number and plural	2.1
+compete.yourChallengeWasOpen	Your challenge was open for {n} days.	Intl number and plural	2.1 2.3 6.7
+compete.youreOfflineShowingChallenges	You’re offline. Showing challenges from your last visit.		1.6 7.4
+compete.yourePlayingSChallenge	You’re playing {first}’s challenge		1.1 1.6 7.3 7.4
+compete.youWon	You won		2.1 6.1 6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+compete.youWonAgainst	You won against {first}		2.1 6.1 6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
+profile.accuracy	Accuracy		9.1 9.2 9.4
+profile.badges	Badges		9.1 9.2 9.4 10.1 10.2 10.3 10.4 10.5 10.6
+profile.bestStreak	Best streak		9.1 9.2 9.4
+profile.checkYourConnectionAnd	Check your connection and try again. Your progress is safe on this phone.		9.5
+profile.currentStreak	Current streak		9.1 9.2 9.4
+profile.dayStreak	{n}-day streak	Intl number and plural	9.2 10.1 10.2 10.3 10.4 10.5 10.6
+profile.firstWin	First win		9.1 9.2 9.4 10.1 10.2 10.3 10.4 10.5 10.6
+profile.globetrotter	Globetrotter		9.1 9.4 10.1 10.2 10.3 10.4 10.5 10.6
+profile.labRegular	Lab regular		9.1 9.4 10.1 10.2 10.3 10.4 10.5 10.6
+profile.level	Level {n}	Intl number and plural	9.1 9.2 9.4
+profile.new	New		9.1 9.4 10.1 10.2 10.3 10.4 10.6
+profile.quizzesPlayed	Quizzes played		9.1 9.2 9.4
+profile.seeAllBadges	See all badges		9.1 9.2
+profile.updatedWhenYouWere	Updated when you were last online, today at {time}.	device clock format	9.4
+profile.weCouldntLoadYour	We couldn’t load your profile		9.5
+profile.youreOfflineYourProfile	You’re offline. Your profile is from your last visit.		9.4
+report.aboutTheApp	About the app		8.11
+report.aboutThisPlayer	About this player: {first}		8.9
+report.aboutThisQuestionWhich	About this question: Which is the capital of Australia?		8.1 8.2 8.3 8.4
+report.aboutThisQuiz	About this quiz: {quiz}		8.8
+report.chooseAReason	Choose a reason		8.1 8.11 8.2
+report.noteOptional	Note (optional)		8.1 8.11 8.3 8.4 8.8 8.9
+report.offensive	Offensive		8.2
+report.offensiveUsername	Offensive username		8.9
+report.ofOnlyOurTeam	{n} of {n2}. Only our team reads it.	Intl number and plural	8.3
+report.onlyOurTeamReads	Only our team reads it. Up to {n} characters.	Intl number and plural	8.1 8.11 8.4 8.8 8.9
+report.ourTeamReadsEvery	Our team reads every report.		8.5
+report.ourTeamReadsEvery2	Our team reads every report. You can also block {first} They won’t be told.		8.10
+report.reason	Reason		8.1 8.11 8.2 8.3 8.4 8.8 8.9
+report.reportThisQuiz	Report this quiz		8.8
+report.savedToSendLater	Saved to send later		8.6
+report.sendingReport	Sending report		8.4
+report.sendReport	Send report		8.1 8.11 8.3 8.8 8.9
+report.somethingElse	Something else		8.2
+report.thanksForTellingUs	Thanks for telling us		8.10 8.5
+report.thanksOurTeamHas	Thanks. Our team has your report about this question.		8.7
+report.unclear	Unclear		8.2
+report.wrongAnswer	Wrong answer		8.2 8.3 8.4
+report.wrongTopic	Wrong topic		8.8
+report.youreOfflineWellSend	You’re offline. We’ll send your report when you’re back online.		8.6
+report.youveAlreadyReportedThis	You’ve already reported this		8.7
+settings.about	About		11.1 11.2 19.2
+settings.accessibility	Accessibility		11.1 11.2 15.1
+settings.accessibility.answersRewardsAndThe	Answers, rewards and the timer		15.2
+settings.accessibility.dyslexiaFriendlyFont	Dyslexia-friendly font		15.1
+settings.accessibility.fewerAnimationsAndNo	Fewer animations and no shaking		15.1
+settings.accessibility.haptics	Haptics		15.2
+settings.accessibility.highContrastTheme	High-contrast theme		15.1
+settings.accessibility.largerAnswerButtons	Larger answer buttons		15.1
+settings.accessibility.lexendForQuestionsAnd	Lexend for questions and answers		15.1
+settings.accessibility.music	Music		15.2
+settings.accessibility.reduceMotion	Reduce motion		15.1
+settings.accessibility.soundEffects	Sound effects		15.2
+settings.accessibility.soundFollowsYourPhones	Sound follows your phone’s silent mode. Haptics follow your phone’s vibration setting.		15.2
+settings.accessibility.strongerColoursAndBorders	Stronger colours and borders everywhere		15.1
+settings.accessibility.tallerButtonsWithBigger	Taller buttons with bigger text in quizzes		15.1
+settings.accessibility.vibrationOnAnswersAnd	Vibration on answers and rewards		15.2
+settings.accessibility.volume	Volume		15.2
+settings.accessibility.withReduceMotionOff	With Reduce motion off, Octoday follows your device’s setting. Text size follows your device too.		15.1
+settings.account	Account		11.1 11.2 12.1 12.2
+settings.account.avatar	Avatar		12.1 12.2
+settings.account.changeYourLook	Change your look		12.1 12.2
+settings.account.connected	Connected		12.1
+settings.account.google	Google		12.1
+settings.account.signingIn	Signing in		12.1
+settings.account.signOut	Sign out		12.1
+settings.account.username	Username		12.1 12.2
+settings.account.yourePlayingAsA	You’re playing as a guest. Your streak, XP and badges are only on this phone. Sign in to keep them if you change or lose it.		12.2
+settings.account.youSignInWith	You sign in with Google. Your email is never shown to other players.		12.1
+settings.analyticsDeleteAccount	Analytics, delete account		11.1
+settings.analyticsDeleteYourData	Analytics, delete your data		11.2
+settings.blocked.blockedOn	Blocked on {date}	Intl date	18.1 18.3 18.4
+settings.blocked.blockedPlayersCantChallenge	Blocked players can’t challenge you, and you won’t see each other’s challenges. They aren’t told when you block or unblock them.		18.1 18.3 18.4
+settings.blocked.ifYouBlockSomeone	If you block someone from a challenge, they’ll be listed here, and you can unblock them any time.		18.2
+settings.blocked.noBlockedPlayers	No blocked players		18.2
+settings.blocked.rafaM	Rafa M.		18.1 18.3 18.4
+settings.blocked.unblock	Unblock		18.1 18.3 18.4
+settings.blocked.unblocked	{first} unblocked		18.3
+settings.blocked.youreOfflineChangesHere	You’re offline. Changes here are sent when you’re back.		18.4
+settings.blockedUsers	Blocked users		11.1 11.2 18.1 18.2 18.3 18.4
+settings.contrastAnswerSizeFont	Contrast, answer size, font, motion		11.1 11.2
+settings.english	English		11.1 11.2 16.1 16.2 16.3
+settings.faqContactSupportReport	FAQ, contact support, report a problem		11.1 11.2
+settings.guestSaveYourProgress	Guest. Save your progress		11.2
+settings.help	Help		11.1 11.2 19.1
+settings.help.answersToCommonQuestions	Answers to common questions		19.1
+settings.help.build	Build		19.2
+settings.help.communityGuidelines	Community guidelines		19.1
+settings.help.contactSupport	Contact support		19.1
+settings.help.faq	FAQ		19.1
+settings.help.howToPlayFair	How to play fair and be kind		19.1
+settings.help.lastUpdated	Last updated {date}	Intl date	19.4
+settings.help.legal	Legal		19.2
+settings.help.licences	Licences		19.2 19.3
+settings.help.openSourceSoftwareIn	Open-source software in Octoday		19.2
+settings.help.somethingIsntWorkingOr	Something isn’t working, or your account or progress		19.1
+settings.help.supportMayAskFor	Support may ask for the update ID. Touch and hold to copy it.		19.2
+settings.help.termsOfService	Terms of service		19.2
+settings.help.thisApp	This app		19.2
+settings.help.updateId	Update ID		19.2
+settings.help.version	Version		19.2
+settings.language	Language		11.1 11.2 16.1
+settings.language.appLanguage	App language		16.1 16.2
+settings.language.atLeastOneLanguage	At least one language stays on. Quizzes are in English.		16.3
+settings.language.contentLanguages	Content languages		16.1 16.3
+settings.language.englishUnitedStates	English (United States)		16.2
+settings.language.quizzesAreInEnglish	Quizzes are in English.		16.1
+settings.language.useDeviceLanguage	Use device language		16.2
+settings.language.useDeviceLanguageEnglish	Use device language (English)		16.1
+settings.none	None		11.2
+settings.notifications	Notifications		11.1 11.2 14.1 14.2 14.3 14.4
+settings.notifications.enterTime	Enter time		14.3
+settings.notifications.from	From		14.4
+settings.notifications.newFeaturesNowAnd	New features, now and then		14.1 14.2 14.3 14.4
+settings.notifications.noNotificationsBetweenThese	No notifications between these times.		14.4
+settings.notifications.noNotificationsDuringQuiet	No notifications during quiet hours. Times follow this phone’s clock, so travel and daylight saving move them with you.		14.1 14.2 14.3 14.4
+settings.notifications.notificationsAreOffFor	Notifications are off for Octoday on this phone. Turn them on in system settings to get streak reminders and challenge news.		14.2
+settings.notifications.notifyMeAbout	Notify me about		14.1 14.2 14.3 14.4
+settings.notifications.onceADayOnly	Once a day, only if you haven’t played		14.1 14.2 14.3 14.4
+settings.notifications.openSystemSettings	Open system settings		14.2
+settings.notifications.productNews	Product news		14.1 14.2 14.3 14.4
+settings.notifications.quietHours	Quiet hours		14.1 14.2 14.3 14.4
+settings.notifications.reminderTime	Reminder time		14.1 14.2 14.3 14.4
+settings.notifications.streakReminders	Streak reminders		14.1 14.2 14.3 14.4
+settings.notifications.to	{start} to {end}		14.1 14.2 14.3 14.4
+settings.notifications.weRemindYouOnly	We remind you only on days you haven’t played yet.		14.3
+settings.notifications.when	When		14.1 14.2 14.3 14.4
+settings.notifications.yourTurnAndResults	Your turn, and results when a challenge ends		14.1 14.2 14.3 14.4
+settings.play	Play		11.1 11.2 13.1 13.2 13.3 13.4
+settings.play.aClockAndThe	A clock and the speed bonus		13.4
+settings.play.atLargeTextSizes	At large text sizes questions have no clock until you choose a timer. Speed still earns points, whichever timer you choose: the bonus counts against the standard time.		13.3
+settings.play.autoAdvance	Auto-advance		13.1 13.2 13.3 13.4
+settings.play.defaultMode	Default mode		13.1 13.2 13.3 13.4
+settings.play.extended	Extended ×{n}	Intl number and plural	13.2
+settings.play.goToTheNext	Go to the next question after the explanation		13.1 13.2 13.3 13.4
+settings.play.halfAsMuchTime	Half as much time again		13.2
+settings.play.noClockAndNo	No clock and no speed bonus. Full XP.		13.4
+settings.play.noClockQuestionsNever	No clock. Questions never time out.		13.2
+settings.play.quizzes	Quizzes		13.1 13.2 13.3 13.4
+settings.play.regularXpADay	Regular · {n} XP a day	Intl number and plural	13.1 13.2 13.3 13.4
+settings.play.relaxed	Relaxed		13.4
+settings.play.speedStillEarnsPoints	Speed still earns points, whichever timer you choose: the bonus counts against the standard time.		13.1 13.2 13.4
+settings.play.speedStillEarnsPoints2	Speed still earns points, whichever you choose.		13.2
+settings.play.standard	Standard		13.1 13.2 13.3 13.4
+settings.play.theUsualTimeFor	The usual time for each question		13.2
+settings.play.twiceTheUsualTime	Twice the usual time		13.2
+settings.play.untimed	Untimed		13.2
+settings.play.untimedAtLargeText	Untimed, at large text sizes		13.3
+settings.play.youCanChangeThe	You can change the mode for any quiz before it starts.		13.4
+settings.players	{n} players	Intl number and plural	11.1
+settings.privacy	Privacy		11.1 11.2 17.1 17.2
+settings.privacy.deleteAccount	Delete account		17.1 17.2
+settings.privacy.deleteYourAccountAnd	Delete your account and all your progress		17.1 17.2
+settings.privacy.privacyPolicy	Privacy policy		17.1 17.2 19.2 19.4
+settings.privacy.shareUsageAnalytics	Share usage analytics		17.1 17.2
+settings.privacy.whereTheLawAsks	Where the law asks for your consent first, this starts off until you agree.		17.1 17.2
+settings.privacy.whichScreensAndFeatures	Which screens and features get used, without your name. Never sold, never used for ads.		17.1 17.2
+settings.privacy.yourAccount	Your account		17.1 17.2
+settings.privacy.yourData	Your data		17.1 17.2
+settings.settings	Settings		11.1 11.2
+settings.soundAndHaptics	Sound and haptics		11.1 11.2 15.2
+settings.soundEffectsOnHaptics	Sound effects on · Haptics on		11.1 11.2
+settings.standardModeStandardTimer	Standard mode · Standard timer		11.1 11.2
+settings.streakReminderAt	Streak reminder at {time}	device clock format	11.1 11.2
+settings.versionTermsPrivacyPolicy	Version {version}, terms, privacy policy		11.1 11.2
+update.betterThanOfPlayers	Better than {n}% of players today	Intl number and plural	20.3
+update.theGreatFireOf	The Great Fire of London began in a bakery.		20.3
+update.thisVersionOfOctoday	This version of Octoday can’t connect to our servers any more. Update to keep playing. Your progress is saved.		20.1 20.2
+update.timeToUpdateOctoday	Time to update Octoday		20.1 20.2
+update.updateOctoday	Update Octoday		20.1 20.2
+update.youreOfflineConnectTo	You’re offline. Connect to update.		20.2

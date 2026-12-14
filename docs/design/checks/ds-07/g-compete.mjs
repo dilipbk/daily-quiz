@@ -36,8 +36,8 @@ export function card(ctx, s, o = {}) {
   const C = {
     turn: ['Your turn', 'strong', null, `${p.first} challenged you`, 'Ends in 2 days', ['Play challenge', 'primary']],
     progress: ['In progress', 'outline', null, `You’re playing ${p.first}’s challenge`, 'Ends in 20 hr', ['Continue challenge', 'primary'], 3],
-    waiting: ['Waiting', 'neutral', 'clock', 'Waiting for someone to accept', `You got 6 of ${n}. Ends in 3 days.`],
-    waitingNamed: ['Waiting', 'neutral', 'clock', `Waiting for ${p.first}`, `You got 6 of ${n}. ${p.first} has 3 days to play.`],
+    waiting: ['Waiting', 'neutral', 'clock', 'Waiting for someone to accept', `You got ${Math.min(6, n - 1)} of ${n}. Ends in 3 days.`],
+    waitingNamed: ['Waiting', 'neutral', 'clock', `Waiting for ${p.first}`, `You got ${Math.min(6, n - 1)} of ${n}. ${p.first} has 3 days to play.`],
     won: ['You won', 'positive', null, `You won against ${p.first}`, `You: 1,020 points. ${p.first}: 860.`, [back, 'secondary'], 0, true],
     lost: ['You lost', 'outline', 'flag', `${p.first} won`, `${p.first}: 1,110 points. You: 1,020.`, [back, 'secondary'], 0, true],
     draw: ['Draw', 'outline', 'equals', `A draw with ${p.first}`, 'You both scored 940 points.', [back, 'secondary'], 0, true],

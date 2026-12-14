@@ -170,44 +170,16 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 
 ## 5. Copy
 
-Final copy is on the boards, written to design standards §4. Strings with a variable or a plural, with proposed i18n keys:
+Final copy is on the boards, written to design standards §4. Every string, with its i18n key, plural and format forms and frames, is in [`checks/ds-07/copy.tsv`](checks/ds-07/copy.tsv) (DS-04's format; `a11y.*` rows are read by the screen reader only). It holds 408 keys: strings DS-04's `copy.tsv` already has are not repeated, and sample content (quiz questions, a typed note, codes, library names, the system share sheet's own labels) is left out. Sample values are written as placeholders: `{first}`, `{username}`, `{email}`, `{quiz}`, `{topic}`, `{n}`, `{date}`, `{time}`, `{code}`, `{url}`, `{version}`, `{updateId}`, `{marks}`.
 
-| Key | String | Forms |
-|---|---|---|
-| `compete.card.endsIn` | Ends in {n} days / Ends in 1 day / Ends in {h} hr | Intl plural and relative time, from `expiresAt` in UTC |
-| `compete.card.answered` | {done} of {n} answered | Intl plural |
-| `compete.card.waiting.someone` | Waiting for someone to accept | none |
-| `compete.card.waiting.named` | Waiting for {first} | none |
-| `compete.card.won` | You won against {first} · You: {you} points. {first}: {them}. | Intl number and plural |
-| `compete.card.lost` | {first} won · {first}: {them} points. You: {you}. | as above |
-| `compete.card.draw` | A draw with {first} · You both scored {points} points. | as above |
-| `compete.card.expired.open` | It was open for {days} days. | Intl plural; follows the tunable expiry |
-| `challenge.send.body` | The first person to accept plays the same {n} questions. They have {days} days. They’ll see your username, {username}, and your score. | Intl plural |
-| `challenge.share.message` | Can you beat my {right} of {n} on {quiz}? Play my challenge on Octoday: {url} (code {code}) | Intl plural; URL and code not translated |
-| `challenge.landing.score` | {first} got {right} of {n} | Intl plural |
-| `challenge.rematch.body` | {n} new questions from {topic}. You play first, then it goes to {first}’s Your turn. | Intl plural |
-| `challenge.result.points` | {you} points to {them} | Intl number |
-| `report.note.count` | {len} of 500. Only our team reads it. | Intl number |
-| `block.alert.body` | {first} won’t be able to challenge you, and you won’t see each other’s challenges. Open challenges between you end now. {first} isn’t told. | none |
+Checked by hand against standards §4 (`design:ux-copy` is not installed):
 
-Part B:
-
-| Key | String | Forms |
-|---|---|---|
-| `profile.xp.toNext` | {at} of {range} XP to level {next} | Intl number |
-| `profile.stat.days` | {n} days / 1 day / 0 days | Intl plural |
-| `profile.badges.count` | {n} of 15 | Intl number; the total follows the catalogue |
-| `profile.offline.updated` | Updated when you were last online, today at {time}. | Intl relative date, device clock format |
-| `badges.earned` | {n} of 15 earned | Intl number |
-| `badges.sheet.earnedOn` | Earned on {date} | Intl date, no year in the current year |
-| `badges.progress` | {done} of {goal} | Intl number |
-| `settings.summary.blocked` | {n} players / 1 player / None | Intl plural |
-| `settings.notifications.reminder` | Streak reminder at {time} | device clock format |
-| `settings.play.timer.footer` | Speed still earns points, whichever timer you choose: the bonus counts against the standard time. | none |
-| `settings.play.goal` | {goal} · {xp} XP a day | Intl number |
-| `settings.blocked.date` | Blocked on {date} | Intl date |
-| `settings.blocked.undone` | {name} unblocked | none |
-| `update.body` | This version of Octoday can't connect to our servers any more. Update to keep playing. Your progress is saved. | none |
+1. Buttons and links name their action with a verb (Play challenge, Send report, Challenge back, Unblock, Open system settings, Update Octoday). Not now dismisses without acting. No OK, Submit or Continue alone.
+2. Facts and the next step: deadlines are stated ("Ends in 2 days"), with no urgency or blame; a draw is a draw, never a loss.
+3. Errors say what happened and what to do ("We couldn't create the challenge. Try again."; "We couldn't load your profile" with "Check your connection and try again. Your progress is safe on this phone.").
+4. Screen-reader labels carry no role word and no " · " (the audit in §6 checks every frame).
+5. Counts and dates show their forms on the boards' "Copy forms" notes; `copy.tsv`'s forms column names the Intl rule.
+6. Rows under `challenge.send.*` and `challenge.result.*` that show XP, level and the result grid are DS-04's results strings with challenge sample values; they take DS-04's keys at handoff (DS-11).
 
 ## 6. Checks run
 
@@ -215,6 +187,10 @@ Part B:
 - Layout probe on every board (text outside the phone, clipped text, content taller than a non-AX screen, boards over 8000 px): 0 issues on all 29 files.
 - Contrast: no colour pair outside DS-03's (`contrast.txt`); `contrast.mjs` not needed.
 - Every board looked at by eye in light, dark, high contrast and largest text.
+- Finish run, screenshots of the badge sheet (10.4) and Language (16): the in-progress bar on a badge tile drew 0 wide; it now spans the tile (10.1 to 10.6). Language's notes described switches, sliders and dialogs it doesn't have; they now describe its radio and checkbox lists.
+- Finish run, accessibility audit by script in headless Chrome over all 318 frames (light, dark, high contrast, largest text), against standards §2 and §4.4: every control has a name with no role word and no " · "; every target is at least 48 × 48 dp; text contrast is at least 4.5:1 (3:1 large) against its real background. Found and fixed: Settings row names joined their summary with " · " (11.1, 13.1, 13.2; now commas); Compete's segmented buttons were 38 dp tall (now a 48 dp target around the 40 dp pill); the drag handle of a sheet with the keyboard shrank to 25 to 45 dp at the largest text (3.1d, 4.1d, 8.1d, 8.3d); two stand-in tags were 3.9:1 on dark (14.3b, 19.4b). After the fixes: 0 failures.
+- Finish run, `impeccable` critique (native: design review only, no detector) and `expo-native-ui` Material check, heavy screens first (6, 8, 11 to 17): Settings rows carried an iOS-style trailing chevron on Android, against DS-03 16.5 and standards 1.10 (removed on 11 to 19); Settings' three blocks had no visible break (Material dividers added, 11.1); a waiting card's sample read "You got 6 of 5" (1.x, 2.x; fixed). The comparison, report sheet and dialogs otherwise hold: one primary action per screen, the report's Send stays above the keyboard (8.3), the timer dialog applies on choice (13.2). Points that belong to DS-03 or DS-04 are in §7, unchanged on the boards.
+- Copy checked by hand against standards §4 (§5); `copy.tsv` written.
 
 ## 7. Open points for the PM
 
@@ -225,6 +201,9 @@ Part B:
 5. FE-20: `settings/timer` (§8.3) is iPhone's menu or goes; Android uses the dialog (13.2, plan §10.5).
 6. FE-20 and FE-21: the analytics switch's default per region (17.1, q9); the channel IDs for the three switches (14.1, q6).
 7. BE: the badge catalogue (names, goals, thresholds) for the 15 drawn on board 10.
+8. DS-03: a disabled filled Button is drawn with a dashed outline (8.1); Material's disabled filled button is a flat 12% container with 38% text. DS-03's own board decides.
+9. DS-03 16.3 and ADR 0110: the report's text field and reason dropdown put their label above the outline (8.1 to 8.3); Material's outlined field floats it on the outline.
+10. DS-04's result grid wraps 7 + 1 at the largest text (6.6d); a 4 + 4 wrap would read better. DS-04's `g-results.mjs` owns it.
 
 ## 8. Not provable here
 
