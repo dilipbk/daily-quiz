@@ -2,7 +2,7 @@ import { xboard, conditions, listShell, quizS, Q, emptyState, say, ann, skList, 
 
 const shell = listShell('5-minute quizzes', { sub: '12 quizzes' });
 const intro = (ctx) => ann(ctx, 2, say(ctx, 'Quick ones for a short break. Each takes about 5 minutes or less.'));
-const items = (ctx) => [intro(ctx), quizS(ctx, Q.cats, 'new', { an: 3 }), quizS(ctx, Q.planets, 'progress'), quizS(ctx, Q.primes, 'completed'), quizS(ctx, Q.scores, 'new'), quizS(ctx, Q.moon, 'new')];
+const items = (ctx) => [intro(ctx), quizS(ctx, Q.cats, 'new', { an: 3 }), quizS(ctx, Q.planets, 'completed'), quizS(ctx, Q.primes, 'completed'), quizS(ctx, Q.scores, 'new'), quizS(ctx, Q.moon, 'progress')];
 const empty = (ctx) => listShell('New this week')(ctx, [emptyState(ctx, { title: 'Nothing new this week yet', body: 'New quizzes land here as they go live. Meanwhile, every category is open.', action: 'Browse categories', an: [2, 3, 4] })], { flex: true });
 const bare = listShell('5-minute quizzes'), saved = (ctx, items, extra = {}) => (extra.banner && !extra.flex ? shell : bare)(ctx, items, extra);
 const conds = (kinds, start) => conditions({ n: 6, start, tabs: true, screen: 'Collection', shell: saved, blocks: (ctx) => skList(ctx, 5), cached: items, what: 'the collection', kinds, cachedAX: false,

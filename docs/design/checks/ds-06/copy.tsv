@@ -124,7 +124,7 @@ detail.starting	Starting	the primary while the session starts (spinner)	12.5
 detail.challenge	Challenge a friend		11.1 11.2 11.3 11.4 12.5
 detail.progress.open	{answered} of {total} answered · open until you finish		11.2
 detail.result	You got {correct} of {total} correct		11.3
-detail.practice	Half XP. Timed, as Standard.	“No XP. Timed, as Standard.” for a daily (DLY-03); “Half XP. No clock at this text size.” at accessibility text sizes (ADR 0115)	11.3
+detail.practice	Timed. Half XP.	“Timed. No XP.” for a daily (DLY-03); “Half XP. No clock at this text size.” at accessibility text sizes (ADR 0115)	11.3
 detail.gone.title	This quiz isn’t available		12.4
 detail.gone.body	It was taken down or changed. There are {count} quizzes in {domain}.	Intl plural: “There is 1 quiz in …”; with none, the line ends at “changed.”	12.4
 detail.offline	Playing this quiz needs a connection. Today’s quizzes work offline.		12.6

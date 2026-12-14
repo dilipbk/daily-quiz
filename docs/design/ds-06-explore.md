@@ -61,7 +61,7 @@ The done-when is that loading, empty, no-results and offline each have an artboa
 | EXP-04 | Board 10 and the category row on board 8: chips in a sheet. No dropdown on any board. Language waits for V1 (q3) |
 | EXP-05 | Board 5: first-page skeleton, next page, a failed next page, end of list, offline end. Virtualization and the cursor are annotated for FE-14 |
 | PLAY-01 | Board 11: title, cover (the category paper, since `cover` is null, ADR 0114 d4), domain and topic, question count, duration, difficulty, question types. Play is the primary, Challenge a friend the secondary. No creator and no rating (ADR 0116) |
-| PLAY-02 | Board 11: Standard or Relaxed above Play on a first play (radio rows at the largest text, where the Standard line says the clock is hidden, ADR 0115), and Practice as the primary of a completed quiz, with "Half XP. Timed, as Standard." and no mode choice (q8, PM ruling of 2026-12-15) |
+| PLAY-02 | Board 11: Standard or Relaxed above Play on a first play (radio rows at the largest text, where the Standard line says the clock is hidden, ADR 0115), and Practice as the primary of a completed quiz, with "Timed. Half XP." and no mode choice (q8, PM ruling of 2026-12-15) |
 | OFF-06, OFF-07 | Boards 2, 3, 5, 6, 9, 10, 12: the saved copy under the banner. Anything that needs the server says why where it is |
 | Design standards 1.6 | The pinned bar on quiz detail starts at 665, 721 or 747 of 915 dp, which is in the lower half. At the largest text only the primary stays pinned, and the page, drawn to its true end, has a bottom inset clear of it (measured in `out/ds06-11-*.json`). The filter sheet's primary sits at 729 to 891 dp at the largest text; Clear filters at 592 to 640 on 4.3a and 671 to 764 on 4.3d, above the tab bar's 809 |
 
@@ -78,7 +78,7 @@ The PM's rulings of 2026-12-14 on the plan's questions:
    - Three domain icons DS-04's set lacked (Math & Logic, Technology, Entertainment) are drawn in the same stroke style, in `g-explore.mjs`. DS-12 replaces all of them.
 
 5. **Fix round 1, after the critique of 2026-12-15** (each finding's answer is in the critique's Response):
-   - **Practice is the replay (PM ruling, PLAY-02):** a completed quiz shows Practice as its primary, with "Half XP. Timed, as Standard." and no Standard or Relaxed choice. The choice appears only on a first play.
+   - **Practice is the replay (PM ruling, PLAY-02):** a completed quiz shows Practice as its primary, with "Timed. Half XP." and no Standard or Relaxed choice. The choice appears only on a first play.
    - **The Standard line at accessibility text sizes (ADR 0115):** "No clock at this text size. Faster correct answers still earn bonus points."
    - **Explore's pushes keep the tab bar:** domain, topic and collection are routes in the Explore tab's stack (§8.3), so boards 3 to 6 draw it, and the filter sheet opens over it. Quiz detail is a shared route outside the tabs and has none.
    - **Largest text:** quiz detail's frames are drawn to the true end of the page, with a bottom inset as tall as the pinned bar. The filter sheet opens at its tallest detent inside one screen: its title row and primary stay, and the chip groups scroll between them. On a topic with no results, the mascot is left out and Clear filters comes before the line.
@@ -103,17 +103,21 @@ Every string is in Cut paper's voice, to design standards §4. Every button has 
 - An `impeccable` critique (native, Assessment A only) and an `expo-native-ui` check of Material fidelity. Changes: the caret sits before the placeholder in an empty search field; the search keyboard shows the Search action, not Done; "Clear all" is dimmed when no filter is picked (10.1); the first reading-order disc no longer falls off the frame on the search and detail headers; list-item labels use commas; the Explore search bar's label drops "search field".
 - No new colour pair and no new token: every colour on a phone comes from `tokens.json` through `mkCtx`, so `contrast.mjs` was not re-run.
 - Fix round 1 (2026-12-15): every board rebuilt with 0 layout issues and under 8000 px. Board 1 reached 8821 px with 1.2d, so it is split into `-1` and `-2`. `states.mjs --check` passes. Looked at in screenshots: 1.1d, 1.2d, 3.1a, 4.1d, 4.2a, 4.3a, 4.3d, 4.4a, 5.3a, 5.5a, 6.3a, 6.5a, 6.7a, 8.5a, 9.4a, 10.1a, 10.1d, 10.2d, 10.4a, 11.1d, 11.2d, 11.3a, 11.4a, 12.4a, 12.6a and 12.6d. The positions in §3 were measured on the built boards.
+- Fix round 2 (2026-12-15, `ds-06-critique-round-2.md` §7): every board rebuilt, 19 files and 208 frames with 0 layout issues, all under 8000 px; `states.mjs --check` passes. Looked at in screenshots: 1.1a to 1.1d, 1.2a to 1.2d, 3.1a to 3.1d, 4.1a, 6.1a, 7.1d, 9.4a to 9.4d, 10.1d, 10.2d and 11.3a.
 
 ## 7. Open points for the PM
 
 - Proposed ticket: the catalogue's filter predicates for duration, difficulty and question type (ADR 0114 says none is built). A domain filter on collections is **not** needed: see q2.
 - Proposed ticket: the rules that fill "New this week", "Trending" and "5-minute quizzes" (q19).
 - Proposed ticket: iPhone frames of Explore and detail for the iOS phase.
-- For the PD: confirm the player words for the question types (q4), and decide whether DS-02 gains an Explore flow (q15).
+- For the PD: confirm the player words for the question types (q4).
+- Proposed ticket for the PD: an Explore flow in DS-02 (q15; round-1 critique finding 24, round-2 §2).
 - Fixed in fix round 1 (PM ruling, 2026-12-15): list items and QuizCard S rows carried a trailing chevron, an iOS idiom. DS-03 already rules it out on Android ("no chevrons or iOS switches on Android", standards 1.10), so every DS-06 board drops it.
 - For the PM, from the Material check (DS-03's to decide): Unselected filter chips are filled in light where Material's are outlined. Neither breaks a rule; both are DS-03's to decide.
 - Proposed ticket for DS-03: record hyphenation on QuizCard S and CategoryCard titles, (critique finding 8).
 - For BE-19: confirm that one endpoint serves both suggestions and results (q14).
+- Open point for DS-03 (round-2 critique finding 5, A11Y-06 non-text 3:1): in light and dark, the fills of unselected chips (1.13 to 1.38:1 against the surface), the search bar (1.25 light, 1.05 dark) and some category tiles in light (Sports 1.52, Nature & Animals 2.08, Technology 2.09, Food & Cooking 2.10) fall below 3:1, with no border. Their text passes and high contrast adds a 2 dp border. Suggested: a 1 dp `border` edge on chips and the search bar, settled with the open chip point above. DS-06 draws DS-03's components as they are.
+- Open point for DS-03 (round-2 critique finding 6): in dark the skeleton fill is close to the surface, so a loading page reads as blank. Suggested: a lighter dark skeleton fill.
 
 ## 8. Not provable here
 

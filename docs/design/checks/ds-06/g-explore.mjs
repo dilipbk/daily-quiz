@@ -11,7 +11,7 @@ export const xboard = (b) => board({ out: OUT, label: 'DS-06 explore', ...b });
 export const fr = (id, label, v, screen) => ({ id, label, v, screen });
 
 // The three domains DS-04's icon set lacks; same stroke style.
-const EXTRA = { math: 'M5 7h6M8 4v6M14 7h5M5 14l5 5M10 14l-5 5M14 16h5M14 19h5', technology: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', entertainment: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', filter: 'M4 6h16M7 12h10M10 18h4' };
+const EXTRA = { math: 'M5 7h6M8 4v6M14 7h5M5 14l5 5M10 14l-5 5M14 16h5M14 19h5', technology: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', entertainment: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4', filter: 'M4 6h16M7 12h10M10 18h4', list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1' };
 export const ic = (n, s = 20, sw = 2) => EXTRA[n] ? `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${EXTRA[n]}"/></svg>` : icon(n, s, sw);
 // Long titles hyphenate (Android hyphenationFrequency normal) rather than break inside a word.
 // shortcut: soft hyphens for the sample data's long words, as headless Chrome has no hyphenation dictionary; add words as boards need them.
@@ -58,7 +58,7 @@ function stateBlock(ctx, x, st) {
 const cardEdge = (ctx) => ctx.hc ? `border: 2px solid ${ctx.c('card.border')};` : 'border: 0;';
 // QuizCard S (DS-03 10.3): one button per row.
 export function quizS(ctx, x, st = 'new', o = {}) {
-  return ann(ctx, o.an, `<button aria-label="${esc(quizLabel(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hyphenate(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta(x))}</span>${o.noState ? '' : stateBlock(ctx, x, st)}</span></button>`);
+  return ann(ctx, o.an, `<button aria-label="${esc((o.tile ? tileLabel : quizLabel)(x, st))}" style="display: flex; align-items: ${ctx.ax ? 'flex-start' : 'center'}; gap: 12px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 12px 12px 12px 12px; ${cardEdge(ctx)} border-radius: 16px; background: ${ctx.c('card.bg')}; color: ${ctx.c('card.title')}; text-align: left; font: inherit; cursor: pointer">${swatch(ctx, x.d, ctx.ax ? 40 : 48)}<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="${ty(ctx, 'headline')} overflow-wrap: anywhere; hyphens: manual">${hyphenate(esc(x.t))}</span><span style="${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(o.tile ? `${DOM[x.d][0]} · ${about(x.min)}` : meta(x))}</span>${o.noState ? '' : stateBlock(ctx, x, st)}</span></button>`);
 }
 // QuizCard M (DS-03 10.4): a shelf tile.
 export function quizM(ctx, x, st = 'new', w = 164) {
@@ -169,13 +169,14 @@ export function conditions(o) {
 // A screen builder: header (and the offline banner under it), a body that scrolls or a body that fills, optional tabs.
 export const shellOf = (topFn, o = {}) => (ctx, items, extra = {}) => ({ top: topFn(ctx) + (extra.banner ?? ''), ...(o.tabs ? { bottom: tabBar(ctx, 'Explore'), barBg: ctx.c('surface') } : {}), ...(extra.flex ? { body: items.join('') } : scrollBody(ctx, items, extra.full ? { bodyStyle: 'overflow: hidden" data-scrolls="1' } : {})), ...(extra.pinned ? { pinned: extra.pinned } : {}), ...(extra.layer ? { layer: extra.layer } : {}) });
 // A shelf of a collection: M tiles sideways; at the largest text three S rows, then "See all" (plan q18).
+// At the largest text a shelf becomes rows that keep the tile's line (domain and duration).
 export const shelf = (ctx, title, list, an) => ctx.ax
-  ? [heading(ctx, title, { an }), ...list.slice(0, 3).map(([x, st]) => quizS(ctx, x, st)), button(ctx, 'See all', { variant: 'tertiary', start: true, attrs: ` aria-label="See all, ${esc(title)}"` })]
+  ? [heading(ctx, title, { an }), ...list.slice(0, 3).map(([x, st]) => quizS(ctx, x, st, { tile: true })), button(ctx, 'See all', { variant: 'tertiary', start: true, attrs: ` aria-label="See all, ${esc(title)}"` })]
   : [heading(ctx, title, { more: 'See all', moreAria: `See all, ${title}`, an }), sideways(ctx, list.map(([x, st]) => ({ html: quizM(ctx, x, st), w: 164 })))];
 export const ALL = ['science', 'history', 'geography', 'math', 'technology', 'food', 'arts', 'words', 'nature', 'sports', 'entertainment'];
 export const NEW = [[Q.solar, 'new'], [Q.rome, 'progress'], [Q.capitals, 'completed'], [Q.baking, 'new']];
-export const FIVE = [[Q.cats, 'new'], [Q.planets, 'new'], [Q.primes, 'new'], [Q.scores, 'new']];
-export const TREND = [[Q.olympics, 'new'], [Q.web, 'new'], [Q.volcano, 'new'], [Q.moon, 'new']];
+export const FIVE = [[Q.cats, 'new'], [Q.planets, 'completed'], [Q.primes, 'completed'], [Q.scores, 'new']];
+export const TREND = [[Q.olympics, 'new'], [Q.web, 'new'], [Q.volcano, 'new'], [Q.moon, 'progress']];
 export const exploreShell = shellOf((ctx) => appBar(ctx, 'Explore', { an: 1 }) + searchBar(ctx, { an: 2 }), { tabs: true });
 export const homeItems = (ctx) => [filterRow(ctx, null, ALL, { an: 3 }), ...shelf(ctx, 'New this week', NEW, 4), ...shelf(ctx, '5-minute quizzes', FIVE), ...shelf(ctx, 'Trending', TREND), heading(ctx, 'Browse by category', { an: 5 }), grid(ctx, ALL)];
 export const backBar = (title, o = {}) => (ctx) => appBar(ctx, title, { back: true, an: 1, sub: o.sub, trail: o.trail?.(ctx) });
@@ -203,7 +204,7 @@ export function detailItems(ctx, x, st = 'new', o = {}) {
     : st === 'completed' ? `<span style="display: flex; align-items: center; gap: 8px; ${ty(ctx, 'callout', { w: 600, tnum: true })}">${tick(ctx)}You got 6 of 8 correct</span>` : '';
   return [coverBand(ctx, x.d), ann(ctx, 2, line(ctx, 'callout', `${esc(DOM[x.d][0])} · ${esc(x.topic)}`, { w: 600, color: ctx.c('text.secondary'), icon: domIcon(x.d) in EXTRA ? undefined : domIcon(x.d) })),
     ann(ctx, 3, `<h1 style="margin: 0; ${ty(ctx, 'title1')} overflow-wrap: anywhere">${esc(x.t)}</h1>`), ann(ctx, 4, `<p style="margin: 0; ${ty(ctx, 'body')} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(desc)}</p>`),
-    ann(ctx, 5, `<ul aria-label="About this quiz" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">${fact(ctx, 'check', `${x.n} questions`)}${fact(ctx, 'clock', `About ${x.min} minute${x.min === 1 ? '' : 's'}`)}${fact(ctx, 'bolt', x.diff)}${fact(ctx, 'grip', x.types.join(', '))}</ul>`),
+    ann(ctx, 5, `<ul aria-label="About this quiz" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">${fact(ctx, 'list', `${x.n} questions`)}${fact(ctx, 'clock', `About ${x.min} minute${x.min === 1 ? '' : 's'}`)}${fact(ctx, 'bolt', x.diff)}${fact(ctx, 'grip', x.types.join(', '))}</ul>`),
     ...(status ? [ann(ctx, 6, status)] : [])];
 }
 export const MODES = ['Standard', 'Relaxed'];
@@ -211,8 +212,10 @@ export const MODES = ['Standard', 'Relaxed'];
 export const modeLine = (ctx, i = 0) => say(ctx, i ? 'No timer and no speed bonus. Full XP.' : ctx.ax ? 'No clock at this text size. Faster correct answers still earn bonus points.' : 'Timed. Faster correct answers earn bonus points.', { tok: 'footnote' });
 // The sheet at its tallest: the title row stays, the middle scrolls, the foot (the primary) stays pinned.
 export function pinSheet(ctx, title, head, mid, foot) {
-  const s = sheet(ctx, title, `${head}<div data-scrolls="1" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">${mid}</div>${foot}`);
-  const out = s.replace('gap: 12px; padding: 0 16px 24px;', 'gap: 12px; max-height: calc(100% - 64px); box-sizing: border-box; padding: 0 16px 24px;');
+  // At the largest text the sheet rises higher and fades its scroll area, so the next group peeks out below the cut.
+  const fade = ctx.ax ? ' -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), rgba(0, 0, 0, 0.25));' : '';
+  const s = sheet(ctx, title, `${head}<div data-scrolls="1" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px;${fade}">${mid}</div>${foot}`);
+  const out = s.replace('gap: 12px; padding: 0 16px 24px;', `gap: 12px; max-height: calc(100% - ${ctx.ax ? 16 : 64}px); box-sizing: border-box; padding: 0 16px 24px;`);
   if (out === s) throw new Error('pinSheet: DS-04’s sheet markup changed'); // DS-04's lib can't be edited, so fail loudly
   return out;
 }

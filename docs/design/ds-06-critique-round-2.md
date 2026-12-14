@@ -85,3 +85,21 @@ No new finding fails a numbered rule or a requirement, so none is a blocker.
 - Of the notes, only Motion, Reduce Motion and Haptics were read for all 60 rows. Reading order, roles and focus notes were read for 9.4 only; round-1 finding 14's note and the "Drag handle" answer were not checked.
 - Rule 4.6 was not measured on largest-text, dark or high-contrast frames.
 - iOS frames do not exist yet (Android first), so nothing here speaks for iOS.
+
+## 7. Response
+
+The designer's answers, fix round 2 (2026-12-15), with the PM's rulings. All 19 files rebuilt: 208 frames, 0 layout issues, `states.mjs --check` passes.
+
+- **New 1 (7.1d, "Clear all" breaks mid-word): fixed.** At the largest text "Clear all" sits on its own line under "Recent searches", as "See all" does on the shelves (`b07.mjs`, 7.1 description).
+- **New 2 (9.4, search offline has no way out): fixed.** 9.4 now keeps the tab bar, as 9.1 to 9.3 do, so Today is one tap away; the notes list "Tabs" in the reading order. No extra "Go to Today" button: with the tab bar it would be a second route to the same place, and it would sit in the upper half.
+- **New 3 (10.1d, 10.2d, no hint of more groups): fixed.** At the largest text the sheet rises to 16 dp below the top and its scroll area fades over the last 40 dp, so the top of the "Difficulty" heading shows above the primary. The Reach note says the list scrolls.
+- **New 4 (3.1, 3.5, topic rows look untappable): fixed.** Domain topic rows lead with the 40 dp domain swatch, as the topic rows in search (7.2, 8.1).
+- **New 5 (non-text contrast of unselected chips, search bar, category tiles): answered, PM ruling.** These are DS-03 components and DS-06 does not change them. Recorded in `ds-06-explore.md` §7 as a DS-03 open point, with the ratios measured here.
+- **New 6 (dark skeleton nearly invisible): answered, PM ruling.** DS-03's skeleton fill; recorded in `ds-06-explore.md` §7 as a DS-03 open point.
+- **New 7 (largest-text shelf rows lose the duration): fixed.** Shelf rows at the largest text keep the tile's line and label: "Science · about 3 minutes". It fits: the line is shorter than the row's usual one.
+- **New 8 ("Half XP. Timed, as Standard."): fixed.** Now "Timed. Half XP.", and "Timed. No XP." for a replayed daily, on 11.3, in `copy.tsv` and in the record.
+- **New 9 (the tick on "8 questions"): fixed.** The question count uses a list icon; the tick is left only for correct.
+- **New 10 (motion notes with no token): fixed.** 1.2: "scale 0.98 and a 12% veil of the ink (instant)"; 12.5: "The button's spinner turns (DS-03 decision 37)."
+- **Round-1 14 (illustration slot note not verified): answered.** Board 1.2's Tokens note reads: "The 36 dp icon is the illustration slot (EXP-01): DS-12's eleven domain illustrations take its place."
+- **Round-1 17 (fixtures disagree): fixed.** One set on every board: Planets by Size and Prime Numbers are completed, Moon Landings is in progress, the rest are new (1.1, 1.3, 3.1, 4.1, 6.1, 10.x). The notes and description of 4.1 now use Moon Landings' own count ("3 of 6 answered").
+- **Round-1 24 (no Explore flow in DS-02): answered.** The product designer's work; proposed as a ticket in `ds-06-explore.md` §7.
