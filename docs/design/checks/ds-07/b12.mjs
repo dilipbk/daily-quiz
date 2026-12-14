@@ -1,7 +1,7 @@
 import { bd, set, row, group, SN, SET_NOT, ME, avatar, button, ann, p } from './g-settings.mjs';
 
 const N = { ...SN, 'Role, label, state': 'Header title is a heading. Username and Avatar are buttons read label then value. Email and Google are text rows (no action), read label then value. Sign out is a button. Group titles are headings; footers follow their group.' };
-const profile = (ctx, an) => group(ctx, 'Profile', [row(ctx, { label: 'Username', sub: ME.user, an: an ? 2 : 0 }), row(ctx, { label: 'Avatar', sub: 'Change your look', an: an ? 3 : 0, trail: 'chevron' })]);
+const profile = (ctx, an) => group(ctx, 'Profile', [row(ctx, { label: 'Username', sub: ME.user, an: an ? 2 : 0 }), row(ctx, { label: 'Avatar', sub: 'Change your look', an: an ? 3 : 0 })]);
 
 const B = { n: 12, file: 'ds07-12-account.dc.html', title: 'Settings: Account', short: 'Account', reqs: '§7.11 Account, ONB-04, ONB-08, PRF-02, DS-05 boards 7, 11, 12, 13, A11Y-01, A11Y-07',
   intro: 'Who the player is and how they sign in (§7.11 Account). Username and Avatar open DS-05’s boards 11 and 12; Sign out opens DS-05 board 13. Sign-in methods are Google and the email link (ONB-04); the email is the one the account signs in with and is not shown to anyone else. Delete account is in Privacy (board 17), as §7.11 places it.',
