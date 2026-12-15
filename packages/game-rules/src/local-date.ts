@@ -70,6 +70,20 @@ export function localDateOf(instantMs: number, timeZone: string): LocalDate {
   return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` as LocalDate;
 }
 
+/**
+ * The calendar date at `instantMs` in `timeZone`, or by the device's own offset from UTC when the
+ * runtime doesn't know the zone (ADR 0005). A known zone always wins over the offset.
+ */
+export function localDateOrOffset(
+  instantMs: number,
+  timeZone: string,
+  utcOffsetMinutes: number,
+): LocalDate {
+  return isValidTimeZone(timeZone)
+    ? localDateOf(instantMs, timeZone)
+    : localDateOf(instantMs + utcOffsetMinutes * 60_000, 'UTC');
+}
+
 function toEpochDay(date: LocalDate): number {
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));

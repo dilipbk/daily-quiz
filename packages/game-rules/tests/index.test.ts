@@ -19,6 +19,7 @@ describe('@repo/game-rules', () => {
       'levelProgress',
       'levelsGained',
       'localDateOf',
+      'localDateOrOffset',
       'nextMilestone',
       'optimisticXp',
       'parseLocalDate',
