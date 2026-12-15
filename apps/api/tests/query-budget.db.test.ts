@@ -508,7 +508,6 @@ describe('the budget of every request', () => {
       sql: `SELECT id FROM sessions WHERE player_id = $1 AND source = $2 AND local_date = $3`,
       params: ['00000000-0000-7000-8000-000000054321', 'global_daily', date],
     });
-    process.stdout.write(`BE05PLAN ${JSON.stringify(plan)}\n`);
     expectIndexUsed(plan, 'sessions_player_source_date_key');
   });
 
