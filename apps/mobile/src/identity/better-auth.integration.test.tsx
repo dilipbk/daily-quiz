@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { createAuthClient } from 'better-auth/react';
 import { Text } from 'react-native';
 
-import { nodeFetch, startApi } from './real-api';
+import { nodeFetch, startApi } from '../../test-support/real-api';
 
 // The first run of the Better Auth Expo client (this app's pin) against the real API (its own
 // pin): a guest's bearer session, as FE-05 will hold it (ADR 0106). Needs Docker, as the API's
@@ -14,14 +14,16 @@ import { nodeFetch, startApi } from './real-api';
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `dailyquiz://${path}` }));
 
 let api = '';
-let stop: () => void = () => undefined;
+let stop = () => Promise.resolve();
 
 beforeAll(async () => {
   ({ url: api, stop } = await startApi());
 }, 180_000);
 
-afterAll(() => {
-  stop();
+afterAll(async () => {
+  await stop();
+  // Better Auth's stores (nanostores) unmount a second late, which Jest would call a leak.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
 });
 
 /** A session token, as the app will keep it in SecureStore. */
