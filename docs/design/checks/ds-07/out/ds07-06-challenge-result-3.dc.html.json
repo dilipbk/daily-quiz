@@ -1,0 +1,110 @@
+{
+ "file": "ds07-06-challenge-result-3.dc.html",
+ "n": 6,
+ "title": "6 Challenge result and comparison (3 of 3)",
+ "w": 3148,
+ "h": 4861,
+ "frames": 15,
+ "ids": [
+  "6.8a",
+  "6.8b",
+  "6.8c",
+  "6.8d",
+  "6.8e",
+  "6.8f",
+  "6.9a",
+  "6.9b",
+  "6.9c",
+  "6.10a",
+  "6.10b",
+  "6.10c",
+  "6.11a",
+  "6.11b",
+  "6.11c"
+ ],
+ "reqs": "CHL-01, CHL-05, RES-01, RES-02, RES-05, BDG-01, ADR 0117 (q2), q14, q16, A11Y-01, A11Y-05",
+ "rows": [
+  {
+   "id": "6.8",
+   "title": "The comparison: loading and slow",
+   "ids": [
+    "6.8a",
+    "6.8b",
+    "6.8c",
+    "6.8d",
+    "6.8e",
+    "6.8f"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "6.9",
+   "title": "The comparison: couldn’t load",
+   "ids": [
+    "6.9a",
+    "6.9b",
+    "6.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "6.10",
+   "title": "The comparison: offline, not on this phone",
+   "ids": [
+    "6.10a",
+    "6.10b",
+    "6.10c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "6.11",
+   "title": "After a rematch: waiting for Sam",
+   "ids": [
+    "6.11a",
+    "6.11b",
+    "6.11c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "result": [
+     "waitingNamed"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "6.9a:811/915",
+  "6.9b:811/915",
+  "6.9c:811/915",
+  "6.10a:811/915",
+  "6.10b:811/915",
+  "6.10c:811/915",
+  "6.11a:785/915",
+  "6.11b:785/915",
+  "6.11c:785/915"
+ ]
+}

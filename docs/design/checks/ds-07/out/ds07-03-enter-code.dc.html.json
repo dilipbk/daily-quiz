@@ -1,0 +1,90 @@
+{
+ "file": "ds07-03-enter-code.dc.html",
+ "n": 3,
+ "title": "3 Enter a code",
+ "w": 2244,
+ "h": 4789,
+ "frames": 13,
+ "ids": [
+  "3.1a",
+  "3.1b",
+  "3.1c",
+  "3.1d",
+  "3.2a",
+  "3.2b",
+  "3.2c",
+  "3.3a",
+  "3.3b",
+  "3.3c",
+  "3.4a",
+  "3.4b",
+  "3.4c"
+ ],
+ "reqs": "CHL-01, CHL-02, SEC-07, DS-02 D3, ADR 0110, q20, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "3.1",
+   "title": "Typing, keyboard up",
+   "ids": [
+    "3.1a",
+    "3.1b",
+    "3.1c",
+    "3.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "3.2",
+   "title": "Checking",
+   "ids": [
+    "3.2a",
+    "3.2b",
+    "3.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "3.3",
+   "title": "Code not found",
+   "ids": [
+    "3.3a",
+    "3.3b",
+    "3.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "3.4",
+   "title": "Offline",
+   "ids": [
+    "3.4a",
+    "3.4b",
+    "3.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

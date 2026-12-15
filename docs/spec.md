@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.6 |
-| **Date** | 2026-12-14 |
-| **Status** | Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Version** | 1.9 |
+| **Date** | 2026-12-15 |
+| **Status** | Version 1.9 (2026-12-15) writes in FE-01's route names: Explore, Compete and Profile open at `/explore`, `/compete` and `/profile`, and feature flags and kill switches come from `GET /config`; Appendix D lists every change. Version 1.8 (2026-12-15) writes in the rulings on DS-07 (ADR 0117): the first person to accept a challenge takes it, points decide it and equal points is a draw, a first launch from a challenge link starts with the age screen, Report on a player and Block (player) live in the challenge screens' menus until profiles exist, profile visibility is V1, and the MVP has three notification channels; Appendix D lists every change. Version 1.7 (2026-12-15) writes in the rulings on DS-06 (ADR 0116): quiz detail shows neither creator nor rating at MVP, and there is no language filter while there is one content language; Appendix D lists every change. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -247,7 +247,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. | MVP |
+| CHL-01 | **Async 1v1:** the user plays a quiz, then sends a link or code. The recipient plays the same questions, and both see a comparison: score, time, and results per question. The first person to accept the challenge (Play challenge on the landing its link or code opens) takes it; anyone who opens the link or code later sees that it is taken and can play the quiz on their own. Points decide the winner and equal points is a draw; time is shown but breaks no tie (ADR 0117). | MVP |
 | CHL-02 | Challenge links are **universal links** (Android App Links now; iOS universal links with iOS). They open the app if it is installed; otherwise a web share page with an install call-to-action. **Deferred deep linking** returns the user to the challenge after install. | MVP (links), V1 (deferred) |
 | CHL-03 | Pending challenges appear in a "Your turn" inbox on Today and in Compete. Challenges expire after 72 h *(tunable)*. | MVP |
 | CHL-04 | **Ghost race:** during a challenge, the opponent's recorded per-question timings show as a live progress marker. An optional "race a ghost" mode uses recorded runs from real players. | V1 |
@@ -258,7 +258,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| BDG-01 | Badges for streak milestones, perfect scores, topic mastery and challenges won. The MVP ships a core set of about 15. | MVP |
+| BDG-01 | Badges for streak milestones, perfect scores, topic mastery and challenges won (a draw is not a win, ADR 0117). The MVP ships a core set of about 15. | MVP |
 | BDG-02 | Monthly themed seasons with limited badges and themed collections. | V1 |
 
 ### 6.8 Mistakes deck (`MST`)
@@ -288,7 +288,7 @@ These are tie-breakers, in priority order.
 
 | ID | Requirement | Phase |
 |---|---|---|
-| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, on the Untimed setting of D13: no timer is shown and the speed bonus is still scored against the Standard limit, so its scoring matches every later quiz; it is not Relaxed, PLAY-02) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today with no primer and no account step; the primer waits for their first completed quiz (NTF-01). On Android 12 and earlier, where the primer is skipped (NTF-01), the first quiz's results lead to step 7 instead. A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06), and nothing about the identity it used (the email or Google account) is kept. | MVP |
+| ONB-01 | The first-launch flow runs in this order: 1. welcome (one-sentence value plus mascot) 2. age screen 3. pick ≥ 3 interests (colored category chips) 4. first quiz (5 easy questions, on the Untimed setting of D13: no timer is shown and the speed bonus is still scored against the Standard limit, so its scoring matches every later quiz; it is not Relaxed, PLAY-02) 5. celebration 6. notification primer 7. optional account. **The first question must be on screen within 30 s of first launch.** The first quiz's results lead to the primer, not to Next quiz (RES-02). A player who leaves the first quiz goes to Today with no primer and no account step; the primer waits for their first completed quiz (NTF-01). On Android 12 and earlier, where the primer is skipped (NTF-01), the first quiz's results lead to step 7 instead. A returning player signs in from the welcome screen; once an existing account is restored, steps 2 to 7 are skipped (ONB-08). A sign-in that finds no existing account continues at step 2, so the age screen is never skipped for a new player (ONB-06), and nothing about the identity it used (the email or Google account) is kept. A first launch from a challenge link shows the age screen first (it is never skipped, ONB-06), then the challenge's landing: the challenge takes the place of steps 3 and 4, and its results lead to the primer as step 4's do (ADR 0117). | MVP |
 | ONB-02 | **Guest mode:** every core feature works without an account. Progress is stored on a server-side guest account. | MVP |
 | ONB-03 | Account prompts appear at moments of value (second streak day, first challenge, first badge), framed as "Save your progress". | MVP |
 | ONB-04 | Sign-in options: Google and email (magic link); Sign in with Apple arrives with iOS. Passkeys arrive in V1. | MVP |
@@ -307,7 +307,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | EXP-01 | The Explore tab contains a native header search bar, interest chips, a category grid (category colors and illustrations) and curated collections ("5-minute quizzes", "New this week", "Trending"). | MVP |
 | EXP-02 | Browsing goes domain → topic → quiz list. Topic pages show quizzes, difficulty, and the user's level in that topic (V1). | MVP |
 | EXP-03 | Search covers quizzes and topics (creators from V2). It tolerates typos, keeps recent searches, and suggests topics when there are no results. | MVP |
-| EXP-04 | Filters use chips or a sheet (duration, difficulty, question types, language). **Never dropdowns.** | MVP |
+| EXP-04 | Filters use chips or a sheet (duration, difficulty, question types). Language joins them when players can choose content languages (L10N-04, ADR 0116). **Never dropdowns.** | MVP |
 | EXP-05 | Lists are virtualized and scroll infinitely with cursor pagination. Skeletons show while loading. | MVP |
 | EXP-06 | Ranking weighs interests, topic ratings, freshness, popularity and quality score, and always includes about 20% exploration outside the user's interests *(tunable)*. Rule-based first; embeddings in V2. | MVP / V2 |
 | EXP-07 | Quiz cards support iOS link previews: long-press shows a preview and a menu (Play, Challenge, Save, Share). | V1 |
@@ -317,7 +317,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty, question types, creator and rating. Primary action: **Play**. Secondary: **Challenge a friend**. | MVP |
+| PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty and question types. Primary action: **Play**. Secondary: **Challenge a friend**. Creator and rating move to V1, with creator tools (CRT); "rating" means how players rate a quiz, not its difficulty, and V1 decides whether to show it (ADR 0116). | MVP / V1 |
 | PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
 | PLAY-03 | Sessions follow §10: state machine, timing, interruption handling and scoring. | MVP |
 | PLAY-04 | Lifelines (50/50, skip, +10 s) work in casual modes only. They are disabled in dailies, challenges and live events. | V1 |
@@ -402,7 +402,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | NTF-01 | Notification permission is requested **only after the first completed quiz**, preceded by an in-app primer that explains the benefit. If the user declines, re-offer at a relevant moment at most once every 30 days. The relevant moments are a streak milestone (STK-06), the first challenge sent, and a streak freeze that has just saved the streak. When the first challenge sent also brings the save-progress card (ONB-03), that card wins and the re-offer waits for its next moment: one card at a time. Android 12 and earlier have no permission prompt, so the primer is skipped there and reminders follow the channel defaults (NTF-02). A new player's reminder time is the time of day of their first quiz, moved outside quiet hours, and the primer shows it. | MVP |
-| NTF-02 | Android channels (iOS categories arrive with iOS): Streak reminders, Challenges, Friends, Events, and Product news (off by default). Each can be switched on or off in Settings. | MVP |
+| NTF-02 | Android channels (iOS categories arrive with iOS): Streak reminders, Challenges and Product news (off by default) in the MVP; Friends (V1) and Events (V2) arrive with their features. Each can be switched on or off in Settings. | MVP |
 | NTF-03 | **Streak reminder:** a *local* notification at the user's typical play time, sent only if they haven't played that day. Max 1 per day, and cancelled once they play. | MVP |
 | NTF-04 | Quiet hours default to 22:00–08:00 local time and can be changed by the user. | MVP |
 | NTF-05 | Notifications with actions ("Play now", "Accept challenge") deep-link straight into the session. | MVP |
@@ -436,7 +436,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | Accessibility | Dyslexia-friendly font, high contrast, Reduce Motion override, larger answer buttons | MVP |
 | Sound and haptics | Sound effects, music, volume, haptics | MVP |
 | Language | App language; content languages (multiple allowed) | MVP (structure), V1 (options) |
-| Privacy | Profile visibility, analytics consent, data export (V1), **delete account** | MVP |
+| Privacy | Profile visibility (V1, with PRF-04), analytics consent, data export (V1), **delete account** | MVP |
 | Blocked users | List and unblock | MVP |
 | Subscription | Manage, restore | V1 |
 | Help | FAQ, contact support, community guidelines, report a problem | MVP |
@@ -446,7 +446,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| SAFE-01 | A Report option on every quiz, question and user profile, with categories and an optional note (the note itself is moderated). | MVP |
+| SAFE-01 | A Report option on every quiz, question and user profile, with categories and an optional note (the note itself is moderated). Until other players' profiles exist (PRF-04, V1), Report on a player and Block (SOC-03) are in the More options menu of the challenge landing and the challenge comparison, the two screens that show another player (ADR 0117). | MVP |
 | SAFE-02 | Blocking users (SOC-03). | MVP |
 | SAFE-03 | Usernames, quiz titles and all user text are filtered before anyone else sees them: a word list plus AI moderation on the server. | MVP |
 | SAFE-04 | A support contact is published in the app and on the store listing. | MVP |
@@ -520,16 +520,16 @@ src/app/
 │   ├── _layout.tsx                 # NativeTabs
 │   ├── (today)/index.tsx
 │   ├── (explore)/
-│   │   ├── index.tsx
+│   │   ├── explore.tsx             # /explore
 │   │   ├── domain/[slug].tsx
 │   │   ├── topic/[slug].tsx
 │   │   └── collection/[slug].tsx
 │   ├── (compete)/
-│   │   ├── index.tsx               # challenges (MVP), league summary (V1)
+│   │   ├── compete.tsx             # /compete: challenges (MVP), league summary (V1)
 │   │   ├── league.tsx              # V1
 │   │   └── friends.tsx             # V1
 │   └── (profile)/
-│       ├── index.tsx
+│       ├── profile.tsx             # /profile
 │       ├── badges.tsx
 │       ├── streak.tsx              # V1
 │       ├── mistakes.tsx            # V1
@@ -551,6 +551,8 @@ src/app/
 ├── paywall.tsx                     # V1
 └── store.tsx                       # V1
 ```
+
+**Tab paths.** A group's name is not part of its path, so an `index.tsx` in each tab group would give all four tabs the path `/`. Only Today keeps `index.tsx`; the other tabs are named files, and their paths `/explore`, `/compete` and `/profile` are what deep links, notifications and share links use (FE-01).
 
 **Session abstraction.** Every playable thing (a quiz, the Global Daily, Daily 5, a challenge, the mistakes review, a live event) creates a **session** from a *source*. One screen, `play/[sessionId]`, renders them all.
 
@@ -907,7 +909,7 @@ Final values are tuned in P0.
 | `ExplanationPanel` | collapsed, expanded; sources; report | MVP |
 | `ResultSummary`, `ShareCard` | Renders to an image for sharing | MVP |
 | `CelebrationLayer` | full, reduced (Reduce Motion), off | MVP |
-| `ChallengeCard` | your turn, in progress (Continue, §9.1), waiting, won, lost, expired | MVP |
+| `ChallengeCard` | your turn, in progress (Continue, §9.1), waiting (for someone to accept, then for the player who accepted), won, lost, draw, expired | MVP |
 | `Button` | primary, secondary, tertiary, destructive; S / M / L; loading, disabled | MVP |
 | `Avatar` | sizes; cosmetic frame (V1) | MVP |
 | `BadgeTile` | locked, unlocked, new | MVP |
@@ -1285,7 +1287,7 @@ The choices and their versions are in roadmap §3.1 and ADRs 0051 to 0068.
 
 ## 20. Analytics and experimentation
 
-- **Tools:** PostHog for events, funnels, retention, feature flags and A/B tests. Sentry for crashes, and EAS Observe for startup and navigation timing (ADR 0048).
+- **Tools:** PostHog for events, funnels, retention and A/B tests. Feature flags and kill switches come from `GET /config`, so they work with analytics consent off (ADR 0047). Sentry for crashes, and EAS Observe for startup and navigation timing (ADR 0048).
 - **Naming:** `object_action` in snake_case.
 - **Common properties:** `session_source`, `mode`, `quiz_id`, `domain`, `locale`, `app_version`, `ota_update_id`, `is_guest`.
 - **No personal data in event properties.** Consent is respected (PRIV-04).
@@ -1517,6 +1519,37 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.9
+
+Version 1.9 (2026-12-15, ticket FE-01) writes in the route names FE-01 built and ADR 0047's amendment of that day. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| FE-01, pull request 169 | Explore, Compete and Profile are `explore.tsx`, `compete.tsx` and `profile.tsx` in their groups, at `/explore`, `/compete` and `/profile`: an `index.tsx` in every tab group would give all four tabs the path `/` | §8.3 |
+| FE-01's plan (ADR 0047, amended 2026-12-15) | Feature flags and kill switches come from `GET /config`, not PostHog | §20 |
+
+### Version 1.8
+
+Version 1.8 (2026-12-15, ticket DS-07) writes in the owner's answers to DS-07's three grilling questions and the PM's rulings on its questions 4 to 6 (`docs/plans/DS-07.md` §9), recorded in ADR 0117. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-14 (ADR 0117, q1) | The first person to accept a challenge takes it; anyone who opens its link or code later sees that it is taken and can play the quiz on their own. The waiting card reads "Waiting for someone to accept" until then | CHL-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q2) | Points decide the winner; equal points is a draw, a new `ChallengeCard` state; a draw does not count toward the challenge badges; time breaks no tie | CHL-01, BDG-01, §12.9 |
+| Owner's ruling, 2026-12-14 (ADR 0117, q3) | A first launch from a challenge link shows the age screen, then the challenge's landing; the challenge replaces the interests step and the first quiz, and its results lead to the primer | ONB-01 |
+| PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q4) | Report on a player and Block are in the More options menu of the challenge landing and the comparison until profiles exist (PRF-04, V1) | SAFE-01 |
+| PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q5) | Profile visibility is V1: no one sees another player's profile until PRF-04, so the MVP's Privacy group has no such setting | §7.11 |
+| PM's ruling on DS-07's plan, 2026-12-14 (ADR 0117, q6) | The MVP has three notification channels: Streak reminders, Challenges and Product news. Friends (V1) and Events (V2) have nothing to send until their features arrive, so their channels and switches come with them | NTF-02 |
+
+### Version 1.7
+
+Version 1.7 (2026-12-15, ticket DS-06) writes in the owner's ruling of 2026-12-14 on DS-06's plan (question 1) and the PM's ruling on question 3, recorded in ADR 0116. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-14 (ADR 0116) | Quiz detail shows neither creator nor rating at MVP; both move to V1 with creator tools | PLAY-01 |
+| PM's ruling on DS-06's plan, question 3 (ADR 0116) | No language filter while there is one content language; it joins the filters with content languages | EXP-04 |
 
 ### Version 1.6
 

@@ -1,0 +1,62 @@
+{
+ "file": "ds07-02-compete-history-1.dc.html",
+ "n": 2,
+ "title": "2 Compete: History (1 of 2)",
+ "w": 2244,
+ "h": 6436,
+ "frames": 7,
+ "ids": [
+  "2.1a",
+  "2.1b",
+  "2.1c",
+  "2.1d",
+  "2.2a",
+  "2.2b",
+  "2.2c"
+ ],
+ "reqs": "CHL-01, CHL-03, CHL-05, BDG-01, ADR 0117 (q1, q2), A11Y-01, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "2.1",
+   "title": "Won, lost, draw and expired",
+   "ids": [
+    "2.1a",
+    "2.1b",
+    "2.1c",
+    "2.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "card": [
+     "won",
+     "lost",
+     "draw",
+     "expired",
+     "expiredNone"
+    ]
+   }
+  },
+  {
+   "id": "2.2",
+   "title": "Empty history",
+   "ids": [
+    "2.2a",
+    "2.2b",
+    "2.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

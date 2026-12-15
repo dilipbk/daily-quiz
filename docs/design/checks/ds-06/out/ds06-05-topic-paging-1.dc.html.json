@@ -1,0 +1,120 @@
+{
+ "file": "ds06-05-topic-paging-1.dc.html",
+ "n": 5,
+ "title": "5 Topic list: first load and paging",
+ "w": 1792,
+ "h": 5828,
+ "frames": 15,
+ "ids": [
+  "5.1a",
+  "5.1b",
+  "5.1c",
+  "5.2a",
+  "5.2b",
+  "5.2c",
+  "5.3a",
+  "5.3b",
+  "5.3c",
+  "5.4a",
+  "5.4b",
+  "5.4c",
+  "5.5a",
+  "5.5b",
+  "5.5c"
+ ],
+ "reqs": "EXP-05, §11.4",
+ "rows": [
+  {
+   "id": "5.1",
+   "title": "Loading",
+   "ids": [
+    "5.1a",
+    "5.1b",
+    "5.1c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "5.2",
+   "title": "Next page loading",
+   "ids": [
+    "5.2a",
+    "5.2b",
+    "5.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "5.3",
+   "title": "Next page failed",
+   "ids": [
+    "5.3a",
+    "5.3b",
+    "5.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "error"
+   }
+  },
+  {
+   "id": "5.4",
+   "title": "End of the list",
+   "ids": [
+    "5.4a",
+    "5.4b",
+    "5.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "end"
+   }
+  },
+  {
+   "id": "5.5",
+   "title": "Offline: the saved pages, then “Connect to load more”",
+   "ids": [
+    "5.5a",
+    "5.5b",
+    "5.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "offline"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

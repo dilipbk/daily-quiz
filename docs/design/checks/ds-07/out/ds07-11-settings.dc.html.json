@@ -1,0 +1,80 @@
+{
+ "file": "ds07-11-settings.dc.html",
+ "n": 11,
+ "title": "11 Settings",
+ "w": 2244,
+ "h": 3070,
+ "frames": 7,
+ "ids": [
+  "11.1a",
+  "11.1b",
+  "11.1c",
+  "11.1d",
+  "11.2a",
+  "11.2b",
+  "11.2c"
+ ],
+ "reqs": "§7.11, §8.3 settings/index, ONB-08, q7, A11Y-01, A11Y-03, A11Y-07",
+ "rows": [
+  {
+   "id": "11.1",
+   "title": "Signed in",
+   "ids": [
+    "11.1a",
+    "11.1b",
+    "11.1c",
+    "11.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Account",
+     "Play",
+     "Notifications",
+     "Accessibility",
+     "Sound and haptics",
+     "Language",
+     "Privacy",
+     "Blocked users",
+     "Help",
+     "About"
+    ]
+   }
+  },
+  {
+   "id": "11.2",
+   "title": "Guest",
+   "ids": [
+    "11.2a",
+    "11.2b",
+    "11.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Account",
+     "Play",
+     "Notifications",
+     "Accessibility",
+     "Sound and haptics",
+     "Language",
+     "Privacy",
+     "Blocked users",
+     "Help",
+     "About"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

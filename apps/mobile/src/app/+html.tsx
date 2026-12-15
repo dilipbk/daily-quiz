@@ -4,7 +4,7 @@ import { useServerUnistyles } from 'react-native-unistyles/server';
 
 // Web only. The server renders this document, so Unistyles has to be configured here too,
 // and its styles emitted after the page content.
-import '../unistyles';
+import '../design-system/theme/unistyles';
 
 // With `web.output: "server"` on SDK 58, Expo Router hands the stylesheet, the script tags
 // and the fonts to the root document through this context. A custom root that doesn't

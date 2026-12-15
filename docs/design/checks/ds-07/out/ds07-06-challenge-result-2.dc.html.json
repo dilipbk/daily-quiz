@@ -1,0 +1,95 @@
+{
+ "file": "ds07-06-challenge-result-2.dc.html",
+ "n": 6,
+ "title": "6 Challenge result and comparison (2 of 3)",
+ "w": 2696,
+ "h": 7804,
+ "frames": 11,
+ "ids": [
+  "6.5a",
+  "6.5b",
+  "6.5c",
+  "6.6a",
+  "6.6b",
+  "6.6c",
+  "6.6d",
+  "6.6e",
+  "6.7a",
+  "6.7b",
+  "6.7c"
+ ],
+ "reqs": "CHL-01, CHL-05, RES-01, RES-02, RES-05, BDG-01, ADR 0117 (q2), q14, q16, A11Y-01, A11Y-05",
+ "rows": [
+  {
+   "id": "6.5",
+   "title": "The opponent’s result, waiting to sync",
+   "ids": [
+    "6.5a",
+    "6.5b",
+    "6.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "6.6",
+   "title": "The comparison",
+   "ids": [
+    "6.6a",
+    "6.6b",
+    "6.6c",
+    "6.6d",
+    "6.6e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX",
+    "L"
+   ],
+   "machine": {
+    "result": [
+     "won"
+    ]
+   }
+  },
+  {
+   "id": "6.7",
+   "title": "Expired, with no opponent result",
+   "ids": [
+    "6.7a",
+    "6.7b",
+    "6.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "result": [
+     "expiredNone"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "6.5a:785/915",
+  "6.5b:785/915",
+  "6.5c:785/915",
+  "6.6a:811/915",
+  "6.6b:811/915",
+  "6.6c:811/915",
+  "6.6d:4707/4921",
+  "6.6e:811/915",
+  "6.7a:811/915",
+  "6.7b:811/915",
+  "6.7c:811/915"
+ ]
+}

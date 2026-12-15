@@ -1,0 +1,92 @@
+{
+ "file": "ds07-16-language.dc.html",
+ "n": 16,
+ "title": "16 Settings: Language",
+ "w": 2244,
+ "h": 3635,
+ "frames": 12,
+ "ids": [
+  "16.1a",
+  "16.1b",
+  "16.1c",
+  "16.1d",
+  "16.2a",
+  "16.2b",
+  "16.2c",
+  "16.2d",
+  "16.3a",
+  "16.3b",
+  "16.3c",
+  "16.3d"
+ ],
+ "reqs": "§7.11 Language, L10N-03, L10N-11, q8, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "16.1",
+   "title": "The group",
+   "ids": [
+    "16.1a",
+    "16.1b",
+    "16.1c",
+    "16.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Language",
+     "Language: App language",
+     "Language: Content languages"
+    ]
+   }
+  },
+  {
+   "id": "16.2",
+   "title": "The app-language list",
+   "ids": [
+    "16.2a",
+    "16.2b",
+    "16.2c",
+    "16.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Language: App language"
+    ]
+   }
+  },
+  {
+   "id": "16.3",
+   "title": "The content-language list",
+   "ids": [
+    "16.3a",
+    "16.3b",
+    "16.3c",
+    "16.3d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Language: Content languages"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

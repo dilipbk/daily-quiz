@@ -1,0 +1,42 @@
+{
+  "tabs": { "today": "Today", "explore": "Explore", "compete": "Compete", "profile": "Profile" },
+  "placeholder": { "body": "This screen is on its way." },
+  "profile": { "developer": "Developer" },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist.",
+    "home": "Go to Today"
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "retry": "Try again",
+    "rate_limited": "Too many tries. Wait a moment, then try again.",
+    "service_unavailable": "We can't reach the server right now. Try again soon.",
+    "internal_error": "Something went wrong on our side. Try again soon."
+  },
+  "dev": {
+    "title": "Developer",
+    "theme": "Theme",
+    "language": "Language",
+    "flagOverride": "Flag override: {name}",
+    "system": "System",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "hcLight": "High contrast light",
+      "hcDark": "High contrast dark"
+    },
+    "languages": { "en": "English", "en-XA": "Pseudo-locale" },
+    "flagStates": { "remote": "Remote", "on": "On", "off": "Off" },
+    "build": "Build",
+    "buildInfo": "{appEnv} · {version} · {apiUrl}",
+    "today": "Today is {now, date, long}",
+    "errors": "Errors",
+    "sendTestError": "Send a test error",
+    "throwInRender": "Throw in render",
+    "checks": "Hermes checks",
+    "runChecks": "Run the checks",
+    "checksSummary": "{passed, number} of {total, plural, one {# check} other {# checks}} passed",
+    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}"
+  }
+}

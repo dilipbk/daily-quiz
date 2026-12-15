@@ -280,21 +280,6 @@ export default defineConfig(
     rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
   },
   {
-    // The FND-05 smoke shell's files that hold literals, named one by one: there are no tokens
-    // (DS-11) or i18n (FE-01) to move them to yet. FE-01 replaces the shell and deletes this
-    // block (ADR 0102). Its other files, and every new file, are linted.
-    files: [
-      'apps/mobile/src/smoke/checks.ts',
-      'apps/mobile/src/smoke/render-strip.tsx',
-      'apps/mobile/src/smoke/results-list.tsx',
-      'apps/mobile/src/smoke/skia-swatch.tsx',
-      'apps/mobile/src/smoke/smoke-screen.tsx',
-      'apps/mobile/src/unistyles.ts',
-    ],
-    plugins: { repo },
-    rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
-  },
-  {
     // Every file of the API's source: no SQL library, no module's internals, no other's table.
     // apps/api/seed (the one writer outside a module) and apps/api/tests are outside src, so
     // outside these rules.

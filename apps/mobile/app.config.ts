@@ -59,7 +59,20 @@ const config: ExpoConfig = {
     'expo-image',
     'expo-video',
     'expo-sharing',
-    'expo-font',
+    [
+      'expo-font',
+      {
+        // The six weights DS-03 uses. Each file is its own family, named as the type tokens name it.
+        fonts: [
+          'Figtree-SemiBold',
+          'Figtree-Bold',
+          'Figtree-ExtraBold',
+          'Inter-Regular',
+          'Inter-Medium',
+          'Inter-Bold',
+        ].map((name) => `./assets/fonts/${name}.ttf`),
+      },
+    ],
     'expo-splash-screen',
     'expo-web-browser',
     'expo-asset',

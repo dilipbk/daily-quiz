@@ -1,0 +1,89 @@
+{
+ "file": "ds06-12-quiz-detail-conditions-2.dc.html",
+ "n": 12,
+ "title": "12 Quiz detail: conditions",
+ "w": 2244,
+ "h": 4999,
+ "frames": 10,
+ "ids": [
+  "12.5a",
+  "12.5b",
+  "12.5c",
+  "12.6a",
+  "12.6b",
+  "12.6c",
+  "12.6d",
+  "12.7a",
+  "12.7b",
+  "12.7c"
+ ],
+ "reqs": "PLAY-01, OFF-01, OFF-06, OFF-07, §11.4",
+ "rows": [
+  {
+   "id": "12.5",
+   "title": "Starting",
+   "ids": [
+    "12.5a",
+    "12.5b",
+    "12.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "12.6",
+   "title": "Offline, with the saved card",
+   "ids": [
+    "12.6a",
+    "12.6b",
+    "12.6c",
+    "12.6d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "offline"
+   }
+  },
+  {
+   "id": "12.7",
+   "title": "Offline, nothing saved",
+   "ids": [
+    "12.7a",
+    "12.7b",
+    "12.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "offline"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "12.5a:665/915",
+  "12.5b:665/915",
+  "12.5c:665/915",
+  "12.6a:703/915",
+  "12.6b:703/915",
+  "12.6c:703/915",
+  "12.6d:1672/2231"
+ ]
+}

@@ -7,3 +7,9 @@ declare module '*.png' {
   const source: number;
   export default source;
 }
+
+// A font import is an asset too, which `useFonts` accepts.
+declare module '*.ttf' {
+  const source: number;
+  export default source;
+}
