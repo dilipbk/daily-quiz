@@ -28,8 +28,8 @@ Two facts shaped the answers, read in the installed sources on 2026-12-15:
 
 4. The device credential is one SecureStore value, so a device id is never saved without its secret. It is saved and read back before `POST /auth/guest`, so an app killed at any point repeats the call with the same credential.
 5. A credential is made only after a read that succeeded and found nothing. A read that fails, a value that does not parse, and a refused credential never make a new one.
-6. The credential and the auth session's token are readable after the first unlock, on this device only. Neither appears in an error, a report, a log line or the query cache.
-7. A 401 `unauthenticated` renews the auth session once for every caller and repeats the request once. `expiresAt` is ignored, so a wrong clock signs nobody out.
+6. The credential and the auth session's token are readable after the first unlock, on this device only. Neither appears in an error, a report, a log line or the query cache, and the client follows no redirect, which could carry them to another host.
+7. A 401 `unauthenticated` renews the auth session once for every caller and repeats the request once. A refused token is not used again. `expiresAt` is ignored, so a wrong clock signs nobody out.
 
 **The query cache (FE-05b)**
 
@@ -58,7 +58,8 @@ Two facts shaped the answers, read in the installed sources on 2026-12-15:
 ## Consequences
 
 - **A reinstall differs by platform.** The iOS Keychain outlives the app, so the player is the same guest. Android removes the credential with the app, so the player is a new guest, unless they linked an account first. The same happens if Android cannot decrypt the entry.
-- Account deletion and sign-out must also delete the device credential (ADR 0106, decision 6).
+- On Android the read-back shows that the value is in memory, not that it reached the disk: the library ignores a failed disk write. A guest made then is lost when the app next stops.
+- Account deletion and sign-out must also delete the device credential (ADR 0106, decision 6), and drop the auth session the client holds in memory.
 - A refused credential is permanent for that install and has no way out in the app yet. It is reported once per launch.
 - Every update starts with an empty cache. Dailies that must survive one are FE-07's kept dailies, not this cache.
 - The web build has no SecureStore, so it calls public endpoints only until play in the browser (V1).
