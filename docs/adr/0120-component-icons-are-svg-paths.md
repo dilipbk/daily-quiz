@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `FE-02a` (issue #63) |
 | **Requirements** | Spec §12.1, §12.8; A11Y-06 |
@@ -28,4 +28,4 @@ Native chrome (tab bars, headers, menus and system sheets) keeps SF Symbols on i
 - A new mark is one line in the map, copied from the design checks. The map grows with FE-02b and FE-02c.
 - Icons take any theme colour and survive Android's high-contrast text and iOS Increase Contrast.
 - The app draws two icon families: its own inside components and the platform's in native chrome. The designs already draw them that way.
-- Android's tab icons are still Material Symbols and still blur in high contrast; that is native chrome, and goes to the proposed shell ticket.
+- Android's tab icons are still Material Symbols and still blur in high contrast; that is native chrome, and goes to FE-01b (#173).

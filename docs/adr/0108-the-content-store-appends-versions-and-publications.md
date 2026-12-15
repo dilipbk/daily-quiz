@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-12-13 |
-| **Amended** | 2026-12-13, CMS-01 (pull request 159, ADR 0111): the application's role can no longer clear `retired_at` or insert a publication; only the admin database role publishes, through an approve by a signed-in reviewer. A version may carry `edited_by`, and a `ContentRefusal` carries a reason. 2026-12-13, BE-13 (ADR 0114): a third kind, `collection`; a quiz publication holds a card; and a quiz is served only while none of its questions is retired, each at its live version, which closes the open consequence below |
+| **Amended** | 2026-12-13, CMS-01 (pull request 159, ADR 0111): the application's role can no longer clear `retired_at` or insert a publication; only the admin database role publishes, through an approve by a signed-in reviewer. A version may carry `edited_by`, and a `ContentRefusal` carries a reason. 2026-12-13, BE-13 (ADR 0114): a third kind, `collection`; a quiz publication holds a card; and a quiz is served only while none of its questions is retired, each at its live version, which closes the open consequence below. 2026-12-15, BE-05 (pull request 170, ADR 0119): a fourth kind, `daily`; the import stores dailies |
 | **Ticket** | `BE-04` |
 | **Requirements** | Spec §11.1, §11.2, §19.5; roadmap §7 (Data, queries and concurrency); ADRs 0082, 0091, 0092, 0096; `docs/plans/BE-04.md` D1 to D4 |
 
