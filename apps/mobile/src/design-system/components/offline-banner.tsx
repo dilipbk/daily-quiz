@@ -61,9 +61,7 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
     >
       <Icon name="offline" color={ink} />
       <Text variant="callout" style={styles.words}>
-        <Text variant="callout" weight={600}>
-          {t('offlineBanner.title')}
-        </Text>
+        <Text weight={600}>{t('offlineBanner.title')}</Text>
         {/* At the accessibility sizes the screen sets the sentence after its card (DS-03 13.5). */}
         {!large && ` ${detail}`}
       </Text>

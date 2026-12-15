@@ -20,6 +20,9 @@ export interface TappableProps {
   haptic?: HapticName;
   disabled?: boolean;
   busy?: boolean;
+  /** Leave out on a control that can't expand, or can't be selected. */
+  expanded?: boolean;
+  selected?: boolean;
   hitSlop?: Insets;
   /** Only as wide as its content, so the empty space beside it isn't a target. */
   hug?: boolean;
@@ -39,6 +42,8 @@ export function Tappable({
   haptic = 'selection',
   disabled,
   busy,
+  expanded,
+  selected,
   hitSlop,
   hug,
   style,
@@ -56,7 +61,7 @@ export function Tappable({
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy, expanded, selected }}
       // A busy button keeps its focus and its place in the reading order; it only ignores taps.
       disabled={disabled}
       hitSlop={hitSlop}
