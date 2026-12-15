@@ -134,9 +134,15 @@ describe('Skeleton (DS-03 13.7)', () => {
   });
 
   it('stands still under Reduce Motion (A11Y-04)', async () => {
-    jest.mocked(useReducedMotion).mockReturnValue(true);
-    await render(<Skeleton shape="text" />);
+    const pulses = (view: { toJSON: () => unknown }) =>
+      JSON.stringify(view.toJSON()).includes('animationName');
+    const view = await render(<Skeleton shape="text" />);
+    expect(pulses(view)).toBe(true);
+    // Only the fills pulse: the high-contrast edge is on the block, which stays solid.
     expect(styleOf(screen.getByRole('progressbar')).animationName).toBeUndefined();
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await view.rerender(<Skeleton shape="text" />);
+    expect(pulses(view)).toBe(false);
   });
 
   it('moves through its stages at 3, 6 and 10 s, and starts over with a new load', async () => {
@@ -207,7 +213,8 @@ describe('Toast (DS-03 13.4)', () => {
       jest.advanceTimersByTime(10_000);
     });
     expect(onDismiss).not.toHaveBeenCalled();
-    await fireEvent(bar, 'touchEnd');
+    // A scroll or a system gesture that takes the touch over cancels it.
+    await fireEvent(bar, 'touchCancel');
     await act(() => {
       jest.advanceTimersByTime(4000);
     });
@@ -232,6 +239,8 @@ describe('Toast (DS-03 13.4)', () => {
     });
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+    // The board draws a cross, so the words have the bar's width.
+    expect(screen.queryByText('Dismiss')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     jest.useRealTimers();

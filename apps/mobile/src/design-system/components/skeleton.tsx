@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { type PropsWithChildren, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, useWindowDimensions } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -40,29 +40,44 @@ export interface SkeletonProps {
   onRetry?: () => void;
 }
 
+/** Only the fill pulses; the block's high-contrast edge stays solid (DS-03 13.7). */
+function Block({ style, children }: PropsWithChildren<{ style: ViewStyle }>) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <View style={[styles.block, style]}>
+      <Animated.View style={[styles.fill, !reduceMotion && styles.pulse]} />
+      {children}
+    </View>
+  );
+}
+
+// An empty line of text makes the block as tall as the text it stands for, at any text size.
+const line = (width: `${number}%`) => (
+  <Block style={styles.line(width)}>
+    <Text> </Text>
+  </Block>
+);
+
 /** Blocks in the shape of what is coming, so the page doesn't jump when it lands (EXP-05). */
 export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
-  const { fontScale } = useWindowDimensions();
   const isSlow = slow === 'slow';
   useEffect(() => {
     if (isSlow) announce(t('skeleton.slowLine'));
   }, [isSlow, t]);
 
-  const line = (width: `${number}%`) => <View style={styles.line(width, fontScale)} />;
   return (
     <View style={styles.root}>
-      <Animated.View
+      <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={t(isSlow ? 'skeleton.slowLabel' : 'skeleton.label')}
         accessibilityState={{ busy: true }}
-        style={[styles.blocks, !reduceMotion && styles.pulse]}
+        style={styles.blocks}
       >
         {shape === 'card' && (
           <>
-            <View style={styles.picture} />
+            <Block style={styles.picture} />
             {line('70%')}
             {line('40%')}
           </>
@@ -70,7 +85,7 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
         {shape === 'rows' &&
           ['60%', '75%', '50%'].map((width) => (
             <View key={width} style={styles.row}>
-              <View style={styles.avatar} />
+              <Block style={styles.avatar} />
               <View style={styles.rowLines}>
                 {line(width as `${number}%`)}
                 {line('35%')}
@@ -84,7 +99,7 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
             {line('64%')}
           </>
         )}
-      </Animated.View>
+      </View>
       {slow === 'loading' && (
         // The progress bar above already says it.
         <Text variant="callout" accessibilityElementsHidden importantForAccessibility="no">
@@ -99,36 +114,28 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
   );
 }
 
-const styles = StyleSheet.create((theme) => {
-  const block = {
-    backgroundColor: theme.colors.surfaceSunken,
+const styles = StyleSheet.create((theme) => ({
+  root: { gap: theme.space.sm },
+  blocks: { gap: theme.space.md },
+  block: {
+    overflow: 'hidden',
     // In high contrast the fill alone is too faint to see.
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.borderStrong }),
-  };
-  return {
-    root: { gap: theme.space.sm },
-    blocks: { gap: theme.space.md },
-    pulse: {
-      animationName: { from: { opacity: 0.6 }, to: { opacity: 1 } },
-      animationDuration: theme.motion.slow.ms,
-      animationDirection: 'alternate',
-      animationIterationCount: 'infinite',
-    },
-    picture: { ...block, height: theme.size.avatarXl, borderRadius: theme.radius.md },
-    avatar: {
-      ...block,
-      width: theme.size.avatarMd,
-      height: theme.size.avatarMd,
-      borderRadius: theme.radius.pill,
-    },
-    row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-    rowLines: { flex: 1, gap: theme.space.sm },
-    // As tall as the text it stands for, so it grows with the text size.
-    line: (width: `${number}%`, fontScale: number) => ({
-      ...block,
-      width,
-      height: theme.type.body.lineHeight * fontScale,
-      borderRadius: theme.radius.sm,
-    }),
-  };
-});
+  },
+  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.colors.surfaceSunken },
+  pulse: {
+    animationName: { from: { opacity: 0.6 }, to: { opacity: 1 } },
+    animationDuration: theme.motion.slow.ms,
+    animationDirection: 'alternate',
+    animationIterationCount: 'infinite',
+  },
+  picture: { height: theme.size.avatarXl, borderRadius: theme.radius.md },
+  avatar: {
+    width: theme.size.avatarMd,
+    height: theme.size.avatarMd,
+    borderRadius: theme.radius.pill,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  rowLines: { flex: 1, gap: theme.space.sm },
+  line: (width: `${number}%`) => ({ width, borderRadius: theme.radius.sm }),
+}));

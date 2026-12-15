@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -55,11 +56,12 @@ export function Toast({
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
+  const large = useLargeText();
   const lifetime = toastLifetime({
     kind,
     hasAction: !!action,
     screenReader: useScreenReader(),
-    largeText: useLargeText(),
+    largeText: large,
   });
   const [touched, setTouched] = useState(false);
 
@@ -78,10 +80,7 @@ export function Toast({
   const entering = reduceMotion
     ? FadeIn.duration(theme.motion.fast.ms)
     : FadeInDown.duration(theme.motion.base.ms).withInitialValues({ translateY: theme.space.lg });
-  const actions = [
-    action,
-    lifetime === null ? { label: t('toast.dismiss'), onPress: onDismiss } : undefined,
-  ];
+  const iconSize = large ? 32 : 20;
   return (
     <Animated.View
       entering={entering.reduceMotion(ReduceMotion.Never)}
@@ -92,30 +91,54 @@ export function Toast({
       onTouchEnd={() => {
         setTouched(false);
       }}
+      onTouchCancel={() => {
+        setTouched(false);
+      }}
       onAccessibilityEscape={onDismiss}
       style={[styles.bar, styles[placement]]}
     >
-      <Icon name={icon} color={ink} />
-      <Text variant="callout" weight={500} color={ink} style={styles.message}>
-        {message}
-      </Text>
-      {actions.map(
-        (each) =>
-          each && (
+      <View style={[styles.content, large && styles.wholeRow]}>
+        <View
+          style={styles.icon}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {/* An empty line keeps the icon centred on the message's first line at any size. */}
+          <Text variant="callout">{'\u200B'}</Text>
+          <Icon name={icon} color={ink} size={iconSize} />
+        </View>
+        <Text variant="callout" weight={500} color={ink} style={styles.message}>
+          {message}
+        </Text>
+      </View>
+      {(action !== undefined || lifetime === null) && (
+        <View style={[styles.actions, large && styles.wholeRow]}>
+          {action && (
             <Tappable
-              key={each.label}
-              label={each.label}
-              onPress={each.onPress}
+              label={action.label}
+              onPress={action.onPress}
               ink={ink}
               ring={ink}
-              preview={each === action ? preview : undefined}
+              preview={preview}
               style={styles.action}
             >
               <Text variant="headline" weight={700} color={ink} style={styles.actionLabel}>
-                {each.label}
+                {action.label}
               </Text>
             </Tappable>
-          ),
+          )}
+          {lifetime === null && (
+            <Tappable
+              label={t('toast.dismiss')}
+              onPress={onDismiss}
+              ink={ink}
+              ring={ink}
+              style={styles.dismiss}
+            >
+              <Icon name="x" color={ink} size={iconSize} />
+            </Tappable>
+          )}
+        </View>
       )}
     </Animated.View>
   );
@@ -129,21 +152,35 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: theme.size.targetGap,
+    columnGap: theme.size.targetGap,
+    rowGap: theme.space.xs,
+    padding: theme.space.sm,
     paddingStart: theme.space.lg,
-    paddingEnd: theme.space.sm,
     borderRadius: theme.radius.lg,
     backgroundColor: theme.colors.brand,
     boxShadow: theme.shadow.float,
   },
   aboveTabs: { bottom: theme.space.sm },
   top: { top: theme.space.sm },
-  message: { flex: 1, minWidth: '40%', paddingVertical: theme.space.md },
+  content: { flex: 1, flexDirection: 'row', gap: theme.space.md, paddingVertical: theme.space.sm },
+  wholeRow: { flexBasis: '100%' },
+  icon: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' },
+  message: { flex: 1 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.size.targetGap },
   action: {
     minHeight: theme.size.targetBranded,
     minWidth: theme.size.targetBranded,
     justifyContent: 'center',
-    padding: theme.space.sm,
+    alignItems: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.pill,
+  },
+  dismiss: {
+    minHeight: theme.size.targetBranded,
+    minWidth: theme.size.targetBranded,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: theme.radius.pill,
   },
   actionLabel: { textDecorationLine: 'underline' },
 }));
