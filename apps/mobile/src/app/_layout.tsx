@@ -10,7 +10,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
-import { headerFonts } from '../design-system/theme/header-fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -22,9 +21,6 @@ export { ErrorBoundary } from '../lib/errors/error-boundary';
 initReporter(env.sentryDsn, env.appEnv);
 
 const queryClient = new QueryClient();
-
-// Each family is one weight's file, so the weight stays the default one.
-const font = (fontFamily: string) => ({ ...DefaultTheme.fonts.regular, fontFamily });
 
 function RootLayout() {
   const { t } = useTranslation();
@@ -49,7 +45,7 @@ function RootLayout() {
 
   if (!fontsLoaded) return null;
 
-  const { colors, type } = theme;
+  const { colors } = theme;
   const dark = rt.themeName === 'dark' || rt.themeName === 'hcDark';
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -66,16 +62,10 @@ function RootLayout() {
               border: colors.border,
               notification: colors.errorFill,
             },
-            fonts: {
-              ...DefaultTheme.fonts,
-              regular: font(type.body.fontFamily),
-              medium: font(type.caption.fontFamily),
-              bold: font(type.headline.fontFamily),
-              heavy: font(type.title1.fontFamily),
-            },
+            fonts: DefaultTheme.fonts,
           }}
         >
-          <Stack screenOptions={headerFonts}>
+          <Stack>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
           </Stack>
