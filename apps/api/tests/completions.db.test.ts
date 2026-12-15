@@ -15,7 +15,7 @@ import { createDb } from '../src/db/client.ts';
 import type { Pool } from '../src/db/pool.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { silentLogger } from '../src/observability/log.ts';
-import { countQueries, inParallel, useTestDatabase } from './db/harness.ts';
+import { countQueries, inParallel, useTestDatabase, waitingOnLock } from './db/harness.ts';
 import { guestOf, problemIn, recordingLogger, streamedRequest, trackedBody } from './support.ts';
 import type { Guest } from './support.ts';
 
@@ -167,23 +167,6 @@ const signalsOf = async (sessionId: string) =>
     )
   ).rows[0]?.signals;
 
-/** Waits until one session waits for a lock in a statement like `sql`. Not asked inside a transaction: one sees a single snapshot of pg_stat_activity. */
-async function waitingOnLock(sql: string): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        const { rows } = await db.pool.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE $1`,
-          [sql],
-        );
-        return rows[0]?.n;
-      },
-      { timeout: 4_000, interval: 20 },
-    )
-    .toBe(1);
-}
-
 describe('a completion is credited once (roadmap §7, OFF-03)', () => {
   it('BE-06 done-when: 50 parallel duplicates under one key create one completion, one XP event and one streak day', async () => {
     const player = await guest();
@@ -237,7 +220,7 @@ describe('a completion is credited once (roadmap §7, OFF-03)', () => {
         [sessionId, player.playerId, JSON.stringify(stored)],
       );
       const losing = complete(player, sessionId);
-      await waitingOnLock('insert into "completions"%');
+      await waitingOnLock(db, 'insert into "completions"%');
       await winner.query('COMMIT');
 
       expect(await losing).toEqual(stored);
@@ -319,7 +302,7 @@ describe('a completion is credited once (roadmap §7, OFF-03)', () => {
         [player.playerId],
       );
       const waiting = refusal(send(player, sessionId));
-      await waitingOnLock('%pg_advisory_xact_lock%');
+      await waitingOnLock(db, '%pg_advisory_xact_lock%');
       await owner.query(
         'DELETE FROM auth_sessions WHERE user_id = (SELECT id FROM auth_users WHERE player_id = $1)',
         [player.playerId],

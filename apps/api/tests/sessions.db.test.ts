@@ -20,7 +20,7 @@ import { createDb } from '../src/db/client.ts';
 import type { Pool } from '../src/db/pool.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { silentLogger } from '../src/observability/log.ts';
-import { inParallel, useTestDatabase } from './db/harness.ts';
+import { inParallel, useTestDatabase, waitingOnLock } from './db/harness.ts';
 import { NOW, problemIn } from './support.ts';
 
 // BE-05, ADR 0119: a player's session of a Global Daily is got or created on a unique key, and
@@ -197,17 +197,7 @@ describe('BE-05 done-when: get-or-create returns one session (roadmap §7)', () 
         [me.playerId, TODAY],
       );
       const losing = session(bearer, TODAY);
-      let waiting = 0;
-      for (let tries = 0; tries < 250 && waiting === 0; tries += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-        const { rows } = await winner.query<{ n: number }>(
-          `SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'
-              AND query ILIKE 'insert into "sessions"%'`,
-        );
-        waiting = rows[0]?.n ?? 0;
-      }
-      expect(waiting).toBe(1);
+      await waitingOnLock(db, 'insert into "sessions"%');
       await winner.query('COMMIT');
 
       expect(await losing).toMatchObject({

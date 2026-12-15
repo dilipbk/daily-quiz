@@ -272,3 +272,23 @@ export function expectIndexUsed(plan: unknown, indexName: string): void {
 export async function inParallel<T>(n: number, run: (i: number) => Promise<T>): Promise<T[]> {
   return Promise.all(Array.from({ length: n }, (_, i) => run(i)));
 }
+
+/**
+ * Waits until one session of the database waits for a lock in a statement like `pattern`. It asks
+ * on the pool, because a transaction sees one unchanging snapshot of `pg_stat_activity`.
+ */
+export async function waitingOnLock(db: TestDatabase, pattern: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const { rows } = await db.pool.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE $1`,
+          [pattern],
+        );
+        return rows[0]?.n;
+      },
+      { timeout: 4_000, interval: 20 },
+    )
+    .toBe(1);
+}
