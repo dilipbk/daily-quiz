@@ -1,20 +1,23 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { createRef } from 'react';
+import { AccessibilityInfo, StyleSheet, type HostInstance } from 'react-native';
+import { FadeIn, FadeInDown, StretchInY, useReducedMotion } from 'react-native-reanimated';
 
 import {
   Button,
   ErrorState,
   OfflineBanner,
   Skeleton,
+  Tappable,
   Text,
   Toast,
   toastLifetime,
   useSlowLoad,
 } from '.';
 import '../../lib/i18n';
+import { setFontScale } from '../../set-font-scale';
 
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -22,13 +25,21 @@ jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
 }));
 const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+const focusSent = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
 const styleOf = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as object) as Record<string, unknown>;
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(useReducedMotion).mockReturnValue(false);
+  setFontScale(1);
 });
+const drawn = () => JSON.stringify(screen.toJSON());
+const veils = () => drawn().split('"opacity":0.12').length - 1;
+const wait = (ms: number) =>
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
 
 describe('Text (A11Y-03)', () => {
   it('scales each variant by its own Dynamic Type style and never caps content', async () => {
@@ -57,6 +68,35 @@ describe('Text (A11Y-03)', () => {
       </Text>,
     );
     expect(styleOf(screen.getByText('Label')).fontFamily).toBe('Inter-Bold');
+  });
+
+  it('hands its ref the native text, which a screen reader can be sent to', async () => {
+    const ref = createRef<HostInstance>();
+    await render(<Text ref={ref}>Score</Text>);
+    expect(ref.current).not.toBeNull();
+  });
+
+  it('keeps the type and colour of the text around it unless it sets its own', async () => {
+    await render(
+      <Text variant="title2" weight={600} color="red">
+        Title <Text>plain</Text>
+        <Text weight={700}>bold</Text>
+        <Text variant="caption" color="blue">
+          own
+        </Text>
+      </Text>,
+    );
+    const title = styleOf(screen.getByText(/Title/));
+    const plain = styleOf(screen.getByText('plain'));
+    expect(plain.color).toBeUndefined();
+    expect(plain.fontSize).toBe(title.fontSize);
+    expect(plain.fontFamily).toBe(title.fontFamily);
+    expect(screen.getByText('plain').props.dynamicTypeRamp).toBe('title2');
+    expect(styleOf(screen.getByText('bold'))).toMatchObject({
+      fontSize: title.fontSize,
+      fontFamily: expect.stringMatching(/-Bold$/),
+    });
+    expect(styleOf(screen.getByText('own'))).toMatchObject({ fontSize: 12, color: 'blue' });
   });
 });
 
@@ -95,6 +135,20 @@ describe('Button (A11Y-01, A11Y-07)', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it('neither draws nor reads the reason once it is enabled', async () => {
+    await render(<Button label="Start" reason="Pick 1 more to start." onPress={jest.fn()} />);
+    expect(screen.getByRole('button').props.accessibilityHint).toBeUndefined();
+    expect(screen.queryByText('Pick 1 more to start.')).toBeNull();
+  });
+
+  it('squares its corners at large text, so a wrapped label keeps its letters (A11Y-03)', async () => {
+    setFontScale(3.2);
+    await render(
+      <Button variant="tertiary" align="start" label="Report a problem" onPress={jest.fn()} />,
+    );
+    expect(screen.getByRole('button').children[0]).toHaveStyle({ borderRadius: 24 });
+  });
+
   it('names an icon-only button by its action', async () => {
     await render(<Button iconOnly icon="share" label="Share result" onPress={jest.fn()} />);
     expect(screen.getByRole('button', { name: 'Share result' })).toBeOnTheScreen();
@@ -110,6 +164,22 @@ describe('Button (A11Y-01, A11Y-07)', () => {
     const button = screen.getByRole('button');
     expect(button.props.hitSlop).toEqual(hitSlop);
     expect(button.children[0]).toHaveStyle({ minHeight: height, minWidth: 48 });
+  });
+
+  it.each([
+    ['a tertiary', { variant: 'tertiary' }],
+    ['an icon-only button', { iconOnly: true, icon: 'share' }],
+  ] as const)('%s has a target of at least 48', async (_, props) => {
+    await render(<Button label="Share result" onPress={jest.fn()} {...props} />);
+    expect(screen.getByRole('button').children[0]).toHaveStyle({ minHeight: 48, minWidth: 48 });
+  });
+
+  it('turns its spinner, which only fades under Reduce Motion (A11Y-04)', async () => {
+    const view = await render(<Button label="Save" loading onPress={jest.fn()} />);
+    expect(drawn()).toMatch(/"animationName":{"from":{"transform":\[{"rotate"/);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await view.rerender(<Button label="Save" loading onPress={jest.fn()} />);
+    expect(drawn()).toMatch(/"animationName":{"0%":{"opacity"/);
   });
 
   it('does not sink under Reduce Motion: the veil alone shows the press (A11Y-04)', async () => {
@@ -128,7 +198,52 @@ describe('Button, icon only (DS-03 13.2)', () => {
   });
 });
 
+describe('Tappable (A11Y-01)', () => {
+  it('sinks under a veil while a finger holds it, and comes back up', async () => {
+    jest.useFakeTimers();
+    await render(<Tappable label="Read more" ink="black" onPress={jest.fn()} />);
+    const button = screen.getByRole('button');
+    const touch = { nativeEvent: {}, persist: jest.fn(), currentTarget: { measure: jest.fn() } };
+    await fireEvent(button, 'responderGrant', touch);
+    await wait(200);
+    expect(button.children[0]).toHaveStyle({ transform: [{ scale: 0.98 }] });
+    expect(veils()).toBe(1);
+    await fireEvent(button, 'responderRelease', touch);
+    await wait(200);
+    expect(button.children[0]).toHaveStyle({ transform: [{ scale: 1 }] });
+    expect(veils()).toBe(0);
+    jest.useRealTimers();
+  });
+
+  it('draws the focus ring only while it has focus', async () => {
+    await render(<Tappable label="Read more" ink="black" onPress={jest.fn()} />);
+    const button = screen.getByRole('button');
+    const ring = { outlineWidth: 3, outlineOffset: 3 };
+    await fireEvent(button, 'focus');
+    expect(button.children[0]).toHaveStyle(ring);
+    await fireEvent(button, 'blur');
+    expect(button.children[0]).not.toHaveStyle(ring);
+  });
+
+  it('says whether it is expanded or selected', async () => {
+    await render(
+      <Tappable label="Read more" ink="black" expanded={false} selected onPress={jest.fn()} />,
+    );
+    expect(screen.getByRole('button', { expanded: false, selected: true })).toBeOnTheScreen();
+  });
+});
+
 describe('Skeleton (DS-03 13.7)', () => {
+  it.each(['card', 'rows', 'text'] as const)(
+    'says "Loading…" under the first block of %s',
+    async (shape) => {
+      await render(<Skeleton shape={shape} slow="loading" />);
+      const blocks = screen.getByRole('progressbar').children;
+      expect(blocks[1]).toHaveTextContent('Loading…');
+      expect(blocks.length).toBeGreaterThan(2);
+    },
+  );
+
   it('is one busy progress indicator, and announces the slow state once', async () => {
     const view = await render(<Skeleton shape="card" />);
     expect(screen.getByRole('progressbar', { name: 'Loading', busy: true })).toBeOnTheScreen();
@@ -156,37 +271,61 @@ describe('Skeleton (DS-03 13.7)', () => {
 
   it('moves through its stages at 3, 6 and 10 s, and starts over with a new load', async () => {
     jest.useFakeTimers();
-    const hook = await renderHook(({ loading }: { loading: boolean }) => useSlowLoad(loading), {
-      initialProps: { loading: true },
-    });
+    const hook = await renderHook(
+      ({ loading, attempt }: { loading: boolean; attempt: number }) =>
+        useSlowLoad(loading, attempt),
+      { initialProps: { loading: true, attempt: 0 } },
+    );
     const after = async (ms: number) => {
-      await act(() => {
-        jest.advanceTimersByTime(ms);
-      });
+      await wait(ms);
       return hook.result.current;
     };
     expect(await after(2999)).toBe('none');
     expect(await after(1)).toBe('loading');
     expect(await after(3000)).toBe('slow');
     expect(await after(4000)).toBe('timedOut');
-    await hook.rerender({ loading: false });
+    // Try again while the load still runs: the 10 s start over, at the end or midway.
+    await hook.rerender({ loading: true, attempt: 1 });
+    expect(hook.result.current).toBe('none');
+    expect(await after(5000)).toBe('loading');
+    await hook.rerender({ loading: true, attempt: 2 });
+    expect(await after(5000)).toBe('loading');
+    expect(await after(4999)).toBe('slow');
+    expect(await after(1)).toBe('timedOut');
+    await hook.rerender({ loading: false, attempt: 2 });
     expect(hook.result.current).toBe('none');
     jest.useRealTimers();
   });
 });
 
 describe('ErrorState (DS-03 13.9)', () => {
-  it('announces its title, which is a heading, and offers Close only in a session', async () => {
-    const onClose = jest.fn();
-    await render(
-      <ErrorState
-        title="We couldn’t load today’s quiz"
-        action={{ label: 'Try again', onPress: jest.fn() }}
-        onClose={onClose}
-      />,
+  const title = 'We couldn’t load today’s quiz';
+  const action = { label: 'Try again', onPress: jest.fn() };
+
+  it('sends the screen reader to its heading, which says title and line in one go', async () => {
+    jest.useFakeTimers();
+    const body = 'Check your connection and try again.';
+    const view = await render(<ErrorState title={title} body={body} action={action} />);
+    const heading = screen.getByRole('header', { name: `${title}. ${body}` });
+    expect(heading).toHaveTextContent(title);
+    await wait(1000);
+    // A retry changes the button, not what went wrong, so focus stays where the player is.
+    await view.rerender(
+      <ErrorState title={title} body={body} action={{ ...action, loading: true }} />,
     );
-    expect(screen.getByRole('header')).toHaveTextContent('We couldn’t load today’s quiz');
-    expect(announced).toHaveBeenCalledWith('We couldn’t load today’s quiz');
+    await wait(1000);
+    expect(focusSent).toHaveBeenCalledTimes(1);
+    expect(focusSent).toHaveBeenCalledWith(expect.anything(), 'focus');
+    // Landing on the heading speaks it: an announcement as well would say it twice.
+    expect(announced).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  it('offers Close only in a session', async () => {
+    const onClose = jest.fn();
+    const view = await render(<ErrorState title={title} action={action} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    await view.rerender(<ErrorState title={title} action={action} onClose={onClose} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -214,6 +353,38 @@ describe('Toast (DS-03 13.4)', () => {
       jest.advanceTimersByTime(1000);
     });
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it('gives a new message its own 4 s', async () => {
+    jest.useFakeTimers();
+    const onDismiss = jest.fn();
+    const view = await render(<Toast message="Link copied" icon="link" onDismiss={onDismiss} />);
+    await wait(3500);
+    await view.rerender(<Toast message="Answer reported" icon="check" onDismiss={onDismiss} />);
+    await wait(3999);
+    expect(onDismiss).not.toHaveBeenCalled();
+    await wait(1);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it.each([
+    ['a screen reader', true, 1],
+    ['large text', false, 1.5],
+  ])('keeps its action within reach for %s', async (_, screenReader, fontScale) => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValueOnce(screenReader);
+    setFontScale(fontScale);
+    const onDismiss = jest.fn();
+    const undo = { label: 'Undo', onPress: jest.fn() };
+    await render(<Toast message="Saved" icon="check" action={undo} onDismiss={onDismiss} />);
+    await wait(60_000);
+    expect(onDismiss).not.toHaveBeenCalled();
+    for (const name of ['Undo', 'Dismiss']) {
+      const target = screen.getByRole('button', { name }).children[0];
+      expect(target).toHaveStyle({ minHeight: 48, minWidth: 48 });
+    }
     jest.useRealTimers();
   });
 
@@ -290,4 +461,18 @@ describe('OfflineBanner (DS-03 13.5)', () => {
     expect(screen.getByLabelText(`Offline. ${detail}`)).toBeOnTheScreen();
     expect(announced).toHaveBeenCalledTimes(1);
   });
+});
+
+it.each([
+  ['Toast', <Toast key="t" message="Saved" icon="check" onDismiss={jest.fn()} />, FadeInDown],
+  ['OfflineBanner', <OfflineBanner key="o" visible detail="Saved." />, StretchInY],
+] as const)('%s enters with a fade alone under Reduce Motion (A11Y-04)', async (_, part, moves) => {
+  // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
+  const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
+  const view = await render(part);
+  expect(entersWith(moves)).toBe(true);
+  await view.unmount();
+  jest.mocked(useReducedMotion).mockReturnValue(true);
+  await render(part);
+  expect(entersWith(FadeIn)).toBe(true);
 });

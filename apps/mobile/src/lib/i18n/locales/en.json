@@ -47,6 +47,7 @@
     "slowLine": "Still loading. Check your connection."
   },
   "errorState": {
+    "label": "{title}. {body}",
     "close": "Close"
   },
   "toast": {

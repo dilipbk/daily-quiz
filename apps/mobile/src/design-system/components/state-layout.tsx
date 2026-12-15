@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { type Ref, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { type HostInstance, ScrollView } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { announce } from '../../lib/a11y/announce';
+import { focusOn } from '../../lib/a11y/focus-on';
 import { Button } from './button';
 import { Mascot, type MascotPose } from './mascot';
 import { Text } from './text';
@@ -22,7 +22,14 @@ function StateLayout({
   action,
   pose,
   onClose,
-}: StateProps & { pose: MascotPose; onClose?: () => void }) {
+  titleRef,
+  titleLabel,
+}: StateProps & {
+  pose: MascotPose;
+  onClose?: () => void;
+  titleRef?: Ref<HostInstance>;
+  titleLabel?: string;
+}) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
@@ -32,7 +39,13 @@ function StateLayout({
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <Animated.View entering={fade.reduceMotion(ReduceMotion.Never)} style={styles.column}>
         <Mascot pose={pose} />
-        <Text variant="title3" accessibilityRole="header" style={styles.centred}>
+        <Text
+          ref={titleRef}
+          variant="title3"
+          accessibilityRole="header"
+          accessibilityLabel={titleLabel}
+          style={styles.centred}
+        >
           {title}
         </Text>
         {body !== undefined && (
@@ -54,11 +67,23 @@ export function EmptyState(props: StateProps) {
 
 /** What went wrong in plain words and one thing to do; in a session, also a way out. */
 export function ErrorState(props: StateProps & { onClose?: () => void }) {
-  const { title } = props;
+  const { title, body } = props;
+  const { t } = useTranslation();
+  const { theme } = useUnistyles();
+  const fadeMs = theme.motion.base.ms;
+  const titleRef = useRef<HostInstance>(null);
+  // Landing on the title is the announcement: a second, spoken one would say the title twice.
+  const spoken = body === undefined ? title : t('errorState.label', { title, body });
   useEffect(() => {
-    announce(title);
-  }, [title]);
-  return <StateLayout {...props} pose="sad" />;
+    // VoiceOver skips a view at zero opacity, so this waits for the fade.
+    const timer = setTimeout(() => {
+      focusOn(titleRef.current);
+    }, fadeMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [spoken, fadeMs]);
+  return <StateLayout {...props} pose="sad" titleRef={titleRef} titleLabel={spoken} />;
 }
 
 const styles = StyleSheet.create((theme) => ({

@@ -24,7 +24,7 @@ export interface ButtonProps {
   align?: 'center' | 'start';
   loading?: boolean;
   disabled?: boolean;
-  /** Why it is disabled: drawn under the button and read as its hint. */
+  /** Why it is disabled: drawn under the button and read as its hint, only while it is. */
   reason?: string;
   /** On a paper in this category's colour, the paper's own inks turned inside out. */
   paper?: keyof Theme['category'];
@@ -72,7 +72,7 @@ export function Button(props: ButtonProps) {
   const button = (
     <Tappable
       label={label}
-      hint={props.reason}
+      hint={props.disabled ? props.reason : undefined}
       onPress={onPress}
       ink={fg}
       ring={props.paper && bg}
@@ -85,7 +85,8 @@ export function Button(props: ButtonProps) {
       preview={props.preview}
       style={[
         styles.button,
-        tertiary ? styles.tertiary(props.align) : styles.capsule(size, large),
+        styles.corners(large),
+        tertiary ? styles.tertiary(props.align) : styles.capsule(size),
         iconOnly && styles.iconOnly,
         { backgroundColor: bg },
         !tertiary && props.disabled && styles.disabledEdge,
@@ -113,32 +114,33 @@ export function Button(props: ButtonProps) {
   return (
     <View style={styles.withReason}>
       {button}
-      <Text
-        variant="footnote"
-        color={theme.colors.textSecondary}
-        style={styles.reason}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {props.reason}
-      </Text>
+      {props.disabled && (
+        <Text
+          variant="footnote"
+          color={theme.colors.textSecondary}
+          style={styles.reason}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          {props.reason}
+        </Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   button: { justifyContent: 'center', minWidth: theme.size.targetBranded },
-  capsule: (size: 'L' | 'M' | 'S', large: boolean) => ({
+  // A wrapped label in a full pill would be an oval, and the pill would cut its letters.
+  corners: (large: boolean) => ({ borderRadius: large ? theme.radius.xl : theme.radius.pill }),
+  capsule: (size: 'L' | 'M' | 'S') => ({
     minHeight: theme.size[`button${size}`],
     paddingHorizontal: theme.space.xl,
     paddingVertical: theme.space.sm,
-    // A wrapped label in a full pill would be an oval.
-    borderRadius: large ? theme.radius.xl : theme.radius.pill,
   }),
   tertiary: (align: 'center' | 'start' = 'center') => ({
     minHeight: theme.size.targetBranded,
     padding: theme.space.sm,
-    borderRadius: theme.radius.pill,
     marginStart: align === 'start' ? -theme.space.sm : 0,
   }),
   iconOnly: {

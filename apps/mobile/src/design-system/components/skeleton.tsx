@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { Fragment, type PropsWithChildren, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -17,8 +17,11 @@ const stages = [
   [10_000, 'timedOut'],
 ] as const;
 
-/** How long a load has run: a line at 3 s, advice at 6 s, and at 10 s the screen shows ErrorState. */
-export function useSlowLoad(loading: boolean): SlowStage {
+/**
+ * How long a load has run: a line at 3 s, advice at 6 s, and at 10 s the screen shows ErrorState.
+ * Count `attempt` up on each "Try again": a refetch keeps `loading` true, and the clock restarts.
+ */
+export function useSlowLoad(loading: boolean, attempt: number): SlowStage {
   const [stage, setStage] = useState<SlowStage>('none');
   useEffect(() => {
     if (!loading) return;
@@ -31,7 +34,7 @@ export function useSlowLoad(loading: boolean): SlowStage {
       timers.forEach(clearTimeout);
       setStage('none');
     };
-  }, [loading]);
+  }, [loading, attempt]);
   return stage;
 }
 
@@ -66,6 +69,7 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
   useEffect(() => {
     if (isSlow) announce(t('skeleton.slowLine'));
   }, [isSlow, t]);
+  const loadingLine = slow === 'loading' && <Text variant="callout">{t('skeleton.line')}</Text>;
 
   return (
     <View style={styles.root}>
@@ -79,34 +83,33 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
         {shape === 'card' && (
           <>
             <Block style={styles.picture} />
+            {loadingLine}
             {line('70%')}
             {line('40%')}
           </>
         )}
         {shape === 'rows' &&
-          (['60%', '75%', '50%'] as const).map((width) => (
-            <View key={width} style={styles.row}>
-              <Block style={styles.avatar} />
-              <View style={styles.rowLines}>
-                {line(width)}
-                {line('35%')}
+          (['60%', '75%', '50%'] as const).map((width, index) => (
+            <Fragment key={width}>
+              <View style={styles.row}>
+                <Block style={styles.avatar} />
+                <View style={styles.rowLines}>
+                  {line(width)}
+                  {line('35%')}
+                </View>
               </View>
-            </View>
+              {index === 0 && loadingLine}
+            </Fragment>
           ))}
         {shape === 'text' && (
           <>
             {line('100%')}
+            {loadingLine}
             {line('92%')}
             {line('64%')}
           </>
         )}
       </View>
-      {slow === 'loading' && (
-        // The progress bar above already says it.
-        <Text variant="callout" accessibilityElementsHidden importantForAccessibility="no">
-          {t('skeleton.line')}
-        </Text>
-      )}
       {isSlow && <Text variant="callout">{t('skeleton.slowLine')}</Text>}
       {isSlow && onRetry && (
         <Button variant="tertiary" align="start" label={t('errors.retry')} onPress={onRetry} />

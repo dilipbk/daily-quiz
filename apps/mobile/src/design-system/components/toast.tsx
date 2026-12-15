@@ -77,7 +77,8 @@ export function Toast({
     return () => {
       clearTimeout(timer);
     };
-  }, [lifetime, touched]);
+    // A new message starts its own clock.
+  }, [lifetime, touched, message]);
 
   const ink = theme.colors.brandContrast;
   const entering = reduceMotion
