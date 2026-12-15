@@ -6,7 +6,7 @@
 | **Date** | 2026-11-14 |
 | **Ticket** | `FND-03` |
 | **Requirements** | Spec §20, PRIV-04; roadmap §3.1 (Analytics and flags), §7 ("Every new feature sits behind a flag") |
-| **Amended** | 2026-12-15, FE-01 (issue #62): the open point is settled. Kill switches and feature flags read `GET /config`, not PostHog: it is first-party, works with analytics consent off and before analytics start, and `configCoreSchema` keeps the flags readable when the tunables are not. The last good flags are kept on the device; compiled-in defaults are off for a feature flag and on for a kill switch. PostHog keeps analytics and experiments (FE-21). |
+| **Amended** | 2026-12-15, FE-01 (issue #62): the open point is settled. The app reads kill switches and feature flags from `GET /config`, not from PostHog: `GET /config` is first-party, works with analytics consent off and before analytics start, and `configCoreSchema` keeps the flags readable when the tunables are not. The last good flags are kept on the device; compiled-in defaults are off for a feature flag and on for a kill switch. PostHog keeps analytics and experiments (FE-21). |
 
 ## Context
 
