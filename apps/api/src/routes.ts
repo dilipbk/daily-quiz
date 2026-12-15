@@ -7,6 +7,7 @@ import { catalogueHandlers, dailyHandlers } from './content/index.ts';
 import type { Db } from './db/client.ts';
 import type { Handlers } from './http/route.ts';
 import { createIdentityModule, type IdentityService } from './identity/index.ts';
+import { progressHandlers } from './progress/index.ts';
 import { sessionsHandlers } from './sessions/index.ts';
 
 /** What the modules are built with, one service per area that has a handler. */
@@ -14,7 +15,7 @@ export interface Services {
   readonly config: ConfigService;
   /** Left out, the identity endpoints answer 404: an app built without a database. */
   readonly identity?: IdentityService;
-  /** The application's database; left out, the catalogue, dailies and sessions answer 404. */
+  /** The application's database; left out, the catalogue, dailies, sessions and progress answer 404. */
   readonly db?: Db;
 }
 
@@ -22,6 +23,11 @@ export function handlersOf({ config, identity, db }: Services): Handlers<typeof 
   return {
     ...createConfigModule({ service: config }).handlers,
     ...(identity && createIdentityModule({ service: identity }).handlers),
-    ...(db && { ...catalogueHandlers(db), ...dailyHandlers(db), ...sessionsHandlers(db) }),
+    ...(db && {
+      ...catalogueHandlers(db),
+      ...dailyHandlers(db),
+      ...progressHandlers(db),
+      ...sessionsHandlers(db),
+    }),
   };
 }

@@ -157,6 +157,8 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getMe: 4,
   updateMe: 9,
   putDevice: 4,
+  // ADR 0121: the ledgers and the stored figures are one statement.
+  getProgress: 4,
   // The catalogue (ADR 0114): the taxonomy is code, and each list or detail is one select.
   getDomains: 1,
   getTopic: 1,
@@ -307,6 +309,7 @@ describe('the budget of every request', () => {
           timeZone: 'UTC',
           pushToken: null,
         }),
+      getProgress: () => send('/me/progress?timeZone=UTC&utcOffsetMinutes=0', bearer),
     };
     for (const [name, call] of Object.entries(calls)) {
       const response = await expectExactQueries(db, HANDLER_BUDGETS[name] ?? 0, call);
