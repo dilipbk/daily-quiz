@@ -60,6 +60,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0115 | DS-04 (in use) |
 | 0116 | DS-06 (in use) |
 | 0117 | DS-07 (in use) |
+| 0118 | FE-01 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -86,7 +87,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | Mobile: i18n | 0044 | expo-localization and i18next with ICU messages |
 | Mobile: Auth (device) | 0045 | Better Auth's Expo client, with native Apple and Google sign-in |
 | Mobile: Notifications | 0046 | expo-notifications with the Expo push service |
-| Mobile: Analytics and flags | 0047 | PostHog for analytics, feature flags and experiments |
+| Mobile: Analytics and flags | 0047 | PostHog for analytics and experiments; feature flags and kill switches come from `GET /config` (amended by FE-01) |
 | Mobile: Crashes and performance | 0048 | Sentry for crashes, EAS Observe for startup and navigation timing |
 | Mobile: Updates | 0049 | expo-updates and EAS Update, with fingerprint runtime versions |
 | Mobile: Tests | 0050 | Jest and Testing Library for the app, Maestro for end-to-end tests |
@@ -228,3 +229,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0117 | One person takes a challenge, the first to accept; points decide and equal points is a draw; a first launch from a challenge link starts with the age screen; Report on a player and Block (player) live in the challenge screens' menus until profiles exist; profile visibility is V1; the MVP has three notification channels |
+
+## App shell (FE-01)
+
+| ADR | Decision |
+|---|---|
+| 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1 (it amends roadmap §2, rules 1 and 2), and FE-01 exports the tokens |

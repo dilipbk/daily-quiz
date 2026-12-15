@@ -2,7 +2,7 @@
   "name": "@repo/mobile",
   "version": "0.0.0",
   "private": true,
-  "description": "The Expo app: iOS, Android and web. An empty SDK 58 shell until FE-01.",
+  "description": "The Expo app: iOS, Android and web.",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -22,6 +22,8 @@
     "@formatjs/intl-locale": "^5.4.3",
     "@formatjs/intl-pluralrules": "^7.0.4",
     "@react-native-google-signin/google-signin": "17.0.0",
+    "@repo/contracts": "workspace:*",
+    "@repo/design-tokens": "workspace:*",
     "@repo/game-rules": "workspace:*",
     "@repo/quiz-engine": "workspace:*",
     "@sentry/react-native": "~8.28.0",

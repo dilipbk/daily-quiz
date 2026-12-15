@@ -1,6 +1,6 @@
 # @repo/mobile
 
-The Expo app: iOS, Android and web. Until FE-01 it is an empty SDK 58 shell whose one screen is a smoke report: it renders each visual library once and runs one check per planned library (`src/smoke/`). What it proved, and on which versions, is in `docs/adr/0006-mobile-native-baseline-on-sdk-58.md` and `docs/plans/FND-05-evidence/`.
+The Expo app: iOS, Android and web. FE-01 built the shell: four tabs, themes from tokens, i18n, flags, error boundaries and a developer menu. The screens are placeholders until their tickets.
 
 ## Run it locally
 
@@ -29,7 +29,6 @@ Known rough edges on Expo CLI 58.1.20:
 - `expo run:android` builds and installs, then fails its own launch step. Start the dev server with `pnpm start`, then open the app by hand:
   `adb reverse tcp:8081 tcp:8081 && adb shell am start -a android.intent.action.VIEW -d "dailyquiz://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"`.
 - After changing `app.config.ts` or any dependency, run `expo prebuild --clean` again: Gradle doesn't notice a changed dependency and reuses the old JavaScript bundle.
-- The smoke report is also logged, one `[smoke]` line per check: `adb logcat -s ReactNativeJS`, or `xcrun simctl spawn booted log stream --level info --predicate 'eventMessage CONTAINS "[smoke]"'`.
 
 ## Checks
 
@@ -42,3 +41,13 @@ scripts/check-page-size.sh android/app/build/outputs/apk/release/app-release.apk
 ## Not wired yet
 
 Everything that needs an account waits for the EAS half of FND-05: `eas.json`, the EAS project id, EAS Update, `expo-observe` (ADR 0009), the Sign in with Apple entitlement (ADR 0010), Sentry and PostHog keys, Google client ids, push credentials and the real bundle identifier. The identity in `app.config.ts` is a placeholder and must never be uploaded.
+
+## The shell (FE-01)
+
+- **Environment.** Copy `.env.example` to `.env.local`. `src/lib/env.ts` parses the `EXPO_PUBLIC_*` variables at start-up and throws naming a bad one.
+- **Themes.** `@repo/design-tokens` builds `light`, `dark`, `hcLight` and `hcDark` from `docs/design/tokens.json`. The app picks one from the stored preference, the system scheme and the system contrast setting (`src/design-system/theme`).
+- **Fonts.** `assets/fonts` holds Figtree 600, 700 and 800 (github.com/erikdkennedy/figtree, commit 032dfa7) and Inter 400, 500 and 700 (rsms/inter release v4.1, `extras/ttf`), each with its upstream OFL 1.1 text beside it. DS-12 confirms the licences for the store build.
+- **Strings.** Every string is an ICU message in `src/lib/i18n/locales/en.json`. The pseudo-locale is `en-XA`: set an Android device to it, pick it in the developer menu, or set `EXPO_PUBLIC_LOCALE=en-XA`.
+- **Flags.** `useFlag(name)` reads the flags of `GET /config` (ADR 0047), kept on the device. A new flag gets a default in `src/lib/flags/flags.ts`.
+- **Errors.** Every route file exports `ErrorBoundary` from `src/lib/errors`; a test in `packages/config/tests` fails when one doesn't.
+- **Developer menu.** Profile, then Developer, or `dailyquiz://dev`; not in production. Theme, language, flag overrides (development builds), a test error, and the Hermes checks.
