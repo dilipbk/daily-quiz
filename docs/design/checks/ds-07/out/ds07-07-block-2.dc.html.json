@@ -1,0 +1,58 @@
+{
+ "file": "ds07-07-block-2.dc.html",
+ "n": 7,
+ "title": "7 Block (2 of 2)",
+ "w": 1792,
+ "h": 2604,
+ "frames": 6,
+ "ids": [
+  "7.3a",
+  "7.3b",
+  "7.3c",
+  "7.4a",
+  "7.4b",
+  "7.4c"
+ ],
+ "reqs": "SOC-03, SAFE-02, ADR 0117 (q4), q13, A11Y-01, A11Y-05, A11Y-07",
+ "rows": [
+  {
+   "id": "7.3",
+   "title": "Blocked: back to Compete, with Undo",
+   "ids": [
+    "7.3a",
+    "7.3b",
+    "7.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "7.4",
+   "title": "Offline",
+   "ids": [
+    "7.4a",
+    "7.4b",
+    "7.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "7.3a:735/915",
+  "7.3b:735/915",
+  "7.3c:733/915",
+  "7.4a:735/915",
+  "7.4b:735/915",
+  "7.4c:733/915"
+ ]
+}

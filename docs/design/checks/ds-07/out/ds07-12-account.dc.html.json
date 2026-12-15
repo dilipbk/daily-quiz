@@ -1,0 +1,73 @@
+{
+ "file": "ds07-12-account.dc.html",
+ "n": 12,
+ "title": "12 Settings: Account",
+ "w": 2244,
+ "h": 2782,
+ "frames": 7,
+ "ids": [
+  "12.1a",
+  "12.1b",
+  "12.1c",
+  "12.1d",
+  "12.2a",
+  "12.2b",
+  "12.2c"
+ ],
+ "reqs": "§7.11 Account, ONB-04, ONB-08, PRF-02, DS-05 boards 7, 11, 12, 13, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "12.1",
+   "title": "Signed in",
+   "ids": [
+    "12.1a",
+    "12.1b",
+    "12.1c",
+    "12.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Account",
+     "Account: Username",
+     "Account: Avatar",
+     "Account: Email",
+     "Account: Linked sign-in providers",
+     "Account: Sign out"
+    ]
+   }
+  },
+  {
+   "id": "12.2",
+   "title": "Guest",
+   "ids": [
+    "12.2a",
+    "12.2b",
+    "12.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Account",
+     "Account: Username",
+     "Account: Avatar"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "12.2a:811/915",
+  "12.2b:811/915",
+  "12.2c:811/915"
+ ]
+}

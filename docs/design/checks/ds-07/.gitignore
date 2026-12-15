@@ -1,0 +1,5 @@
+out/_probe-*
+out/full*.png
+out/shot-*.png
+out/canvas-base.json
+out/*.dc.html

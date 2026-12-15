@@ -1,0 +1,100 @@
+{
+ "file": "ds07-18-blocked-users.dc.html",
+ "n": 18,
+ "title": "18 Settings: Blocked players",
+ "w": 2244,
+ "h": 4793,
+ "frames": 13,
+ "ids": [
+  "18.1a",
+  "18.1b",
+  "18.1c",
+  "18.1d",
+  "18.2a",
+  "18.2b",
+  "18.2c",
+  "18.3a",
+  "18.3b",
+  "18.3c",
+  "18.4a",
+  "18.4b",
+  "18.4c"
+ ],
+ "reqs": "§7.11 Blocked users, SOC-03, SAFE-02, ADR 0117 (q4), q13, OFF-03, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "18.1",
+   "title": "The list",
+   "ids": [
+    "18.1a",
+    "18.1b",
+    "18.1c",
+    "18.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Blocked users",
+     "Blocked users: List",
+     "Blocked users: Unblock"
+    ]
+   }
+  },
+  {
+   "id": "18.2",
+   "title": "Empty",
+   "ids": [
+    "18.2a",
+    "18.2b",
+    "18.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "18.3",
+   "title": "Unblocked, with Undo",
+   "ids": [
+    "18.3a",
+    "18.3b",
+    "18.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "set": [
+     "Blocked users: Unblock"
+    ]
+   }
+  },
+  {
+   "id": "18.4",
+   "title": "Offline",
+   "ids": [
+    "18.4a",
+    "18.4b",
+    "18.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

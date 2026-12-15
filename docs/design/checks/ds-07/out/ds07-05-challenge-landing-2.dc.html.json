@@ -1,0 +1,117 @@
+{
+ "file": "ds07-05-challenge-landing-2.dc.html",
+ "n": 5,
+ "title": "5 Challenge landing (2 of 3)",
+ "w": 1792,
+ "h": 4893,
+ "frames": 12,
+ "ids": [
+  "5.5a",
+  "5.5b",
+  "5.5c",
+  "5.6a",
+  "5.6b",
+  "5.6c",
+  "5.7a",
+  "5.7b",
+  "5.7c",
+  "5.8a",
+  "5.8b",
+  "5.8c"
+ ],
+ "reqs": "CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "5.5",
+   "title": "Expired",
+   "ids": [
+    "5.5a",
+    "5.5b",
+    "5.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "landing": [
+     "expired"
+    ]
+   }
+  },
+  {
+   "id": "5.6",
+   "title": "Not available: no such code, or blocked",
+   "ids": [
+    "5.6a",
+    "5.6b",
+    "5.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "landing": [
+     "notAvailable"
+    ]
+   }
+  },
+  {
+   "id": "5.7",
+   "title": "Your own challenge",
+   "ids": [
+    "5.7a",
+    "5.7b",
+    "5.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "landing": [
+     "waiting",
+     "own"
+    ]
+   }
+  },
+  {
+   "id": "5.8",
+   "title": "Already taken",
+   "ids": [
+    "5.8a",
+    "5.8b",
+    "5.8c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "landing": [
+     "taken"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "5.5a:811/915",
+  "5.5b:811/915",
+  "5.5c:811/915",
+  "5.6a:811/915",
+  "5.6b:811/915",
+  "5.6c:811/915",
+  "5.7a:811/915",
+  "5.7b:811/915",
+  "5.7c:811/915",
+  "5.8a:811/915",
+  "5.8b:811/915",
+  "5.8c:811/915"
+ ]
+}
