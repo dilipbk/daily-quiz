@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import * as Reanimated from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import {
   Button,
@@ -14,14 +14,20 @@ import {
   toastLifetime,
   useSlowLoad,
 } from '.';
+import '../../lib/i18n';
 
-jest.mock('expo-haptics');
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: { Light: 'light' },
+  impactAsync: jest.fn(() => Promise.resolve()),
+  selectionAsync: jest.fn(() => Promise.resolve()),
+}));
 const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const styleOf = (element: { props: { style?: unknown } }) =>
   StyleSheet.flatten(element.props.style as object) as Record<string, unknown>;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(useReducedMotion).mockReturnValue(false);
 });
 
 describe('Text (A11Y-03)', () => {
@@ -103,13 +109,13 @@ describe('Button (A11Y-01, A11Y-07)', () => {
     await render(<Button size={size} label="Go to Today" onPress={jest.fn()} />);
     const button = screen.getByRole('button');
     expect(button.props.hitSlop).toEqual(hitSlop);
-    expect(screen.toJSON()).toHaveStyle({ minHeight: height, minWidth: 48 });
+    expect(button.children[0]).toHaveStyle({ minHeight: height, minWidth: 48 });
   });
 
   it('does not sink under Reduce Motion: the veil alone shows the press (A11Y-04)', async () => {
-    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
     await render(<Button label="Play quiz" preview="pressed" onPress={jest.fn()} />);
-    expect(screen.toJSON()).toHaveStyle({ transform: [{ scale: 1 }] });
+    expect(screen.getByRole('button').children[0]).toHaveStyle({ transform: [{ scale: 1 }] });
   });
 });
 
@@ -128,18 +134,20 @@ describe('Skeleton (DS-03 13.7)', () => {
   });
 
   it('stands still under Reduce Motion (A11Y-04)', async () => {
-    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
     await render(<Skeleton shape="text" />);
     expect(styleOf(screen.getByRole('progressbar')).animationName).toBeUndefined();
   });
 
   it('moves through its stages at 3, 6 and 10 s, and starts over with a new load', async () => {
     jest.useFakeTimers();
-    const hook = await renderHook(({ loading }) => useSlowLoad(loading), {
+    const hook = await renderHook(({ loading }: { loading: boolean }) => useSlowLoad(loading), {
       initialProps: { loading: true },
     });
     const after = async (ms: number) => {
-      await act(() => jest.advanceTimersByTime(ms));
+      await act(() => {
+        jest.advanceTimersByTime(ms);
+      });
       return hook.result.current;
     };
     expect(await after(2999)).toBe('none');
@@ -192,12 +200,17 @@ describe('Toast (DS-03 13.4)', () => {
     expect(announced).toHaveBeenCalledWith('Link copied');
     expect(screen.queryByRole('button')).toBeNull();
 
-    const bar = screen.getByText('Link copied').parent?.parent;
+    // The event climbs to the bar, which holds the handler.
+    const bar = screen.getByText('Link copied');
     await fireEvent(bar, 'touchStart');
-    await act(() => jest.advanceTimersByTime(10_000));
+    await act(() => {
+      jest.advanceTimersByTime(10_000);
+    });
     expect(onDismiss).not.toHaveBeenCalled();
     await fireEvent(bar, 'touchEnd');
-    await act(() => jest.advanceTimersByTime(4000));
+    await act(() => {
+      jest.advanceTimersByTime(4000);
+    });
     expect(onDismiss).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
@@ -214,7 +227,9 @@ describe('Toast (DS-03 13.4)', () => {
         onDismiss={onDismiss}
       />,
     );
-    await act(() => jest.advanceTimersByTime(60_000));
+    await act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));

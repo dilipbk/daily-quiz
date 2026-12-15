@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { themeNames } from '@repo/design-tokens';
 import { render, screen } from '@testing-library/react-native';

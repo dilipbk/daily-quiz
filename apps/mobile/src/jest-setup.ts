@@ -7,5 +7,20 @@ jest.mock('@sentry/react-native', () => ({
   wrap: <T>(component: T) => component,
 }));
 
-// Jest has no native runtime for Reanimated, so Worklets takes its mock (see also jest.config.js).
-jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+// Reanimated 4 views don't mount under jest-expo, so tests get this stand-in. Add what you use.
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  // Every layout builder call (FadeIn.duration(150).reduceMotion(…)) returns the builder.
+  const builder: unknown = new Proxy(() => builder, { get: () => builder });
+  return {
+    __esModule: true,
+    default: { View },
+    useReducedMotion: jest.fn(() => false),
+    ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
+    FadeIn: builder,
+    FadeInDown: builder,
+    FadeOut: builder,
+    StretchInY: builder,
+    StretchOutY: builder,
+  };
+});
