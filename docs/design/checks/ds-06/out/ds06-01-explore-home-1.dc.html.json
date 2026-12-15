@@ -1,0 +1,63 @@
+{
+ "file": "ds06-01-explore-home-1.dc.html",
+ "n": 1,
+ "title": "1 Explore home",
+ "w": 2244,
+ "h": 6370,
+ "frames": 8,
+ "ids": [
+  "1.1a",
+  "1.1b",
+  "1.1c",
+  "1.1d",
+  "1.2a",
+  "1.2b",
+  "1.2c",
+  "1.2d"
+ ],
+ "reqs": "EXP-01, EXP-02, EXP-04, §8.1, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "1.1",
+   "title": "Default",
+   "ids": [
+    "1.1a",
+    "1.1b",
+    "1.1c",
+    "1.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "default"
+   }
+  },
+  {
+   "id": "1.2",
+   "title": "Scrolled to the category grid",
+   "ids": [
+    "1.2a",
+    "1.2b",
+    "1.2c",
+    "1.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "default"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

@@ -1,0 +1,81 @@
+{
+ "file": "ds06-08-search-results-1.dc.html",
+ "n": 8,
+ "title": "8 Search: results",
+ "w": 2244,
+ "h": 4859,
+ "frames": 10,
+ "ids": [
+  "8.1a",
+  "8.1b",
+  "8.1c",
+  "8.1d",
+  "8.2a",
+  "8.2b",
+  "8.2c",
+  "8.3a",
+  "8.3b",
+  "8.3c"
+ ],
+ "reqs": "EXP-03, EXP-04, EXP-05, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "8.1",
+   "title": "Results",
+   "ids": [
+    "8.1a",
+    "8.1b",
+    "8.1c",
+    "8.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "results"
+   }
+  },
+  {
+   "id": "8.2",
+   "title": "A typo still finds it",
+   "ids": [
+    "8.2a",
+    "8.2b",
+    "8.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "results"
+   }
+  },
+  {
+   "id": "8.3",
+   "title": "A category picked",
+   "ids": [
+    "8.3a",
+    "8.3b",
+    "8.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "filtered"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

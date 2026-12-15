@@ -1,0 +1,129 @@
+{
+ "file": "ds06-02-explore-conditions.dc.html",
+ "n": 2,
+ "title": "2 Explore home: conditions",
+ "w": 2696,
+ "h": 7184,
+ "frames": 18,
+ "ids": [
+  "2.1a",
+  "2.1b",
+  "2.1c",
+  "2.2a",
+  "2.2b",
+  "2.2c",
+  "2.2d",
+  "2.2e",
+  "2.3a",
+  "2.3b",
+  "2.3c",
+  "2.4a",
+  "2.4b",
+  "2.4c",
+  "2.4d",
+  "2.5a",
+  "2.5b",
+  "2.5c"
+ ],
+ "reqs": "EXP-01, EXP-05, OFF-06, OFF-07, §11.4",
+ "rows": [
+  {
+   "id": "2.1",
+   "title": "Loading",
+   "ids": [
+    "2.1a",
+    "2.1b",
+    "2.1c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "2.2",
+   "title": "Slow: after 3 s and after 6 s",
+   "ids": [
+    "2.2a",
+    "2.2b",
+    "2.2c",
+    "2.2d",
+    "2.2e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "slow"
+   }
+  },
+  {
+   "id": "2.3",
+   "title": "Error",
+   "ids": [
+    "2.3a",
+    "2.3b",
+    "2.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "error"
+   }
+  },
+  {
+   "id": "2.4",
+   "title": "Offline, with the saved copy",
+   "ids": [
+    "2.4a",
+    "2.4b",
+    "2.4c",
+    "2.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "offline"
+   }
+  },
+  {
+   "id": "2.5",
+   "title": "Offline, nothing saved",
+   "ids": [
+    "2.5a",
+    "2.5b",
+    "2.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Explore home",
+    "state": "offline"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
