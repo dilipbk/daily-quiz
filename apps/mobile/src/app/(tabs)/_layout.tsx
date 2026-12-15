@@ -20,6 +20,8 @@ export default function TabsLayout() {
       tintColor={colors.brand}
       backgroundColor={Platform.OS === 'android' ? colors.surface : undefined}
       indicatorColor={colors.brand}
+      // Material hides unselected labels at four tabs; DS-03 16.1 always shows them.
+      labelVisibilityMode="labeled"
       iconColor={{
         default: colors.textSecondary,
         selected: Platform.OS === 'android' ? colors.brandContrast : colors.brand,
