@@ -66,6 +66,12 @@ describe('a request (ADR 0041)', () => {
       Authorization: 'Bearer a-kept-token',
     });
   });
+
+  it('SEC-02: a redirect is refused, so the device secret goes to no other host', async () => {
+    const { client, fetchMock } = overHttp(json(configFixture));
+    await client.call(getConfig, {});
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ redirect: 'error' });
+  });
 });
 
 describe('an answer (ADR 0041)', () => {

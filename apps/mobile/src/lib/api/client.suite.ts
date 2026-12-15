@@ -17,15 +17,12 @@ export function describeClient(server: string, transport: () => Transport) {
     const sent = jest.fn<(endpointId: string) => void>();
     let secrets = memorySecrets();
 
+    const recorded: Transport = (request) => {
+      sent(request.endpoint.id);
+      return transport()(request);
+    };
     /** The app as it starts: a new client over what the device has kept. */
-    const launch = () =>
-      createClient({
-        secrets,
-        transport: (request) => {
-          sent(request.endpoint.id);
-          return transport()(request);
-        },
-      });
+    const launch = () => createClient({ secrets, transport: recorded });
     const sentIds = () => sent.mock.calls.map(([id]) => id);
     const loseToken = async (playerId: string) => {
       await secrets.set('auth-session', JSON.stringify({ playerId, token: deadToken }));
@@ -103,7 +100,7 @@ export function describeClient(server: string, transport: () => Transport) {
     });
 
     it('a player endpoint without a secret store fails without a request', async () => {
-      const client = createClient({ transport: transport() });
+      const client = createClient({ transport: recorded });
       await expect(client.call(getMe, {})).rejects.toMatchObject({ code: 'unauthenticated' });
       await expect(client.ensureGuest()).rejects.toMatchObject({ code: 'unauthenticated' });
       expect(sent).not.toHaveBeenCalled();

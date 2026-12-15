@@ -163,6 +163,54 @@ describe('the auth session (SEC-02)', () => {
     expect(did.filter((step) => step === 'me.get')).toHaveLength(2);
   });
 
+  it('SEC-02: a refused token is not used again, though its renewal failed', async () => {
+    const secrets = memorySecrets();
+    const server = fakeTransport();
+    await createClient({ secrets, transport: server }).ensureGuest();
+    await secrets.set('auth-session', JSON.stringify({ playerId: 'player-0001', token: 'dead' }));
+    let online = false;
+    const { client, did } = watched(secrets, (request) =>
+      request.endpoint === getMe || online ? server(request) : Promise.reject(new Error('offline')),
+    );
+    await expect(client.call(getMe, {})).rejects.toMatchObject({ code: 'network_error' });
+
+    online = true;
+    did.length = 0;
+    await expect(client.call(getMe, {})).resolves.toMatchObject({ playerId: 'player-0001' });
+    expect(did.filter((step) => !/^[gs]et /.test(step))).toEqual(['auth.guest', 'me.get']);
+  });
+
+  it('SEC-02: a 401 that arrives after the renewal takes its token, with no second one', async () => {
+    const secrets = memorySecrets();
+    const server = fakeTransport();
+    await createClient({ secrets, transport: server }).ensureGuest();
+    await secrets.set('auth-session', JSON.stringify({ playerId: 'player-0001', token: 'dead' }));
+    let releaseLate: () => void = () => undefined;
+    const late = new Promise<void>((resolve) => {
+      releaseLate = resolve;
+    });
+    let calls = 0;
+    const { client, did } = watched(secrets, async (request) => {
+      if (request.endpoint === getMe && (calls += 1) === 1) await late;
+      return server(request);
+    });
+    const slow = client.call(getMe, {});
+    await client.call(getMe, {});
+    releaseLate();
+    await expect(slow).resolves.toMatchObject({ playerId: 'player-0001' });
+    expect(did.filter((step) => step === 'auth.guest')).toHaveLength(1);
+  });
+
+  it('a call aborted already makes no guest', async () => {
+    const { client, did } = watched(memorySecrets());
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.call(getMe, {}, { signal: controller.signal })).rejects.toMatchObject({
+      code: 'aborted',
+    });
+    expect(did).toEqual([]);
+  });
+
   it('a 401 that is not the API asking for a sign-in renews nothing', async () => {
     const proxy: Transport = (request) =>
       request.endpoint === getMe
@@ -204,7 +252,6 @@ describe('where the secrets go (SEC-02)', () => {
     );
     const secrets = memorySecrets();
     const errors: unknown[] = [];
-    const tokens: string[] = [];
     const fake = fakeTransport();
 
     // Each server fails in its own way, and puts what it was sent into its answer or its failure.
@@ -231,15 +278,17 @@ describe('where the secrets go (SEC-02)', () => {
           },
         }),
     ];
+    await createClient({ secrets, transport: fake }).ensureGuest();
+    const session = (await secrets.get('auth-session')) ?? '';
+    const { token } = JSON.parse(session) as { token: string };
     for (const transport of servers) {
-      const client = createClient({ secrets, transport });
-      const query = { queryKey: [getMe.id], queryFn: () => client.call(getMe, {}), staleTime: 0 };
-      await queryClient.query(query).catch((error: unknown) => errors.push(error));
-      await client.ensureGuest().catch((error: unknown) => errors.push(error));
-      const session = JSON.parse((await secrets.get('auth-session')) ?? '{}') as { token?: string };
-      if (session.token !== undefined) tokens.push(session.token);
-      // The next server is met without a token, so it is sent the secret.
-      await secrets.set('auth-session', '{}');
+      // With a token each server is sent the token, and without one the secret.
+      for (const kept of [session, '{}']) {
+        await secrets.set('auth-session', kept);
+        const client = createClient({ secrets, transport });
+        const query = { queryKey: [getMe.id], queryFn: () => client.call(getMe, {}) };
+        await queryClient.query(query).catch((error: unknown) => errors.push(error));
+      }
     }
     const broken = { ...secrets, get: () => Promise.resolve('{"deviceSecret": oops') };
     await createClient({ secrets: broken, transport: fake })
@@ -270,11 +319,10 @@ describe('where the secrets go (SEC-02)', () => {
       cached,
     ].join('\n');
 
-    expect(errors.length).toBeGreaterThan(5);
+    expect(errors).toHaveLength(9);
     expect(reportError).toHaveBeenCalled();
     expect(cached).toContain(playerFixture.playerId);
-    expect(tokens.length).toBeGreaterThan(0);
-    for (const secret of [deviceSecret, ...tokens]) expect(seen).not.toContain(secret);
+    for (const secret of [deviceSecret, token]) expect(seen).not.toContain(secret);
     expect(seen).not.toContain('oops');
   });
 });

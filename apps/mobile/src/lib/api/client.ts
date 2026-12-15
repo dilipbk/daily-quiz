@@ -125,7 +125,8 @@ export function createClient({ transport, secrets }: ClientConfig) {
         const request = { ...(input as Sent), idempotencyKey, token };
         return (await send(endpoint, request, options))?.body as ResponseOf<E>;
       };
-      if (endpoint.access !== 'player') return attempt();
+      // `send` refuses an aborted call: no guest is made for one.
+      if (endpoint.access !== 'player' || options.signal?.aborted) return attempt();
 
       const { token } = await requireAuthSession();
       try {

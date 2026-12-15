@@ -58,6 +58,8 @@ export function httpTransport(
         ...(ifNoneMatch !== undefined && { [headerNames.ifNoneMatch]: ifNoneMatch }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
+      // A 307 would carry the device secret to wherever it points.
+      redirect: 'error',
       signal,
     });
     const seconds = Number(response.headers.get(headerNames.retryAfter) ?? Number.NaN);

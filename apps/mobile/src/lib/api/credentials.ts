@@ -73,6 +73,7 @@ export function createAuthSession(
   signIn: (credential: GuestRequest) => Promise<GuestResponse>,
 ) {
   let current: Promise<AuthSession> | undefined;
+  let refused = false;
   let reported = false;
 
   async function renew(): Promise<AuthSession> {
@@ -100,9 +101,12 @@ export function createAuthSession(
   }
 
   return async (refusedToken?: string): Promise<AuthSession> => {
-    const held = current ?? share(keptSession(store).then((kept) => kept ?? renew()));
+    // Once a token is refused, the kept one is it or an older one.
+    const kept = async () => (refused ? undefined : keptSession(store));
+    const held = current ?? share(kept().then((session) => session ?? renew()));
     const session = await held;
     if (session.token !== refusedToken) return session;
+    refused = true;
     // Another caller may have started the renewal while this one waited.
     return current === held || current === undefined ? share(renew()) : current;
   };
