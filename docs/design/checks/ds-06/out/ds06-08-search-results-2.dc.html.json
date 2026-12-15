@@ -1,0 +1,60 @@
+{
+ "file": "ds06-08-search-results-2.dc.html",
+ "n": 8,
+ "title": "8 Search: no results",
+ "w": 2244,
+ "h": 3274,
+ "frames": 7,
+ "ids": [
+  "8.4a",
+  "8.4b",
+  "8.4c",
+  "8.4d",
+  "8.5a",
+  "8.5b",
+  "8.5c"
+ ],
+ "reqs": "EXP-03, EXP-04, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "8.4",
+   "title": "No results, with topics suggested",
+   "ids": [
+    "8.4a",
+    "8.4b",
+    "8.4c",
+    "8.4d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "no-results"
+   }
+  },
+  {
+   "id": "8.5",
+   "title": "No results after filters",
+   "ids": [
+    "8.5a",
+    "8.5b",
+    "8.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Search",
+    "state": "no-results"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

@@ -1,0 +1,131 @@
+key	string	forms	frames
+a11y.back	Back	the platform’s own label	3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 7.3 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4 10.1 10.2 10.3 10.4 10.5 11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.4 12.5 12.6 12.7
+a11y.more	More options	the platform’s own label	11.1 11.2 11.3 11.4 12.1 12.2 12.3 12.5 12.6 12.7
+a11y.tabs	Tabs		1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 6.1 6.2 6.3 6.4 6.5 6.6 6.7 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 10.1 10.2 10.3 10.4 10.5
+a11y.sheet.handle	Drag handle	the platform’s own label	10.1 10.2 10.3 10.4 10.5
+a11y.loading	Loading	progress indicator label	2.1 3.2 5.1 5.2 6.3 9.1 12.1
+a11y.loading.slow	Still loading	progress indicator label after 6 s	2.2 3.3 5.6 6.4 9.2 12.2
+a11y.search.field	Search quizzes and topics	the role comes from the element (design standards 4.4)	1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 7.1 7.2 7.3 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3 9.4
+a11y.search.clear	Clear text	the platform’s own label	7.2 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+a11y.search.recent.remove	Remove {query}	the query as typed, e.g. “Remove volcanoes”	7.1
+a11y.search.recent.removed	Removed {query}	announcement	7.1 (notes)
+a11y.search.recent.cleared	Recent searches cleared	announcement	7.1 (notes)
+a11y.search.recent.offline.hint	Needs a connection	hint on each dimmed recent search, apart from its label (the query alone)	9.4
+a11y.search.suggestions	{count} suggestions	“1 suggestion” / “4 suggestions”; announced after typing pauses	7.2 (notes)
+a11y.search.suggestion.topic	{topic}, topic, {domain}, {count} quizzes	e.g. “Volcanoes, topic, Geography, 6 quizzes”	7.2 8.1 8.2
+a11y.search.suggestion.quiz	{title}, quiz, {domain}, {n} questions, {difficulty}		7.2
+a11y.search.noResults	No results	announcement	8.4 (notes)
+a11y.explore.chipResult	{domain}. {count} quizzes	“Science. 1 quiz” / “Science. 5 quizzes”; also shown as the line under the chips	1.3
+explore.chip.none	No {domain} quizzes in these collections yet.	shown and announced in place of the count when no shelf holds a quiz of the picked domain	1.4
+a11y.explore.chips	Filter by category	group label	1.1 1.3 1.4 2.4 8.1 8.2 8.3
+a11y.explore.seeAll	See all, {shelf}	e.g. “See all, Trending”	1.1 1.2 1.3 2.4
+a11y.category	{domain}, {count} quizzes	“Inventions, 1 quiz”; categories and topics	1.1 1.2 1.3 1.4 2.4 3.1 3.5
+a11y.topic.inDomain	{topic}, {domain}, {count} quizzes	topic rows in search	7.3 8.4
+a11y.quiz.card	{title}, {domain}, {n} questions, {difficulty}. {state}	state: “New.” / “In progress, {answered} of {total} answered.” / “Completed, {correct} of {total} correct.”	1.1 1.2 1.3 2.4 3.1 3.5 4.1 4.2 5.2 5.3 5.4 5.5 6.1 6.6 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5
+a11y.quiz.tile	{title}, {domain}, about {n} minutes. {state}	QuizCard M: what the tile shows; “about 1 minute”; state as a11y.quiz.card	1.1 1.2 1.3 2.4
+a11y.filters.button	Filters	“Filters” / “Filters, {count} on”	4.1 4.2 4.3 8.1 8.2 8.3 8.5 10.1 10.2 10.3 10.4 10.5
+a11y.filters.on	Filters on	status on the topic list	4.2 4.3 8.5
+a11y.filters.counting	Counting quizzes	primary button while the count runs	10.3
+a11y.filters.group.duration	Duration	group label	10.1 10.2 10.3 10.4 10.5
+a11y.filters.group.difficulty	Difficulty	group label	10.1 10.2 10.3 10.4 10.5
+a11y.filters.group.types	Question types	group label	10.1 10.2 10.3 10.4 10.5
+a11y.filters.count	{count} quizzes	announced after a chip toggle; “1 quiz” / “4 quizzes”	10.2 (notes)
+a11y.detail.about	About this quiz	group label	11.1 11.2 11.3 11.4 12.5 12.6
+a11y.detail.mode	Play mode	radio group label	11.1 11.4 12.5
+tabs.today	Today		1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+tabs.explore	Explore	also the Explore app bar title	1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+tabs.compete	Compete		1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+tabs.profile	Profile		1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 8.1 8.2 8.3 8.4 8.5 9.1 9.2 9.3
+explore.chip.all	All		1.1 1.3 2.4 8.1 8.2 8.3
+explore.shelf.new	New this week		1.1 1.3 2.4 6.2
+explore.shelf.short	5-minute quizzes		1.1 1.3 2.4 6.1 6.3 6.4 6.5 6.6 6.7
+explore.shelf.trending	Trending		1.1 1.2 2.4
+explore.shelf.seeAll	See all		1.1 1.2 1.3 2.4
+explore.browse.heading	Browse by category		1.1 1.2 1.3 1.4 2.4
+explore.error.title	Explore didn’t load		2.3
+explore.offline.banner	You’re offline. Showing Explore as you last saw it.	largest text: “Offline”	2.4
+explore.offline.empty.title	Explore needs a connection		2.5
+common.offline.banner	You’re offline	largest text: “Offline”	2.5 5.8 6.7 9.4 12.7
+common.offline.banner.short	Offline	the banner at the largest text	2.4 9.4 12.6
+common.offline.banner.saved	You’re offline. Showing what was saved.	largest text: “Offline”	3.5 5.5 6.6 12.6
+common.offline.empty.body	Today’s quizzes are saved on this phone and work offline.		2.5 5.8 6.7 12.7
+common.offline.empty.action	Go to Today		2.5 5.8 6.7 12.6 12.7
+common.loading	Loading…	visible after 3 s	2.2 3.3 5.6 6.4 9.2 12.2
+common.loading.slow	Still loading. Check your connection.	visible after 6 s; announced politely	2.2 3.3 5.6 6.4 9.2 12.2
+common.retry	Try again		2.2 2.3 3.3 3.4 5.3 5.6 5.7 6.4 6.5 9.2 9.3 12.2 12.3
+common.error.body	Check your connection, then try again.		2.3 3.4 5.7 6.5 9.3 12.3
+common.error.title	{place} didn’t load	“Science didn’t load”, “Space didn’t load”, “This collection didn’t load”, “This quiz didn’t load”	3.4 5.7 6.5 12.3
+common.offline.empty.title	{place} needs a connection	“Space needs a connection”, “This collection needs a connection”, “This quiz needs a connection”	5.8 6.7 12.7
+count.quizzes	{count} quizzes	Intl plural: “1 quiz” / “24 quizzes”	1.1 1.2 1.3 1.4 2.4 3.1 3.5 4.1 4.2 6.1 6.3 6.4 6.5 6.6 6.7 8.3
+count.questions	{count} questions	Intl plural: “1 question” / “8 questions”	11.1 11.2 11.3 11.4 12.5 12.6
+quiz.meta	{domain} · {n} questions · {difficulty}	QuizCard S; Intl plural on questions	1.1 1.3 2.4 3.1 3.5 4.1 4.2 5.2 5.3 5.4 5.5 6.1 6.6 7.2 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5
+quiz.meta.time	{domain} · about {n} minutes	QuizCard M; “about 1 minute” / “about 3 minutes”	1.1 1.2 1.3 2.4
+topic.meta	{domain} · {count} quizzes	topic rows in search; Intl plural	7.2 7.3 8.1 8.2 8.4
+quiz.state.new	New	StatusTag	1.1 1.2 1.3 2.4 3.1 3.5 4.1 4.2 5.2 5.3 5.4 5.5 6.1 6.6 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5
+quiz.state.progress	In progress	StatusTag	1.1 2.4 3.1 3.5 4.1 4.2 6.1 6.6 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5 11.2
+quiz.progress	{answered} of {total} answered		1.1 2.4 3.1 3.5 4.1 4.2 6.1 6.6 8.1 8.2 8.3 10.1 10.2 10.3 10.4 10.5
+quiz.result	{correct} of {total} correct		1.1 2.4 3.1 3.5 4.1 4.2 5.2 5.3 5.4 5.5 6.1 6.6 8.1 8.2 10.1 10.2 10.3 10.4 10.5
+difficulty.easy	Easy	also a filter chip	4.2 4.3 10.1 10.2 10.3 10.4 10.5
+difficulty.medium	Medium	also a filter chip	10.1 10.2 10.3 10.4 10.5 11.1 11.2 11.3 11.4 12.5 12.6
+difficulty.hard	Hard	also a filter chip	8.5 10.1 10.2 10.3 10.4 10.5
+domain.header	{count} quizzes in {topics} topics	“1 quiz in 1 topic” / “24 quizzes in 6 topics”	3.1 3.5
+domain.topics.heading	Topics	also the search results heading	3.1 3.5 7.2 8.1 8.2
+domain.all.heading	All {domain} quizzes		3.1 3.5
+topic.empty.title	No quizzes in {topic} yet		4.4
+topic.empty.body	There are {count} in the rest of {domain}.	Intl plural: “There is 1 in the rest of …”	4.4
+topic.empty.action	Browse {domain}		1.4 4.4 12.4
+topic.end	That’s all {count} quizzes in {topic}.	“That’s the 1 quiz in {topic}.” for one	5.4
+topic.page.error	Couldn’t load more quizzes.	announced	5.3
+topic.page.offline	Connect to load more quizzes.		5.5
+filters.button	Filters	“Filters” / “Filters · {count}” when some are on	4.1 4.2 4.3 8.1 8.2 8.3 8.5 10.1 10.2 10.3 10.4 10.5
+filters.title	Filters	sheet title	10.1–10.5
+filters.clear	Clear all	dimmed when nothing is picked; also on recent searches	7.1 10.1 10.2 10.3 10.4 10.5
+filters.duration	Duration		10.1 10.2 10.3 10.4 10.5
+filters.duration.short	Up to 3 minutes		4.2 4.3 10.1 10.2 10.3 10.4 10.5
+filters.duration.mid	3 to 6 minutes		10.1 10.2 10.3 10.4 10.5
+filters.duration.long	Over 6 minutes		8.5 10.1 10.2 10.3 10.4 10.5
+filters.difficulty	Difficulty		10.1 10.2 10.3 10.4 10.5
+filters.types	Question types		10.1 10.2 10.3 10.4 10.5
+type.choice	Multiple choice	player words (q4), for the PD to confirm	10.1 10.2 10.3 10.4 10.5
+type.trueFalse	True or false		10.1 10.2 10.3 10.4 10.5
+type.picture	Picture choice		10.1 10.2 10.3 10.4 10.5
+type.typed	Type the answer		10.1 10.2 10.3 10.4 10.5
+type.order	Put in order		10.1 10.2 10.3 10.4 10.5
+filters.show	Show {count} quizzes	“Show 1 quiz” / “Show 14 quizzes”; “Show quizzes” when the count fails	10.1 10.2 10.3 10.4 10.5
+filters.none	No quizzes match all of these. Turn one off to see some.		10.4
+filters.offline	You’re offline. Filters apply to the quizzes saved on this phone.		10.5
+filters.noResults.title	No quizzes match these filters		4.3 8.5
+filters.noResults.body	Try fewer filters, or clear them to see all {count} quizzes {scope}.	scope: “in Space” / “for “volcanoes””; Intl plural	4.3 8.5
+filters.noResults.action	Clear filters		4.2 4.3 8.5
+collection.empty.title	Nothing new this week yet		6.2
+collection.empty.body	New quizzes land here as they go live. Meanwhile, every category is open.		6.2
+collection.empty.action	Browse categories		6.2
+collection.short.intro	Quick ones for a short break. Each takes about 5 minutes or less.		6.1 6.6
+search.placeholder	Search quizzes and topics	the search bar and the empty field	1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 7.1 7.3 9.4
+search.recent.heading	Recent searches		7.1 9.4
+search.recent.private	Recent searches stay on this phone.		7.1
+search.quizzes.heading	Quizzes		7.2 8.1 8.2 8.3
+search.empty.heading	Try a topic		7.3
+search.count	{topics} topic, {quizzes} quizzes	“1 topic, 4 quizzes”; Intl plural on each; announced on submit	8.1 8.2
+search.noResults.title	No results for “{query}”	the query as typed	8.4
+search.noResults.body	Check the spelling, or start from one of these topics.		8.4
+search.error.title	Search didn’t work		9.3
+search.offline	Search needs a connection. Recent searches are kept for when you’re back online.	announced politely	9.4
+detail.facts.minutes	About {n} minutes	“About 1 minute” / “About 3 minutes”	11.1 11.2 11.3 11.4 12.5 12.6
+detail.facts.types	{types}	Intl.ListFormat, unit style: “Multiple choice, True or false, Picture choice”	11.1 11.2 11.3 11.4 12.5 12.6
+detail.crumb	{domain} · {topic}		11.1 11.2 11.3 11.4 12.5 12.6
+detail.mode.standard	Standard		11.1 11.4 12.5
+detail.mode.relaxed	Relaxed		11.1 11.4 12.5
+detail.mode.timed	Timed. Faster correct answers earn bonus points.	the Standard line	11.1 11.4 12.5
+detail.mode.untimed	No clock at this text size. Faster correct answers still earn bonus points.	the Standard line at accessibility text sizes, where the timer setting defaults to Untimed (ADR 0115)	11.1 11.4
+detail.play	Play quiz		11.1 11.4 12.6
+detail.continue	Continue quiz		11.2
+detail.practice.action	Practice	the primary on a completed quiz (PLAY-02)	11.3
+detail.starting	Starting	the primary while the session starts (spinner)	12.5
+detail.challenge	Challenge a friend		11.1 11.2 11.3 11.4 12.5
+detail.progress.open	{answered} of {total} answered · open until you finish		11.2
+detail.result	You got {correct} of {total} correct		11.3
+detail.practice	Timed. Half XP.	“Timed. No XP.” for a daily (DLY-03); “Half XP. No clock at this text size.” at accessibility text sizes (ADR 0115)	11.3
+detail.gone.title	This quiz isn’t available		12.4
+detail.gone.body	It was taken down or changed. There are {count} quizzes in {domain}.	Intl plural: “There is 1 quiz in …”; with none, the line ends at “changed.”	12.4
+detail.offline	Playing this quiz needs a connection. Today’s quizzes work offline.		12.6
