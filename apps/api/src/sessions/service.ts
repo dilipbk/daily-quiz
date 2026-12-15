@@ -173,11 +173,6 @@ export async function completeSession(
 
   return inTransaction(db, async (tx) => {
     if (!(await lockPlayer(tx, playerId))) throw new ApiError('not_found');
-    const settled = async () =>
-      replayed(await queries.findSettled(tx, playerId, session.id, idempotencyKey));
-    const first = await settled();
-    if (first) return first;
-
     const progress = await progressOf(tx, playerId, { nowMs, timeZone, utcOffsetMinutes }, credit);
     const result: CompletionResult = {
       sessionId: session.id,
@@ -205,7 +200,7 @@ export async function completeSession(
       result,
     });
     if (!won) {
-      const winner = await settled();
+      const winner = replayed(await queries.findSettled(tx, playerId, session.id, idempotencyKey));
       if (winner === undefined) throw new Error('A completion that conflicted could not be read.');
       return winner;
     }

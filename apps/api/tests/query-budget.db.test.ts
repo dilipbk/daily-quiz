@@ -172,9 +172,9 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   // A new session: the limit, Better Auth's two, then the lookup, the live version, the insert.
   createSession: 6,
   // ADR 0121. Before the transaction: the limit, Better Auth's two, the session, the daily's
-  // body, the percentile's count. In it: BEGIN, the lock's two, the replay check, the progress,
-  // the four writes, COMMIT.
-  completeSession: 16,
+  // body, the percentile's count. In it: BEGIN, the lock's two, the progress, the four writes,
+  // COMMIT.
+  completeSession: 15,
 };
 
 /** A session that exists: the limit, Better Auth's two, the lookup. */
@@ -550,11 +550,6 @@ describe('the budget of every request', () => {
       params: [seeded, id],
     });
     expectIndexUsed(lookup, 'completions_pkey');
-    const replay = await explainOf(db, {
-      sql: sent(' or "completions"'),
-      params: [seeded, id, 'key'],
-    });
-    expectIndexUsed(replay, 'completions_player_id_idempotency_key_key');
     expectIndexUsed(progress, 'xp_events_player_id_local_date_idx');
     expectIndexUsed(progress, 'streak_days_player_id_local_date_key');
 

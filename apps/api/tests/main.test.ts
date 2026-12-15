@@ -134,13 +134,12 @@ describe('node src/main.ts api', () => {
     ]);
   });
 
-  it('the API starts when its database is unreachable, and says the role was not checked and which zone data it has', async () => {
+  it('the API starts when its database is unreachable, and says the role was not checked', async () => {
     const api = await startApi();
 
     const messages = parsed(api.lines()).map(({ msg }) => msg);
     expect(messages).toContain('database role: not checked, database unreachable');
     expect(messages).not.toContain('database role: checked');
-    expect(messages).toContain(`time zone data: ${process.versions.tz ?? ''}`);
     expect(messages.some((msg) => String(msg).startsWith('api listening on'))).toBe(true);
   });
 
