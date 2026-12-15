@@ -59,6 +59,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0114 | BE-13 (in use) |
 | 0115 | DS-04 (in use) |
 | 0116 | DS-06 (in use) |
+| 0117 | DS-07 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -221,3 +222,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0116 | Explore and quiz detail at MVP: no creator or rating until V1, interest chips filter the collections, no language filter while there is one content language, and a completed quiz's replay is Practice |
+
+## Compete, profile and settings screens (DS-07)
+
+| ADR | Decision |
+|---|---|
+| 0117 | One person takes a challenge, the first to accept; points decide and equal points is a draw; a first launch from a challenge link starts with the age screen; Report on a player and Block (player) live in the challenge screens' menus until profiles exist; profile visibility is V1; the MVP has three notification channels |

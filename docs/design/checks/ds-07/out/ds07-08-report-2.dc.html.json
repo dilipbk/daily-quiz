@@ -1,0 +1,79 @@
+{
+ "file": "ds07-08-report-2.dc.html",
+ "n": 8,
+ "title": "8 Report (2 of 3)",
+ "w": 1792,
+ "h": 3685,
+ "frames": 9,
+ "ids": [
+  "8.4a",
+  "8.4b",
+  "8.4c",
+  "8.5a",
+  "8.5b",
+  "8.5c",
+  "8.6a",
+  "8.6b",
+  "8.6c"
+ ],
+ "reqs": "SAFE-01, SAFE-05, PLAY-05, SOC-03, SAFE-03, ADR 0117 (q4), q10, q11, q12, ADR 0110, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "8.4",
+   "title": "Sending",
+   "ids": [
+    "8.4a",
+    "8.4b",
+    "8.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "8.5",
+   "title": "Sent: the acknowledgement",
+   "ids": [
+    "8.5a",
+    "8.5b",
+    "8.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "8.6",
+   "title": "Couldn’t send: kept, sent later",
+   "ids": [
+    "8.6a",
+    "8.6b",
+    "8.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "8.4a:811/915",
+  "8.4b:811/915",
+  "8.4c:811/915",
+  "8.5a:811/915",
+  "8.5b:811/915",
+  "8.5c:811/915",
+  "8.6a:811/915",
+  "8.6b:811/915",
+  "8.6c:811/915"
+ ]
+}

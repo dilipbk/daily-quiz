@@ -1,0 +1,73 @@
+{
+ "file": "ds07-15-accessibility-sound.dc.html",
+ "n": 15,
+ "title": "15 Settings: Accessibility, and Sound and haptics",
+ "w": 2244,
+ "h": 2995,
+ "frames": 8,
+ "ids": [
+  "15.1a",
+  "15.1b",
+  "15.1c",
+  "15.1d",
+  "15.2a",
+  "15.2b",
+  "15.2c",
+  "15.2d"
+ ],
+ "reqs": "§7.11 Accessibility, §7.11 Sound and haptics, A11Y-12, A11Y-03, A11Y-04, §12.6, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "15.1",
+   "title": "Accessibility",
+   "ids": [
+    "15.1a",
+    "15.1b",
+    "15.1c",
+    "15.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Accessibility",
+     "Accessibility: Dyslexia-friendly font",
+     "Accessibility: High contrast",
+     "Accessibility: Reduce Motion override",
+     "Accessibility: Larger answer buttons"
+    ]
+   }
+  },
+  {
+   "id": "15.2",
+   "title": "Sound and haptics",
+   "ids": [
+    "15.2a",
+    "15.2b",
+    "15.2c",
+    "15.2d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "set": [
+     "Sound and haptics",
+     "Sound and haptics: Sound effects",
+     "Sound and haptics: Music",
+     "Sound and haptics: Volume",
+     "Sound and haptics: Haptics"
+    ]
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

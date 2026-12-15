@@ -1,0 +1,102 @@
+{
+ "file": "ds07-04-send-challenge-2.dc.html",
+ "n": 4,
+ "title": "4 Send a challenge (2 of 2)",
+ "w": 2244,
+ "h": 6955,
+ "frames": 13,
+ "ids": [
+  "4.7a",
+  "4.7b",
+  "4.7c",
+  "4.7d",
+  "4.8a",
+  "4.8b",
+  "4.8c",
+  "4.9a",
+  "4.9b",
+  "4.9c",
+  "4.10a",
+  "4.10b",
+  "4.10c"
+ ],
+ "reqs": "CHL-01, CHL-02, CHL-05, ONB-03, NTF-01, §10.1, ADR 0117 (q1), q14, q15, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "4.7",
+   "title": "First challenge sent: the save-progress card",
+   "ids": [
+    "4.7a",
+    "4.7b",
+    "4.7c",
+    "4.7d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.8",
+   "title": "Sent: the waiting card on Compete",
+   "ids": [
+    "4.8a",
+    "4.8b",
+    "4.8c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "card": [
+     "waiting"
+    ]
+   }
+  },
+  {
+   "id": "4.9",
+   "title": "Rematch and Challenge back: one tap",
+   "ids": [
+    "4.9a",
+    "4.9b",
+    "4.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.10",
+   "title": "Rematch or Challenge back couldn’t start",
+   "ids": [
+    "4.10a",
+    "4.10b",
+    "4.10c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "4.7a:785/915",
+  "4.7b:785/915",
+  "4.7c:785/915",
+  "4.7d:2675/2946",
+  "4.10a:811/915",
+  "4.10b:811/915",
+  "4.10c:811/915"
+ ]
+}

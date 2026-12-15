@@ -1,0 +1,104 @@
+{
+ "file": "ds07-05-challenge-landing-3.dc.html",
+ "n": 5,
+ "title": "5 Challenge landing (3 of 3)",
+ "w": 1792,
+ "h": 4937,
+ "frames": 12,
+ "ids": [
+  "5.9a",
+  "5.9b",
+  "5.9c",
+  "5.10a",
+  "5.10b",
+  "5.10c",
+  "5.11a",
+  "5.11b",
+  "5.11c",
+  "5.12a",
+  "5.12b",
+  "5.12c"
+ ],
+ "reqs": "CHL-01, CHL-02, CHL-03, SEC-07, SOC-03, SAFE-01, ONB-01, ONB-06, DS-02 D6, ADR 0117 (q1, q3, q4), q13, q17, §8.3 challenge/[code], A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "5.9",
+   "title": "More options: Report and Block",
+   "ids": [
+    "5.9a",
+    "5.9b",
+    "5.9c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.10",
+   "title": "First launch from a link",
+   "ids": [
+    "5.10a",
+    "5.10b",
+    "5.10c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "landing": [
+     "turn"
+    ]
+   }
+  },
+  {
+   "id": "5.11",
+   "title": "Expired: More options",
+   "ids": [
+    "5.11a",
+    "5.11b",
+    "5.11c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "5.12",
+   "title": "First launch: the challenge has ended, is taken or isn’t available",
+   "ids": [
+    "5.12a",
+    "5.12b",
+    "5.12c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": [
+  "5.9a:811/915",
+  "5.9b:811/915",
+  "5.9c:811/915",
+  "5.10a:755/915",
+  "5.10b:755/915",
+  "5.10c:755/915",
+  "5.11a:811/915",
+  "5.11b:811/915",
+  "5.11c:811/915",
+  "5.12a:811/915",
+  "5.12b:811/915",
+  "5.12c:811/915"
+ ]
+}
