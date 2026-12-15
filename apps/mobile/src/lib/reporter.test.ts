@@ -29,12 +29,45 @@ describe('the reporter (PRIV-08)', () => {
     ).toEqual({ category: 'fetch', data: { url: 'https://api.example.com/config' } });
   });
 
+  it('scrubs the breadcrumbs an event carries, native ones included', () => {
+    const event = scrubEvent({
+      type: undefined,
+      breadcrumbs: [
+        { category: 'console', message: 'secret' },
+        { category: 'fetch', data: { url: 'https://api.example.com/me?token=abc#frag' } },
+        // The shape the native SDKs record for a network request.
+        {
+          category: 'http',
+          type: 'http',
+          data: {
+            url: 'https://api.example.com/config',
+            'http.query': 'token=abc',
+            'http.fragment': 'frag',
+            status_code: 200,
+          },
+        },
+      ],
+    });
+    expect(event.breadcrumbs).toEqual([
+      { category: 'fetch', data: { url: 'https://api.example.com/me' } },
+      {
+        category: 'http',
+        type: 'http',
+        data: { url: 'https://api.example.com/config', status_code: 200 },
+      },
+    ]);
+  });
+
   it('never starts Sentry without a DSN', () => {
     initReporter(undefined, 'development');
     expect(Sentry.init).not.toHaveBeenCalled();
     initReporter('https://key@o1.ingest.sentry.io/1', 'staging');
     expect(Sentry.init).toHaveBeenCalledWith(
-      expect.objectContaining({ beforeSend: scrubEvent, beforeBreadcrumb: scrubBreadcrumb }),
+      expect.objectContaining({
+        beforeSend: scrubEvent,
+        beforeBreadcrumb: scrubBreadcrumb,
+        enableNetworkBreadcrumbs: false,
+      }),
     );
   });
 });

@@ -11,6 +11,8 @@ export function scrubEvent<E extends SentryEvent>(event: E): E {
   delete event.request;
   delete event.server_name;
   if (event.contexts?.device) delete event.contexts.device.name;
+  // Breadcrumbs the native SDKs recorded never passed through `beforeBreadcrumb`.
+  event.breadcrumbs = event.breadcrumbs?.flatMap((breadcrumb) => scrubBreadcrumb(breadcrumb) ?? []);
   return event;
 }
 
@@ -18,12 +20,15 @@ export function scrubEvent<E extends SentryEvent>(event: E): E {
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category === 'console') return null;
   if (breadcrumb.data?.url) breadcrumb.data.url = withoutQuery(breadcrumb.data.url);
+  delete breadcrumb.data?.['http.query'];
+  delete breadcrumb.data?.['http.fragment'];
   return breadcrumb;
 }
 
 /**
  * Sentry starts only with a DSN. `sendDefaultPii` is left at its default, false; the scrubbers
- * are the second lock. Tracing stays off: EAS Observe owns timing (ADR 0048).
+ * are the second lock. Tracing stays off: EAS Observe owns timing (ADR 0048). A native crash
+ * skips `beforeSend`, so iOS records no network breadcrumbs of its own; Android has none to turn off.
  */
 export function initReporter(dsn: string | undefined, environment: string) {
   if (!dsn) return;
@@ -32,6 +37,7 @@ export function initReporter(dsn: string | undefined, environment: string) {
     environment,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
+    enableNetworkBreadcrumbs: false,
   });
 }
 
