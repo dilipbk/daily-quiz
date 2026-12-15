@@ -267,15 +267,7 @@ export default defineConfig(
     rules: {
       'repo/tokens-only-styles': 'error',
       'repo/i18n-only-text': 'error',
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "CallExpression[callee.object.name='StyleSheet'] Property[key.name=/^(animation|transition)[A-Z]/]",
-          message:
-            'Reanimated never sees these inside a Unistyles style: use a plain object, as design-system/motion.ts does.',
-        },
-      ],
+      'repo/no-motion-in-stylesheet': 'error',
     },
   },
   {
