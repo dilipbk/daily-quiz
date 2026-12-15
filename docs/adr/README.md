@@ -227,4 +227,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 
 | ADR | Decision |
 |---|---|
-| 0117 | One person takes a challenge, the first to accept; points decide and equal points is a draw; a first launch from a challenge link starts with the age screen; Report and Block live in the challenge screens' menus until profiles exist |
+| 0117 | One person takes a challenge, the first to accept; points decide and equal points is a draw; a first launch from a challenge link starts with the age screen; Report on a player and Block (player) live in the challenge screens' menus until profiles exist; profile visibility is V1; the MVP has three notification channels |
