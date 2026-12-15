@@ -22,6 +22,14 @@ describe('the reporter (PRIV-08)', () => {
     });
   });
 
+  it('removes the per-install device id', () => {
+    const event = scrubEvent({
+      type: undefined,
+      contexts: { device: { id: 'install-1', model: 'Pixel 9' } },
+    });
+    expect(event.contexts).toEqual({ device: { model: 'Pixel 9' } });
+  });
+
   it('drops console breadcrumbs and strips query strings', () => {
     expect(scrubBreadcrumb({ category: 'console', message: 'secret' })).toBeNull();
     expect(
