@@ -86,7 +86,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | Mobile: i18n | 0044 | expo-localization and i18next with ICU messages |
 | Mobile: Auth (device) | 0045 | Better Auth's Expo client, with native Apple and Google sign-in |
 | Mobile: Notifications | 0046 | expo-notifications with the Expo push service |
-| Mobile: Analytics and flags | 0047 | PostHog for analytics, feature flags and experiments |
+| Mobile: Analytics and flags | 0047 | PostHog for analytics and experiments; feature flags and kill switches come from `GET /config` (amended by FE-01) |
 | Mobile: Crashes and performance | 0048 | Sentry for crashes, EAS Observe for startup and navigation timing |
 | Mobile: Updates | 0049 | expo-updates and EAS Update, with fingerprint runtime versions |
 | Mobile: Tests | 0050 | Jest and Testing Library for the app, Maestro for end-to-end tests |
@@ -227,4 +227,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 
 | ADR | Decision |
 |---|---|
-| 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1, and FE-01 exports the tokens |
+| 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1 (it amends roadmap §2, rule 1), and FE-01 exports the tokens |

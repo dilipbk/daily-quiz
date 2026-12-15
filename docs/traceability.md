@@ -111,7 +111,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-12 | Dyslexia font, high contrast, larger buttons | DS-03, FE-20 | todo |
 | A11Y-13 | Sound never essential alone | FE-03 | todo |
 | A11Y-14 | Release checklist (Android now; iOS with IOS-06) | QA-04, IOS-06 | todo |
-| L10N-01 | Every string externalized | FE-01 | todo |
+| L10N-01 | Every string externalized | FE-01 | built |
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
 | L10N-03 | Language follows the device, with an override | FE-01, FE-20 | todo |
 | L10N-06 | Region tags on questions | CT-02, BE-13 | built |
