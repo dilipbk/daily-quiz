@@ -66,13 +66,15 @@ describe('where the device is', () => {
     }
   });
 
-  it('a time zone is an IANA id', () => {
+  it('a time zone is an IANA id, or an offset as Android spells a custom zone', () => {
     for (const zone of [
       'Asia/Kathmandu',
       'America/Argentina/Buenos_Aires',
       'America/Port-au-Prince',
       'Etc/GMT+12',
       'UTC',
+      'GMT+05:30',
+      '+05:30',
     ]) {
       expect(accepts(timeZoneSchema, zone), zone).toBe(true);
     }

@@ -383,6 +383,22 @@ describe('the day a completion credits (STK-03, OFF-04, ADR 0005)', () => {
     expect(await signalsOf(sessionId)).toEqual(['unknown_zone']);
   });
 
+  it.each([
+    { timeZone: '+05:30', known: true },
+    { timeZone: 'GMT+05:30', known: false },
+  ])(
+    'ADR 0005: an Android custom zone, $timeZone, is credited (known to the runtime: $known)',
+    async ({ timeZone, known }) => {
+      // 12:13Z is the 21st at +05:30, and already the 22nd by the offset sent, thirteen hours east.
+      const player = await guest();
+      const sessionId = await open(player);
+      const body = { ...completionFixture, timeZone, utcOffsetMinutes: 780 };
+      const result = await complete(player, sessionId, { body });
+      expect(result.creditedDate).toBe(known ? '2026-11-21' : '2026-11-22');
+      expect(await signalsOf(sessionId)).toEqual([known ? 'offset_not_of_zone' : 'unknown_zone']);
+    },
+  );
+
   it('STK-03: both 01:30s of a November DST change in America/New_York credit one date, and the streak survives the 23-hour day in March', async () => {
     const newYork = (utcOffsetMinutes: number) => ({
       timeZone: 'America/New_York',
