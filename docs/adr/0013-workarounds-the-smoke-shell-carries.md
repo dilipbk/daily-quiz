@@ -6,6 +6,7 @@
 | **Date** | 2026-11-23, accepted 2026-12-01 |
 | **Ticket** | `FND-05` |
 | **Requirements** | Roadmap §6, FND-05 ("any incompatibility has an ADR"); roadmap §3.1 |
+| **Amended** | 2026-12-15, FE-01 (issue #62): FE-01 did the web layout (no tab bar on web, the 72 px padding is gone). The other three items leave with the smoke screen and go to their first user, FE-02: the `withUnistyles` wrappers for `expo-image` and `SafeAreaView`, and FlashList in Jest. |
 
 ## Context
 

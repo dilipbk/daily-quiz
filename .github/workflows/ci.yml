@@ -48,6 +48,12 @@ jobs:
 
       - run: pnpm verify
 
+      # FE-01's done-when: the web export builds. The URL only has to parse (src/lib/env.ts).
+      - name: Export the web build
+        env:
+          EXPO_PUBLIC_API_URL: https://api.invalid
+        run: pnpm --filter @repo/mobile run web:export
+
   api-smoke:
     # Builds the API image and runs apps/api/smoke/smoke.ts, the script the laptop runs too
     # (FND-07a, ADR 0079, ADR 0080). Not a required check yet: the ruleset gains it once it is
