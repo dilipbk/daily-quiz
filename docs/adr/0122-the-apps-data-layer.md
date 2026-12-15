@@ -18,6 +18,8 @@ Two facts shaped the answers, read in the installed sources on 2026-12-15:
 
 ## Decision
 
+FE-05a builds decisions 1 to 7 and the fake server's functions. FE-05b builds decisions 8, 9 and 11, and the rest of 10.
+
 **Retries**
 
 1. The client sends each request once, with a limit of 10 s (5 s for `GET /config`). TanStack Query retries queries only: a network failure, a timeout, 429, 502, 503 and 504, at most twice, after 1 s and 2 s with full jitter.
@@ -58,6 +60,7 @@ Two facts shaped the answers, read in the installed sources on 2026-12-15:
 ## Consequences
 
 - **A reinstall differs by platform.** The iOS Keychain outlives the app, so the player is the same guest. Android removes the credential with the app, so the player is a new guest, unless they linked an account first. The same happens if Android cannot decrypt the entry.
+- **A new phone starts a new guest.** The device credential does not move to another device, by backup or by transfer, so a player who upgrades their phone starts as a new guest, unless they linked an account first.
 - On Android the read-back shows that the value is in memory, not that it reached the disk: the library ignores a failed disk write. A guest made then is lost when the app next stops.
 - Account deletion and sign-out must also delete the device credential (ADR 0106, decision 6), and drop the auth session the client holds in memory.
 - A refused credential is permanent for that install and has no way out in the app yet. It is reported once per launch.
