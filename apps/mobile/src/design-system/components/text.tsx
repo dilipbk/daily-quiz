@@ -19,8 +19,7 @@ export interface TextProps extends NativeTextProps {
   color?: string;
 }
 
-/** The type of the text around this one. */
-const Around = createContext<Pick<TextProps, 'variant' | 'weight'> | undefined>(undefined);
+const SurroundingType = createContext<Pick<TextProps, 'variant' | 'weight'> | undefined>(undefined);
 
 /**
  * The app's one text: a type token that scales by its own Dynamic Type style on iOS. Inside
@@ -34,12 +33,12 @@ export function Text({
   style,
   ...props
 }: TextProps) {
-  const around = useContext(Around);
+  const around = useContext(SurroundingType);
   const variant = ownVariant ?? around?.variant ?? 'body';
   const weight = ownWeight ?? (ownVariant ? undefined : around?.weight);
   const ramp = iosRamp[variant] as NativeTextProps['dynamicTypeRamp'];
   return (
-    <Around value={{ variant, weight }}>
+    <SurroundingType value={{ variant, weight }}>
       <NativeText
         dynamicTypeRamp={ramp}
         allowFontScaling={variant !== 'countdown'}
@@ -53,7 +52,7 @@ export function Text({
           style,
         ]}
       />
-    </Around>
+    </SurroundingType>
   );
 }
 

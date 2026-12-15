@@ -85,8 +85,7 @@ export function Button(props: ButtonProps) {
       preview={props.preview}
       style={[
         styles.button,
-        styles.corners(large),
-        tertiary ? styles.tertiary(props.align) : styles.capsule(size),
+        tertiary ? styles.tertiary(props.align) : styles.capsule(size, large),
         iconOnly && styles.iconOnly,
         { backgroundColor: bg },
         !tertiary && props.disabled && styles.disabledEdge,
@@ -131,16 +130,18 @@ export function Button(props: ButtonProps) {
 
 const styles = StyleSheet.create((theme) => ({
   button: { justifyContent: 'center', minWidth: theme.size.targetBranded },
-  // A wrapped label in a full pill would be an oval, and the pill would cut its letters.
-  corners: (large: boolean) => ({ borderRadius: large ? theme.radius.xl : theme.radius.pill }),
-  capsule: (size: 'L' | 'M' | 'S') => ({
+  capsule: (size: 'L' | 'M' | 'S', large: boolean) => ({
     minHeight: theme.size[`button${size}`],
     paddingHorizontal: theme.space.xl,
     paddingVertical: theme.space.sm,
+    // A wrapped label in a full pill would be an oval.
+    borderRadius: large ? theme.radius.xl : theme.radius.pill,
   }),
   tertiary: (align: 'center' | 'start' = 'center') => ({
     minHeight: theme.size.targetBranded,
     padding: theme.space.sm,
+    // Half its height, so a pill on one line; a real pill cuts the letters of a wrapped label.
+    borderRadius: theme.radius.xl,
     marginStart: align === 'start' ? -theme.space.sm : 0,
   }),
   iconOnly: {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { createRef } from 'react';
@@ -34,6 +34,10 @@ beforeEach(() => {
   jest.mocked(useReducedMotion).mockReturnValue(false);
   setFontScale(1);
 });
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 const drawn = () => JSON.stringify(screen.toJSON());
 const veils = () => drawn().split('"opacity":0.12').length - 1;
 const wait = (ms: number) =>
@@ -138,11 +142,10 @@ describe('Button (A11Y-01, A11Y-07)', () => {
   it('neither draws nor reads the reason once it is enabled', async () => {
     await render(<Button label="Start" reason="Pick 1 more to start." onPress={jest.fn()} />);
     expect(screen.getByRole('button').props.accessibilityHint).toBeUndefined();
-    expect(screen.queryByText('Pick 1 more to start.')).toBeNull();
+    expect(screen.queryByText('Pick 1 more to start.', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('squares its corners at large text, so a wrapped label keeps its letters (A11Y-03)', async () => {
-    setFontScale(3.2);
+  it('keeps the letters of a wrapped text button clear of its corners (A11Y-03)', async () => {
     await render(
       <Button variant="tertiary" align="start" label="Report a problem" onPress={jest.fn()} />,
     );
@@ -212,7 +215,6 @@ describe('Tappable (A11Y-01)', () => {
     await wait(200);
     expect(button.children[0]).toHaveStyle({ transform: [{ scale: 1 }] });
     expect(veils()).toBe(0);
-    jest.useRealTimers();
   });
 
   it('draws the focus ring only while it has focus', async () => {
@@ -294,7 +296,6 @@ describe('Skeleton (DS-03 13.7)', () => {
     expect(await after(1)).toBe('timedOut');
     await hook.rerender({ loading: false, attempt: 2 });
     expect(hook.result.current).toBe('none');
-    jest.useRealTimers();
   });
 });
 
@@ -318,7 +319,6 @@ describe('ErrorState (DS-03 13.9)', () => {
     expect(focusSent).toHaveBeenCalledWith(expect.anything(), 'focus');
     // Landing on the heading speaks it: an announcement as well would say it twice.
     expect(announced).not.toHaveBeenCalled();
-    jest.useRealTimers();
   });
 
   it('offers Close only in a session', async () => {
@@ -353,7 +353,6 @@ describe('Toast (DS-03 13.4)', () => {
       jest.advanceTimersByTime(1000);
     });
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    jest.useRealTimers();
   });
 
   it('gives a new message its own 4 s', async () => {
@@ -366,7 +365,6 @@ describe('Toast (DS-03 13.4)', () => {
     expect(onDismiss).not.toHaveBeenCalled();
     await wait(1);
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    jest.useRealTimers();
   });
 
   it.each([
@@ -385,7 +383,6 @@ describe('Toast (DS-03 13.4)', () => {
       const target = screen.getByRole('button', { name }).children[0];
       expect(target).toHaveStyle({ minHeight: 48, minWidth: 48 });
     }
-    jest.useRealTimers();
   });
 
   const still = { screenReader: false, largeText: false };
@@ -423,7 +420,6 @@ describe('Toast (DS-03 13.4)', () => {
       jest.advanceTimersByTime(4000);
     });
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    jest.useRealTimers();
   });
 
   it('stays when it is an error, with Dismiss beside its action', async () => {
@@ -447,7 +443,6 @@ describe('Toast (DS-03 13.4)', () => {
     expect(screen.queryByText('Dismiss')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    jest.useRealTimers();
   });
 });
 
