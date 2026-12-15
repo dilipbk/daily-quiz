@@ -108,7 +108,7 @@ export const dataMapEntries: DataMap = {
       answers: {
         class: 'none',
         reviewed:
-          'The answers given: question ids, chosen options, times, and for a typed answer the text the player typed, at most 256 characters, shown to nobody.',
+          "The answers given: question ids, chosen options and times. A typed answer is free text the player wrote, at most 256 characters, kept until the account is deleted and shown to nobody. PRIV-05's forms count it.",
       },
       result: {
         class: 'none',
