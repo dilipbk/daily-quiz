@@ -495,6 +495,31 @@ describe("the server's grade is the authority (SEC-03, XP-01)", () => {
     expect(result.xpEarned).toBe(20);
   });
 
+  it('SEC-03: the answers sent in another order, the right ones first, score the same as in the order of the daily', async () => {
+    const player = await guest();
+    const sessionId = await open(player);
+    const { grades } = completionResultFixture.evaluation;
+    const isRight = (_: unknown, i: number) => grades[i]?.status === 'correct';
+    // Those not right at 0 ms: too fast only if they are held against another answer's grade.
+    const inOrder = completionFixture.answers.map((entry, i) =>
+      isRight(entry, i) ? entry : { ...entry, elapsedMs: 0 },
+    );
+    const answers = [
+      ...inOrder.filter(isRight),
+      ...inOrder.filter((entry, i) => !isRight(entry, i)),
+    ];
+    expect(answers).not.toEqual(inOrder);
+
+    const result = await complete(player, sessionId, { body: { ...completionFixture, answers } });
+
+    expect(result.evaluation).toEqual(completionResultFixture.evaluation);
+    const { rows } = await db.pool.query(
+      'SELECT answers, signals FROM completions WHERE session_id = $1',
+      [sessionId],
+    );
+    expect(rows).toEqual([{ answers: inOrder, signals: [] }]);
+  });
+
   it('SEC-03: a body with a score, an unknown question, a missing one or a repeated one answers invalid_request and writes nothing', async () => {
     const player = await guest();
     const sessionId = await open(player);

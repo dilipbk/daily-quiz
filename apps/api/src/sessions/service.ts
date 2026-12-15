@@ -138,11 +138,13 @@ export async function completeSession(
   const { source, mode, date } = session;
   const daily = await dailyBody(db, date, session.contentVersion);
   if (daily === undefined) throw new Error('The body of a session could not be read.');
-  const answers = completion.answers.map((entry) => ({
-    ...entry,
-    timed: isTimed(mode, entry.timed),
-  }));
-  const built = sessionItemsOf(daily, { answers });
+  const placeOf = ({ questionId }: Completion['answers'][number]) =>
+    daily.questions.findIndex(({ id }) => id === questionId);
+  // Not as sent: the combo pays for right answers in a row, so a client could choose its score.
+  const answers = [...completion.answers].sort((a, b) => placeOf(a) - placeOf(b));
+  const built = sessionItemsOf(daily, {
+    answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode, entry.timed) })),
+  });
   if (!built.ok) {
     throw new ApiError('invalid_request', {
       detail: `The answers do not fit the session: ${built.reason}.`,
@@ -154,7 +156,12 @@ export async function completeSession(
 
   const { timeZone, utcOffsetMinutes } = completion;
   const { instantMs, inRange } = creditedInstant(completion, session.createdAt.getTime(), nowMs);
-  const signals = signalsOf({ mode, completion, grades: evaluation.grades, inRange });
+  const signals = signalsOf({
+    mode,
+    completion: { ...completion, answers },
+    grades: evaluation.grades,
+    inRange,
+  });
   const credit = {
     sessionId: session.id,
     date: localDateOrOffset(instantMs, timeZone, utcOffsetMinutes),
@@ -194,7 +201,7 @@ export async function completeSession(
       totalPoints,
       ranked: isRanked(signals),
       signals,
-      answers: storable(completion.answers),
+      answers: storable(answers),
       result,
     });
     if (!won) {

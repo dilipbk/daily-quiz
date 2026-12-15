@@ -47,7 +47,8 @@ const answerScoreSchema: z.ZodType<AnswerScore> = z.object({
 
 /**
  * The engine's `SessionEvaluation`, as `evaluateSession` returns it: a grade and a score for each
- * answer, in the order the answers were given. The app can compare it with its own, field by field.
+ * answer, in the order of the session's questions, whatever order they were sent in (ADR 0121).
+ * The app can compare it with its own, field by field.
  */
 export const sessionEvaluationSchema: z.ZodType<SessionEvaluation> = z.object({
   grades: z.array(gradeSchema).max(maxSessionQuestions),
