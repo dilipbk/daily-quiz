@@ -24,7 +24,7 @@ export const entries: Record<string, GalleryEntry> = {
   parts: partsEntry,
 };
 
-// Found in no production export: scripts/check-gallery-absent.sh searches for it.
+// Found in no production export: the README's gallery section says how to search for it.
 export const galleryMarker = 'octoday-gallery-workbench';
 
 /** The list of components, and the theme they are drawn in. */

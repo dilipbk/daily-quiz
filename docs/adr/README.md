@@ -61,6 +61,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0116 | DS-06 (in use) |
 | 0117 | DS-07 (in use) |
 | 0118 | FE-01 (in use) |
+| 0120 | FE-02a (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -235,3 +236,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1 (it amends roadmap §2, rules 1 and 2), and FE-01 exports the tokens |
+| 0120 | Proposed: a design-system component draws its icons as SVG paths from one map, alike on every platform and safe under Android's high-contrast text; native chrome keeps SF Symbols and Material Symbols |

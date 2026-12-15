@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Animated, {
   FadeIn,
@@ -19,14 +19,17 @@ export interface OfflineBannerProps {
   visible: boolean;
   /** What still works: "Your answers are saved on this device." */
   detail: string;
+  /** Gallery only: holds the focus ring still so it can be photographed. */
+  preview?: 'focused';
 }
 
 /** A strip under the header that pushes the content down. Not a control, and not dismissable. */
-export function OfflineBanner({ visible, detail }: OfflineBannerProps) {
+export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const large = useLargeText();
+  const [hasFocus, setHasFocus] = useState(false);
   const label = t('offlineBanner.label', { detail });
   useEffect(() => {
     if (visible) announce(label);
@@ -39,14 +42,22 @@ export function OfflineBanner({ visible, detail }: OfflineBannerProps) {
   return (
     <Animated.View
       accessible
+      // A stop for the screen reader and the keyboard, though not a control (DS-03 13.5).
+      focusable
       accessibilityLabel={label}
+      onFocus={() => {
+        setHasFocus(true);
+      }}
+      onBlur={() => {
+        setHasFocus(false);
+      }}
       entering={(reduceMotion ? FadeIn.duration(fast) : StretchInY.duration(base)).reduceMotion(
         ReduceMotion.Never,
       )}
       exiting={(reduceMotion ? FadeOut.duration(fast) : StretchOutY.duration(base)).reduceMotion(
         ReduceMotion.Never,
       )}
-      style={styles.strip}
+      style={[styles.strip, (hasFocus || preview === 'focused') && styles.focused]}
     >
       <Icon name="offline" color={ink} />
       <Text variant="callout" style={styles.words}>
@@ -69,6 +80,12 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.md,
     backgroundColor: theme.colors.surfaceSunken,
     transformOrigin: 'top',
+  },
+  focused: {
+    outlineWidth: 3,
+    outlineOffset: 3,
+    outlineStyle: 'solid',
+    outlineColor: theme.colors.brand,
   },
   words: { flex: 1 },
 }));
