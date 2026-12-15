@@ -164,7 +164,14 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getQuiz: 2,
   listCollections: 2,
   getCollection: 2,
+  // ADR 0119: the body is one read after the limit.
+  getGlobalDailySet: 2,
+  // A new session: the limit, Better Auth's two, then the lookup, the live version, the insert.
+  createSession: 6,
 };
+
+/** A session that exists: the limit, Better Auth's two, the lookup. */
+const EXISTING_SESSION_BUDGET = 4;
 
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
@@ -453,6 +460,55 @@ describe('the budget of every request', () => {
     });
     expectIndexUsed(plan, 'content_items_kind_created_at_id_idx');
     expectIndexUsed(plan, 'content_publications_pkey');
+  });
+
+  it('a Global Daily session and its body keep their budgets, and the lookup uses its key on 100,000 sessions', async () => {
+    // NOW is 2026-12-09T12:00Z, so that date is open (ADR 0119).
+    const date = '2026-12-09';
+    const token = 'budget-token-0000000000';
+    await seedPlayers(createDb(db.pool), SEEDED);
+    const owner = new Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query(`
+        INSERT INTO staff (handle, role) VALUES ('seed-daily', 'reviewer');
+        INSERT INTO content_items (kind, id) VALUES ('daily', '${date}');
+        INSERT INTO content_versions (kind, id, version, file, file_hash)
+          VALUES ('daily', '${date}', 1, '{}', 'seed');
+        INSERT INTO content_publications (kind, id, version, published, reviewer)
+          VALUES ('daily', '${date}', 1, '{"contentVersion":"${token}"}', 'seed-daily');
+        INSERT INTO sessions (player_id, source, mode, local_date, content_version, expires_at)
+          SELECT id, 'global_daily', 'standard', '${date}', '${token}', now() FROM players;
+        ANALYZE sessions;`);
+    } finally {
+      await owner.end();
+    }
+    const send = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x37)));
+    const pair = { deviceId: randomUUID(), deviceSecret: randomBytes(32).toString('base64url') };
+    const { session } = (await (
+      await send('/auth/guest', {}, 'POST', pair)
+    ).json()) as GuestResponse;
+    const create = () =>
+      send('/sessions', { Authorization: `Bearer ${session.token}` }, 'POST', {
+        source: 'global_daily',
+        date,
+      });
+
+    const created = await expectExactQueries(db, HANDLER_BUDGETS.createSession ?? 0, create);
+    expect(created.status).toBe(200);
+    measured.add('createSession');
+    expect((await expectExactQueries(db, EXISTING_SESSION_BUDGET, create)).status).toBe(200);
+    const body = await expectExactQueries(db, HANDLER_BUDGETS.getGlobalDailySet ?? 0, () =>
+      send(`/daily/global/${date}/${token}`),
+    );
+    expect(body.status).toBe(200);
+    measured.add('getGlobalDailySet');
+
+    const plan = await explainOf(db, {
+      sql: `SELECT id FROM sessions WHERE player_id = $1 AND source = $2 AND local_date = $3`,
+      params: ['00000000-0000-7000-8000-000000054321', 'global_daily', date],
+    });
+    expectIndexUsed(plan, 'sessions_player_source_date_key');
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {

@@ -16,6 +16,7 @@ const db = useTestDatabase();
 const today = parseLocalDate('2026-12-13');
 const draft = 'questions/nature-animals/example-which-is-stegosaurus.yaml';
 const redPlanet = 'questions/science/example-red-planet.yaml';
+const daily = 'dailies/2027-01-04.yaml';
 
 let bank: ContentFolder;
 beforeAll(async () => {
@@ -54,15 +55,27 @@ describe('ADR 0082: an import refuses a file whose level is below ready', () => 
     );
   });
 
-  it("stores the repository's ready questions, its quiz and its collection, and names the draft it refused", async () => {
+  it("stores the repository's ready questions, its quiz, its collection and its daily, and names the draft it refused", async () => {
     const report = await expectAtMostQueries(db, 6, () =>
       importBank(createDb(db.pool), bank, today),
     );
-    expect(report.added).toHaveLength(15);
+    expect(report.added).toHaveLength(16);
     expect(report).toMatchObject({ unchanged: 0, refused: [{ path: draft, level: 'draft' }] });
     expect(await versions('example-which-is-stegosaurus')).toEqual([]);
     expect(await versions('example-red-planet')).toEqual([1]);
     expect(await versions('example-science-warm-up')).toEqual([1]);
+    // ADR 0119: a daily is stored under its date.
+    expect(report.added).toContainEqual({ kind: 'daily', id: '2027-01-04', version: 1 });
+  });
+
+  it('DLY-08: leaves out a daily that lists a question below ready', async () => {
+    // The draft is easy, as the question it replaces is, so only its level holds the daily back.
+    const pending = edited(daily, (text) =>
+      text.replace('example-romeo-and-juliet-author', 'example-which-is-stegosaurus'),
+    );
+    const report = await importBank(createDb(db.pool), pending, today);
+    expect(report.refused.map((file) => file.path)).toContain(daily);
+    expect(await versions('2027-01-04')).toEqual([1]);
   });
 });
 
@@ -77,8 +90,8 @@ describe('spec §11.2: an edit is a new version', () => {
     const report = await expectAtMostQueries(db, 4, () =>
       importBank(createDb(db.pool), bank, today),
     );
-    expect(report).toMatchObject({ added: [], unchanged: 15 });
-    expect(await count()).toBe(15);
+    expect(report).toMatchObject({ added: [], unchanged: 16 });
+    expect(await count()).toBe(16);
   });
 
   it('adds one version for a changed file, however many imports race (roadmap §7)', async () => {
@@ -116,7 +129,7 @@ describe('ADR 0108: content:import', () => {
     expect(code).toBe(0);
     expect(lines).toEqual([
       `refused ${draft}: it is draft, not ready`,
-      'imported 0, unchanged 15, refused 1',
+      'imported 0, unchanged 16, refused 1',
     ]);
   });
 

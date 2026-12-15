@@ -2,6 +2,7 @@ import { questionSetSchema } from '@repo/contracts';
 import { questionSetFixture } from '@repo/contracts/fixtures';
 import { describe, expect, it } from 'vitest';
 import { defaultConfigValues } from '../src/config/values.ts';
+import type { StoredQuestion } from '../src/content/index.ts';
 import { questionSetOf } from '../src/content/snapshot.ts';
 
 // BE-05, ADR 0024 S3: a set freezes each question's multiplier and Standard limit, and its rules.
@@ -17,12 +18,13 @@ const difficulties = [
   'hard',
   'hard',
 ] as const;
-const rows = questionSetFixture.questions.map(
-  ({ difficultyMultiplier: _, standardLimitMs: __, ...stored }, i) => ({
-    stored,
-    difficulty: difficulties[i] ?? 'easy',
-  }),
-);
+const frozen = new Set(['difficultyMultiplier', 'standardLimitMs']);
+const rows = questionSetFixture.questions.map((question, i) => ({
+  stored: Object.fromEntries(
+    Object.entries(question).filter(([field]) => !frozen.has(field)),
+  ) as StoredQuestion,
+  difficulty: difficulties[i] ?? 'easy',
+}));
 
 describe('ADR 0024 S3: the snapshot of a set', () => {
   it('freezes the multiplier of each difficulty seed, each Standard limit and the rules, in play order', () => {
