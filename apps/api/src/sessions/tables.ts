@@ -1,5 +1,17 @@
+import type { Completion, CompletionResult } from '@repo/contracts';
 import { sql } from 'drizzle-orm';
-import { date, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import type { DataMap } from '../db/data-map.ts';
 import { players } from '../players/tables.ts';
 
@@ -27,7 +39,38 @@ export const sessions = pgTable(
   ],
 );
 
-/** Game data keyed by the player, nothing personal. Deleting an account deletes its sessions. */
+/** A session's one completion, as credited (ADR 0121). Appended, never changed. */
+export const completions = pgTable(
+  'completions',
+  {
+    sessionId: uuid('session_id')
+      .primaryKey()
+      .references(() => sessions.id),
+    playerId: uuid('player_id')
+      .notNull()
+      .references(() => players.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    engineVersion: integer('engine_version').notNull(),
+    completedAt: at('completed_at').notNull(),
+    receivedAt: at('received_at').notNull(),
+    creditedDate: date('credited_date').notNull(),
+    dailyDate: date('daily_date'),
+    totalPoints: integer('total_points').notNull(),
+    ranked: boolean('ranked').notNull(),
+    signals: text('signals').array().notNull(),
+    answers: jsonb('answers').$type<Completion['answers']>().notNull(),
+    result: jsonb('result').$type<CompletionResult>().notNull(),
+  },
+  (table) => [
+    unique('completions_player_id_idempotency_key_key').on(table.playerId, table.idempotencyKey),
+    index('completions_daily_date_total_points_idx')
+      .on(table.dailyDate, table.totalPoints)
+      .where(sql`ranked AND daily_date IS NOT NULL`),
+  ],
+);
+
+/** Game data keyed by the player, nothing personal. Deleting an account deletes it. */
 export const dataMapEntries: DataMap = {
   'public.sessions': {
     area: 'game',
@@ -42,6 +85,36 @@ export const dataMapEntries: DataMap = {
       content_version: 'none',
       created_at: 'none',
       expires_at: 'none',
+    },
+    onAccountDeletion: 'delete',
+  },
+  'public.completions': {
+    area: 'game',
+    kind: 'ledger',
+    grants: ['SELECT', 'INSERT'],
+    columns: {
+      session_id: 'none',
+      player_id: 'player_ref',
+      idempotency_key: 'none',
+      request_hash: 'none',
+      engine_version: 'none',
+      completed_at: 'none',
+      received_at: 'none',
+      credited_date: 'none',
+      daily_date: 'none',
+      total_points: 'none',
+      ranked: 'none',
+      signals: 'none',
+      answers: {
+        class: 'none',
+        reviewed:
+          'The answers given: question ids, chosen options, times, and for a typed answer the text the player typed, at most 256 characters, shown to nobody.',
+      },
+      result: {
+        class: 'none',
+        reviewed:
+          "The server's grades, points, XP and progress, as first answered. No player text.",
+      },
     },
     onAccountDeletion: 'delete',
   },
