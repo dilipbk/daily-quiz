@@ -48,7 +48,7 @@ scripts/capture-gallery.sh android emulator-5554 /tmp/gallery   # or: ios <simul
 
 The script photographs each page in four themes at the default and the largest text size, with a development build already connected to Metro. When an entry gains a state, update its count in the script; `gallery.test.tsx` fails until you do.
 
-A production export must not hold the gallery: `expo export --platform android --output-dir <dir>`, then `find <dir> -name '*.hbc' -exec strings {} + | grep octoday-gallery-workbench` finds nothing (for web, `grep -r` the output).
+A production export must not hold the gallery: `expo export --platform android --output-dir <dir>`, then `find <dir> -name '*.hbc' -exec strings {} + | grep octoday-gallery-workbench` finds nothing. CI makes the same search of the web export.
 
 ## Not wired yet
 

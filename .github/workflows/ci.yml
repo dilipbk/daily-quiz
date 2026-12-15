@@ -54,6 +54,12 @@ jobs:
           EXPO_PUBLIC_API_URL: https://api.invalid
         run: pnpm --filter @repo/mobile run web:export
 
+      # The gallery is for development builds only (ADR 0043).
+      - name: Check the web build leaves the gallery out
+        run: |
+          test -d apps/mobile/dist
+          ! grep -r octoday-gallery-workbench apps/mobile/dist
+
   api-smoke:
     # Builds the API image and runs apps/api/smoke/smoke.ts, the script the laptop runs too
     # (FND-07a, ADR 0079, ADR 0080). Not a required check yet: the ruleset gains it once it is
