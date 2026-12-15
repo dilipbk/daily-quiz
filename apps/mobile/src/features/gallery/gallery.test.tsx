@@ -1,13 +1,14 @@
 /// <reference types="node" />
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import { themeNames } from '@repo/design-tokens';
-import { render, screen } from '@testing-library/react-native';
+import { render, renderHook, screen } from '@testing-library/react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as ReactNative from 'react-native';
 import { UnistylesRuntime } from 'react-native-unistyles';
 
-import { entries } from '.';
+import { useLargeText } from '../../design-system/use-large-text';
+import { setFontScale } from '../../set-font-scale';
+import { entries, galleryMarker } from '.';
 
 // Spec §12.9's FE-02 list, as far as FE-02a builds it.
 const built = ['button', 'skeleton', 'empty-state', 'error-state', 'toast', 'offline-banner'];
@@ -27,11 +28,22 @@ describe('the gallery (§12.9, ADR 0043)', () => {
       expect(script).toContain(`${name}:${String(Object.keys(entry).length)}:`);
   });
 
-  describe.each([1, 3.2])('at font scale %s', (fontScale) => {
+  it('is searched for in the web build by the marker it holds', () => {
+    const ci = readFileSync(join(__dirname, '../../../../../.github/workflows/ci.yml'), 'utf8');
+    expect(ci).toContain(galleryMarker);
+  });
+
+  describe.each([
+    [1, false],
+    [3.2, true],
+  ])('at font scale %s', (fontScale, large) => {
     beforeEach(() => {
-      jest
-        .spyOn(ReactNative, 'useWindowDimensions')
-        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+      setFontScale(fontScale);
+    });
+
+    it(`draws the ${large ? 'large-text' : 'ordinary'} layout`, async () => {
+      const { result } = await renderHook(useLargeText);
+      expect(result.current).toBe(large);
     });
 
     it.each(cases)(
