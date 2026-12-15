@@ -28,7 +28,7 @@ function hex(reference: string): string {
 }
 
 // One embedded font file per weight, named the same on every platform, so no style sets fontWeight.
-const weightNames: Record<number, string> = {
+export const weightNames: Record<number, string> = {
   400: 'Regular',
   500: 'Medium',
   600: 'SemiBold',
@@ -50,6 +50,27 @@ const type = Object.fromEntries(
   ]),
 ) as Record<TypeName, { fontFamily: string; fontSize: number; lineHeight: number }>;
 
+/** The Dynamic Type text style each token scales by on iOS; `countdown` has none and stays fixed. */
+export const iosRamp = Object.fromEntries(
+  Object.entries(tokens.type.scale).map(([name, t]) => [
+    name,
+    'iosRamp' in t ? t.iosRamp : undefined,
+  ]),
+) as Record<TypeName, string | undefined>;
+
+/** "28 22 30 20" is four corner radii, clockwise from the top left. */
+function corners(radii: string) {
+  const [topLeft = 0, topRight = 0, bottomRight = 0, bottomLeft = 0] = radii.split(' ').map(Number);
+  return {
+    borderTopLeftRadius: topLeft,
+    borderTopRightRadius: topRight,
+    borderBottomRightRadius: bottomRight,
+    borderBottomLeftRadius: bottomLeft,
+  };
+}
+
+const { cutPaper, cutPaperM, cutPaperS, sm, md, lg, xl, pill } = tokens.radius;
+
 function buildTheme(name: ThemeName) {
   const colors: Record<string, string> = {};
   const category: Record<string, Record<string, string>> = {};
@@ -63,7 +84,11 @@ function buildTheme(name: ThemeName) {
     category: category as Record<CategoryName, Record<CategoryPart, string>>,
     type,
     space: tokens.space,
-    radius: tokens.radius,
+    radius: { sm, md, lg, xl, pill },
+    cutPaper: { hero: corners(cutPaper), card: corners(cutPaperM), band: corners(cutPaperS) },
+    // Only light lifts with a shadow: dark lifts with the raised surface, high contrast with a border.
+    shadow: { float: name === 'light' ? tokens.elevation.float.light : undefined },
+    highContrast: name === 'hcLight' || name === 'hcDark',
     size: tokens.size,
     motion: tokens.motion,
   };

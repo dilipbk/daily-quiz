@@ -1,7 +1,16 @@
 {
-  "tabs": { "today": "Today", "explore": "Explore", "compete": "Compete", "profile": "Profile" },
-  "placeholder": { "body": "This screen is on its way." },
-  "profile": { "developer": "Developer" },
+  "tabs": {
+    "today": "Today",
+    "explore": "Explore",
+    "compete": "Compete",
+    "profile": "Profile"
+  },
+  "placeholder": {
+    "body": "This screen is on its way."
+  },
+  "profile": {
+    "developer": "Developer"
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This page doesn't exist.",
@@ -26,8 +35,15 @@
       "hcLight": "High contrast light",
       "hcDark": "High contrast dark"
     },
-    "languages": { "en": "English", "en-XA": "Pseudo-locale" },
-    "flagStates": { "remote": "Remote", "on": "On", "off": "Off" },
+    "languages": {
+      "en": "English",
+      "en-XA": "Pseudo-locale"
+    },
+    "flagStates": {
+      "remote": "Remote",
+      "on": "On",
+      "off": "Off"
+    },
     "build": "Build",
     "buildInfo": "{appEnv} · {version} · {apiUrl}",
     "today": "Today is {now, date, long}",
@@ -37,6 +53,23 @@
     "checks": "Hermes checks",
     "runChecks": "Run the checks",
     "checksSummary": "{passed, number} of {total, plural, one {# check} other {# checks}} passed",
-    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}"
+    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}",
+    "gallery": "Gallery"
+  },
+  "skeleton": {
+    "label": "Loading",
+    "line": "Loading…",
+    "slowLabel": "Still loading",
+    "slowLine": "Still loading. Check your connection."
+  },
+  "errorState": {
+    "close": "Close"
+  },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
+  "offlineBanner": {
+    "title": "Offline",
+    "label": "Offline. {detail}"
   }
 }

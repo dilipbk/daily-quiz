@@ -26,6 +26,10 @@ module.exports = {
     './src/jest-setup.ts',
     './src/design-system/theme/unistyles.ts',
   ],
+  // Reanimated's native start-up calls what its JavaScript stand-in refuses; the web one doesn't.
+  moduleNameMapper: {
+    '^\\./initializers$': '<rootDir>/node_modules/react-native-reanimated/src/initializers.ts',
+  },
   transform: { ...preset.transform, '\\.mjs$': babel },
   transformIgnorePatterns: preset.transformIgnorePatterns.map((pattern) =>
     pattern.replace('(.pnpm|', `(.pnpm|${esmOnly.join('|')}|`),

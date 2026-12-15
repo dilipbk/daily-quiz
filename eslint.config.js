@@ -280,6 +280,12 @@ export default defineConfig(
     rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
   },
   {
+    // The gallery's samples are data for a development-only route, the boards' own strings.
+    files: ['apps/mobile/src/features/gallery/**'],
+    plugins: { repo },
+    rules: { 'repo/i18n-only-text': 'off' },
+  },
+  {
     // Every file of the API's source: no SQL library, no module's internals, no other's table.
     // apps/api/seed (the one writer outside a module) and apps/api/tests are outside src, so
     // outside these rules.
