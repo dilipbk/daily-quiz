@@ -2,7 +2,7 @@ import noMotionInStylesheet from '../eslint-plugin/no-motion-in-stylesheet.ts';
 import { ruleTester } from './rule-tester.ts';
 
 // Reanimated can't see a CSS animation or transition kept in a Unistyles style, so it never
-// moves. FE-02a shipped that bug once; these cases are the ways it could come back.
+// moves. These cases are the ways one can get in.
 
 const motion = `import { pulse } from '../motion';`;
 const refused = (name: string) => [{ messageId: 'motion', data: { name } }];

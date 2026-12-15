@@ -2,7 +2,7 @@ import type { Rule } from 'eslint';
 
 import { asNode, calleeName, is, propertyName, type Node } from './ast.ts';
 
-/** Inside `StyleSheet.create(…)`, whatever name the import gave `StyleSheet`. */
+/** Inside any `create(…)` call, because an import can rename `StyleSheet`. */
 function inStyleSheet(node: Node): boolean {
   for (let at = node.parent; at; at = at.parent) {
     if (is(at, 'CallExpression') && calleeName(at) === 'create') return true;
