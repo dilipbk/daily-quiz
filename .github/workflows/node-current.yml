@@ -1,0 +1,31 @@
+name: Node is current
+
+# Zone data reaches the API image only through a Node upgrade (ADRs 0079, 0121), so a Node that
+# falls behind credits streak days by old zone rules. Runs alone, so no other guard runs weekly.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-current:
+    name: node-current
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare devEngines.runtime with the newest release of its major
+        shell: bash
+        run: |
+          pinned="v$(jq -r .devEngines.runtime.version package.json)"
+          # The index lists the newest release first.
+          newest=$(curl -fsS https://nodejs.org/dist/index.json |
+            jq -r --arg major "${pinned%%.*}." 'map(.version | select(startswith($major)))[0]')
+          echo "pinned $pinned, newest $newest"
+          [ "$pinned" = "$newest" ] || { echo "::error::Upgrade Node from $pinned to $newest."; exit 1; }

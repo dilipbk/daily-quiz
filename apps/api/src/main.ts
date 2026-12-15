@@ -66,6 +66,8 @@ async function api(): Promise<void> {
   const reporter = await loadReporter(sentry, commit);
   crashes.reportTo(reporter);
   logger.info(`sentry: ${reporter.enabled ? 'on' : 'off'}`);
+  // Streak days are credited by it (ADR 0121).
+  logger.info(`time zone data: ${process.versions.tz ?? 'none'}`);
   const mainPools = createPools(databaseUrl, logger);
   // The admin console's pool, as the admin role (ADR 0111). Without it the console is off.
   const adminPool = adminSettings && createAdminPool(adminSettings.databaseUrl, logger);
