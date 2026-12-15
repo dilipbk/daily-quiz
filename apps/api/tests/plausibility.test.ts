@@ -5,6 +5,7 @@ import {
   untimedSettingCompletionFixture,
   untimedSettingEvaluationFixture,
 } from '@repo/contracts/fixtures';
+import { runSharedFixtures } from '@repo/quiz-engine/fixtures';
 import { describe, expect, it } from 'vitest';
 import { creditedInstant, isRanked, signalsOf } from '../src/sessions/plausibility.ts';
 
@@ -118,4 +119,8 @@ describe('creditedInstant (OFF-04, ADR 0121)', () => {
     expect(claimed('2026-11-23T12:05:00.001Z')).toEqual(arrival);
     expect(claimed('0000-01-01T00:00:00.000Z', -3_200_000_000_000)).toEqual(arrival);
   });
+});
+
+it('QT-02: the shared engine fixtures pass on the server', () => {
+  expect(runSharedFixtures().failures).toEqual([]);
 });

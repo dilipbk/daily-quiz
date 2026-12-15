@@ -1,6 +1,5 @@
-import { randomBytes, randomUUID } from 'node:crypto';
 import { progressSchema } from '@repo/contracts';
-import type { GuestResponse, Progress } from '@repo/contracts';
+import type { Progress } from '@repo/contracts';
 import { newPlayerProgressFixture, progressQueryFixture } from '@repo/contracts/fixtures';
 import { addDays, parseLocalDate } from '@repo/game-rules';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -9,7 +8,8 @@ import { createDb } from '../src/db/client.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { useTestDatabase } from './db/harness.ts';
-import { problemIn } from './support.ts';
+import { guestOf, problemIn } from './support.ts';
+import type { Guest } from './support.ts';
 
 // ADR 0121: progress is worked out on each read from the two ledgers, on the player's own today.
 const db = useTestDatabase();
@@ -30,19 +30,7 @@ beforeAll(() => {
   });
 });
 
-async function guest() {
-  const response = await app.request('/auth/guest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      deviceId: randomUUID(),
-      deviceSecret: randomBytes(32).toString('base64url'),
-    }),
-  });
-  const { playerId, session } = (await response.json()) as GuestResponse;
-  return { playerId, headers: { Authorization: `Bearer ${session.token}` } };
-}
-type Guest = Awaited<ReturnType<typeof guest>>;
+const guest = () => guestOf(app);
 
 const query = (timeZone: string, utcOffsetMinutes: number) =>
   `/me/progress?timeZone=${encodeURIComponent(timeZone)}&utcOffsetMinutes=${String(utcOffsetMinutes)}`;

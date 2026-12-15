@@ -7,6 +7,7 @@ import { catalogueHandlers, dailyHandlers } from './content/index.ts';
 import type { Db } from './db/client.ts';
 import type { Handlers } from './http/route.ts';
 import { createIdentityModule, type IdentityService } from './identity/index.ts';
+import type { Logger } from './observability/log.ts';
 import { progressHandlers } from './progress/index.ts';
 import { sessionsHandlers } from './sessions/index.ts';
 
@@ -17,9 +18,10 @@ export interface Services {
   readonly identity?: IdentityService;
   /** The application's database; left out, the catalogue, dailies, sessions and progress answer 404. */
   readonly db?: Db;
+  readonly logger: Logger;
 }
 
-export function handlersOf({ config, identity, db }: Services): Handlers<typeof endpoints> {
+export function handlersOf({ config, identity, db, logger }: Services): Handlers<typeof endpoints> {
   return {
     ...createConfigModule({ service: config }).handlers,
     ...(identity && createIdentityModule({ service: identity }).handlers),
@@ -27,7 +29,7 @@ export function handlersOf({ config, identity, db }: Services): Handlers<typeof 
       ...catalogueHandlers(db),
       ...dailyHandlers(db),
       ...progressHandlers(db),
-      ...sessionsHandlers(db),
+      ...sessionsHandlers(db, logger),
     }),
   };
 }

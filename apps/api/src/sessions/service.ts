@@ -1,8 +1,22 @@
-import type { CreateSession, Session } from '@repo/contracts';
-import { dailyExpiresAt, isDailyOpen, parseLocalDate } from '@repo/game-rules';
-import { liveDaily } from '../content/index.ts';
-import type { Db } from '../db/client.ts';
+import { createHash } from 'node:crypto';
+import { sessionItemsOf } from '@repo/contracts';
+import type { Completion, CompletionResult, CreateSession, Session } from '@repo/contracts';
+import {
+  dailyExpiresAt,
+  isDailyOpen,
+  isQualifyingSession,
+  localDateOrOffset,
+  parseLocalDate,
+  sessionXp,
+} from '@repo/game-rules';
+import { evaluateSession, mvpRegistry } from '@repo/quiz-engine';
+import { dailyBody, liveDaily } from '../content/index.ts';
+import { inTransaction, type Db } from '../db/client.ts';
 import { ApiError } from '../http/problem.ts';
+import type { Logger } from '../observability/log.ts';
+import { lockPlayer } from '../players/index.ts';
+import { appendCredit, progressOf } from '../progress/index.ts';
+import { creditedInstant, isRanked, isTimed, signalsOf } from './plausibility.ts';
 import * as queries from './queries.ts';
 
 /**
@@ -53,4 +67,122 @@ function sessionOf(row: queries.DailySessionRow, nowMs: number): Session {
     serverTime: new Date(nowMs).toISOString(),
     result: null,
   };
+}
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** A copy that `jsonb` can hold: it refuses a NUL and half a surrogate pair, which can be typed. */
+function storable<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value), (_key, part: unknown) =>
+    typeof part === 'string' ? part.replace(/[\0\p{Cs}]/gu, '\ufffd') : part,
+  ) as T;
+}
+
+export interface CompletionRequest {
+  readonly playerId: string;
+  readonly sessionId: string;
+  readonly idempotencyKey: string;
+  readonly completion: Completion;
+  readonly nowMs: number;
+}
+
+/**
+ * Grades a session and credits it once (ADR 0121). Its first completion to commit wins: every
+ * other one, under any key and however late, gets that result back.
+ */
+export async function completeSession(
+  db: Db,
+  logger: Logger,
+  { playerId, sessionId, idempotencyKey, completion, nowMs }: CompletionRequest,
+): Promise<CompletionResult> {
+  const session = UUID.test(sessionId)
+    ? await queries.findSession(db, playerId, sessionId)
+    : undefined;
+  if (session === undefined) throw new ApiError('not_found');
+
+  const requestHash = createHash('sha256').update(JSON.stringify(completion)).digest('hex');
+  /** The stored result, or nothing when the session is open and the key unused. */
+  const replayed = (settled: readonly queries.SettledRow[]): CompletionResult | undefined => {
+    const own = settled.find((row) => row.sessionId === session.id);
+    const reused =
+      own === undefined
+        ? settled.length > 0
+        : own.idempotencyKey === idempotencyKey && own.requestHash !== requestHash;
+    if (reused) throw new ApiError('idempotency_key_reused');
+    return own?.result;
+  };
+  const before = session.completion && replayed([session.completion]);
+  if (before) return before;
+
+  const { source, mode, date } = session;
+  const daily = await dailyBody(db, date, session.contentVersion);
+  if (daily === undefined) throw new Error('The body of a session could not be read.');
+  const answers = completion.answers.map((entry) => ({
+    ...entry,
+    timed: isTimed(mode, entry.timed),
+  }));
+  const built = sessionItemsOf(daily, { answers });
+  if (!built.ok) {
+    throw new ApiError('invalid_request', {
+      detail: `The answers do not fit the session: ${built.reason}.`,
+    });
+  }
+  const { tunables, scoring } = daily.rules;
+  const evaluation = evaluateSession(mvpRegistry, built.items, tunables, scoring);
+  const { correctCount, questionCount, totalPoints } = evaluation.score;
+
+  const { timeZone, utcOffsetMinutes } = completion;
+  const { instantMs, inRange } = creditedInstant(completion, session.createdAt.getTime(), nowMs);
+  const signals = signalsOf({ mode, completion, grades: evaluation.grades, inRange });
+  const credit = {
+    sessionId: session.id,
+    date: localDateOrOffset(instantMs, timeZone, utcOffsetMinutes),
+    xp: sessionXp({ source, mode, correctAnswers: correctCount, totalQuestions: questionCount }),
+    qualifies: isQualifyingSession({ source, mode, questionCount }),
+  };
+
+  return inTransaction(db, async (tx) => {
+    if (!(await lockPlayer(tx, playerId))) throw new ApiError('not_found');
+    const settled = async () =>
+      replayed(await queries.findSettled(tx, playerId, session.id, idempotencyKey));
+    const first = await settled();
+    if (first) return first;
+
+    const progress = await progressOf(tx, playerId, { nowMs, timeZone, utcOffsetMinutes }, credit);
+    const result: CompletionResult = {
+      sessionId: session.id,
+      serverTime: new Date(nowMs).toISOString(),
+      creditedDate: credit.date,
+      evaluation,
+      xpEarned: credit.xp,
+      percentile: null,
+      progress,
+    };
+    const won = await queries.insertCompletion(tx, {
+      sessionId: session.id,
+      playerId,
+      idempotencyKey,
+      requestHash,
+      engineVersion: completion.engineVersion,
+      completedAt: new Date(instantMs),
+      receivedAt: new Date(nowMs),
+      creditedDate: credit.date,
+      dailyDate: date,
+      totalPoints,
+      ranked: isRanked(signals),
+      signals,
+      answers: storable(completion.answers),
+      result,
+    });
+    if (!won) {
+      const winner = await settled();
+      if (winner === undefined) throw new Error('A completion that conflicted could not be read.');
+      return winner;
+    }
+    await appendCredit(tx, playerId, credit, progress);
+    if (signals.length > 0) {
+      logger.info('completion signals', { sessionId: session.id, signals: signals.join(' ') });
+    }
+    return result;
+  });
 }

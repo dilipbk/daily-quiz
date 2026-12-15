@@ -6,6 +6,7 @@ import { createApp } from '../src/app.ts';
 import { createConfigService } from '../src/config/service.ts';
 import { defaultConfigValues } from '../src/config/values.ts';
 import { createLogger } from '../src/observability/log.ts';
+import { silentLogger } from '../src/observability/log.ts';
 import { handlersOf } from '../src/routes.ts';
 import { NOW, problemIn } from './support.ts';
 
@@ -85,7 +86,10 @@ describe('the registry on the real app', () => {
   });
 
   it('the only handler today is getConfig', async () => {
-    const handlers = handlersOf({ config: createConfigService(defaultConfigValues) });
+    const handlers = handlersOf({
+      config: createConfigService(defaultConfigValues),
+      logger: silentLogger,
+    });
 
     expect(Object.keys(handlers)).toStrictEqual(['getConfig']);
     const response = await send(createApp({ commit: 'abc1234' }), endpoints.getConfig);

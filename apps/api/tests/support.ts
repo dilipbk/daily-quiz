@@ -1,7 +1,8 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { defineEndpoint, idSchema, problemSchema, queryIntegerSchema } from '@repo/contracts';
-import type { Problem } from '@repo/contracts';
+import type { GuestResponse, Problem } from '@repo/contracts';
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { DatabaseError } from 'pg';
@@ -364,3 +365,19 @@ export function uniqueViolation(marker: string): DrizzleQueryError {
     error,
   );
 }
+
+/** A new guest of `app`: its player id and the headers that sign it in. */
+export async function guestOf(app: Hono<ApiEnv>) {
+  const response = await app.request('/auth/guest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      deviceId: randomUUID(),
+      deviceSecret: randomBytes(32).toString('base64url'),
+    }),
+  });
+  expect(response.status).toBe(200);
+  const { playerId, session } = (await response.json()) as GuestResponse;
+  return { playerId, headers: { Authorization: `Bearer ${session.token}` } };
+}
+export type Guest = Awaited<ReturnType<typeof guestOf>>;

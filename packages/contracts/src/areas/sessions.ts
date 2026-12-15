@@ -70,7 +70,7 @@ export const completionResultSchema = z.object({
   creditedDate: localDateSchema,
   evaluation: sessionEvaluationSchema,
   xpEarned: countSchema,
-  /** DLY-06: the share of players this score beats or equals, or `null` where none is shown. */
+  /** DLY-06: the share of the date's other players this score beats, or `null` where none is shown. */
   percentile: z.int().min(0).max(100).nullable(),
   /** The player's progress with this completion counted, so the app needs no second request. */
   progress: progressSchema,
@@ -269,6 +269,10 @@ export const createSession = defineEndpoint({
   errors: ['daily_not_available', 'not_found'],
 });
 
+/**
+ * A completion is never refused for arriving late, and a parallel duplicate waits and is answered
+ * with the stored result (ADR 0121). `session_expired` is kept for a challenge (BE-15).
+ */
 export const completeSession = defineEndpoint({
   id: 'sessions.complete',
   area: 'sessions',
@@ -285,7 +289,6 @@ export const completeSession = defineEndpoint({
   errors: [
     'idempotency_key_required',
     'not_found',
-    'request_in_progress',
     'session_expired',
     'payload_too_large',
     'idempotency_key_reused',

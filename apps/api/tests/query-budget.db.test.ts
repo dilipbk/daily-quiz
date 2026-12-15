@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { GuestResponse } from '@repo/contracts';
+import type { GuestResponse, Session } from '@repo/contracts';
+import { completionFixture, globalDailySetFixture } from '@repo/contracts/fixtures';
 import { eq } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
@@ -170,10 +171,15 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getGlobalDailySet: 2,
   // A new session: the limit, Better Auth's two, then the lookup, the live version, the insert.
   createSession: 6,
+  // ADR 0121. Before the transaction: the limit, Better Auth's two, the session, the daily's body.
+  // In it: BEGIN, the lock's two, the replay check, the progress, the four writes, COMMIT.
+  completeSession: 15,
 };
 
 /** A session that exists: the limit, Better Auth's two, the lookup. */
 const EXISTING_SESSION_BUDGET = 4;
+/** A completion sent again: the limit, Better Auth's two, the session with its stored result. */
+const REPLAYED_COMPLETION_BUDGET = 4;
 
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
@@ -247,6 +253,7 @@ describe('the budget of every request', () => {
         ready: () => true,
       }),
       db: drizzle,
+      logger: silentLogger,
     });
 
     expect(Object.keys(handlers).filter((name) => !(name in HANDLER_BUDGETS))).toEqual([]);
@@ -469,6 +476,7 @@ describe('the budget of every request', () => {
     // NOW is 2026-12-09T12:00Z, so that date is open (ADR 0119).
     const date = '2026-12-09';
     const token = 'budget-token-0000000000';
+    const body = JSON.stringify({ ...globalDailySetFixture, date, contentVersion: token });
     await seedPlayers(createDb(db.pool), SEEDED);
     const owner = new Client({ connectionString: db.ownerUrl });
     await owner.connect();
@@ -479,7 +487,7 @@ describe('the budget of every request', () => {
         INSERT INTO content_versions (kind, id, version, file, file_hash)
           VALUES ('daily', '${date}', 1, '{}', 'seed');
         INSERT INTO content_publications (kind, id, version, published, reviewer)
-          VALUES ('daily', '${date}', 1, '{"contentVersion":"${token}"}', 'seed-daily');
+          VALUES ('daily', '${date}', 1, $body$${body}$body$, 'seed-daily');
         INSERT INTO sessions (player_id, source, mode, local_date, content_version, expires_at)
           SELECT id, 'global_daily', 'standard', '${date}', '${token}', now() FROM players;
         ANALYZE sessions;`);
@@ -491,21 +499,27 @@ describe('the budget of every request', () => {
     const { session } = (await (
       await send('/auth/guest', {}, 'POST', pair)
     ).json()) as GuestResponse;
-    const create = () =>
-      send('/sessions', { Authorization: `Bearer ${session.token}` }, 'POST', {
-        source: 'global_daily',
-        date,
-      });
+    const bearer = { Authorization: `Bearer ${session.token}` };
+    const create = () => send('/sessions', bearer, 'POST', { source: 'global_daily', date });
 
     const created = await expectExactQueries(db, HANDLER_BUDGETS.createSession ?? 0, create);
     expect(created.status).toBe(200);
     measured.add('createSession');
     expect((await expectExactQueries(db, EXISTING_SESSION_BUDGET, create)).status).toBe(200);
-    const body = await expectExactQueries(db, HANDLER_BUDGETS.getGlobalDailySet ?? 0, () =>
+    const served = await expectExactQueries(db, HANDLER_BUDGETS.getGlobalDailySet ?? 0, () =>
       send(`/daily/global/${date}/${token}`),
     );
-    expect(body.status).toBe(200);
+    expect(served.status).toBe(200);
     measured.add('getGlobalDailySet');
+
+    const { id } = (await created.json()) as Session;
+    const keyed = { ...bearer, 'Idempotency-Key': randomUUID() };
+    const complete = () => send(`/sessions/${id}/complete`, keyed, 'POST', completionFixture);
+    const completed = await expectExactQueries(db, HANDLER_BUDGETS.completeSession ?? 0, complete);
+    expect(completed.status).toBe(200);
+    measured.add('completeSession');
+    const replayed = await expectExactQueries(db, REPLAYED_COMPLETION_BUDGET, complete);
+    expect(await replayed.json()).toEqual(await completed.json());
 
     const plan = await explainOf(db, {
       sql: `SELECT id FROM sessions WHERE player_id = $1 AND source = $2 AND local_date = $3`,

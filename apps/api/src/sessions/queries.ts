@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import type { Executor } from '../db/client.ts';
-import { sessions } from './tables.ts';
+import { completions, sessions } from './tables.ts';
 
 const dailyRow = {
   id: sessions.id,
@@ -45,4 +45,62 @@ export async function insertDailySession(
     .onConflictDoNothing({ target: [sessions.playerId, sessions.source, sessions.localDate] })
     .returning(dailyRow);
   return inserted;
+}
+
+const settledRow = {
+  sessionId: completions.sessionId,
+  idempotencyKey: completions.idempotencyKey,
+  requestHash: completions.requestHash,
+  result: completions.result,
+};
+
+export type SettledRow = Awaited<ReturnType<typeof findSettled>>[number];
+
+/** The player's session by its id, with its completion once it has one. */
+export async function findSession(executor: Executor, playerId: string, sessionId: string) {
+  const [row] = await executor
+    .select({
+      id: sessions.id,
+      source: sessions.source,
+      mode: sessions.mode,
+      date: sessions.localDate,
+      contentVersion: sessions.contentVersion,
+      createdAt: sessions.createdAt,
+      completion: settledRow,
+    })
+    .from(sessions)
+    .leftJoin(completions, eq(completions.sessionId, sessions.id))
+    .where(and(eq(sessions.playerId, playerId), eq(sessions.id, sessionId)));
+  return row;
+}
+
+/** The player's completions that a new one would collide with: of this session, or under this key. */
+export function findSettled(
+  executor: Executor,
+  playerId: string,
+  sessionId: string,
+  idempotencyKey: string,
+) {
+  return executor
+    .select(settledRow)
+    .from(completions)
+    .where(
+      and(
+        eq(completions.playerId, playerId),
+        or(eq(completions.sessionId, sessionId), eq(completions.idempotencyKey, idempotencyKey)),
+      ),
+    );
+}
+
+/** False when the session is completed, or the key used, already. */
+export async function insertCompletion(
+  executor: Executor,
+  row: typeof completions.$inferInsert,
+): Promise<boolean> {
+  const rows = await executor
+    .insert(completions)
+    .values(row)
+    .onConflictDoNothing()
+    .returning({ sessionId: completions.sessionId });
+  return rows.length > 0;
 }
