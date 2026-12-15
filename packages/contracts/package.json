@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./admin": "./src/areas/admin.ts",
+    "./fake": "./src/fake/index.ts",
     "./fixtures": "./src/fixtures/index.ts",
     "./openapi": "./src/openapi.ts"
   },
