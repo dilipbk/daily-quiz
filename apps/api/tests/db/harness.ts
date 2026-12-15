@@ -78,7 +78,13 @@ function instrument(client: PoolClient, recorder: Recorder): void {
  * before handing it out, so each client is wrapped once and every statement on it is seen (D6).
  */
 function openPool(url: string, recorder: Recorder): Pool {
-  const pool = new Pool({ connectionString: url, ...MAIN_SESSION });
+  // Not production's 2 s: on a busy machine the last of 50 parallel requests waits longer for one
+  // of the 10 connections, and fails a test that isn't about speed.
+  const pool = new Pool({
+    connectionString: url,
+    ...MAIN_SESSION,
+    connectionTimeoutMillis: 20_000,
+  });
   pool.on('connect', (client) => {
     instrument(client, recorder);
   });
