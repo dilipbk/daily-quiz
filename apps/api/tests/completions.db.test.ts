@@ -15,8 +15,8 @@ import { createDb } from '../src/db/client.ts';
 import type { Pool } from '../src/db/pool.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { silentLogger } from '../src/observability/log.ts';
-import { inParallel, useTestDatabase } from './db/harness.ts';
-import { guestOf, problemIn, recordingLogger } from './support.ts';
+import { countQueries, inParallel, useTestDatabase } from './db/harness.ts';
+import { guestOf, problemIn, recordingLogger, streamedRequest, trackedBody } from './support.ts';
 import type { Guest } from './support.ts';
 
 // BE-06, ADR 0121: a session is completed and credited once, however often and however late its
@@ -648,5 +648,52 @@ describe('the percentile of a Global Daily (DLY-06)', () => {
     expect(await today(player, date)).toMatchObject({ status: 'completed', result });
     await crowd(date, CROWD);
     expect((await today(player, date)).result).toEqual({ ...result, percentile: 65 });
+  });
+});
+
+describe('the size of a completion (ADR 0021)', () => {
+  /** Better Auth's two reads of the session: what any request of a signed-in player costs. */
+  const WHO_IS_CALLING = 2;
+
+  async function sendStream(player: Guest, bytes: number, headers: Record<string, string> = {}) {
+    const path = `/sessions/${await open(player)}/complete`;
+    const { stream, state } = trackedBody(bytes);
+    const request = streamedRequest(path, stream, {
+      ...player.headers,
+      'Idempotency-Key': key(),
+      ...headers,
+    });
+    const { result, queries } = await countQueries(db, () => Promise.resolve(app.request(request)));
+    expect(result.status).toBe(413);
+    expect((await problemIn(result)).code).toBe('payload_too_large');
+    expect(queries.count).toBe(WHO_IS_CALLING);
+    return state;
+  }
+
+  it('BE-06 done-when: a completion over the cap answers 413 with no byte read and no query', async () => {
+    const state = await sendStream(await guest(), 70_000, { 'Content-Length': '65537' });
+    expect(state.pulledBytes).toBe(0);
+  });
+
+  it('a chunked completion with no length is cut off at the cap', async () => {
+    const state = await sendStream(await guest(), 1024 * 1024);
+    expect(state).toEqual({ pulledBytes: 65_536 + 1024, cancelled: true });
+  });
+
+  it('the largest valid completion, 50 typed answers of 256 three-byte characters, fits the cap', async () => {
+    const player = await guest();
+    const body: Completion = {
+      ...completionFixture,
+      answers: Array.from({ length: 50 }, (_, i) => ({
+        questionId: `q-${String(i)}`.padEnd(64, '-'),
+        answer: { type: 'type_answer', response: { text: '\u6f22'.repeat(256) } },
+        elapsedMs: 604_800_000,
+        timed: false,
+        pausedMs: 604_800_000,
+      })),
+    };
+    // Read and parsed whole: what is refused is that this daily has no such question.
+    const problem = await problemIn(await send(player, await open(player), { body }));
+    expect(problem.detail).toBe('The answers do not fit the session: unknown_question.');
   });
 });
