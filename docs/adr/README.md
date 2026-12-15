@@ -62,6 +62,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0117 | DS-07 (in use) |
 | 0118 | FE-01 (in use) |
 | 0119 | BE-05 (in use) |
+| 0121 | BE-06 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
