@@ -29,7 +29,7 @@ console.log(table);
 console.log(`\n${metas.length} files, ${metas.reduce((a, m) => a + m.frames, 0)} frames`);
 const rec = process.argv[2] === '--check' && fs.readFileSync(process.argv[3], 'utf8');
 if (rec && rec.split('<!-- states:start -->\n')[1]?.split('\n<!-- states:end -->')[0] !== table) fails.push('the record’s state table differs from the boards');
-// The second table: every §7.11 group and its rows (spec 1.7), each by the frames that draw it. V1 rows are listed, not drawn (q5, q7).
+// The second table: every §7.11 group and its rows (spec 1.8), each by the frames that draw it. V1 rows are listed, not drawn (q5, q7).
 const SET = [['Account', ['Username', 'Avatar', 'Email', 'Linked sign-in providers', 'Sign out']], ['Play', ['Default mode', 'Timer', 'Auto-advance']],
   ['Notifications', ['Per-channel switches', 'Quiet hours', 'Reminder time']], ['Accessibility', ['Dyslexia-friendly font', 'High contrast', 'Reduce Motion override', 'Larger answer buttons']],
   ['Sound and haptics', ['Sound effects', 'Music', 'Volume', 'Haptics']], ['Language', ['App language', 'Content languages']],

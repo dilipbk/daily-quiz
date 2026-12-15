@@ -135,7 +135,7 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 | §7.11 (done-when) | The table above; Settings index board 11; boards 12 to 19 |
 | A11Y-08, D13 | 13.1's footer and 13.2's dialog line: speed still earns points under every timer; 13.3 Untimed by default at accessibility sizes (ADR 0115); 13.5 the timer dialog under that default |
 | A11Y-12 | 15.1: high-contrast theme (its HC frame shows it on), larger answer buttons, dyslexia-friendly font; the Reduce motion override |
-| NTF-02, NTF-03, NTF-04 | 14.1 (three channels in the MVP, spec 1.7's NTF-02 and ADR 0117 q6; the reminder once a day; quiet hours 10:00 PM to 8:00 AM with their own switch); 14.2 permission off (DS-02 D4); 14.3 the platform time picker; 14.4 the platform time picker for From and To; 14.5 quiet hours off; 14.6 a reminder inside quiet hours |
+| NTF-02, NTF-03, NTF-04 | 14.1 (three channels in the MVP, spec 1.8's NTF-02 and ADR 0117 q6; the reminder once a day; quiet hours 10:00 PM to 8:00 AM with their own switch); 14.2 permission off (DS-02 D4); 14.3 the platform time picker; 14.4 the platform time picker for From and To; 14.5 quiet hours off; 14.6 a reminder inside quiet hours |
 | L10N-03 | 16.1 and 16.2: the device language with an English override (q8) |
 | PRIV-04 | 17.1 and 17.2: the analytics switch everywhere, its default per FE-20 and FE-21 (q9) |
 | PRIV-02, ONB-09 | 17.1's Delete account leads to DS-05 board 14; a guest's Delete your data (17.3) leads to DS-05 14.2 |
@@ -146,7 +146,7 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 
 ## 4. Decisions
 
-1. **ADR 0117 (Proposed)** records the owner's answers to q1 to q3 and the PM's ruling on q4, with spec 1.7's amendments (CHL-01, BDG-01, ONB-01, SAFE-01, §12.9).
+1. **ADR 0117 (Proposed)** records the owner's answers to q1 to q3 and the PM's ruling on q4, with spec 1.8's amendments (CHL-01, BDG-01, ONB-01, SAFE-01, §12.9).
 2. **ChallengeCard's draw state** is drawn in DS-07's frames (2.1, 6.3): an outline StatusTag "Draw" with an equals sign, the title "A draw with Kenji" and "You both scored 940 points". Won keeps the positive tag with a tick; lost takes an outline tag with a flag. DS-03's own board is unchanged (proposed ticket).
 3. **Waiting before anyone accepts**: the neutral tag with a clock and "Waiting for someone to accept"; it names the player in place once someone accepts (1.1, 4.8, 5.7).
 4. **At the largest text a ChallengeCard puts its action directly under its title**, as the DailyCard does (DS-03 10.1), so a card's button stays near its title at the largest text (1.1d, 2.1d). The avatar drops there: it is decorative.
@@ -158,7 +158,7 @@ The settings half: every group of §7.11 and each of its rows by the frames that
 10. **Report's note** is the platform text field inside the sheet (ADR 0110); DS-03 16.3 drew the sheet without it. No new component.
 11. **Generator:** the boards import DS-04's `lib.mjs` with `out` and `label` (DS-06's commit `9fee9f6`, cherry-picked); nothing in it is edited. `tagProposed`, which `lib.mjs` calls for a row's `proposed` field, is not defined there, so no row uses `proposed`.
 
-12. **Profile visibility is not drawn** (q5): §7.11's Privacy row now reads "(V1, with PRF-04)" in spec 1.7, and ADR 0117's consequences say why.
+12. **Profile visibility is not drawn** (q5): §7.11's Privacy row now reads "(V1, with PRF-04)" in spec 1.8, and ADR 0117's consequences say why.
 13. **Settings is a stack over the tabs** with one row per MVP group, each with a live summary (11.1), in three blocks by use. Inside a group, rows have no leading icons; Material list items, switches, slider and dialogs are DS-03 16.5 and 16.6, unrestyled.
 14. **At the largest text a switch or slider sits under its label** (16.5) and leading icons drop; Settings text is system type and scales uncapped (2×), like DS-03's dialogs.
 15. **The profile shows "Level 6" once**, under the username; the XPBar beside it keeps only "14 of 120 XP to level 7" (9.1). The LevelBadge on the avatar is hidden (12.3).

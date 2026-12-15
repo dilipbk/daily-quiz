@@ -1,0 +1,105 @@
+{
+ "file": "ds06-06-collection-2.dc.html",
+ "n": 6,
+ "title": "6 Collection",
+ "w": 2696,
+ "h": 4721,
+ "frames": 14,
+ "ids": [
+  "6.4a",
+  "6.4b",
+  "6.4c",
+  "6.4d",
+  "6.4e",
+  "6.5a",
+  "6.5b",
+  "6.5c",
+  "6.6a",
+  "6.6b",
+  "6.6c",
+  "6.7a",
+  "6.7b",
+  "6.7c"
+ ],
+ "reqs": "EXP-01, EXP-05, §8.2, OFF-07",
+ "rows": [
+  {
+   "id": "6.4",
+   "title": "Slow: after 3 s and after 6 s",
+   "ids": [
+    "6.4a",
+    "6.4b",
+    "6.4c",
+    "6.4d",
+    "6.4e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "slow"
+   }
+  },
+  {
+   "id": "6.5",
+   "title": "Error",
+   "ids": [
+    "6.5a",
+    "6.5b",
+    "6.5c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "error"
+   }
+  },
+  {
+   "id": "6.6",
+   "title": "Offline, with the saved copy",
+   "ids": [
+    "6.6a",
+    "6.6b",
+    "6.6c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "offline"
+   }
+  },
+  {
+   "id": "6.7",
+   "title": "Offline, nothing saved",
+   "ids": [
+    "6.7a",
+    "6.7b",
+    "6.7c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Collection",
+    "state": "offline"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

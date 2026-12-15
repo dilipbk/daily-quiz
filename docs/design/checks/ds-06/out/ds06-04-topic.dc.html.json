@@ -1,0 +1,105 @@
+{
+ "file": "ds06-04-topic.dc.html",
+ "n": 4,
+ "title": "4 Topic quiz list",
+ "w": 2244,
+ "h": 6326,
+ "frames": 14,
+ "ids": [
+  "4.1a",
+  "4.1b",
+  "4.1c",
+  "4.1d",
+  "4.2a",
+  "4.2b",
+  "4.2c",
+  "4.3a",
+  "4.3b",
+  "4.3c",
+  "4.3d",
+  "4.4a",
+  "4.4b",
+  "4.4c"
+ ],
+ "reqs": "EXP-02, EXP-04, EXP-05, §8.2, A11Y-01, A11Y-03",
+ "rows": [
+  {
+   "id": "4.1",
+   "title": "Default",
+   "ids": [
+    "4.1a",
+    "4.1b",
+    "4.1c",
+    "4.1d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "default"
+   }
+  },
+  {
+   "id": "4.2",
+   "title": "Filters on",
+   "ids": [
+    "4.2a",
+    "4.2b",
+    "4.2c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "filtered"
+   }
+  },
+  {
+   "id": "4.3",
+   "title": "No results with filters",
+   "ids": [
+    "4.3a",
+    "4.3b",
+    "4.3c",
+    "4.3d"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "no-results"
+   }
+  },
+  {
+   "id": "4.4",
+   "title": "Empty topic",
+   "ids": [
+    "4.4a",
+    "4.4b",
+    "4.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Topic",
+    "state": "empty"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

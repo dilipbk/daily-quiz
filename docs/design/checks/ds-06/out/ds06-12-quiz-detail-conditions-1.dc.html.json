@@ -1,0 +1,105 @@
+{
+ "file": "ds06-12-quiz-detail-conditions-1.dc.html",
+ "n": 12,
+ "title": "12 Quiz detail: conditions",
+ "w": 2696,
+ "h": 4746,
+ "frames": 14,
+ "ids": [
+  "12.1a",
+  "12.1b",
+  "12.1c",
+  "12.2a",
+  "12.2b",
+  "12.2c",
+  "12.2d",
+  "12.2e",
+  "12.3a",
+  "12.3b",
+  "12.3c",
+  "12.4a",
+  "12.4b",
+  "12.4c"
+ ],
+ "reqs": "PLAY-01, OFF-01, OFF-06, OFF-07, §11.4",
+ "rows": [
+  {
+   "id": "12.1",
+   "title": "Loading",
+   "ids": [
+    "12.1a",
+    "12.1b",
+    "12.1c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "loading"
+   }
+  },
+  {
+   "id": "12.2",
+   "title": "Slow: after 3 s and after 6 s",
+   "ids": [
+    "12.2a",
+    "12.2b",
+    "12.2c",
+    "12.2d",
+    "12.2e"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "slow"
+   }
+  },
+  {
+   "id": "12.3",
+   "title": "Error",
+   "ids": [
+    "12.3a",
+    "12.3b",
+    "12.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "error"
+   }
+  },
+  {
+   "id": "12.4",
+   "title": "Not available (taken down)",
+   "ids": [
+    "12.4a",
+    "12.4b",
+    "12.4c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": {
+    "screen": "Quiz detail",
+    "state": "empty"
+   }
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
