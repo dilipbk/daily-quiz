@@ -53,6 +53,14 @@ export function describeClient(server: string, transport: () => Transport) {
       expect(sentIds()).toEqual([getMe.id]);
     });
 
+    it('SEC-02: callIfChanged signs in and renews as call does', async () => {
+      const { playerId } = await launch().ensureGuest();
+      await loseToken(playerId);
+      const answer = await launch().callIfChanged(getMe, {}, undefined);
+      expect(answer?.body.playerId).toBe(playerId);
+      expect(sentIds()).toEqual([getMe.id, authGuest.id, getMe.id]);
+    });
+
     it('SEC-02: concurrent requests with a dead token make one guest call', async () => {
       const { playerId } = await launch().ensureGuest();
       await loseToken(playerId);
@@ -93,10 +101,10 @@ export function describeClient(server: string, transport: () => Transport) {
 
     it('config.get returns a body and an ETag, and nothing when the ETag matches', async () => {
       const client = launch();
-      const first = await client.callIfChanged(getConfig, undefined);
+      const first = await client.callIfChanged(getConfig, {}, undefined);
       expect(first?.etag).toMatch(/^(W\/)?".+"$/);
       expect(first?.body.flags).toBeDefined();
-      await expect(client.callIfChanged(getConfig, first?.etag)).resolves.toBeUndefined();
+      await expect(client.callIfChanged(getConfig, {}, first?.etag)).resolves.toBeUndefined();
     });
 
     it('a player endpoint without a secret store fails without a request', async () => {

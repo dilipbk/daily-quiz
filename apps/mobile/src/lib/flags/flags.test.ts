@@ -24,6 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   fetchMock.mockReset();
+  jest.useRealTimers();
 });
 
 describe('flags from GET /config (§18.6, ADR 0047)', () => {
@@ -75,6 +76,27 @@ describe('flags from GET /config (§18.6, ADR 0047)', () => {
     await refreshFlags();
     expect(getFlag('explore')).toBe(true);
     expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it('gives up after 5 s and keeps the last good flags (ADR 0122)', async () => {
+    jest.useFakeTimers();
+    storage.set('flags', '{"explore":true}');
+    fetchMock.mockImplementationOnce(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('Aborted'));
+          });
+        }),
+    );
+    const settled = jest.fn();
+    void refreshFlags().then(settled);
+
+    await jest.advanceTimersByTimeAsync(4999);
+    expect(settled).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalled();
+    expect(getFlag('explore')).toBe(true);
   });
 
   it("still reads the flags when the tunables aren't ones this build knows", async () => {

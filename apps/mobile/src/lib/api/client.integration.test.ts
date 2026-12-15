@@ -58,7 +58,7 @@ describe('what only HTTP can show (ADR 0042)', () => {
     const silent = await silentServer();
     const client = createClient({ transport: httpTransport(silent.url, nodeFetch) });
     await expect(
-      client.callIfChanged(endpoints.getConfig, undefined, { timeoutMs: 200 }),
+      client.callIfChanged(endpoints.getConfig, {}, undefined, { timeoutMs: 200 }),
     ).rejects.toMatchObject({ code: 'timeout' });
     await silent.stop();
   });

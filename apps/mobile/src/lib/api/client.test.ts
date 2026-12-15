@@ -61,10 +61,13 @@ describe('a request (ADR 0041)', () => {
 
     const idempotencyKey = '0193a1b2-7c3d-7e4f';
     await client.call(completeSession, input, { idempotencyKey }).catch(() => undefined);
-    expect(fetchMock.mock.calls[0]?.[1].headers).toMatchObject({
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(init?.headers).toMatchObject({
       'Idempotency-Key': idempotencyKey,
       Authorization: 'Bearer a-kept-token',
     });
+    // SEC-02: the token travels in its header only.
+    expect(JSON.stringify([url, init?.body])).not.toContain('a-kept-token');
   });
 
   it('SEC-02: a redirect is refused, so the device secret goes to no other host', async () => {
@@ -75,20 +78,22 @@ describe('a request (ADR 0041)', () => {
 });
 
 describe('an answer (ADR 0041)', () => {
-  it('config.get returns a body and an ETag, and nothing when the ETag matches', async () => {
-    const { client, fetchMock } = overHttp(
-      json(configFixture, { headers: { ETag: '"v1"' } }),
-      new Response(null, { status: 304 }),
-    );
-    await expect(client.callIfChanged(getConfig, undefined)).resolves.toEqual({
-      body: configFixture,
-      etag: '"v1"',
-    });
-    await expect(client.callIfChanged(getConfig, '"v1"')).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      'https://api.example.com/config',
+  it('callIfChanged fills the path, and sends the ETag', async () => {
+    const { client, fetchMock } = overHttp(new Response(null, { status: 304 }));
+    const input = { params: { quizId: 'a/b' } };
+    await expect(client.callIfChanged(getQuiz, input, '"v1"')).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://api.example.com${getQuiz.path.replace(':quizId', 'a%2Fb')}`,
       expect.objectContaining({ headers: { 'If-None-Match': '"v1"' } }),
     );
+  });
+
+  it('a 304 to a request without an ETag is an error', async () => {
+    const { client } = overHttp(new Response(null, { status: 304 }));
+    await expect(client.callIfChanged(getConfig, {}, undefined)).rejects.toMatchObject({
+      code: 'invalid_response',
+      status: 304,
+    });
   });
 
   it('a response that fails its schema is invalid_response, reported without its body', async () => {
@@ -153,7 +158,7 @@ describe('no answer', () => {
     const codes: unknown[] = [];
     const note = ({ code }: { code: unknown }) => codes.push(code);
     void client.call(getConfig, {}).catch(note);
-    void client.callIfChanged(getConfig, undefined, { timeoutMs: 5000 }).catch(note);
+    void client.callIfChanged(getConfig, {}, undefined, { timeoutMs: 5000 }).catch(note);
 
     await jest.advanceTimersByTimeAsync(4999);
     expect(codes).toEqual([]);

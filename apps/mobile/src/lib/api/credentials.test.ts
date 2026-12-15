@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { endpoints, guestRequestSchema } from '@repo/contracts';
 import { playerFixture, problemFixtures } from '@repo/contracts/fixtures';
 import { dehydrate } from '@tanstack/react-query';
+import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import { fakeTransport } from '../../mocks/fake-transport';
@@ -123,6 +124,16 @@ describe('the device credential (SEC-02, ONB-02, ADR 0122)', () => {
     }
   });
 
+  it('a bug in making the credential shows as itself, not as a store that failed', async () => {
+    const bug = new TypeError('getRandomValues is not a function');
+    jest.spyOn(Crypto, 'getRandomValues').mockImplementation(() => {
+      throw bug;
+    });
+    const { client, did } = watched(memorySecrets());
+    await expect(client.ensureGuest()).rejects.toBe(bug);
+    expect(did).toEqual(['get auth-session', 'get device-credential']);
+  });
+
   it('SEC-02: two callers at once make one credential and one guest', async () => {
     const { client, did } = watched(memorySecrets());
     const [one, two] = await Promise.all([client.ensureGuest(), client.ensureGuest()]);
@@ -161,6 +172,20 @@ describe('the auth session (SEC-02)', () => {
     await expect(client.call(getMe, {})).rejects.toMatchObject({ code: 'unauthenticated' });
     expect(did.filter((step) => step === 'auth.guest')).toHaveLength(2);
     expect(did.filter((step) => step === 'me.get')).toHaveLength(2);
+  });
+
+  it('SEC-02: a token refused after its renewal is not used again', async () => {
+    const server = fakeTransport('sessionExpired');
+    const tokens: unknown[] = [];
+    const { client } = watched(memorySecrets(), (request) => {
+      if (request.endpoint === getMe) tokens.push(request.token);
+      return server(request);
+    });
+    for (let call = 0; call < 2; call += 1) {
+      await expect(client.call(getMe, {})).rejects.toMatchObject({ code: 'unauthenticated' });
+    }
+    expect(tokens).toHaveLength(4);
+    expect(new Set(tokens).size).toBe(4);
   });
 
   it('SEC-02: a refused token is not used again, though its renewal failed', async () => {

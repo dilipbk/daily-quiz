@@ -100,15 +100,44 @@ export function createClient({ transport, secrets }: ClientConfig) {
       return answer?.body as GuestResponse;
     });
 
-  function requireAuthSession(refusedToken?: string) {
+  function requireAuthSession() {
     if (!authSession) throw new ApiError('unauthenticated', 'unauthenticated');
-    return authSession(refusedToken);
+    return authSession;
+  }
+
+  /** `send`, with the auth session a player endpoint needs. A refused token is renewed once. */
+  async function request(
+    endpoint: Endpoint,
+    sent: Sent,
+    options: CallOptions,
+    schema?: z.ZodType,
+  ): ReturnType<typeof send> {
+    if (endpoint.idempotencyKey && sent.idempotencyKey === undefined) {
+      const code = 'idempotency_key_required';
+      throw new ApiError(code, `${endpoint.id}: ${code}`);
+    }
+    // `send` refuses an aborted call: no guest is made for one.
+    if (endpoint.access !== 'player' || options.signal?.aborted) {
+      return send(endpoint, sent, options, schema);
+    }
+
+    const session = requireAuthSession();
+    for (let renewed = false; ; renewed = true) {
+      const { token } = await session.get();
+      try {
+        return await send(endpoint, { ...sent, token }, options, schema);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== 'unauthenticated') throw error;
+        session.refuse(token);
+        if (renewed) throw error;
+      }
+    }
   }
 
   return {
     /** The guest this device plays as, made at the first call (ONB-02). */
     async ensureGuest(): Promise<{ playerId: string }> {
-      const { playerId } = await requireAuthSession();
+      const { playerId } = await requireAuthSession().get();
       return { playerId };
     },
 
@@ -117,33 +146,19 @@ export function createClient({ transport, secrets }: ClientConfig) {
       input: InputOf<E>,
       { idempotencyKey, ...options }: CallOptions & { readonly idempotencyKey?: string } = {},
     ): Promise<ResponseOf<E>> {
-      if (endpoint.idempotencyKey && idempotencyKey === undefined) {
-        const code = 'idempotency_key_required';
-        throw new ApiError(code, `${endpoint.id}: ${code}`);
-      }
-      const attempt = async (token?: string) => {
-        const request = { ...(input as Sent), idempotencyKey, token };
-        return (await send(endpoint, request, options))?.body as ResponseOf<E>;
-      };
-      // `send` refuses an aborted call: no guest is made for one.
-      if (endpoint.access !== 'player' || options.signal?.aborted) return attempt();
-
-      const { token } = await requireAuthSession();
-      try {
-        return await attempt(token);
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== 'unauthenticated') throw error;
-        return attempt((await requireAuthSession(token)).token);
-      }
+      const answer = await request(endpoint, { ...(input as Sent), idempotencyKey }, options);
+      return answer?.body as ResponseOf<E>;
     },
 
     /** The body and its ETag, or `undefined` when `etag` still matches. `schema` replaces the endpoint's. */
     async callIfChanged<E extends Endpoint, T = ResponseOf<E>>(
       endpoint: E,
+      input: InputOf<E>,
       etag: string | undefined,
       { schema, ...options }: CallOptions & { readonly schema?: z.ZodType<T> } = {},
     ): Promise<{ body: T; etag: string | undefined } | undefined> {
-      const answer = await send(endpoint, { ifNoneMatch: etag }, options, schema);
+      const sent = { ...(input as Sent), ifNoneMatch: etag };
+      const answer = await request(endpoint, sent, options, schema);
       return answer as { body: T; etag: string | undefined } | undefined;
     },
   };

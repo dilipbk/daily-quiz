@@ -38,7 +38,7 @@ let inFlight: Promise<void> | undefined;
 /** Fetches the flags and stores them. On any failure the last good flags stay. */
 export function refreshFlags(): Promise<void> {
   inFlight ??= api
-    .callIfChanged(endpoints.getConfig, storage.getString('configEtag'), {
+    .callIfChanged(endpoints.getConfig, {}, storage.getString('configEtag'), {
       // The core only, so the flags parse when a newer server sends tunables this build can't read.
       schema: configCoreSchema,
       timeoutMs: 5000,

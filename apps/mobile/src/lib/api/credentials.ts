@@ -32,27 +32,36 @@ const base64url = (bytes: Uint8Array) =>
     .replaceAll('/', '_')
     .replaceAll('=', '');
 
+/** Runs a step on the store. Its failure loses its cause: a JSON error quotes what it read. */
+async function onStore<T>(step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch {
+    throw new ApiError('secure_store_unavailable', 'secure_store_unavailable');
+  }
+}
+
 /**
  * The device credential, made at the first call. Any doubt about what is stored is an error,
  * never a reason to make another: that would orphan the player (ADR 0122).
  */
 async function deviceCredential(store: SecretStore): Promise<GuestRequest> {
-  try {
-    const saved = await store.get(credentialKey);
-    if (saved !== null) return guestRequestSchema.parse(JSON.parse(saved));
-    const made = {
-      deviceId: Crypto.randomUUID(),
-      // Not `getRandomBytes`: in a development build it can fall back to Math.random.
-      deviceSecret: base64url(Crypto.getRandomValues(new Uint8Array(32))),
-    };
+  const saved = await onStore(async () => {
+    const json = await store.get(credentialKey);
+    return json === null ? undefined : guestRequestSchema.parse(JSON.parse(json));
+  });
+  if (saved) return saved;
+  const made = {
+    deviceId: Crypto.randomUUID(),
+    // Not `getRandomBytes`: in a development build it can fall back to Math.random.
+    deviceSecret: base64url(Crypto.getRandomValues(new Uint8Array(32))),
+  };
+  await onStore(async () => {
     const json = JSON.stringify(made);
     await store.set(credentialKey, json);
     if ((await store.get(credentialKey)) !== json) throw new Error('The write did not last.');
-    return made;
-  } catch {
-    // The cause stays behind: a JSON error quotes what it read.
-    throw new ApiError('secure_store_unavailable', 'secure_store_unavailable');
-  }
+  });
+  return made;
 }
 
 /** The kept auth session. One that can't be read costs a renewal, so it counts as none. */
@@ -66,13 +75,14 @@ async function keptSession(store: SecretStore): Promise<AuthSession | undefined>
 
 /**
  * The player's auth session: the kept one, or a new one that `signIn` starts from the device
- * credential. `refusedToken` is one the API has just refused.
+ * credential.
  */
 export function createAuthSession(
   store: SecretStore,
   signIn: (credential: GuestRequest) => Promise<GuestResponse>,
 ) {
-  let current: Promise<AuthSession> | undefined;
+  let current: AuthSession | undefined;
+  let starting: Promise<AuthSession> | undefined;
   let refused = false;
   let reported = false;
 
@@ -91,23 +101,25 @@ export function createAuthSession(
     return renewed;
   }
 
-  /** Every caller waits on the same promise. A failed one is dropped, so the next call tries again. */
-  function share(next: Promise<AuthSession>): Promise<AuthSession> {
-    current = next;
-    next.catch(() => {
-      if (current === next) current = undefined;
-    });
-    return next;
+  async function start(): Promise<AuthSession> {
+    // Once a token is refused, the kept one is it or an older one.
+    current = (refused ? undefined : await keptSession(store)) ?? (await renew());
+    return current;
   }
 
-  return async (refusedToken?: string): Promise<AuthSession> => {
-    // Once a token is refused, the kept one is it or an older one.
-    const kept = async () => (refused ? undefined : keptSession(store));
-    const held = current ?? share(kept().then((session) => session ?? renew()));
-    const session = await held;
-    if (session.token !== refusedToken) return session;
-    refused = true;
-    // Another caller may have started the renewal while this one waited.
-    return current === held || current === undefined ? share(renew()) : current;
+  return {
+    /** Every caller waits on the same start. A failed one is dropped, so the next call tries again. */
+    async get(): Promise<AuthSession> {
+      if (current) return current;
+      starting ??= start().finally(() => {
+        starting = undefined;
+      });
+      return starting;
+    },
+    /** Drops the session whose token the API refused, unless a newer one has replaced it. */
+    refuse(token: string) {
+      refused = true;
+      if (current?.token === token) current = undefined;
+    },
   };
 }
