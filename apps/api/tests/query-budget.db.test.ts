@@ -536,7 +536,7 @@ describe('the budget of every request', () => {
     expect(await replayed.json()).toEqual(await completed.json());
     expect((await expectExactQueries(db, COMPLETED_SESSION_BUDGET, create)).status).toBe(200);
 
-    // The two reads of a completion that grow with players and days, as the handler sent them.
+    // The reads of a completion that grow with players and days, as the handler sent them.
     const sent = (part: string) => queries.statements.find((text) => text.includes(part)) ?? '';
     const percentile = await explainOf(db, { sql: sent('FILTER'), params: [900, date] });
     expectIndexUsed(percentile, 'completions_daily_date_total_points_idx');
@@ -545,6 +545,16 @@ describe('the budget of every request', () => {
       sql: sent('json_agg'),
       params: [seeded, date, seeded, seeded],
     });
+    const lookup = await explainOf(db, {
+      sql: sent('left join "completions"'),
+      params: [seeded, id],
+    });
+    expectIndexUsed(lookup, 'completions_pkey');
+    const replay = await explainOf(db, {
+      sql: sent(' or "completions"'),
+      params: [seeded, id, 'key'],
+    });
+    expectIndexUsed(replay, 'completions_player_id_idempotency_key_key');
     expectIndexUsed(progress, 'xp_events_player_id_local_date_idx');
     expectIndexUsed(progress, 'streak_days_player_id_local_date_key');
 

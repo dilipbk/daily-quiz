@@ -1,11 +1,10 @@
-import type { Completion } from '@repo/contracts';
+import type { Completion, PlayMode } from '@repo/contracts';
 import {
   completionFixture,
   completionResultFixture,
   untimedSettingCompletionFixture,
   untimedSettingEvaluationFixture,
 } from '@repo/contracts/fixtures';
-import { runSharedFixtures } from '@repo/quiz-engine/fixtures';
 import { describe, expect, it } from 'vitest';
 import { creditedInstant, isRanked, signalsOf } from '../src/sessions/plausibility.ts';
 
@@ -14,7 +13,7 @@ import { creditedInstant, isRanked, signalsOf } from '../src/sessions/plausibili
 const { grades } = completionResultFixture.evaluation;
 
 /** The fixture's signals with `changes` over it: a Global Daily's, in Standard. */
-const signals = (changes: Partial<Completion>, mode: 'standard' | 'relaxed' = 'standard') =>
+const signals = (changes: Partial<Completion>, mode: PlayMode = 'standard') =>
   signalsOf({ mode, completion: { ...completionFixture, ...changes }, grades, inRange: true });
 
 /** The fixture's answers with the first one changed. */
@@ -56,6 +55,7 @@ describe('signalsOf (SEC-05)', () => {
   it("timed_mismatch: an answer's timed disagrees with the session's mode", () => {
     expect(signals(firstAnswer({ timed: false }))).toEqual(['timed_mismatch']);
     expect(signals({}, 'relaxed')).toContain('timed_mismatch');
+    expect(signals(firstAnswer({ timed: false }), 'practice')).toEqual([]);
   });
 
   it('unanswered_untimed: no answer in a play with no timer', () => {
@@ -112,15 +112,14 @@ describe('creditedInstant (OFF-04, ADR 0121)', () => {
     );
   });
 
+  it('is never before the session or after the arrival: a claim within 5 minutes is held to them', () => {
+    expect(claimed('2026-11-21T11:55:00.000Z')).toEqual(believed('2026-11-21T12:00:00.000Z'));
+    expect(claimed('2026-11-23T12:05:00.000Z')).toEqual(believed('2026-11-23T12:00:00.000Z'));
+  });
+
   it('is the arrival when the claim is over 5 minutes before the session or after the arrival', () => {
-    expect(claimed('2026-11-21T11:55:00.000Z')).toEqual(believed('2026-11-21T11:55:00.000Z'));
     expect(claimed('2026-11-21T11:54:59.999Z')).toEqual(arrival);
-    expect(claimed('2026-11-23T12:05:00.000Z')).toEqual(believed('2026-11-23T12:05:00.000Z'));
     expect(claimed('2026-11-23T12:05:00.001Z')).toEqual(arrival);
     expect(claimed('0000-01-01T00:00:00.000Z', -3_200_000_000_000)).toEqual(arrival);
   });
-});
-
-it('QT-02: the shared engine fixtures pass on the server', () => {
-  expect(runSharedFixtures().failures).toEqual([]);
 });

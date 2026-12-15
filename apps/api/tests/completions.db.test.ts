@@ -8,6 +8,7 @@ import {
   untimedSettingCompletionFixture,
 } from '@repo/contracts/fixtures';
 import { addDays, parseLocalDate } from '@repo/game-rules';
+import { runSharedFixtures } from '@repo/quiz-engine/fixtures';
 import { Client } from 'pg';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -19,7 +20,7 @@ import { countQueries, inParallel, useTestDatabase, waitingOnLock } from './db/h
 import { guestOf, problemIn, recordingLogger, streamedRequest, trackedBody } from './support.ts';
 import type { Guest } from './support.ts';
 
-// BE-06, ADR 0121: a session is completed and credited once, however often and however late its
+// ADR 0121: a session is completed and credited once, however often and however late its
 // completion arrives.
 const db = useTestDatabase();
 
@@ -352,6 +353,14 @@ describe('the day a completion credits (STK-03, OFF-04, ADR 0005)', () => {
     }
   });
 
+  it('a clock three minutes fast just before local midnight does not credit tomorrow', async () => {
+    // It arrives at 23:58 in Kathmandu and claims 00:01.
+    clock.ms = Date.parse('2026-11-21T18:13:00.000Z');
+    const player = await guest();
+    const body = endedAt('2026-11-21T18:16:00.000Z');
+    expect((await complete(player, await open(player), { body })).creditedDate).toBe('2026-11-21');
+  });
+
   it('a daily started before local midnight and finished after it credits the date it finished', async () => {
     // 23:58 to 00:02 in Kathmandu.
     clock.ms = Date.parse('2026-11-21T18:17:30.000Z');
@@ -445,6 +454,10 @@ describe('the streak, whatever the order of arrival (STK-01, STK-02)', () => {
 });
 
 describe("the server's grade is the authority (SEC-03, XP-01)", () => {
+  it('QT-02: the shared engine fixtures pass on the server', () => {
+    expect(runSharedFixtures().failures).toEqual([]);
+  });
+
   it('XP-01: a daily with five of eight right earns 20 XP, and a perfect one 36', async () => {
     const five = await guest();
     const oneMoreWrong = answering({ 'q-symbol-w': { answer: null, elapsedMs: 20_000 } });

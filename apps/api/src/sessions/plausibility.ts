@@ -16,7 +16,7 @@ export type Signal =
 
 /** Faster than a person reads a question and taps. */
 const FASTEST_ANSWER_MS = 200;
-/** How far past the session's creation or the arrival a claimed instant may fall. */
+/** How far outside the session's creation and the arrival a claimed instant is still believed. */
 const CLOCK_TOLERANCE_MS = 5 * 60_000;
 
 /** Whether an answer is scored against the limit: the mode says so, not the device (ADR 0084). */
@@ -24,7 +24,10 @@ export function isTimed(mode: PlayMode, sent: boolean): boolean {
   return mode === 'practice' ? sent : mode === 'standard';
 }
 
-/** The instant the day is credited from: the device's when it can be true, else the arrival. */
+/**
+ * The instant the day is credited from: the device's, held between the session's creation and the
+ * arrival, or the arrival when the claim is too far outside them to be believed.
+ */
 export function creditedInstant(
   { completedAt, serverOffsetMs }: Pick<Completion, 'completedAt' | 'serverOffsetMs'>,
   createdAtMs: number,
@@ -33,7 +36,10 @@ export function creditedInstant(
   const claimedMs = Date.parse(completedAt) + (serverOffsetMs ?? 0);
   const inRange =
     claimedMs >= createdAtMs - CLOCK_TOLERANCE_MS && claimedMs <= receivedAtMs + CLOCK_TOLERANCE_MS;
-  return { instantMs: inRange ? claimedMs : receivedAtMs, inRange };
+  const instantMs = inRange
+    ? Math.min(Math.max(claimedMs, createdAtMs), receivedAtMs)
+    : receivedAtMs;
+  return { instantMs, inRange };
 }
 
 /** Minutes east of UTC in a zone the runtime knows. */

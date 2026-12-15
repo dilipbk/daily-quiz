@@ -5,8 +5,7 @@ import { pathOf } from '../smoke/helpers.ts';
 import { createApp } from '../src/app.ts';
 import { createConfigService } from '../src/config/service.ts';
 import { defaultConfigValues } from '../src/config/values.ts';
-import { createLogger } from '../src/observability/log.ts';
-import { silentLogger } from '../src/observability/log.ts';
+import { createLogger, silentLogger } from '../src/observability/log.ts';
 import { handlersOf } from '../src/routes.ts';
 import { NOW, problemIn } from './support.ts';
 

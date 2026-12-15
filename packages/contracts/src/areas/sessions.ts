@@ -271,7 +271,7 @@ export const createSession = defineEndpoint({
 
 /**
  * A completion is never refused for arriving late, and a parallel duplicate waits and is answered
- * with the stored result (ADR 0121). `session_expired` is kept for a challenge (BE-15).
+ * with the stored result (ADR 0121). `session_expired` is kept for a challenge.
  */
 export const completeSession = defineEndpoint({
   id: 'sessions.complete',

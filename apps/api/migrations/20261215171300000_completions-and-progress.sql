@@ -20,7 +20,9 @@ CREATE TABLE completions (
   total_points integer NOT NULL,
   -- False leaves it out of other players' percentile (SEC-05).
   ranked boolean NOT NULL,
-  signals text[] NOT NULL,
+  signals text[] NOT NULL CONSTRAINT completions_signals_check CHECK (signals <@ ARRAY[
+    'timed_mismatch', 'unanswered_untimed', 'too_fast', 'clock_reversed',
+    'completed_at_out_of_range', 'unknown_zone', 'offset_not_of_zone']),
   answers jsonb NOT NULL,
   result jsonb NOT NULL,
   CONSTRAINT completions_player_id_idempotency_key_key UNIQUE (player_id, idempotency_key)
