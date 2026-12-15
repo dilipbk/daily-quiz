@@ -14,6 +14,7 @@ export const kindChoices = [
   { id: 'question', name: 'kinds.question' },
   { id: 'quiz', name: 'kinds.quiz' },
   { id: 'collection', name: 'kinds.collection' },
+  { id: 'daily', name: 'kinds.daily' },
 ];
 
 const filters = [

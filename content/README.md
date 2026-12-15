@@ -65,7 +65,8 @@ factCheck: # fact-check-checklist.md §4
 - **Text or blocks.** Wherever content goes (the prompt, the explanation, an option, an ordering item), plain text is one paragraph, exactly as written. It is never read as Markdown, so `**bold**` stays as typed. For bold, a list or an image, write the blocks out in full (ADR 0008).
 - **The other question types** use the same fields. `single_choice` and `image_choice` have options and a `correctOptionId`, `true_false` has a `value`, and `ordering` has items and an `order`. The `checked` list then also marks each wrong option (`option:<id>`) or each item (`item:<id>`).
 - **Optional fields:** `tags`, `regionTags` (ISO codes in upper case: `GB`, not `UK`), `flags` (`alcohol`), `checkBy` (a date by which a time-sensitive fact is checked again) and the record's `notes` (required when the result is `fix` or `fail`).
-- **A quiz** has `id`, `locale`, `title`, an optional `description`, `domain`, an optional `topic`, `drafter` and `questions`. **A collection** has `slug`, `title`, an optional `description` and `quizzes`. **A daily set** has `date`, `drafter` and `questions`.
+- **A quiz** has `id`, `locale`, `title`, an optional `description`, `domain`, an optional `topic`, `drafter` and `questions`. **A collection** has `slug`, `title`, an optional `description` and `quizzes`. **A daily set** has `date`, `drafter`, an optional `revision` and `questions`.
+- **`revision`** is a whole number from 1. Raise it to publish a daily again after one of its questions was corrected: the published daily keeps the old question until then ([ADR 0119](../docs/adr/0119-a-global-daily-is-a-content-item-published-as-its-body.md), decision 5).
 
 ## Running the command
 

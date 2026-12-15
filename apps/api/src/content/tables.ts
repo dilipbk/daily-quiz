@@ -13,7 +13,7 @@ import { staff } from '../staff/tables.ts';
 
 // The migration is the schema (ADR 0080); this is its typed view, held to it by the drift test.
 
-const kind = () => text('kind', { enum: ['question', 'quiz', 'collection'] }).notNull();
+const kind = () => text('kind', { enum: ['question', 'quiz', 'collection', 'daily'] }).notNull();
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
 export const contentItems = pgTable(

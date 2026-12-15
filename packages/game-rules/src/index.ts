@@ -10,6 +10,7 @@ export {
   parseLocalDate,
   type LocalDate,
 } from './local-date.ts';
+export { dailyExpiresAt, isDailyOpen } from './daily-window.ts';
 export { DEFAULT_GAME_RULES, type GameRules, type PlayMode, type SessionSource } from './rules.ts';
 export {
   deriveStreak,

@@ -115,7 +115,11 @@ describe('GET /admin/review-queue', () => {
     expect(collections.items).toMatchObject([
       { kind: 'collection', id: 'example-starter-quizzes', domain: null },
     ]);
-    expect(quizzes.waiting).toBe(all.waiting - questions.length - collections.waiting);
+    const dailies = await queue('?kind=daily');
+    expect(dailies.items).toMatchObject([{ kind: 'daily', id: '2027-01-04', domain: null }]);
+    expect(quizzes.waiting).toBe(
+      all.waiting - questions.length - collections.waiting - dailies.waiting,
+    );
   });
 
   it('refuses a cursor it did not make', async () => {
