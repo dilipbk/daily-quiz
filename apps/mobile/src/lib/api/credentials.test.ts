@@ -1,0 +1,280 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { endpoints, guestRequestSchema } from '@repo/contracts';
+import { playerFixture, problemFixtures } from '@repo/contracts/fixtures';
+import { dehydrate } from '@tanstack/react-query';
+import * as SecureStore from 'expo-secure-store';
+
+import { fakeTransport } from '../../mocks/fake-transport';
+import { memorySecrets } from '../../mocks/memory-secrets';
+import { reportError } from '../reporter';
+import { createClient } from './client';
+import { secureStore, type SecretStore } from './credentials';
+import type { Transport } from './http-transport';
+import { queryClient } from './query-client';
+
+jest.mock('../reporter', () => ({ reportError: jest.fn() }));
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+}));
+
+const { getMe } = endpoints;
+
+const credentialIn = async (secrets: SecretStore) =>
+  guestRequestSchema.parse(JSON.parse((await secrets.get('device-credential')) ?? 'null'));
+
+/** A client whose store and server write what they did to one list. */
+function watched(secrets: SecretStore, transport: Transport = fakeTransport()) {
+  const did: string[] = [];
+  const client = createClient({
+    secrets: {
+      get: (key) => {
+        did.push(`get ${key}`);
+        return secrets.get(key);
+      },
+      set: (key, value) => {
+        did.push(`set ${key}`);
+        return secrets.set(key, value);
+      },
+    },
+    transport: (request) => {
+      did.push(request.endpoint.id);
+      return transport(request);
+    },
+  });
+  return { client, did };
+}
+
+beforeEach(() => {
+  jest.mocked(reportError).mockClear();
+});
+
+// Here and not in the test: its timers would hold Jest open after a failure.
+afterEach(() => {
+  queryClient.clear();
+  jest.restoreAllMocks();
+});
+
+describe('the device credential (SEC-02, ONB-02, ADR 0122)', () => {
+  it('SEC-02: the credential is saved and read back before the server is called', async () => {
+    const { client, did } = watched(memorySecrets());
+    await client.ensureGuest();
+    expect(did).toEqual([
+      'get auth-session',
+      'get device-credential',
+      'set device-credential',
+      'get device-credential',
+      'auth.guest',
+      'set auth-session',
+    ]);
+  });
+
+  it('SEC-02: the secret is 256 random bits in base64url, and each device makes its own', async () => {
+    const stores = [memorySecrets(), memorySecrets()];
+    for (const secrets of stores) await watched(secrets).client.ensureGuest();
+    const [one, two] = await Promise.all(stores.map(credentialIn));
+    expect(one?.deviceSecret).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(one?.deviceSecret).not.toBe(two?.deviceSecret);
+    expect(one?.deviceId).not.toBe(two?.deviceId);
+  });
+
+  it('SEC-02: a read that throws never creates a credential, and the next call tries again', async () => {
+    const secrets = memorySecrets();
+    const { playerId } = await createClient({ secrets, transport: fakeTransport() }).ensureGuest();
+    const kept = await secrets.get('device-credential');
+    let locked = true;
+    const { client, did } = watched({
+      ...secrets,
+      get: (key) => (locked ? Promise.reject(new Error('locked')) : secrets.get(key)),
+    });
+
+    await expect(client.call(getMe, {})).rejects.toMatchObject({
+      code: 'secure_store_unavailable',
+    });
+    expect(did).toEqual(['get auth-session', 'get device-credential']);
+
+    locked = false;
+    await expect(client.ensureGuest()).resolves.toEqual({ playerId });
+    expect(await secrets.get('device-credential')).toBe(kept);
+  });
+
+  it('SEC-02: a saved value that is not a credential is never replaced', async () => {
+    const secrets = memorySecrets();
+    for (const broken of ['{"deviceId":"half', '{"deviceId":"no-secret"}', '']) {
+      await secrets.set('device-credential', broken);
+      const { client, did } = watched(secrets);
+      await expect(client.ensureGuest()).rejects.toMatchObject({
+        code: 'secure_store_unavailable',
+      });
+      expect(did).toEqual(['get auth-session', 'get device-credential']);
+    }
+  });
+
+  it('SEC-02: a write that fails, or is not there when read back, never calls the server', async () => {
+    const failing = { ...memorySecrets(), set: () => Promise.reject(new Error('full')) };
+    const forgetful = { ...memorySecrets(), set: () => Promise.resolve() };
+    for (const secrets of [failing, forgetful]) {
+      const { client, did } = watched(secrets);
+      await expect(client.ensureGuest()).rejects.toMatchObject({
+        code: 'secure_store_unavailable',
+      });
+      expect(did).not.toContain('auth.guest');
+    }
+  });
+
+  it('SEC-02: two callers at once make one credential and one guest', async () => {
+    const { client, did } = watched(memorySecrets());
+    const [one, two] = await Promise.all([client.ensureGuest(), client.ensureGuest()]);
+    expect(one).toEqual(two);
+    expect(did.filter((step) => step === 'set device-credential')).toHaveLength(1);
+    expect(did.filter((step) => step === 'auth.guest')).toHaveLength(1);
+  });
+
+  it('ONB-02: a first launch offline keeps its credential for the next try', async () => {
+    const secrets = memorySecrets();
+    await expect(
+      watched(secrets, fakeTransport('offline')).client.ensureGuest(),
+    ).rejects.toMatchObject({ code: 'network_error' });
+    const made = await secrets.get('device-credential');
+    expect(made).not.toBeNull();
+    await watched(secrets).client.ensureGuest();
+    expect(await secrets.get('device-credential')).toBe(made);
+  });
+
+  it('SEC-02: a refused credential is reported once, however often it is refused', async () => {
+    const refusing: Transport = () =>
+      Promise.resolve({ status: 401, body: problemFixtures.device_credential_invalid });
+    const { client } = watched(memorySecrets(), refusing);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(client.ensureGuest()).rejects.toMatchObject({
+        code: 'device_credential_invalid',
+      });
+    }
+    expect(reportError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the auth session (SEC-02)', () => {
+  it('a second 401 after renewal is returned, not looped', async () => {
+    const { client, did } = watched(memorySecrets(), fakeTransport('sessionExpired'));
+    await expect(client.call(getMe, {})).rejects.toMatchObject({ code: 'unauthenticated' });
+    expect(did.filter((step) => step === 'auth.guest')).toHaveLength(2);
+    expect(did.filter((step) => step === 'me.get')).toHaveLength(2);
+  });
+
+  it('a 401 that is not the API asking for a sign-in renews nothing', async () => {
+    const proxy: Transport = (request) =>
+      request.endpoint === getMe
+        ? Promise.resolve({ status: 401, body: undefined })
+        : fakeTransport()(request);
+    const { client, did } = watched(memorySecrets(), proxy);
+    await expect(client.call(getMe, {})).rejects.toMatchObject({ status: 401 });
+    expect(did.filter((step) => step === 'auth.guest')).toHaveLength(1);
+  });
+
+  it('a token that cannot be read or saved costs a guest call, not the player', async () => {
+    const secrets = memorySecrets();
+    const broken: SecretStore = {
+      get: (key) =>
+        key === 'auth-session' ? Promise.reject(new Error('unreadable')) : secrets.get(key),
+      set: (key, value) =>
+        key === 'auth-session' ? Promise.reject(new Error('full')) : secrets.set(key, value),
+    };
+    const { client, did } = watched(broken);
+    await client.call(getMe, {});
+    await client.call(getMe, {});
+    expect(did.filter((step) => step === 'auth.guest')).toHaveLength(1);
+  });
+});
+
+describe('where the secrets go (SEC-02)', () => {
+  it('SEC-02: SecureStore keeps them on this device only', async () => {
+    const options = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
+    await secureStore.set('key', 'value');
+    await secureStore.get('key');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('key', 'value', options);
+    expect(SecureStore.getItemAsync).toHaveBeenCalledWith('key', options);
+  });
+
+  it('SEC-02: no error, report, log line or cached query holds the secret or the token', async () => {
+    const levels = ['log', 'info', 'warn', 'error', 'debug'] as const;
+    const spies = levels.map((level) =>
+      jest.spyOn(console, level).mockImplementation(() => undefined),
+    );
+    const secrets = memorySecrets();
+    const errors: unknown[] = [];
+    const tokens: string[] = [];
+    const fake = fakeTransport();
+
+    // Each server fails in its own way, and puts what it was sent into its answer or its failure.
+    const servers: Transport[] = [
+      fake,
+      ({ body, token }) => Promise.reject(new Error(JSON.stringify({ body, token }))),
+      ({ body, token }) => Promise.resolve({ status: 200, body: { body, token } }),
+      ({ body, token }) =>
+        Promise.resolve({
+          status: 401,
+          body: {
+            ...problemFixtures.device_credential_invalid,
+            title: `refused ${String(token)}`,
+            detail: JSON.stringify(body),
+          },
+        }),
+      ({ body, token }) =>
+        Promise.resolve({
+          status: 400,
+          body: {
+            ...problemFixtures.invalid_request,
+            detail: JSON.stringify({ body, token }),
+            issues: [{ path: ['deviceSecret'], message: JSON.stringify(body) }],
+          },
+        }),
+    ];
+    for (const transport of servers) {
+      const client = createClient({ secrets, transport });
+      const query = { queryKey: [getMe.id], queryFn: () => client.call(getMe, {}), staleTime: 0 };
+      await queryClient.query(query).catch((error: unknown) => errors.push(error));
+      await client.ensureGuest().catch((error: unknown) => errors.push(error));
+      const session = JSON.parse((await secrets.get('auth-session')) ?? '{}') as { token?: string };
+      if (session.token !== undefined) tokens.push(session.token);
+      // The next server is met without a token, so it is sent the secret.
+      await secrets.set('auth-session', '{}');
+    }
+    const broken = { ...secrets, get: () => Promise.resolve('{"deviceSecret": oops') };
+    await createClient({ secrets: broken, transport: fake })
+      .ensureGuest()
+      .catch((error: unknown) => errors.push(error));
+
+    const { deviceSecret } = await credentialIn(secrets);
+    const text = (value: unknown): string =>
+      value instanceof Error
+        ? [
+            value.message,
+            value.stack,
+            text(value.cause),
+            JSON.stringify(Object.entries(value)),
+          ].join()
+        : JSON.stringify(value);
+    const cached = JSON.stringify([
+      dehydrate(queryClient, { shouldDehydrateQuery: () => true }),
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map(({ state }) => state),
+    ]);
+    const seen = [
+      ...errors.map(text),
+      ...jest.mocked(reportError).mock.calls.flat().map(text),
+      ...spies.flatMap((spy) => spy.mock.calls.flat().map(text)),
+      cached,
+    ].join('\n');
+
+    expect(errors.length).toBeGreaterThan(5);
+    expect(reportError).toHaveBeenCalled();
+    expect(cached).toContain(playerFixture.playerId);
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const secret of [deviceSecret, ...tokens]) expect(seen).not.toContain(secret);
+    expect(seen).not.toContain('oops');
+  });
+});

@@ -3,8 +3,10 @@ import { endpoints } from '@repo/contracts';
 import { configFixture, problemFixtures } from '@repo/contracts/fixtures';
 
 import { fakeTransport } from '../../mocks/fake-transport';
+import { memorySecrets } from '../../mocks/memory-secrets';
 import { reportError } from '../reporter';
 import { createClient } from './client';
+import { describeClient } from './client.suite';
 import { httpTransport, type Send, type Transport } from './http-transport';
 
 jest.mock('../reporter', () => ({ reportError: jest.fn() }));
@@ -20,7 +22,11 @@ function overHttp(...answers: (Response | Error)[]) {
     if (answer instanceof Error) fetchMock.mockRejectedValueOnce(answer);
     else fetchMock.mockResolvedValueOnce(answer);
   }
-  const client = createClient({ transport: httpTransport('https://api.example.com', fetchMock) });
+  const kept = JSON.stringify({ playerId: 'player-0001', token: 'a-kept-token' });
+  const client = createClient({
+    transport: httpTransport('https://api.example.com', fetchMock),
+    secrets: { ...memorySecrets(), get: () => Promise.resolve(kept) },
+  });
   return { client, fetchMock };
 }
 
@@ -57,6 +63,7 @@ describe('a request (ADR 0041)', () => {
     await client.call(completeSession, input, { idempotencyKey }).catch(() => undefined);
     expect(fetchMock.mock.calls[0]?.[1].headers).toMatchObject({
       'Idempotency-Key': idempotencyKey,
+      Authorization: 'Bearer a-kept-token',
     });
   });
 });
@@ -169,3 +176,6 @@ describe('no answer', () => {
     await expect(client.call(getConfig, {})).rejects.toMatchObject({ code: 'network_error' });
   });
 });
+
+const fake = fakeTransport();
+describeClient('the fake server', () => fake);

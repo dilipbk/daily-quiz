@@ -1,7 +1,9 @@
 import {
+  endpoints,
   problemSchema,
   type BodyOf,
   type Endpoint,
+  type GuestResponse,
   type ParamsOf,
   type QueryOf,
   type ResponseOf,
@@ -10,6 +12,7 @@ import type * as z from 'zod';
 
 import { reportError } from '../reporter';
 import { ApiError, type Answered } from './api-error';
+import { createAuthSession, type SecretStore } from './credentials';
 import type { Transport, TransportRequest } from './http-transport';
 
 const defaultTimeoutMs = 10_000;
@@ -28,13 +31,19 @@ interface CallOptions {
   readonly timeoutMs?: number;
 }
 
+interface ClientConfig {
+  readonly transport: Transport;
+  /** Without one, as on the web, only public endpoints can be called. */
+  readonly secrets?: SecretStore | undefined;
+}
+
 type Sent = Omit<TransportRequest, 'endpoint' | 'signal'>;
 
 /**
  * The API client (ADR 0041): it sends each request once and parses the answer with the endpoint's
  * schema. Retries belong to TanStack Query (ADR 0122).
  */
-export function createClient({ transport }: { transport: Transport }) {
+export function createClient({ transport, secrets }: ClientConfig) {
   /** `undefined` is a 304. */
   async function send(
     endpoint: Endpoint,
@@ -84,7 +93,25 @@ export function createClient({ transport }: { transport: Transport }) {
     throw error;
   }
 
+  const authSession =
+    secrets &&
+    createAuthSession(secrets, async (body) => {
+      const answer = await send(endpoints.authGuest, { body }, {});
+      return answer?.body as GuestResponse;
+    });
+
+  function requireAuthSession(refusedToken?: string) {
+    if (!authSession) throw new ApiError('unauthenticated', 'unauthenticated');
+    return authSession(refusedToken);
+  }
+
   return {
+    /** The guest this device plays as, made at the first call (ONB-02). */
+    async ensureGuest(): Promise<{ playerId: string }> {
+      const { playerId } = await requireAuthSession();
+      return { playerId };
+    },
+
     async call<E extends Endpoint>(
       endpoint: E,
       input: InputOf<E>,
@@ -94,8 +121,19 @@ export function createClient({ transport }: { transport: Transport }) {
         const code = 'idempotency_key_required';
         throw new ApiError(code, `${endpoint.id}: ${code}`);
       }
-      const answer = await send(endpoint, { ...(input as Sent), idempotencyKey }, options);
-      return answer?.body as ResponseOf<E>;
+      const attempt = async (token?: string) => {
+        const request = { ...(input as Sent), idempotencyKey, token };
+        return (await send(endpoint, request, options))?.body as ResponseOf<E>;
+      };
+      if (endpoint.access !== 'player') return attempt();
+
+      const { token } = await requireAuthSession();
+      try {
+        return await attempt(token);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== 'unauthenticated') throw error;
+        return attempt((await requireAuthSession(token)).token);
+      }
     },
 
     /** The body and its ETag, or `undefined` when `etag` still matches. `schema` replaces the endpoint's. */
