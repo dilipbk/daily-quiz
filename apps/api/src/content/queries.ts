@@ -8,7 +8,7 @@ import {
   mediaAssets,
 } from './tables.ts';
 
-export type Kind = 'question' | 'quiz' | 'collection';
+export type Kind = 'question' | 'quiz' | 'collection' | 'daily';
 
 interface VersionRow {
   readonly kind: Kind;
@@ -251,21 +251,29 @@ export async function findPublication(
 }
 
 /**
- * The newest publication of each item named that is not retired, with the two labels of its
- * version's file that a quiz's card is computed from.
+ * The newest publication of each item named that is not retired, with its version's file and
+ * the two labels of it that a quiz's card is computed from.
  */
 export function livePublications(
   executor: Executor,
   kind: Kind,
   ids: readonly string[],
 ): Promise<
-  { id: string; version: number; published: unknown; difficulty: unknown; regionTags: unknown }[]
+  {
+    id: string;
+    version: number;
+    published: unknown;
+    file: unknown;
+    difficulty: unknown;
+    regionTags: unknown;
+  }[]
 > {
   return executor
     .selectDistinctOn([contentPublications.id], {
       id: contentPublications.id,
       version: contentPublications.version,
       published: contentPublications.published,
+      file: contentVersions.file,
       difficulty: sql`${contentVersions.file}->'difficulty'`,
       regionTags: sql`${contentVersions.file}->'regionTags'`,
     })
@@ -385,6 +393,55 @@ export async function collectionQuizzes(
          ORDER BY e.ordinal LIMIT ${limit}) q ON true
      ORDER BY q.ordinal`);
   return result.rows;
+}
+
+// A daily's publication is its body, and its content version is a field of it (ADR 0119).
+const contentVersionOf = sql<string>`${contentPublications.published}->>'contentVersion'`;
+
+/** The content version of the date's newest publication, unless the daily is retired. */
+export async function liveDailyVersion(
+  executor: Executor,
+  date: string,
+): Promise<string | undefined> {
+  const [row] = await executor
+    .select({ contentVersion: contentVersionOf })
+    .from(contentPublications)
+    .innerJoin(
+      contentItems,
+      and(
+        eq(contentItems.kind, contentPublications.kind),
+        eq(contentItems.id, contentPublications.id),
+      ),
+    )
+    .where(
+      and(
+        eq(contentPublications.kind, 'daily'),
+        eq(contentPublications.id, date),
+        isNull(contentItems.retiredAt),
+      ),
+    )
+    .orderBy(desc(contentPublications.version))
+    .limit(1);
+  return row?.contentVersion;
+}
+
+/** The body published for the date under this content version. A date has few versions. */
+export async function findDailyBody(
+  executor: Executor,
+  date: string,
+  contentVersion: string,
+): Promise<unknown> {
+  const [row] = await executor
+    .select({ published: contentPublications.published })
+    .from(contentPublications)
+    .where(
+      and(
+        eq(contentPublications.kind, 'daily'),
+        eq(contentPublications.id, date),
+        eq(contentVersionOf, contentVersion),
+      ),
+    );
+  return row?.published;
 }
 
 /** False when the item was retired already. Nothing clears the column (spec §11.2). */

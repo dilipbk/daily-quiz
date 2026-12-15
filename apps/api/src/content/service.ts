@@ -1,8 +1,11 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   buildEngineQuestion,
   collectionFileSchema,
+  dailyFileSchema,
+  dailyIndex,
+  dailyRules,
   handleSchema,
   levelOf,
   quizFileSchema,
@@ -21,19 +24,21 @@ import type {
 } from '@repo/content-tools';
 import { blockSchema } from '@repo/content-blocks';
 import type { Block } from '@repo/content-blocks';
-import { specTimingConfig } from '@repo/quiz-engine';
+import { specMvpTunables, specScoringConfig, specTimingConfig } from '@repo/quiz-engine';
 import * as z from 'zod';
 import { cardOf, decodeCursor, difficulties, encodeCursor } from './catalogue.ts';
 import type { QuizCard } from './catalogue.ts';
 import type { MediaStore } from './media-store.ts';
+import { questionSetOf } from './snapshot.ts';
 import type { ContentFolder } from '@repo/content-tools/node';
 import {
+  dailySetSchema,
   imageAssetSchema,
   publishedQuestionSchema,
   sessionQuestionSchema,
   unrenderedBlocks,
 } from '@repo/contracts';
-import type { ImageAsset, Renderings } from '@repo/contracts';
+import type { DailySet, ImageAsset, Renderings } from '@repo/contracts';
 import { contentKindSchema } from '@repo/contracts/admin';
 import type { ContentVersion, Rejection, ReviewQueue } from '@repo/contracts/admin';
 import { maxPageSize } from '@repo/contracts';
@@ -75,6 +80,11 @@ function read(source: BankFile, today: LocalDate): { kind: Kind; id: string; fil
     if (!collection.success) throw refusal;
     return { kind: 'collection', id: collection.data.slug, file: collection.data };
   }
+  if (source.kind === 'daily') {
+    const daily = dailyFileSchema.safeParse(value);
+    if (!daily.success) throw refusal;
+    return { kind: 'daily', id: daily.data.date, file: daily.data };
+  }
   const { file } = validateQuestion(value, { today });
   const built = file && asStored(file);
   if (built === undefined) throw refusal;
@@ -91,8 +101,8 @@ function asStored(file: QuestionFile) {
 const hashOf = (file: unknown): string => createHash('sha256').update(stable(file)).digest('hex');
 
 /**
- * Stores every ready question, quiz and collection of a content folder as a new version, where
- * it is new or has changed. A file below `ready` is left out and named; one invalid file refuses the folder.
+ * Stores every ready question, quiz, collection and daily of a content folder as a new version,
+ * where it is new or has changed. A file below `ready` is left out and named; one invalid file refuses the folder.
  */
 export async function importBank(
   db: Db,
@@ -110,11 +120,8 @@ export async function importBank(
       `Nothing was imported. Run content:validate and fix: ${invalid.join(', ')}`,
     );
   }
-  // Daily sets are validated with the bank and not stored.
   const levels = new Map(report.files.map((file) => [file.path, file.level]));
-  const stored = folder.files
-    .filter((file) => file.kind !== 'daily')
-    .map((file) => ({ file, level: levels.get(file.path) ?? 'invalid' }));
+  const stored = folder.files.map((file) => ({ file, level: levels.get(file.path) ?? 'invalid' }));
   const ready = stored
     .filter(({ level }) => level === 'ready')
     .map(({ file }) => read(file, today))
@@ -479,6 +486,70 @@ export async function publishCollection(
 }
 
 /**
+ * Publishes a daily as its body (ADR 0119): the set a session of its date plays, built once from
+ * the live publication of each question and stored under a content version nobody can guess.
+ */
+export async function publishDaily(
+  deps: PublishDeps,
+  input: PublishInput,
+): Promise<Published<DailySet>> {
+  const found = await toPublish(deps.db, 'daily', input);
+  if ('stored' in found) return { ...found, stored: found.stored as DailySet };
+  const file = dailyFileSchema.safeParse(found.file);
+  if (!file.success) {
+    throw new ContentRefusal(
+      `The daily "${input.id}" can't be published: ${z.prettifyError(file.error)}`,
+    );
+  }
+  const { date, drafter, questions } = file.data;
+  refuseAuthor(input.reviewer, [drafter]);
+  const live = new Map(
+    (await queries.livePublications(deps.db, 'question', questions)).map((row) => [row.id, row]),
+  );
+  // DLY-08: only a reviewed, published question enters a daily.
+  const missing = questions.filter((id) => !live.has(id));
+  if (missing.length > 0) {
+    throw new ContentRefusal(
+      `The daily "${input.id}" names questions that are not published: ${missing.join(', ')}`,
+    );
+  }
+  // DLY-01 again, on the questions as they are live: an edit since the import can't break the set.
+  const files = new Map(
+    questions.map((id) => [id, validateQuestion(live.get(id)?.file, { today: input.today }).file]),
+  );
+  const entry = { path: input.id, file: file.data };
+  const lookup = new Map(
+    [...files].map(([id, held]) => [id, { file: held, level: 'ready' as const }]),
+  );
+  const broken = told(dailyRules(entry, lookup, dailyIndex([entry])));
+  const rows = questions.flatMap((id) => {
+    const difficulty = files.get(id)?.difficulty;
+    const stored = live.get(id)?.published as StoredQuestion | undefined;
+    return difficulty === undefined || stored === undefined ? [] : [{ stored, difficulty }];
+  });
+  if (broken !== '' || rows.length !== questions.length) {
+    throw new ContentRefusal(`The daily "${input.id}" can't be published.\n${broken}`);
+  }
+  // The config's values, which are constants until a store holds them (ADR 0088).
+  const set = dailySetSchema.safeParse({
+    ...questionSetOf(rows, {
+      scoring: specScoringConfig,
+      timing: specTimingConfig,
+      questionTypes: specMvpTunables,
+    }),
+    date,
+    contentVersion: randomBytes(16).toString('base64url'),
+  });
+  if (!set.success) {
+    throw new ContentRefusal(
+      `The daily "${input.id}" can't be published: ${z.prettifyError(set.error)}`,
+    );
+  }
+  const published = await store(deps.db, 'daily', input, set.data);
+  return { ...published, stored: published.stored as DailySet };
+}
+
+/**
  * Appends the publication and its audit row together, and answers with the stored publication: a
  * racing publish may have won, and then nothing is added. The item is locked first, so a
  * rejection or an edit that landed while this version rendered refuses it (ADR 0111).
@@ -508,7 +579,12 @@ export async function approveVersion(
   kind: Kind,
   input: PublishInput,
 ): Promise<Decision> {
-  const publish = { question: publishQuestion, quiz: publishQuiz, collection: publishCollection };
+  const publish = {
+    question: publishQuestion,
+    quiz: publishQuiz,
+    collection: publishCollection,
+    daily: publishDaily,
+  };
   const { reviewer, at } = await publish[kind](deps, input);
   return { reviewer, at };
 }
@@ -667,6 +743,12 @@ async function preview(
   }
 }
 
+const setSchemas = {
+  quiz: quizFileSchema,
+  collection: collectionFileSchema,
+  daily: dailyFileSchema,
+};
+
 /** One version as a reviewer reads it: the file, what the checks say today, and its decisions. */
 export async function reviewVersion(
   db: Db,
@@ -676,10 +758,7 @@ export async function reviewVersion(
   today: LocalDate,
 ): Promise<ContentVersion> {
   const held = await found(db, kind, id, version);
-  const parsed =
-    kind === 'question'
-      ? undefined
-      : (kind === 'quiz' ? quizFileSchema : collectionFileSchema).safeParse(held.file);
+  const parsed = kind === 'question' ? undefined : setSchemas[kind].safeParse(held.file);
   const issues =
     parsed === undefined
       ? validateQuestion(held.file, { today }).issues
@@ -750,6 +829,13 @@ export const liveQuiz = async (db: Db, id: string) =>
 /** The questions a new session of the quiz plays, in order, each at its live version (ADR 0114). */
 export const quizQuestionIds = async (db: Db, id: string) =>
   (await liveQuiz(db, id))?.questionRefs.map((ref) => ref.id);
+
+/** The content version a new session of the date is given. Nothing once the daily is retired. */
+export const liveDaily = (db: Db, date: string) => queries.liveDailyVersion(db, date);
+
+/** The body a session holds, whatever has been retired since (spec §11.2). */
+export const dailyBody = (db: Db, date: string, contentVersion: string) =>
+  queries.findDailyBody(db, date, contentVersion) as Promise<DailySet | undefined>;
 
 /**
  * A retired item is never served again and stays readable by version (spec §11.2). Nothing
