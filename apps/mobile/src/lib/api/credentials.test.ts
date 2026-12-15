@@ -286,7 +286,11 @@ describe('where the secrets go (SEC-02)', () => {
       for (const kept of [session, '{}']) {
         await secrets.set('auth-session', kept);
         const client = createClient({ secrets, transport });
-        const query = { queryKey: [getMe.id], queryFn: () => client.call(getMe, {}) };
+        const query = {
+          queryKey: [getMe.id],
+          queryFn: () => client.call(getMe, {}),
+          retryDelay: 0, // The real delays add up to 6 s, over Jest's limit.
+        };
         await queryClient.query(query).catch((error: unknown) => errors.push(error));
       }
     }
