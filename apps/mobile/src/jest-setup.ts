@@ -1,4 +1,6 @@
 import { jest } from '@jest/globals';
+// Its matcher types must load before the Testing Library's, or `expect` loses the latter's.
+import type {} from 'expo-router/testing-library';
 
 // Importing the real SDK starts a cleanup interval that keeps Jest from exiting.
 jest.mock('@sentry/react-native', () => ({
@@ -7,7 +9,7 @@ jest.mock('@sentry/react-native', () => ({
   wrap: <T>(component: T) => component,
 }));
 
-// Reanimated 4 views don't mount under jest-expo, so tests get this stand-in. Add what you use.
+// Reanimated's own mock fails to load its worklets under jest-expo. Add what you use.
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   // Every layout builder call (FadeIn.duration(150).reduceMotion(…)) returns the builder.
