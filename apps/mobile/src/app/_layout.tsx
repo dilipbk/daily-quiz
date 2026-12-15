@@ -34,7 +34,7 @@ function RootLayout() {
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
     const refresh = () => {
-      void refreshFlags(env.apiUrl);
+      void refreshFlags();
       syncLanguage();
     };
     refresh();
