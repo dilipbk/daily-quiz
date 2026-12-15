@@ -59,6 +59,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0114 | BE-13 (in use) |
 | 0115 | DS-04 (in use) |
 | 0116 | DS-06 (in use) |
+| 0118 | FE-01 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -221,3 +222,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0116 | Explore and quiz detail at MVP: no creator or rating until V1, interest chips filter the collections, no language filter while there is one content language, and a completed quiz's replay is Practice |
+
+## App shell (FE-01)
+
+| ADR | Decision |
+|---|---|
+| 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1, and FE-01 exports the tokens |
