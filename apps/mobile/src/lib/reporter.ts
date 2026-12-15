@@ -10,7 +10,10 @@ export function scrubEvent<E extends SentryEvent>(event: E): E {
   delete event.user;
   delete event.request;
   delete event.server_name;
-  if (event.contexts?.device) delete event.contexts.device.name;
+  if (event.contexts?.device) {
+    delete event.contexts.device.name;
+    delete event.contexts.device.id; // per-install id the native SDK adds
+  }
   // Breadcrumbs the native SDKs recorded never passed through `beforeBreadcrumb`.
   event.breadcrumbs = event.breadcrumbs?.flatMap((breadcrumb) => scrubBreadcrumb(breadcrumb) ?? []);
   return event;
