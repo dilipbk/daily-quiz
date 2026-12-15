@@ -24,6 +24,7 @@ const styles = StyleSheet.create((theme) => ({
   link: {
     ...theme.type.headline,
     color: theme.colors.textPrimary,
+    minHeight: theme.size.targetAndroid,
     paddingVertical: theme.space.md,
     textDecorationLine: 'underline',
   },

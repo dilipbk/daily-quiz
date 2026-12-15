@@ -4,7 +4,7 @@ const timeoutMs = 5000;
 
 /**
  * `GET /config`, core only, so the flags parse even when a newer server sends tunables this
- * build can't read. Returns undefined on 304. A stand-in until FE-05's validating client.
+ * build can't read. Returns undefined on 304. A stand-in until the validating API client.
  */
 export async function fetchConfigCore(
   apiUrl: string,

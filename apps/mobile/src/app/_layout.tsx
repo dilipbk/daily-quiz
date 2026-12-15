@@ -20,7 +20,6 @@ export { ErrorBoundary } from '../lib/errors/error-boundary';
 
 initReporter(env.sentryDsn, env.appEnv);
 
-// FE-05 adds persistence and the API client.
 const queryClient = new QueryClient();
 
 // Each family is one weight's file, so the weight stays the default one.

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+export { ErrorBoundary } from '../lib/errors/error-boundary';
+
 export default function NotFoundRoute() {
   const { t } = useTranslation();
   return (
@@ -30,6 +32,7 @@ const styles = StyleSheet.create((theme) => ({
   link: {
     ...theme.type.headline,
     color: theme.colors.textPrimary,
+    minHeight: theme.size.targetAndroid,
     padding: theme.space.md,
     textDecorationLine: 'underline',
   },

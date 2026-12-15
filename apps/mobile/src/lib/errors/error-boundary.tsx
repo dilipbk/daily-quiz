@@ -7,7 +7,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { reportError } from '../reporter';
 import { messageKeyFor } from './message-key';
 
-/** Every route file exports this (§18.6). A plain view until FE-02's ErrorState replaces it. */
+/** Every route file exports this (§18.6). A plain view until the design system's ErrorState replaces it. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   useEffect(() => {

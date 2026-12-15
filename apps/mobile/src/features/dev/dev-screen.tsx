@@ -34,7 +34,7 @@ function Choice({ title, options, value, onChange }: ChoiceProps) {
             <Pressable
               key={option.label}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected }}
               onPress={() => {
                 onChange(option.value);
               }}
@@ -61,7 +61,7 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 
 const flagNames = Object.keys(flagDefaults) as FlagName[];
 
-/** The developer menu (roadmap FE-01). Never reachable in production: see the route's layout. */
+/** The developer menu. Never reachable in production: see the route's layout. */
 export function DevScreen() {
   const { t } = useTranslation();
   const [theme, setTheme] = useMMKVString('theme', storage);

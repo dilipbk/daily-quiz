@@ -48,7 +48,7 @@ jobs:
 
       - run: pnpm verify
 
-      # FE-01's done-when: the web export builds. The URL only has to parse (src/lib/env.ts).
+      # The web export must build. The URL only has to parse (src/lib/env.ts).
       - name: Export the web build
         env:
           EXPO_PUBLIC_API_URL: https://api.invalid
