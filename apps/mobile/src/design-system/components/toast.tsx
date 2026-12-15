@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, {
@@ -68,13 +68,16 @@ export function Toast({
   useEffect(() => {
     announce(message);
   }, [message]);
+  const leave = useEffectEvent(onDismiss);
   useEffect(() => {
     if (lifetime === null || touched) return;
-    const timer = setTimeout(onDismiss, lifetime);
+    const timer = setTimeout(() => {
+      leave();
+    }, lifetime);
     return () => {
       clearTimeout(timer);
     };
-  }, [lifetime, touched, onDismiss]);
+  }, [lifetime, touched]);
 
   const ink = theme.colors.brandContrast;
   const entering = reduceMotion

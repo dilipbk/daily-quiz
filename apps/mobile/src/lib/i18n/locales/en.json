@@ -1,16 +1,7 @@
 {
-  "tabs": {
-    "today": "Today",
-    "explore": "Explore",
-    "compete": "Compete",
-    "profile": "Profile"
-  },
-  "placeholder": {
-    "body": "This screen is on its way."
-  },
-  "profile": {
-    "developer": "Developer"
-  },
+  "tabs": { "today": "Today", "explore": "Explore", "compete": "Compete", "profile": "Profile" },
+  "placeholder": { "body": "This screen is on its way." },
+  "profile": { "developer": "Developer" },
   "notFound": {
     "title": "Page not found",
     "body": "This page doesn't exist.",
@@ -35,15 +26,8 @@
       "hcLight": "High contrast light",
       "hcDark": "High contrast dark"
     },
-    "languages": {
-      "en": "English",
-      "en-XA": "Pseudo-locale"
-    },
-    "flagStates": {
-      "remote": "Remote",
-      "on": "On",
-      "off": "Off"
-    },
+    "languages": { "en": "English", "en-XA": "Pseudo-locale" },
+    "flagStates": { "remote": "Remote", "on": "On", "off": "Off" },
     "build": "Build",
     "buildInfo": "{appEnv} · {version} · {apiUrl}",
     "today": "Today is {now, date, long}",

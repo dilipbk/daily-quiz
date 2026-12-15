@@ -33,7 +33,11 @@ export interface ButtonProps {
 
 function inksFor(theme: Theme, { variant = 'primary', disabled, paper }: ButtonProps) {
   const { colors } = theme;
-  if (disabled) return { bg: colors.surfaceSunken, fg: colors.textSecondary };
+  if (disabled)
+    return {
+      bg: variant === 'tertiary' ? undefined : colors.surfaceSunken,
+      fg: colors.textSecondary,
+    };
   if (paper) return { bg: theme.category[paper].onFill, fg: theme.category[paper].fill };
   return {
     primary: { bg: colors.brand, fg: colors.brandContrast },
@@ -72,7 +76,8 @@ export function Button(props: ButtonProps) {
       onPress={onPress}
       ink={fg}
       ring={props.paper && bg}
-      haptic={variant === 'primary' ? 'tap' : 'selection'}
+      haptic={variant === 'primary' && !iconOnly ? 'tap' : 'selection'}
+      hug={iconOnly === true || (tertiary && props.align === 'start')}
       disabled={props.disabled}
       busy={loading}
       // S is 36 high; the slop brings its target to 48.
@@ -88,7 +93,7 @@ export function Button(props: ButtonProps) {
       ]}
     >
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && (iconOnly ?? !large) && <Icon name={icon} color={fg} />}
+        {icon && (iconOnly === true || !large) && <Icon name={icon} color={fg} />}
         {!iconOnly && (
           <Text
             variant="headline"
@@ -133,15 +138,13 @@ const styles = StyleSheet.create((theme) => ({
   tertiary: (align: 'center' | 'start' = 'center') => ({
     minHeight: theme.size.targetBranded,
     padding: theme.space.sm,
-    alignSelf: align === 'start' ? 'flex-start' : 'stretch',
     marginStart: align === 'start' ? -theme.space.sm : 0,
   }),
   iconOnly: {
     width: theme.size.targetBranded,
-    height: theme.size.targetBranded,
+    minHeight: theme.size.targetBranded,
     paddingHorizontal: 0,
     paddingVertical: 0,
-    alignSelf: 'flex-start',
   },
   secondaryEdge: { borderWidth: 2, borderColor: theme.colors.borderStrong },
   disabledEdge: { borderWidth: 2, borderStyle: 'dashed', borderColor: theme.colors.borderStrong },

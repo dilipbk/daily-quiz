@@ -84,11 +84,11 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
           </>
         )}
         {shape === 'rows' &&
-          ['60%', '75%', '50%'].map((width) => (
+          (['60%', '75%', '50%'] as const).map((width) => (
             <View key={width} style={styles.row}>
               <Block style={styles.avatar} />
               <View style={styles.rowLines}>
-                {line(width as `${number}%`)}
+                {line(width)}
                 {line('35%')}
               </View>
             </View>

@@ -119,6 +119,15 @@ describe('Button (A11Y-01, A11Y-07)', () => {
   });
 });
 
+describe('Button, icon only (DS-03 13.2)', () => {
+  it('fires the selection haptic, not the primary tap', async () => {
+    jest.mocked(Haptics.impactAsync).mockClear();
+    await render(<Button label="Share result" icon="share" iconOnly onPress={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Share result' }));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+});
+
 describe('Skeleton (DS-03 13.7)', () => {
   it('is one busy progress indicator, and announces the slow state once', async () => {
     const view = await render(<Skeleton shape="card" />);
@@ -184,6 +193,30 @@ describe('ErrorState (DS-03 13.9)', () => {
 });
 
 describe('Toast (DS-03 13.4)', () => {
+  it('still leaves after 4 s when its screen re-renders with a new callback', async () => {
+    jest.useFakeTimers();
+    const onDismiss = jest.fn();
+    const toast = () => (
+      <Toast
+        message="Link copied"
+        icon="link"
+        onDismiss={() => {
+          onDismiss();
+        }}
+      />
+    );
+    const view = await render(toast());
+    await act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    await view.rerender(toast());
+    await act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   const still = { screenReader: false, largeText: false };
 
   it('leaves after 4 s unless it is an error or its action needs more time', () => {

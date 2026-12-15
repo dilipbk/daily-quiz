@@ -21,6 +21,8 @@ export interface TappableProps {
   disabled?: boolean;
   busy?: boolean;
   hitSlop?: Insets;
+  /** Only as wide as its content, so the empty space beside it isn't a target. */
+  hug?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Gallery only: holds a state still so it can be photographed. */
   preview?: TappablePreview;
@@ -38,6 +40,7 @@ export function Tappable({
   disabled,
   busy,
   hitSlop,
+  hug,
   style,
   preview,
   children,
@@ -57,6 +60,7 @@ export function Tappable({
       // A busy button keeps its focus and its place in the reading order; it only ignores taps.
       disabled={disabled}
       hitSlop={hitSlop}
+      style={hug && styles.hug}
       onPressIn={() => {
         setHeld(true);
       }}
@@ -92,6 +96,7 @@ export function Tappable({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  hug: { alignSelf: 'flex-start' },
   surface: {
     overflow: 'hidden',
   },
