@@ -171,15 +171,18 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getGlobalDailySet: 2,
   // A new session: the limit, Better Auth's two, then the lookup, the live version, the insert.
   createSession: 6,
-  // ADR 0121. Before the transaction: the limit, Better Auth's two, the session, the daily's body.
-  // In it: BEGIN, the lock's two, the replay check, the progress, the four writes, COMMIT.
-  completeSession: 15,
+  // ADR 0121. Before the transaction: the limit, Better Auth's two, the session, the daily's
+  // body, the percentile's count. In it: BEGIN, the lock's two, the replay check, the progress,
+  // the four writes, COMMIT.
+  completeSession: 16,
 };
 
 /** A session that exists: the limit, Better Auth's two, the lookup. */
 const EXISTING_SESSION_BUDGET = 4;
 /** A completion sent again: the limit, Better Auth's two, the session with its stored result. */
 const REPLAYED_COMPLETION_BUDGET = 4;
+/** A completed session fetched again: the same lookup, and the percentile's count. */
+const COMPLETED_SESSION_BUDGET = 5;
 
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
@@ -490,7 +493,17 @@ describe('the budget of every request', () => {
           VALUES ('daily', '${date}', 1, $body$${body}$body$, 'seed-daily');
         INSERT INTO sessions (player_id, source, mode, local_date, content_version, expires_at)
           SELECT id, 'global_daily', 'standard', '${date}', '${token}', now() FROM players;
-        ANALYZE sessions;`);
+        INSERT INTO completions (session_id, player_id, idempotency_key, request_hash, engine_version,
+            completed_at, received_at, credited_date, daily_date, total_points, ranked, signals, answers, result)
+          SELECT id, player_id, 'key', 'hash', 1, now(), now(), '${date}', '${date}',
+                 hashtext(id::text) & 1023, true, '{}', '[]', '{}' FROM sessions;
+        INSERT INTO xp_events (player_id, session_id, local_date, amount)
+          SELECT player_id, id, local_date, 22 FROM sessions;
+        INSERT INTO streak_days (player_id, session_id, local_date)
+          SELECT player_id, id, local_date FROM sessions;
+        ANALYZE sessions, xp_events, streak_days;`);
+      // As autovacuum leaves it, so a count can be answered from the index alone.
+      await owner.query('VACUUM ANALYZE completions');
     } finally {
       await owner.end();
     }
@@ -515,11 +528,25 @@ describe('the budget of every request', () => {
     const { id } = (await created.json()) as Session;
     const keyed = { ...bearer, 'Idempotency-Key': randomUUID() };
     const complete = () => send(`/sessions/${id}/complete`, keyed, 'POST', completionFixture);
-    const completed = await expectExactQueries(db, HANDLER_BUDGETS.completeSession ?? 0, complete);
+    const { result: completed, queries } = await countQueries(db, complete);
+    expect(queries.statements).toHaveLength(HANDLER_BUDGETS.completeSession ?? 0);
     expect(completed.status).toBe(200);
     measured.add('completeSession');
     const replayed = await expectExactQueries(db, REPLAYED_COMPLETION_BUDGET, complete);
     expect(await replayed.json()).toEqual(await completed.json());
+    expect((await expectExactQueries(db, COMPLETED_SESSION_BUDGET, create)).status).toBe(200);
+
+    // The two reads of a completion that grow with players and days, as the handler sent them.
+    const sent = (part: string) => queries.statements.find((text) => text.includes(part)) ?? '';
+    const percentile = await explainOf(db, { sql: sent('FILTER'), params: [900, date] });
+    expectIndexUsed(percentile, 'completions_daily_date_total_points_idx');
+    const seeded = '00000000-0000-7000-8000-000000054321';
+    const progress = await explainOf(db, {
+      sql: sent('json_agg'),
+      params: [seeded, date, seeded, seeded],
+    });
+    expectIndexUsed(progress, 'xp_events_player_id_local_date_idx');
+    expectIndexUsed(progress, 'streak_days_player_id_local_date_key');
 
     const plan = await explainOf(db, {
       sql: `SELECT id FROM sessions WHERE player_id = $1 AND source = $2 AND local_date = $3`,

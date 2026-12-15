@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { completionResultSchema } from '@repo/contracts';
-import type { Completion, CompletionResult } from '@repo/contracts';
+import { completionResultSchema, sessionSchema } from '@repo/contracts';
+import type { Completion, CompletionResult, Session } from '@repo/contracts';
 import {
   completionFixture,
   completionResultFixture,
@@ -576,5 +576,77 @@ describe("the server's grade is the authority (SEC-03, XP-01)", () => {
     await complete(player, sessionId, { body });
     expect(await signalsOf(sessionId)).toEqual(['clock_reversed']);
     expect(await ledgers(player)).toEqual(ONCE);
+  });
+});
+
+describe('the percentile of a Global Daily (DLY-06)', () => {
+  /** The fixture's answers score 900 points. */
+  const CROWD = [...Array<number>(13).fill(500), 900, 900, ...Array<number>(5).fill(1_000)];
+
+  /** Other players' ranked completions of a date, with these points. */
+  async function crowd(date: string, points: readonly number[]): Promise<void> {
+    await db.pool.query(
+      `WITH others AS (
+         INSERT INTO players (id) SELECT uuidv7() FROM unnest($2::int[]) RETURNING id),
+       numbered AS (SELECT id, row_number() OVER () AS n FROM others),
+       made AS (
+         INSERT INTO sessions (player_id, source, mode, local_date, content_version, expires_at)
+           SELECT id, 'global_daily', 'standard', $1, 'token', now() FROM others
+           RETURNING id, player_id)
+       INSERT INTO completions (session_id, player_id, idempotency_key, request_hash, engine_version,
+           completed_at, received_at, credited_date, daily_date, total_points, ranked, signals, answers, result)
+         SELECT made.id, player_id, 'key', 'hash', 1, now(), now(), $1, $1, ($2::int[])[n], true, '{}', '[]', '{}'
+           FROM made JOIN numbered ON numbered.id = made.player_id`,
+      [date, points],
+    );
+  }
+
+  /** The player's session of the daily, as Today fetches it. */
+  async function today({ headers }: Guest, date: string): Promise<Session> {
+    const response = await app.request('/sessions', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: 'global_daily', date }),
+    });
+    expect(response.status).toBe(200);
+    return sessionSchema.parse(await response.json());
+  }
+
+  /** Plays the date's daily at its own noon. */
+  async function playNoon(player: Guest, date: string, changes?: Partial<Completion>) {
+    clock.ms = Date.parse(`${date}T12:01:00.000Z`);
+    return play(player, date, `${date}T12:00:00.000Z`, changes);
+  }
+
+  it('DLY-06: the percentile is null until 20 others have finished, then floor(100 × lower / others)', async () => {
+    const date = '2026-06-01';
+    await crowd(date, CROWD.slice(1));
+    expect((await playNoon(await guest(), date)).percentile).toBeNull();
+    // The player above is the twentieth: 12 of 20 are lower, and three equal.
+    expect((await playNoon(await guest(), date)).percentile).toBe(60);
+    // 12 of 21.
+    expect((await playNoon(await guest(), date)).percentile).toBe(57);
+  });
+
+  it("DLY-06: a too_fast completion gets its own percentile and is left out of everyone else's", async () => {
+    const date = '2026-06-02';
+    await crowd(date, CROWD);
+    const fast = await guest();
+    const answers = answering({ 'q-largest-ocean': { elapsedMs: 10 } });
+    expect((await playNoon(fast, date, { answers })).percentile).toBe(75);
+    expect((await today(fast, date)).result?.percentile).toBe(75);
+    // 13 of 20, and not 13 of 21.
+    expect((await playNoon(await guest(), date)).percentile).toBe(65);
+  });
+
+  it('DLY-06: a completed session read again, as on a second device, has the same result with the percentile as it is now', async () => {
+    const date = '2026-06-03';
+    const player = await guest();
+    const result = await playNoon(player, date);
+    expect(result.percentile).toBeNull();
+
+    expect(await today(player, date)).toMatchObject({ status: 'completed', result });
+    await crowd(date, CROWD);
+    expect((await today(player, date)).result).toEqual({ ...result, percentile: 65 });
   });
 });

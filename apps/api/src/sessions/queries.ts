@@ -1,4 +1,4 @@
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import type { Executor } from '../db/client.ts';
 import { completions, sessions } from './tables.ts';
 
@@ -12,11 +12,19 @@ const dailyRow = {
 
 export type DailySessionRow = NonNullable<Awaited<ReturnType<typeof findDailySession>>>;
 
-/** The player's session of the Global Daily of a date, by its unique key. */
+/** The player's session of the Global Daily of a date, by its unique key, with its completion. */
 export async function findDailySession(executor: Executor, playerId: string, date: string) {
   const [row] = await executor
-    .select(dailyRow)
+    .select({
+      ...dailyRow,
+      completion: {
+        result: completions.result,
+        totalPoints: completions.totalPoints,
+        ranked: completions.ranked,
+      },
+    })
     .from(sessions)
+    .leftJoin(completions, eq(completions.sessionId, sessions.id))
     .where(
       and(
         eq(sessions.playerId, playerId),
@@ -103,4 +111,17 @@ export async function insertCompletion(
     .onConflictDoNothing()
     .returning({ sessionId: completions.sessionId });
   return rows.length > 0;
+}
+
+/** The ranked completions of a date's Global Daily: how many, and how many have fewer points. */
+export async function countRanked(executor: Executor, date: string, totalPoints: number) {
+  const [counts] = await executor
+    .select({
+      all: sql<number>`count(*)::int`,
+      lower: sql<number>`(count(*) FILTER (WHERE ${completions.totalPoints} < ${totalPoints}))::int`,
+    })
+    .from(completions)
+    .where(and(eq(completions.dailyDate, date), completions.ranked));
+  if (counts === undefined) throw new Error('A count returned no row.');
+  return counts;
 }

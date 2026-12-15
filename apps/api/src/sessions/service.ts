@@ -37,35 +37,56 @@ export async function createSession(
   if (!isDailyOpen(date, nowMs)) throw new ApiError('daily_not_available');
 
   const held = await queries.findDailySession(db, playerId, date);
-  if (held !== undefined) return sessionOf(held, nowMs);
+  if (held !== undefined) return sessionOf(db, held, nowMs);
   const contentVersion = await liveDaily(db, date);
   if (contentVersion === undefined) throw new ApiError('daily_not_available');
+  const made = await queries.insertDailySession(db, {
+    playerId,
+    date,
+    contentVersion,
+    expiresAt: new Date(dailyExpiresAt(date)),
+  });
   const row =
-    (await queries.insertDailySession(db, {
-      playerId,
-      date,
-      contentVersion,
-      expiresAt: new Date(dailyExpiresAt(date)),
-    })) ??
-    // Another request won. Its row is committed by now, and a new statement sees it.
-    (await queries.findDailySession(db, playerId, date));
+    made === undefined
+      ? // Another request won. Its row is committed by now, and a new statement sees it.
+        await queries.findDailySession(db, playerId, date)
+      : { ...made, completion: null };
   if (row === undefined) throw new Error('A session that conflicted could not be read.');
-  return sessionOf(row, nowMs);
+  return sessionOf(db, row, nowMs);
 }
 
-function sessionOf(row: queries.DailySessionRow, nowMs: number): Session {
+/** The fewest other players a percentile is shown for. */
+const MIN_RANKED_OTHERS = 20;
+
+/** The share of the date's other ranked players with fewer points (DLY-06), or null for too few. */
+async function percentileOf(
+  db: Db,
+  date: string,
+  totalPoints: number,
+  isCounted: boolean,
+): Promise<number | null> {
+  const { all, lower } = await queries.countRanked(db, date, totalPoints);
+  const others = isCounted ? all - 1 : all;
+  return others < MIN_RANKED_OTHERS ? null : Math.floor((100 * lower) / others);
+}
+
+/** A completed session's percentile is worked out again: the date's players go on finishing. */
+async function sessionOf(db: Db, row: queries.DailySessionRow, nowMs: number): Promise<Session> {
+  const { completion } = row;
   return {
     id: row.id,
     source: 'global_daily',
     mode: 'standard',
-    // shortcut: every session is open until BE-06 stores completions.
-    status: 'open',
+    status: completion === null ? 'open' : 'completed',
     date: row.date,
     contentVersion: row.contentVersion,
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt.toISOString(),
     serverTime: new Date(nowMs).toISOString(),
-    result: null,
+    result: completion && {
+      ...completion.result,
+      percentile: await percentileOf(db, row.date, completion.totalPoints, completion.ranked),
+    },
   };
 }
 
@@ -141,6 +162,8 @@ export async function completeSession(
     qualifies: isQualifyingSession({ source, mode, questionCount }),
   };
 
+  const percentile = await percentileOf(db, date, totalPoints, false);
+
   return inTransaction(db, async (tx) => {
     if (!(await lockPlayer(tx, playerId))) throw new ApiError('not_found');
     const settled = async () =>
@@ -155,7 +178,7 @@ export async function completeSession(
       creditedDate: credit.date,
       evaluation,
       xpEarned: credit.xp,
-      percentile: null,
+      percentile,
       progress,
     };
     const won = await queries.insertCompletion(tx, {
