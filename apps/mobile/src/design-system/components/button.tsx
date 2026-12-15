@@ -138,6 +138,7 @@ const styles = StyleSheet.create((theme) => ({
   tertiary: (align: 'center' | 'start' = 'center') => ({
     minHeight: theme.size.targetBranded,
     padding: theme.space.sm,
+    borderRadius: theme.radius.pill,
     marginStart: align === 'start' ? -theme.space.sm : 0,
   }),
   iconOnly: {

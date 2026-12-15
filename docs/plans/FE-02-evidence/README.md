@@ -3,7 +3,11 @@
 Contact sheets from `apps/mobile/scripts/capture-gallery.sh`: one per component and platform. Each row is a text size and a theme (default then largest; dark, hcDark, hcLight, light), and the shots in a row run left to right through the component's states.
 
 - `android-*.jpg`: Medium Phone, API 36, development build, 100% and 200% font scale. FE-02a, 2026-12-15.
-- iPhone sheets, the system-contrast pass and the screen-reader pass are not captured yet.
+- `android-button.jpg` and the system-contrast sheets predate one fix: the tertiary button's veil and focus ring are rounded now, as `ios-button.jpg` shows.
+- `ios-*.jpg`: iPhone 17 Pro simulator, iOS 26.5, development build, default and AX5. FE-02a, 2026-12-15.
+- `*-system-contrast.jpg`: the light theme with Android's high-contrast text and iOS Increase Contrast on.
+- `android-greyscale.jpg`: the light theme without colour.
+- The iPhone's accessibility tree is not captured: it needs VoiceOver or Accessibility Inspector.
 
 ## Text at the iPhone's largest size (AX5)
 
