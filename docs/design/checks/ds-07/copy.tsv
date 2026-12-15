@@ -198,7 +198,7 @@ challenge.send.rematchWith	Rematch with {first}		4.9
 challenge.send.sendChallenge	Send challenge		4.1 4.4
 challenge.send.systemShareSheetStand	System share sheet (stand-in)		4.5
 challenge.send.theFirstPersonTo	The first person to accept plays the same {n} questions. They have {n2} days. They’ll see your username, {username} F., and your score.	Intl number and plural	4.1 4.2 4.3 4.4
-challenge.send.upNextDailyQuestions	Up next: Daily {n}, {n2} questions	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5 20.3
+challenge.send.upNextDailyQuestions	Up next: Daily {n}, {n2} questions	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 6.5
 challenge.send.weCouldntCreateThe	We couldn’t create the challenge. Try again.		4.3
 challenge.send.xp	+{n} XP	Intl number and plural	4.1 4.2 4.3 4.4 4.5 4.6 4.7 6.1 6.2 6.3 6.4 20.3
 challenge.send.youGotOfPoints	You got {n} of {n2} · {n3} points	Intl number and plural	4.1 4.2 4.3 4.4

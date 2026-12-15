@@ -6,13 +6,6 @@ import { bd, parts, avatar, tag, ic, empty, h, p, toastTab, toastTop } from './g
 
 export { bd, parts, avatar, tag, ic, empty, h, p, toastTab, toastTop, ty, px, esc, icon, mascot, button, appBar, ann, tabBar, offlineBanner, skel };
 
-const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.8a7.600 7.600 0 0 1-2 1.200L14.800 20.600h-4l-.3-2a7.600 7.600 0 0 1-2-1.200l-1.900.8-2-3.500 1.600-1.200a7.700 7.700 0 0 1 0-2.400L3.600 9.300l2-3.500 1.900.8a7.600 7.600 0 0 1 2-1.200l.3-2h4l.3 2a7.600 7.600 0 0 1 2 1.200l1.900-.8 2 3.500-1.600 1.200a7.700 7.700 0 0 1 0 2.400z',
-  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', access: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.500v.5M7.500 9.500h9M12 9.500v4M9.500 17.500l2.500-4 2.500 4',
-  speaker: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', shield: 'M12 3l7.500 3v5.500c0 4.500-3.200 8-7.500 9.500-4.300-1.500-7.500-5-7.500-9.500V6z',
-  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.6.300-1 .8-1 1.500v.5M12 17v.5', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.500V8',
-  external: 'M14 4h6v6M20 4l-8.500 8.500M18 14v5H5V6h5', download: 'M12 3.500v11M7.500 10l4.500 4.500 4.500-4.500M4.500 19.500h15',
-  copy: 'M9 9h11v11H9zM5 15H4V4h11v1' };
-export const si = (n, size = 24) => PATHS[n] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${PATHS[n]}"/></svg>` : n === 'block' ? ic('block', size) : icon(n, size);
 
 export const ME = { user: 'Quinn', ini: 'QF', email: 'quinn.f@example.com' };
 const N = "'Roboto', system-ui, sans-serif";
@@ -40,10 +33,10 @@ const check = (ctx, on, dis) => `<span aria-hidden="true" style="flex: none; dis
 export function row(ctx, o) {
   const fg = o.danger ? ctx.c('error') : ctx.c('text.primary');
   const ctl = { switch: () => sw(ctx, o.on, o), slider: () => slider(ctx, o.pct, o), radio: () => radio(ctx, o.on), check: () => check(ctx, o.on, o.disabled),
-    external: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${si('external', px(ctx, 20, true))}</span>`,
-    copy: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${si('copy', px(ctx, 20, true))}</span>`, none: () => '' }[o.trail ?? 'none'];
+    external: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${ic('external', px(ctx, 20, true))}</span>`,
+    copy: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${ic('copy', px(ctx, 20, true))}</span>`, none: () => '' }[o.trail ?? 'none'];
   const trail = ctl ? ctl() : `<span style="${ctx.ax ? '' : 'max-width: 60%; text-align: end;'} ${nat(ctx, 14, 20)} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere; font-variant-numeric: tabular-nums">${esc(o.trail)}</span>`;
-  const lead = o.lead && !ctx.ax ? `<span style="display: flex; color: ${fg}">${si(o.lead)}</span>` : '';
+  const lead = o.lead && !ctx.ax ? `<span style="display: flex; color: ${fg}">${ic(o.lead, 24)}</span>` : '';
   const pre = o.trail === 'radio' || o.trail === 'check';
   const under = ctx.ax && (o.trail === 'switch' || o.trail === 'slider' || !ctl);
   const text = `<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="${nat(ctx, 16, 24, o.bold ? 500 : 400)} color: ${o.disabled ? ctx.c('text.secondary') : fg}; overflow-wrap: anywhere">${esc(o.label)}</span>${o.sub ? `<span style="${nat(ctx, 14, 20)} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere; font-variant-numeric: tabular-nums">${esc(o.sub)}</span>` : ''}</span>`;
@@ -60,7 +53,7 @@ export const divider = (ctx) => `<div aria-hidden="true" style="flex: none; heig
 export const set = (ctx, title, body, o = {}) => ({ top: appBar(ctx, title, { back: true, an: o.an }) + (o.banner ?? ''), body: `<div style="display: flex; flex-direction: column; gap: 0">${body.join('')}</div>`, barBg: ctx.c('bg'), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', layer: o.layer, pinned: o.pinned, oneScreen: o.oneScreen });
 
 // Material dialog with confirm buttons (the time picker stand-in). body is HTML.
-export function dialog(ctx, title, body, acts = ['Cancel', 'Save']) {
+export function dialog(ctx, title, body, acts = ['Cancel', 'OK']) {
   const fg = ctx.c('text.primary');
   return `<div data-layer style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.5); z-index: 10"><div role="dialog" aria-label="${esc(title)}" style="width: 100%; max-width: 340px; box-sizing: border-box; padding: 24px 24px 12px; border-radius: 28px; background: ${ctx.c('surface.raised')}; ${ctx.hc ? `border: 2px solid ${fg};` : ''} color: ${fg}; display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-family: ${N}; font-size: ${ctx.ax ? 40 : 24}px; line-height: ${ctx.ax ? 48 : 32}px; font-weight: 400">${esc(title)}</h2>${body}<div style="display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px">${acts.map((a) => `<button style="min-height: 48px; min-width: 48px; padding: 8px 12px; border: 0; background: transparent; color: ${fg}; cursor: pointer; ${nat(ctx, 14, 20, 500)}">${esc(a)}</button>`).join('')}</div></div></div>`;
 }
@@ -73,7 +66,7 @@ export function timeInput(ctx, hh, mm, pm) {
 
 // ---------- profile ----------
 // LevelBadge 12.3: the ink hexagon, its number capped chrome (1.6×). Hidden: the words "Level 6" beside it carry the level.
-export const levelBadge = (ctx, n, size = 32) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true" style="flex: none"><path d="M16 1.500 29 8.600 28.400 23.800 16 30.500 3.300 23.400 3 8.300z" fill="${ctx.c('level.bg')}" stroke="${ctx.c('text.primary')}" stroke-width="${ctx.hc ? 2 : 0}"/><text x="16" y="21" text-anchor="middle" font-family="Figtree, Inter, sans-serif" font-size="14" font-weight="800" fill="${ctx.c('level.text')}">${n}</text></svg>`;
+const levelBadge = (ctx, n, size = 32) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true" style="flex: none"><path d="M16 1.500 29 8.600 28.400 23.800 16 30.500 3.300 23.400 3 8.300z" fill="${ctx.c('level.bg')}" stroke="${ctx.c('text.primary')}" stroke-width="${ctx.hc ? 2 : 0}"/><text x="16" y="21" text-anchor="middle" font-family="Figtree, Inter, sans-serif" font-size="14" font-weight="800" fill="${ctx.c('level.text')}">${n}</text></svg>`;
 // Avatar Xl 96 with the LevelBadge on its corner (13.3).
 export const avatarXl = (ctx, ini = ME.ini, lvl = 6) => `<span aria-hidden="true" style="position: relative; flex: none; display: flex">${avatar(ctx, ini, 96)}<span style="position: absolute; right: -4px; bottom: -4px">${levelBadge(ctx, lvl, 32)}</span></span>`;
 // XPBar 12.2: "14 of 120 XP to level 7"; the gold fill keeps its ink edge.
@@ -82,10 +75,10 @@ export function xpBar(ctx, at, range, lvl, an, o = {}) {
   return ann(ctx, an, `<div role="progressbar" aria-label="Level ${lvl}. ${at} of ${range} XP to level ${lvl + 1}." style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; ${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${ctx.c('text.primary')}">${o.noLevel ? '' : `<span>Level ${lvl}</span>`}<span style="color: ${ctx.c('text.secondary')}">${at} of ${range} XP to level ${lvl + 1}</span></div><span aria-hidden="true" style="display: block; height: 12px; box-sizing: border-box; border-radius: 999px; background: ${ctx.c('xpbar.track')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}">${pct ? `<span style="display: block; width: ${Math.max(pct, 6)}%; height: 100%; box-sizing: border-box; border-radius: 999px; background: ${ctx.c('xpbar.fill')}; border: 1.5px solid ${ctx.c('xpbar.edge')}"></span>` : ''}</span></div>`);
 }
 // Summary list row (DS-04 decision 49): leading icon, label, value; the icon column drops at the largest text.
-export const stat = (ctx, iconName, label, value, o = {}) => ann(ctx, o.an, `<div role="text" aria-label="${esc(o.aria ?? `${label}: ${value}`)}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; ${ctx.ax ? 'flex-wrap: wrap; row-gap: 0;' : ''}">${ctx.ax ? '' : `<span style="display: flex; color: ${o.tint ?? ctx.c('text.primary')}">${iconName === 'flame' ? flame(ctx, o.lit) : si(iconName, 24)}</span>`}<span style="flex: ${ctx.ax ? '1 0 100%' : 1}; min-width: 0; ${ty(ctx, 'callout')} color: ${ctx.c('text.secondary')}">${esc(label)}</span><span style="${ty(ctx, 'headline', { tnum: true })} color: ${ctx.c('text.primary')}">${esc(value)}</span></div>`);
+export const stat = (ctx, iconName, label, value, o = {}) => ann(ctx, o.an, `<div role="text" aria-label="${esc(o.aria ?? `${label}: ${value}`)}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; ${ctx.ax ? 'flex-wrap: wrap; row-gap: 0;' : ''}">${ctx.ax ? '' : `<span style="display: flex; color: ${o.tint ?? ctx.c('text.primary')}">${iconName === 'flame' ? flame(ctx, o.lit) : ic(iconName, 24)}</span>`}<span style="flex: ${ctx.ax ? '1 0 100%' : 1}; min-width: 0; ${ty(ctx, 'callout')} color: ${ctx.c('text.secondary')}">${esc(label)}</span><span style="${ty(ctx, 'headline', { tnum: true })} color: ${ctx.c('text.primary')}">${esc(value)}</span></div>`);
 const flame = (ctx, lit) => `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.400 2.500c.6 3.200 2.300 4.600 3.800 6.400 1.400 1.700 2.300 3.500 2.300 5.600a6.500 6.500 0 0 1-13 0c0-1.900.8-3.600 2-4.900.2 1.500.8 2.500 1.800 3 .1-3.600 1-7.200 3.100-10.100z" fill="${lit ? ctx.c('streak') : 'none'}" stroke="${lit ? (ctx.hc ? ctx.c('text.primary') : 'none') : ctx.c('text.primary')}" stroke-width="2"/></svg>`;
 export const statList = (ctx, rows) => `<div style="display: flex; flex-direction: column; padding: 4px 16px; border-radius: 21px 17px 23px 15px; background: ${ctx.c('card.bg')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''}">${rows.join(`<div aria-hidden="true" style="height: 1px; background: ${ctx.c('border')}"></div>`)}</div>`;
-export const profileTab = (ctx, body, o = {}) => ({ top: appBar(ctx, 'Profile', { an: o.an, trail: ann(ctx, o.anGear, `<button aria-label="Settings" style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${si('gear', 24)}</button>`) }) + (o.banner ?? ''), bottom: tabBar(ctx, 'Profile'), barBg: ctx.c('surface'), body: body.join(''), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', layer: o.layer });
+export const profileTab = (ctx, body, o = {}) => ({ top: appBar(ctx, 'Profile', { an: o.an, trail: ann(ctx, o.anGear, `<button aria-label="Settings" style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${ic('gear', 24)}</button>`) }) + (o.banner ?? ''), bottom: tabBar(ctx, 'Profile'), barBg: ctx.c('surface'), body: body.join(''), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', layer: o.layer });
 
 // ---------- badges (BDG-01): the core set of 15; names and goals are sample content for BE's catalogue ----------
 // [name, kind: streak | perfect | topic | challenge, domain or null, state: on | new | locked | progress, goal, count]
@@ -99,7 +92,7 @@ const DATES = { '3-day streak': 'October 9', '7-day streak': 'October 13', '14-d
 export const earnedOn = (name) => DATES[name];
 const KIND_ICON = { streak: 'flame', perfect: 'star', challenge: 'trophy' };
 const CAT = { science: 'flask', geography: 'globe', history: 'column', arts: 'palette' };
-export const badgeAria = ([name, , , st, goal, cnt]) => st === 'on' ? `${name}. Unlocked.` : st === 'new' ? `${name}. New.` : st === 'progress' ? `${name}. Locked, ${cnt[0]} of ${cnt[1]}. ${goal}` : `${name}. Locked. ${goal}`;
+const badgeAria = ([name, , , st, goal, cnt]) => st === 'on' ? `${name}. Unlocked.` : st === 'new' ? `${name}. New.` : st === 'progress' ? `${name}. Locked, ${cnt[0]} of ${cnt[1]}. ${goal}` : `${name}. Locked. ${goal}`;
 // The disc (unlocked) or the sunken lock (locked), 104 on a grid; size changes for the sheet.
 export function badgeArt(ctx, b, size = 72) {
   const [, kind, dom, st] = b;
@@ -110,7 +103,7 @@ export function badgeArt(ctx, b, size = 72) {
 }
 const bar = (ctx, [a, n]) => `<span aria-hidden="true" style="display: block; align-self: stretch; height: 4px; box-sizing: content-box; border-radius: 999px; background: ${ctx.c('progress.track')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}"><span style="display: block; width: ${Math.round(100 * a / n)}%; height: 4px; border-radius: 999px; background: ${ctx.c('progress.fill')}"></span></span>`;
 // BadgeTile 12.5: 104 wide, the name under the art; New is the strong StatusTag; a count in words beside a thin bar. One column at the largest text.
-export function badgeTile(ctx, b, o = {}) {
+function badgeTile(ctx, b, o = {}) {
   const [name, , , st, goal, cnt] = b;
   const col = `<span style="display: flex; flex-direction: column; gap: 4px; min-width: 0; ${ctx.ax ? 'flex: 1;' : 'align-items: center; text-align: center;'}">${st === 'new' ? tag(ctx, 'New', 'strong').replace('align-self: flex-start', ctx.ax ? 'align-self: flex-start' : 'align-self: center') : ''}<span style="${ty(ctx, 'footnote', { w: 700 })} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere">${esc(name)}</span>${cnt ? `<span style="${ty(ctx, 'caption', { tnum: true })} color: ${ctx.c('text.secondary')}">${cnt[0]} of ${cnt[1]}</span>${bar(ctx, cnt)}` : ''}${ctx.ax && (st === 'locked' || st === 'progress') ? `<span style="${ty(ctx, 'caption')} color: ${ctx.c('text.secondary')}">${esc(goal)}</span>` : ''}</span>`;
   return ann(ctx, o.an, `<button aria-label="${esc(badgeAria(b))}" style="display: flex; ${ctx.ax ? 'flex-direction: row; align-items: flex-start; gap: 16px; width: 100%;' : 'flex-direction: column; align-items: stretch; gap: 8px; width: 104px; min-height: 128px;'} box-sizing: border-box; padding: 12px 8px; border: 0; border-radius: 16px; height: 100%; background: ${o.pressed ? ctx.c('surface.sunken') : ctx.c('card.bg')}; ${ctx.hc ? `outline: 2px solid ${ctx.c('border')}; outline-offset: -2px;` : ''} cursor: pointer; text-align: left"><span style="display: flex; justify-content: center">${badgeArt(ctx, b, ctx.ax ? 64 : 72)}</span>${col}</button>`);

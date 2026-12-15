@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { board, ty, px, esc, icon, mascot, button, appBar, ann, tabBar, toast, alertDialog, textField, keyboard, offlineBanner, cells } from '../ds-04/lib.mjs';
 import { skel, sectionTitle } from '../ds-04/g-today.mjs';
 
-export const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out');
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out');
 export const bd = (b) => { board({ ...b, out: OUT, label: 'DS-07 challenges' }); overflow(b.file); };
 // DS-04's probe misses a label taller than its button and a sheet's button cut by the screen or the sheet: this adds both.
 const OVF = `<script>addEventListener('load', async () => { try { await document.fonts.ready; } catch (e) {} const iss = [];
@@ -30,10 +30,10 @@ function overflow(file) {
 export const parts = (b, groups) => groups.forEach((rows, i) => bd({ ...b, file: b.file.replace('.dc.html', `-${i + 1}.dc.html`), title: `${b.title} (${i + 1} of ${groups.length})`, rows }));
 
 export const P = { amira: { name: 'Amira K.', first: 'Amira', ini: 'AK' }, sam: { name: 'Sam K.', first: 'Sam', ini: 'SK' }, kenji: { name: 'Kenji T.', first: 'Kenji', ini: 'KT' } };
-export const CODE = 'K7Q 4MX';
+const CODE = 'K7Q 4MX';
 
 // Rule 4.6 frame: the longest username (20 characters, DS-05's "3 to 20" for BE-17) and every other string 40% longer, pseudo-localized.
-export const LONG = 'Bartholomew_Okonkwo9';
+const LONG = 'Bartholomew_Okonkwo9';
 const ACC = { a: 'á', e: 'é', i: 'í', o: 'ö', u: 'ü', c: 'ç', n: 'ñ', y: 'ý', A: 'Á', E: 'É', I: 'Í', O: 'Ö', U: 'Ü', C: 'Ç', N: 'Ñ' };
 const acc = (x) => x.split(/(&[#\w]+;)/).map((s, i) => (i % 2 ? s : s.replace(/[aeiouycnAEIOUCN]/g, (c) => ACC[c]))).join('');
 const pseudo = (t) => { const own = t.split(LONG).join(''); if (!/[A-Za-z]{2}/.test(own) || /^\s*[A-Z]{1,3}\s*$/.test(own)) return t; const n = Math.round(own.trim().length * 0.4);
@@ -45,8 +45,14 @@ const VN = { L: 'Light', D: 'Dark', HC: 'High contrast', AX: 'Largest text' };
 export const withLonger = (r) => ({ ...r, frames: [...r.variants.split(' ').map((v, i) => ({ id: `${r.id}${'abcd'[i]}`, v, label: VN[v], screen: r.screen })), { id: `${r.id}e`, v: 'L', label: 'Longest username, strings 40% longer', screen: (ctx) => longer(r.screen({ ...ctx, mark: false })) }] });
 
 // Icons DS-04's set lacks, drawn the same way (24 grid, 2 stroke).
-const PATHS = { block: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12', equals: 'M6 9.5h12M6 14.5h12', down: 'M6 9l6 6 6-6' };
-export const ic = (n, size = 20, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${PATHS[n]}"/></svg>`;
+const PATHS = { block: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12', equals: 'M6 9.5h12M6 14.5h12', down: 'M6 9l6 6 6-6',
+  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.8a7.600 7.600 0 0 1-2 1.200L14.800 20.600h-4l-.3-2a7.600 7.600 0 0 1-2-1.200l-1.900.8-2-3.500 1.600-1.200a7.700 7.700 0 0 1 0-2.400L3.600 9.300l2-3.500 1.900.8a7.600 7.600 0 0 1 2-1.200l.3-2h4l.3 2a7.600 7.600 0 0 1 2 1.200l1.900-.8 2 3.500-1.600 1.200a7.700 7.700 0 0 1 0 2.400z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', access: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.500v.5M7.500 9.500h9M12 9.500v4M9.500 17.500l2.500-4 2.500 4',
+  speaker: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', shield: 'M12 3l7.500 3v5.500c0 4.500-3.200 8-7.500 9.500-4.300-1.500-7.500-5-7.500-9.500V6z',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.6.300-1 .8-1 1.500v.5M12 17v.5', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.500V8',
+  external: 'M14 4h6v6M20 4l-8.500 8.500M18 14v5H5V6h5', download: 'M12 3.500v11M7.500 10l4.500 4.500 4.500-4.500M4.500 19.500h15',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1' };
+export const ic = (n, size = 20, sw = 2) => PATHS[n] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${PATHS[n]}"/></svg>` : icon(n, size, sw);
 
 // Avatar 13.3: neutral initials disc; initials never scale. No initials: a person outline, for a challenge no one has accepted.
 export const avatar = (ctx, ini, size = 40) => `<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: ${size}px; height: ${size}px; box-sizing: border-box; border-radius: 999px; background: ${ctx.c('surface.sunken')}; border: 2px solid ${ctx.c('border.strong')}; color: ${ctx.c('text.primary')}; font-family: Figtree, Inter, sans-serif; font-size: ${size >= 64 ? 22 : 15}px; line-height: 1; font-weight: 800">${ini ?? icon('user', size / 2, 2.2)}</span>`;
@@ -99,12 +105,12 @@ export function segmented(ctx, active = 'Inbox', an) {
   if (ctx.ax) return ann(ctx, an, `<div role="radiogroup" aria-label="Show" style="display: flex; flex-direction: column">${opts.map((o) => `<div role="radio" aria-checked="${o === active}" style="display: flex; align-items: center; gap: 16px; min-height: 56px"><span aria-hidden="true" style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; box-sizing: border-box; border-radius: 999px; border: 2px solid ${o === active ? fg : ctx.c('text.secondary')}">${o === active ? `<span style="width: 16px; height: 16px; border-radius: 999px; background: ${fg}"></span>` : ''}</span><span style="${ty(ctx, 'body', { native: true, w: o === active ? 700 : 400 })}">${o}</span></div>`).join('')}</div>`);
   // 40 dp pill, 48 dp touch target per segment (Material segmented buttons).
   const line = ctx.hc ? fg : ctx.c('border.strong');
-  return ann(ctx, an, `<div role="tablist" style="display: flex; height: 48px">${opts.map((o, i) => `<button role="tab" aria-selected="${o === active}" style="flex: 1; display: flex; align-items: center; height: 48px; padding: 0; border: 0; background: transparent; color: ${fg}; cursor: pointer"><span style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; border: 1px solid ${line}; ${i ? 'border-left: 0; border-radius: 0 20px 20px 0;' : 'border-radius: 20px 0 0 20px;'} background: ${o === active ? ctx.c('surface.sunken') : 'transparent'}; ${ty(ctx, 'footnote', { native: true, chrome: true, w: o === active ? 700 : 500 })}">${o === active ? icon('check', 18, 2.4) : ''}${o}</span></button>`).join('')}</div>`);
+  return ann(ctx, an, `<div role="radiogroup" aria-label="Show" style="display: flex; height: 48px">${opts.map((o, i) => `<button role="radio" aria-checked="${o === active}" style="flex: 1; display: flex; align-items: center; height: 48px; padding: 0; border: 0; background: transparent; color: ${fg}; cursor: pointer"><span style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; border: 1px solid ${line}; ${i ? 'border-left: 0; border-radius: 0 20px 20px 0;' : 'border-radius: 20px 0 0 20px;'} background: ${o === active ? ctx.c('surface.sunken') : 'transparent'}; ${ty(ctx, 'footnote', { native: true, chrome: true, w: o === active ? 700 : 500 })}">${o === active ? icon('check', 18, 2.4) : ''}${o}</span></button>`).join('')}</div>`);
 }
 
 // Compete tab screen. A list that is taller than the screen scrolls (the probe reads data-scrolls).
 // Enter a code: a labelled icon button in the header; icon and words grow with the text, capped at 1.6× as header chrome (16.2).
-export const codeAction = (ctx, an) => ann(ctx, an, `<button style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer; ${ty(ctx, 'footnote', { native: true, chrome: true, w: 600 })}">${icon('keyboard', ctx.ax ? 32 : 20, 2)}<span>Enter a code</span></button>`);
+const codeAction = (ctx, an) => ann(ctx, an, `<button style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer; ${ty(ctx, 'footnote', { native: true, chrome: true, w: 600 })}">${icon('keyboard', ctx.ax ? 32 : 20, 2)}<span>Enter a code</span></button>`);
 export const compete = (ctx, body, o = {}) => ({ top: appBar(ctx, 'Compete', { an: o.an, trail: codeAction(ctx, o.codeAn) }) + (o.banner ?? ''), bottom: tabBar(ctx, 'Compete'), barBg: ctx.c('surface'), body: body.join(''), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', pinned: o.pinned, layer: o.layer, oneScreen: o.oneScreen ?? (ctx.ax && !!o.pinned) });
 export const listTitle = sectionTitle;
 export const enterCode = (ctx, an) => ann(ctx, an, button(ctx, 'Enter a code', { variant: 'tertiary', start: true, icon: 'keyboard' }));

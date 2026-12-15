@@ -3,9 +3,11 @@ import { choiceDialog as choice } from '../ds-04/g-today.mjs';
 
 // DS-03 16.6 at the largest text: the dialog is capped at the screen less the platform's 24 dp margins; the title and Cancel stay,
 // the supporting line and the options scroll between them. Wraps DS-04's dialog (not edited); its markup is matched exactly.
+// shortcut: string-patches DS-04's choiceDialog markup to cap it at the largest text; move the cap into g-today.mjs's choiceDialog when DS-04's files may change.
+const patch = (h, from, to) => { if (!h.includes(from)) throw new Error(`choiceDialog markup changed: ${from}`); return h.replace(from, to); };
 const choiceDialog = (ctx, o) => { const h = choice(ctx, o); if (!ctx.ax) return h;
-  const r = h.replace('"><h2', '; max-height: 100%; min-height: 0"><h2').replace('</h2><p', '</h2><div style="flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px"><p')
-    .replace('</div><div style="display: flex; justify-content: flex-end">', '</div></div><div style="flex: none; display: flex; justify-content: flex-end">');
+  const r = patch(patch(patch(h, '"><h2', '; max-height: 100%; min-height: 0"><h2'), '</h2><p', '</h2><div style="flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px"><p'),
+    '</div><div style="display: flex; justify-content: flex-end">', '</div></div><div style="flex: none; display: flex; justify-content: flex-end">');
   if (r.split('min-height: 0').length !== 3) throw new Error('choiceDialog markup changed'); return r; };
 
 const D13 = 'Speed still earns points, whichever timer you choose: the bonus counts against the standard time.';
