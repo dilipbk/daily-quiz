@@ -5,8 +5,8 @@ const N = {
   'Role, label, state': 'Menu items read as menu items. The confirmation is the platform’s alert (16.8): “Block Amira K.?”, its message read in full; “Block” is destructive in words and colour (A11Y-05).',
   'Focus and announcements': 'Focus starts on Cancel, the safe choice. After Block the screen goes back to Compete, focus moves to its heading and the toast is announced. After Cancel focus returns to More options.',
   'Haptics and sound': 'selection on More options and on the toast’s Undo. The alert’s buttons: the platform’s own. No sound.',
-  'Motion': 'Platform menu and alert. The blocked player’s cards fade and the list closes up (base, gentle).',
-  'Reduce Motion': 'The platform’s own; the list closes up with a 150 ms fade.',
+  'Motion': 'Platform menu and alert. The blocked player’s cards fade and the list closes up (base, gentle). The toast rises 16 and fades in (base, gentle), as board 4.',
+  'Reduce Motion': 'The platform’s own; the list closes up with a 150 ms fade; the toast fades over 150 ms with no rise.',
   'Reach and targets': 'Menu rows 48 dp; alert text buttons 48 dp, stacked end-aligned at the largest text (16.8). Toast Undo 48 dp.',
   'Tokens and components': 'Menu 16.4, alert 16.8 (surface.raised, error on Block), Toast 13.4 with Undo, OfflineBanner 13.5, ChallengeCard 10.6.',
 };

@@ -3,13 +3,12 @@
  "n": 14,
  "title": "14 Settings: Notifications (2 of 2)",
  "w": 2244,
- "h": 4282,
- "frames": 11,
+ "h": 4377,
+ "frames": 10,
  "ids": [
   "14.4a",
   "14.4b",
   "14.4c",
-  "14.4d",
   "14.5a",
   "14.5b",
   "14.5c",
@@ -22,18 +21,16 @@
  "rows": [
   {
    "id": "14.4",
-   "title": "The quiet-hours dialog",
+   "title": "A quiet-hours time: the platform picker",
    "ids": [
     "14.4a",
     "14.4b",
-    "14.4c",
-    "14.4d"
+    "14.4c"
    ],
    "vs": [
     "L",
     "D",
-    "HC",
-    "AX"
+    "HC"
    ],
    "machine": {
     "set": [

@@ -4,7 +4,7 @@ const N = {
   'Role, label, state': 'As board 1. Won and lost differ in words and icon, not colour alone (A11Y-05): “You won” carries a tick, “You lost” a flag, “Draw” an equals sign. A loss is a fact: who won and both scores, no blame.',
   'Focus and announcements': 'Focus starts on the header title; switching to History moves it to the first card.',
   'Haptics and sound': 'selection on Rematch, Challenge back, Play World capitals, Start a new challenge, See the comparison, See the challenge and See your result; tap on Challenge a friend (2.2, the primary). No sound.',
-  'Motion': 'Cards fade in (opacity, base). New pages fade in at the list’s end.',
+  'Motion': 'Cards fade in (opacity, base). New pages fade in at the list’s end (opacity, base).',
   'Reduce Motion': 'Fades of at most 150 ms.',
   'Reach and targets': 'Secondary buttons 48 dp, full width; See the comparison a 48 dp box, start-aligned, 8 below.',
   'Tokens and components': 'ChallengeCard 10.6 (won, lost, draw, expired), StatusTag 10.7 (positive, outline, neutral), Button 13.1 secondary M and tertiary, segmented control 16.6, tab bar 16.1.',

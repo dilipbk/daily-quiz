@@ -2,7 +2,7 @@ import { bd, set, row, group, SN, SET_NOT } from './g-settings.mjs';
 
 const N = { ...SN, 'Role, label, state': 'Header title is a heading. Rows on the group screen are buttons read label then value. On the lists, each option is a radio button or a checkbox read with its state and position (“English, radio button, not checked, 2 of 2”); the only content language is checked and dimmed (“English, checkbox, checked, unavailable”).',
   'Focus and announcements': 'Focus starts on the header title. Choosing an app language applies at once, goes back and returns focus to its row.',
-  'Haptics and sound': 'The platform’s own on radio buttons and checkboxes; none added.',
+  'Haptics and sound': 'selection on App language and Content languages, the rows that open a screen (DS-03 decision 15); the platform’s own on radio buttons and checkboxes. No sound.',
   'Motion': 'The platform’s own screen transition.',
   'Reach and targets': 'Rows 56 dp (72 with a second line); the whole row is the target. Settings is visited rarely, so its rows may sit high. iPhone 390 × 844: inset grouped rows, 44 pt.',
   'Longer strings': 'Checked at 40% longer: language names and footers wrap and rows grow; the radio button and checkbox stay at the row’s leading edge at every size (16.2d, 16.3d).',

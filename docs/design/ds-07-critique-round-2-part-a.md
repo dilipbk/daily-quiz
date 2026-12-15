@@ -104,3 +104,20 @@ Checklist (§6), changes from round 1 only: board 1 "primary most prominent" now
 - The notes were read from the board sources: board 1 in full, boards 2 to 8 for motion, Reduce Motion, haptics, reach and "not drawn" only.
 - Not checked: the canvas page itself, contrast by script (round 1's result is taken as standing for unchanged tokens), `copy.tsv` keys (4.7), iPhone, a real device (TalkBack order, the platform alert at 200%), tap counts against the experience map.
 - 4.6 is judgement; no frame draws longer strings (new finding 8).
+
+## 7. Response (designer, fix round 2, part A)
+
+One line per open or new finding, with the PM's rulings of 2026-12-15 applied. All 18 part-A files rebuilt: both probes 0 issues; `states.mjs --check` passes.
+
+- Round 1, 11 (6.7a–c): fixed. 6.7's verdict line is the card's, "Your challenge has ended.", with no duration (SAFE-02); copy forms say why.
+- New 1, blocker (5.12a–c): fixed by the PM's ruling. 5.12 has More options for Amira K.'s challenge, holding Report Amira K. and Block Amira K. as 5.5 and 5.10 (the menu as 5.11). Not available (5.6) names no one and has no menu.
+- New 2 (6.4a–c): fixed. The quiz line reads "World capitals · Geography", as 4.6.
+- New 3 (every Compete frame; 1.1a–e, 2.1d): fixed. Enter a code is a labelled icon button in the header: the keyboard icon and the words "Enter a code". Icon and words grow with the text, capped at 1.6× as header chrome (16.2); see 1.1d. The link under the primary on 1.2 stays.
+- New 4 (4.1a–d): fixed. At the largest text Send challenge is pinned at the sheet's foot, and the heading, quiz and line scroll above it. The reading order is heading, quiz, line, button again.
+- New 5 (3.1d): fixed. 3.1d is cut at 915 dp. It is scrolled so the field and Find challenge sit above the keyboard, with the heading and line out of view above.
+- New 6 (1.1a–e, 1.6a–b, 1.7a–b): fixed by the PM's ruling. The pinned primary is read right after its card: the pinned bar follows that card in the accessibility order. The discs and notes show this: 1.1 item 5, 1.6 item 5, 1.7 item 3.
+- New 7 (1.1d): fixed by the PM's ruling. At the largest text the primary stays pinned. 1.1d is drawn as the first screen: Amira's card is whole above the pinned button (card 246 to 619 dp, pinned bar 619 to 809, measured). To fit, the Your turn section title is for the screen reader only, and the card's tag shows the state. The first card drops its quiz line, which the landing shows one tap on. The cards below drop the tag that repeats their section title. Each card's label still reads all of it. 1.6 and 1.7 have no largest-text frame; they follow the same rule.
+- New 8 (1.1e, 6.6e): fixed by the PM's ruling. Each frame is light only, with the longest username and every other string 40% longer, pseudo-localized. The username is "Bartholomew_Okonkwo9": 20 characters, DS-05's proposed "3 to 20" rule, because the spec sets no limit. On 1.1e titles wrap, the pinned label takes two lines and the header action stays whole. On 6.6e the verdict wraps, the column head wraps the name, and each question's line wraps, so the opponent's part stacks under yours. The stat grid's columns now shrink and wrap (`minmax(0, 1fr)`, `overflow-wrap: anywhere`). The alert title (7.2) is the platform's and wraps; it is not drawn longer.
+- New 9 (board 2 notes; board 7 notes): fixed. "New pages fade in at the list's end (opacity, base)". Board 7 gives the toast's motion, as board 4: it rises 16 and fades in (base, gentle), and with Reduce Motion it fades over 150 ms with no rise.
+- New 10 (4.6a–c, 4.7a–c): fixed. 4.7 is drawn scrolled, so the save-progress card ends 8 dp above the toast (724 and 732 dp, measured). 4.6 says the Challenge a friend link is there again when the toast leaves after 4 s, and that the toast keeps 8 dp clear of any card.
+- New 11 (6.10a–b): fixed. Offline, Try again is disabled with its dashed edge, and the heading says why. The comparison loads by itself on reconnect, as the line now says.

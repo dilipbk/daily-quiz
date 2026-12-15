@@ -1,13 +1,13 @@
 import { bd, set, row, group, SN, SET_NOT, ty, nat, icon } from './g-settings.mjs';
 import { skel } from '../ds-04/g-today.mjs';
 
-const N = { ...SN, 'Role, label, state': 'Header title is a heading. A row that opens a web page is a link (“FAQ, link, opens in browser”); Report a problem and Licences are buttons; version and build are text, read label then value. Update ID is a button read with its full value (“Update ID, 6f1c9a2e-4b7d-…”); a tap copies it, it carries a “Copy” accessibility action for TalkBack, Switch Access and a keyboard, and “Double-tap to copy” is its hint, not part of its label. Group titles are headings.' };
+const N = { ...SN, 'Role, label, state': 'Header title is a heading. A row that opens a web page is a link (“FAQ, link, opens in browser”); Report a problem and Licences are buttons; version and build are text, read label then value. Update ID is a button, a copy icon at its trailing edge (hidden from the screen reader) showing it can be tapped, read with its full value (“Update ID, 6f1c9a2e-4b7d-…”); a tap copies it, it carries a “Copy” accessibility action for TalkBack, Switch Access and a keyboard, and “Double-tap to copy” is its hint, not part of its label. Group titles are headings.' };
 const help = (ctx, an) => set(ctx, 'Help', [group(ctx, '', [row(ctx, { label: 'FAQ', sub: 'Answers to common questions', trail: 'external', role: 'link', an: an ? 2 : 0 }),
   row(ctx, { label: 'Contact support', sub: 'support@octoday.app', trail: 'external', role: 'link', an: an ? 3 : 0 }),
   row(ctx, { label: 'Community guidelines', sub: 'How to play fair and be kind', trail: 'external', role: 'link', an: an ? 4 : 0 }),
   row(ctx, { label: 'Report a problem', sub: 'Something isn’t working, or your account or progress', an: an ? 5 : 0 })])], { an: an ? 1 : 0 });
 const about = (ctx, an) => set(ctx, 'About', [group(ctx, 'This app', [row(ctx, { label: 'Version', trail: '1.0.0', role: 'text', an: an ? 2 : 0 }), row(ctx, { label: 'Build', trail: '42', role: 'text' }),
-  row(ctx, { label: 'Update ID', sub: '6f1c9a2e-4b7d-4e10-9a33-2c8d51e0b7aa', an: an ? 3 : 0 })], 'Support may ask for the update ID. Tap it to copy it.', { anFoot: an ? 4 : 0 }),
+  row(ctx, { label: 'Update ID', sub: '6f1c9a2e-4b7d-4e10-9a33-2c8d51e0b7aa', trail: 'copy', an: an ? 3 : 0 })], 'Support may ask for the update ID. Tap it to copy it.', { anFoot: an ? 4 : 0 }),
   group(ctx, 'Legal', [row(ctx, { label: 'Terms of service', trail: 'external', role: 'link', an: an ? 5 : 0 }), row(ctx, { label: 'Privacy policy', trail: 'external', role: 'link' }), row(ctx, { label: 'Licences', sub: 'Open-source software in Octoday', an: an ? 6 : 0 })])], { an: an ? 1 : 0 });
 const LIC = [['Expo', 'MIT'], ['React', 'MIT'], ['React Native', 'MIT'], ['Reanimated', 'MIT'], ['Figtree', 'SIL Open Font License 1.1'], ['Inter', 'SIL Open Font License 1.1'], ['Lexend', 'SIL Open Font License 1.1'], ['Zod', 'MIT']];
 // Stand-in for the in-app browser (Chrome Custom Tab): its toolbar, then the page. The system draws it.

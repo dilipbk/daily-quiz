@@ -10,7 +10,8 @@ const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13.5l1.6 1.2-2 3.
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', access: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6.500v.5M7.500 9.500h9M12 9.500v4M9.500 17.500l2.500-4 2.500 4',
   speaker: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', shield: 'M12 3l7.500 3v5.500c0 4.500-3.200 8-7.500 9.500-4.300-1.500-7.500-5-7.500-9.500V6z',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.6.300-1 .8-1 1.500v.5M12 17v.5', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.500V8',
-  external: 'M14 4h6v6M20 4l-8.500 8.500M18 14v5H5V6h5', download: 'M12 3.500v11M7.500 10l4.500 4.500 4.500-4.500M4.500 19.500h15' };
+  external: 'M14 4h6v6M20 4l-8.500 8.500M18 14v5H5V6h5', download: 'M12 3.500v11M7.500 10l4.500 4.500 4.500-4.500M4.500 19.500h15',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1' };
 export const si = (n, size = 24) => PATHS[n] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${PATHS[n]}"/></svg>` : n === 'block' ? ic('block', size) : icon(n, size);
 
 export const ME = { user: 'Quinn', ini: 'QF', email: 'quinn.f@example.com' };
@@ -39,7 +40,8 @@ const check = (ctx, on, dis) => `<span aria-hidden="true" style="flex: none; dis
 export function row(ctx, o) {
   const fg = o.danger ? ctx.c('error') : ctx.c('text.primary');
   const ctl = { switch: () => sw(ctx, o.on, o), slider: () => slider(ctx, o.pct, o), radio: () => radio(ctx, o.on), check: () => check(ctx, o.on, o.disabled),
-    external: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${si('external', px(ctx, 20, true))}</span>`, none: () => '' }[o.trail ?? 'none'];
+    external: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${si('external', px(ctx, 20, true))}</span>`,
+    copy: () => `<span style="display: flex; color: ${ctx.c('text.secondary')}">${si('copy', px(ctx, 20, true))}</span>`, none: () => '' }[o.trail ?? 'none'];
   const trail = ctl ? ctl() : `<span style="${ctx.ax ? '' : 'max-width: 60%; text-align: end;'} ${nat(ctx, 14, 20)} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere; font-variant-numeric: tabular-nums">${esc(o.trail)}</span>`;
   const lead = o.lead && !ctx.ax ? `<span style="display: flex; color: ${fg}">${si(o.lead)}</span>` : '';
   const pre = o.trail === 'radio' || o.trail === 'check';
@@ -57,7 +59,7 @@ export const divider = (ctx) => `<div aria-hidden="true" style="flex: none; heig
 // A Settings screen: the native header with Back, no tab bar (a stack above the tabs). The list scrolls when it is taller than the screen.
 export const set = (ctx, title, body, o = {}) => ({ top: appBar(ctx, title, { back: true, an: o.an }) + (o.banner ?? ''), body: `<div style="display: flex; flex-direction: column; gap: 0">${body.join('')}</div>`, barBg: ctx.c('bg'), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', layer: o.layer, pinned: o.pinned, oneScreen: o.oneScreen });
 
-// Material dialog with confirm buttons (time pickers, quiet hours). body is HTML.
+// Material dialog with confirm buttons (the time picker stand-in). body is HTML.
 export function dialog(ctx, title, body, acts = ['Cancel', 'Save']) {
   const fg = ctx.c('text.primary');
   return `<div data-layer style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.5); z-index: 10"><div role="dialog" aria-label="${esc(title)}" style="width: 100%; max-width: 340px; box-sizing: border-box; padding: 24px 24px 12px; border-radius: 28px; background: ${ctx.c('surface.raised')}; ${ctx.hc ? `border: 2px solid ${fg};` : ''} color: ${fg}; display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-family: ${N}; font-size: ${ctx.ax ? 40 : 24}px; line-height: ${ctx.ax ? 48 : 32}px; font-weight: 400">${esc(title)}</h2>${body}<div style="display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px">${acts.map((a) => `<button style="min-height: 48px; min-width: 48px; padding: 8px 12px; border: 0; background: transparent; color: ${fg}; cursor: pointer; ${nat(ctx, 14, 20, 500)}">${esc(a)}</button>`).join('')}</div></div></div>`;
@@ -68,8 +70,6 @@ export function timeInput(ctx, hh, mm, pm) {
   const ampm = `<span style="flex: none; display: flex; flex-direction: column; border-radius: 8px; border: 1px solid ${ctx.hc ? fg : ctx.c('border.strong')}; overflow: hidden; ${nat(ctx, 14, 20, 500)}">${['AM', 'PM'].map((x) => `<span style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; ${(x === 'PM') === pm ? `background: ${ctx.c('surface.sunken')}; font-weight: 700;` : ''}">${x}</span>`).join('')}</span>`;
   return `<span style="${nat(ctx, 12, 16, 500)} color: ${ctx.c('text.secondary')}">Enter time</span><div aria-label="${hh}:${mm} ${pm ? 'PM' : 'AM'}" style="display: flex; align-items: stretch; gap: 8px">${box(hh, true)}<span style="display: flex; align-items: center; font-family: ${N}; font-size: 45px">:</span>${box(mm)}${ampm}</div><span data-furniture style="align-self: flex-start; padding: 2px 6px; border: 1px dashed ${ctx.dark ? "#FB923C" : "#C2410C"}; color: ${ctx.dark ? "#FB923C" : "#C2410C"}; font-family: Inter, sans-serif; font-size: 11px; font-weight: 700">STAND-IN · the platform’s own picker</span>`;
 }
-export const dialogP = (ctx, text) => `<p style="margin: 0; ${nat(ctx, 14, 20)} color: ${ctx.c('text.secondary')}; overflow-wrap: anywhere">${esc(text)}</p>`;
-export const dialogRow = (ctx, label, value) => `<div role="button" aria-label="${esc(label)}, ${esc(value)}" style="display: flex; ${ctx.ax ? 'flex-direction: column; align-items: flex-start; padding: 8px 0;' : 'align-items: center; justify-content: space-between; flex-wrap: wrap;'} gap: ${ctx.ax ? 4 : 12}px; min-height: 56px"><span style="${nat(ctx, 16, 24)}">${esc(label)}</span><span style="${nat(ctx, 16, 24, 500)} padding: 4px 12px; border-radius: 8px; background: ${ctx.c('surface.sunken')}; ${ctx.hc ? `border: 2px solid ${ctx.c('text.primary')};` : ''} font-variant-numeric: tabular-nums">${esc(value)}</span></div>`;
 
 // ---------- profile ----------
 // LevelBadge 12.3: the ink hexagon, its number capped chrome (1.6×). Hidden: the words "Level 6" beside it carry the level.

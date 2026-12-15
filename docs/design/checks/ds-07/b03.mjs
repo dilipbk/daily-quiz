@@ -9,7 +9,7 @@ const N = {
   'Reach and targets': 'Field 56 dp; Find challenge 56 dp, full width, just above the keyboard where the thumb is.',
   'Tokens and components': 'Bottom sheet 16.3, platform text field (ADR 0110), Button 13.1 L, disabled and loading; keyboard stand-in (never ships).',
 };
-const back = (ctx, layer) => compete(ctx, [segmented(ctx), card(ctx, 'turn')], { layer });
+const back = (ctx, layer) => compete(ctx, [segmented(ctx), card(ctx, 'turn')], { layer, oneScreen: ctx.ax });
 const code = (ctx, o) => back(ctx, sheetKb(ctx, 'Enter a code', [h(ctx, 'Enter a code', 'title3', 1), p(ctx, 'Ask the person who sent the challenge. The code has 6 letters and numbers.', { an: 2 }), textField(ctx, { label: 'Challenge code', value: o.value ?? 'K7Q 4M', focus: !o.offline, error: o.error, help: o.help ?? 'Capitals or not, it doesn’t matter.', an: 3 }), o.line ?? '', ann(ctx, 4, button(ctx, o.busy ? 'Finding challenge' : 'Find challenge', { disabled: o.disabled, loading: o.busy }))].join(''), true));
 
 bd({ n: 3, file: 'ds07-03-enter-code.dc.html', title: 'Enter a code', short: 'Enter a code', reqs: 'CHL-01, CHL-02, SEC-07, DS-02 D3, ADR 0110, q20, A11Y-01, A11Y-07',
@@ -17,7 +17,7 @@ bd({ n: 3, file: 'ds07-03-enter-code.dc.html', title: 'Enter a code', short: 'En
   notDrawn: 'Empty: the sheet opens with an empty field and Find challenge disabled, as 3.1 with no text. A code that is found but expired, taken or your own: the landing’s own states (5.5, 5.8, 5.7). A code from or to a blocked player: 3.3, the same as a code that does not exist (q13). So this sheet has one error only.',
   rows: [
     { id: '3.1', title: 'Typing, keyboard up', variants: 'L D AX', screen: (ctx) => code(ctx, { disabled: true }),
-      desc: 'Five of six characters typed: Find challenge stays disabled, with its dashed edge, until the sixth. At the largest text the sheet opens at full height and scrolls; it is drawn scrolled to the field and the button, above the keyboard.',
+      desc: 'Five of six characters typed: Find challenge stays disabled, with its dashed edge, until the sixth. At the largest text the sheet opens at full height and scrolls; 3.1d is cut at one screen (915 dp), scrolled so the field and Find challenge sit above the keyboard, with the heading and line above, out of view.',
       notes: { 'Reading order': ['“Enter a code”, heading', 'The line', '“Challenge code, K7Q 4M, edit box. Capitals or not, it doesn’t matter.”', '“Find challenge”, button, dimmed'], ...N, 'Taps': '6 characters, then 1. A pasted code fills the field and enables the button.', 'Copy forms': 'No variable.' } },
     { id: '3.2', title: 'Checking', variants: 'L D', screen: (ctx) => code(ctx, { value: 'K7Q 4MX', busy: true }),
       desc: 'The button’s loading state. A second tap does nothing while it runs, so one code is checked once.',

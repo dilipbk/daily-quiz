@@ -32,6 +32,18 @@ export const parts = (b, groups) => groups.forEach((rows, i) => bd({ ...b, file:
 export const P = { amira: { name: 'Amira K.', first: 'Amira', ini: 'AK' }, sam: { name: 'Sam K.', first: 'Sam', ini: 'SK' }, kenji: { name: 'Kenji T.', first: 'Kenji', ini: 'KT' } };
 export const CODE = 'K7Q 4MX';
 
+// Rule 4.6 frame: the longest username (20 characters, DS-05's "3 to 20" for BE-17) and every other string 40% longer, pseudo-localized.
+export const LONG = 'Bartholomew_Okonkwo9';
+const ACC = { a: 'á', e: 'é', i: 'í', o: 'ö', u: 'ü', c: 'ç', n: 'ñ', y: 'ý', A: 'Á', E: 'É', I: 'Í', O: 'Ö', U: 'Ü', C: 'Ç', N: 'Ñ' };
+const acc = (x) => x.split(/(&[#\w]+;)/).map((s, i) => (i % 2 ? s : s.replace(/[aeiouycnAEIOUCN]/g, (c) => ACC[c]))).join('');
+const pseudo = (t) => { const own = t.split(LONG).join(''); if (!/[A-Za-z]{2}/.test(own) || /^\s*[A-Z]{1,3}\s*$/.test(own)) return t; const n = Math.round(own.trim().length * 0.4);
+  return t.replace(/\S[\s\S]*\S|\S/, (w) => `[${w.split(LONG).map(acc).join(LONG)} ${'ẋẋẋẋ '.repeat(n).slice(0, n).trim()}]`); };
+export const longer = (s) => { const f = (x) => x && x.replace(/Amira K\.|Amira/g, LONG).replace(/>AK</g, '>BO<').replace(/>([^<>]+)</g, (m, t) => `>${pseudo(t)}<`);
+  return { ...s, top: f(s.top), body: f(s.body), pinned: f(s.pinned), bottom: f(s.bottom), layer: f(s.layer) }; };
+const VN = { L: 'Light', D: 'Dark', HC: 'High contrast', AX: 'Largest text' };
+// A row's frames plus one light frame (e) with longer strings and no reading-order discs.
+export const withLonger = (r) => ({ ...r, frames: [...r.variants.split(' ').map((v, i) => ({ id: `${r.id}${'abcd'[i]}`, v, label: VN[v], screen: r.screen })), { id: `${r.id}e`, v: 'L', label: 'Longest username, strings 40% longer', screen: (ctx) => longer(r.screen({ ...ctx, mark: false })) }] });
+
 // Icons DS-04's set lacks, drawn the same way (24 grid, 2 stroke).
 const PATHS = { block: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12', equals: 'M6 9.5h12M6 14.5h12', down: 'M6 9l6 6 6-6' };
 export const ic = (n, size = 20, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="${PATHS[n]}"/></svg>`;
@@ -50,7 +62,7 @@ export function tag(ctx, text, kind = 'outline', iconName) {
 
 const QUIZ = { amira: ['World capitals', 'Geography', 8], sam: ['Famous firsts', 'History', 5], kenji: ['The Solar System', 'Science', 8] };
 // ChallengeCard 10.6. s: turn | progress | waiting | waitingNamed | won | lost | draw | expired | expiredNone. o: who, sent (you sent the first challenge),
-// pinned (its action is the screen's pinned primary, so the card shows none), an [card, button, tertiary]. The card is not a control: each has its own route.
+// pinned (its action is the screen's pinned primary, so the card shows none), noTag (under a section title that names its state), noQuiz (drops the visible quiz line), an [card, button, tertiary]. The card is not a control: each has its own route.
 export function card(ctx, s, o = {}) {
   const p = P[o.who ?? 'amira'], [quiz, dom, n] = QUIZ[o.who ?? 'amira'], an = o.an ?? [];
   const back = o.sent ? 'Rematch' : 'Challenge back';
@@ -70,14 +82,14 @@ export function card(ctx, s, o = {}) {
   const meta = `${quiz}, ${dom}`;
   const bar = answered ? `<span style="${ty(ctx, 'footnote', { w: 600, tnum: true })} color: ${ctx.c('card.meta')}">${answered} of ${n} answered</span><span aria-hidden="true" style="display: block; height: 4px; box-sizing: content-box; border-radius: 999px; background: ${ctx.c('progress.track')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border.strong')};` : ''}"><span style="display: block; width: ${Math.round(100 * answered / n)}%; height: 4px; border-radius: 999px; background: ${ctx.c('progress.fill')}"></span></span>` : '';
   const col = (x) => `<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">${x}</div>`;
-  const top = `${tag(ctx, tg, kind, tic)}<h3 style="margin: 0; ${ty(ctx, 'headline')} color: ${ctx.c('card.title')}; overflow-wrap: anywhere">${esc(title)}</h3>`;
-  const rest = `<p style="margin: 0; ${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta.replace(', ', ' · '))}</p>${bar}<p style="margin: 0; ${ty(ctx, 'footnote', { tnum: true })} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(note)}</p>`;
+  const top = `${o.noTag ? '' : tag(ctx, tg, kind, tic)}<h3 style="margin: 0; ${ty(ctx, 'headline')} color: ${ctx.c('card.title')}; overflow-wrap: anywhere">${esc(title)}</h3>`;
+  const rest = `${o.noQuiz ? '' : `<p style="margin: 0; ${ty(ctx, 'footnote')} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(meta.replace(', ', ' · '))}</p>`}${bar}<p style="margin: 0; ${ty(ctx, 'footnote', { tnum: true })} color: ${ctx.c('card.meta')}; overflow-wrap: anywhere">${esc(note)}</p>`;
   const text = col(top + rest);
   const head = ann(ctx, an[0], `<div style="display: flex; gap: 12px; align-items: flex-start">${ctx.ax ? '' : avatar(ctx, s === 'waiting' || s === 'expiredNone' ? null : p.ini)}${text}</div>`);
   const acts = [btn ? ann(ctx, an[1], button(ctx, btn[0], { variant: btn[1], size: 'M', disabled: o.disabled, icon: btn[0].startsWith('Play') || btn[0].startsWith('Continue') ? 'play' : undefined })) : '', cmp ? ann(ctx, an[2], button(ctx, cmp, { variant: 'tertiary', start: true })) : ''].join('');
   const actBox = acts ? `<div style="display: flex; flex-direction: column; gap: 8px">${acts}</div>` : '';
   // Largest text: the action sits directly under the title, as on the daily card (DS-03 10.1), so it stays on the first screen.
-  const inner = ctx.ax ? ann(ctx, an[0], col(top)) + actBox + col(rest) : head + actBox;
+  const inner = ctx.ax ? (actBox ? ann(ctx, an[0], col(top)) + actBox + col(rest) : ann(ctx, an[0], col(top + rest))) : head + actBox;
   return `<article aria-label="${esc(`${tg}. ${title}. ${meta}. ${note}`)}" style="display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 16px; border-radius: 21px 17px 23px 15px; background: ${ctx.c('card.bg')}; ${ctx.hc ? `border: 2px solid ${ctx.c('border')};` : ''}">${inner}</article>`;
 }
 
@@ -91,8 +103,9 @@ export function segmented(ctx, active = 'Inbox', an) {
 }
 
 // Compete tab screen. A list that is taller than the screen scrolls (the probe reads data-scrolls).
-export const codeAction = (ctx, an) => ann(ctx, an, `<button aria-label="Enter a code" style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer">${icon('keyboard', 24, 2)}</button>`);
-export const compete = (ctx, body, o = {}) => ({ top: appBar(ctx, 'Compete', { an: o.an, trail: codeAction(ctx, o.codeAn) }) + (o.banner ?? ''), bottom: tabBar(ctx, 'Compete'), barBg: ctx.c('surface'), body: body.join(''), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', pinned: o.pinned, layer: o.layer });
+// Enter a code: a labelled icon button in the header; icon and words grow with the text, capped at 1.6× as header chrome (16.2).
+export const codeAction = (ctx, an) => ann(ctx, an, `<button style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: ${ctx.c('text.primary')}; cursor: pointer; ${ty(ctx, 'footnote', { native: true, chrome: true, w: 600 })}">${icon('keyboard', ctx.ax ? 32 : 20, 2)}<span>Enter a code</span></button>`);
+export const compete = (ctx, body, o = {}) => ({ top: appBar(ctx, 'Compete', { an: o.an, trail: codeAction(ctx, o.codeAn) }) + (o.banner ?? ''), bottom: tabBar(ctx, 'Compete'), barBg: ctx.c('surface'), body: body.join(''), bodyStyle: o.scrolls ? 'overflow: hidden" data-scrolls="1' : '', pinned: o.pinned, layer: o.layer, oneScreen: o.oneScreen ?? (ctx.ax && !!o.pinned) });
 export const listTitle = sectionTitle;
 export const enterCode = (ctx, an) => ann(ctx, an, button(ctx, 'Enter a code', { variant: 'tertiary', start: true, icon: 'keyboard' }));
 export const toastTab = (ctx, text, o) => `<div data-layer style="position: absolute; left: 16px; right: 16px; bottom: ${ctx.ax ? 136 : 112}px; z-index: 10">${toast(ctx, text, o)}</div>`;
@@ -114,8 +127,8 @@ export function menu(ctx, items, an) { // items: [label, iconName]
 
 // Bottom sheet 16.3 with the app's content; with the keyboard up the sheet rides on it. Taller than the screen
 // (largest text), it is drawn at full height: scrolled to the field and button above the keyboard, or else to its top.
-export function sheetKb(ctx, label, body, kb, end) { // end: drawn scrolled to its foot without the keyboard
-  return `<div data-layer style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0,0,0,0.5); z-index: 10"><div role="dialog" aria-label="${esc(label)}" style="min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 24px; border-radius: 28px 28px 0 0; background: ${ctx.c('surface.raised')}; ${ctx.hc ? `border: 2px solid ${ctx.c('text.primary')};` : ''} color: ${ctx.c('text.primary')}"><button aria-label="Drag handle" style="flex: none; align-self: center; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; cursor: pointer"><span style="width: 32px; height: 4px; border-radius: 2px; background: ${ctx.c('border.strong')}"></span></button><div style="min-height: 0; display: grid; grid-auto-rows: max-content; align-content: ${kb || end ? 'end' : 'start'}; gap: 12px; overflow: hidden">${body}</div></div>${kb ? keyboard(ctx) : `<div style="height: 20px; background: ${ctx.c('surface.raised')}"></div>`}</div>`;
+export function sheetKb(ctx, label, body, kb, end, foot) { // end: drawn scrolled to its foot without the keyboard; foot: pinned under the scrolling content
+  return `<div data-layer style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0,0,0,0.5); z-index: 10"><div role="dialog" aria-label="${esc(label)}" style="min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 24px; border-radius: 28px 28px 0 0; background: ${ctx.c('surface.raised')}; ${ctx.hc ? `border: 2px solid ${ctx.c('text.primary')};` : ''} color: ${ctx.c('text.primary')}"><button aria-label="Drag handle" style="flex: none; align-self: center; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; background: transparent; cursor: pointer"><span style="width: 32px; height: 4px; border-radius: 2px; background: ${ctx.c('border.strong')}"></span></button><div style="min-height: 0; display: grid; grid-auto-rows: max-content; align-content: ${kb || end ? 'end' : 'start'}; gap: 12px; overflow: hidden">${body}</div>${foot ?? ''}</div>${kb ? keyboard(ctx) : `<div style="height: 20px; background: ${ctx.c('surface.raised')}"></div>`}</div>`;
 }
 export const h = (ctx, text, tok = 'title2', an) => ann(ctx, an, `<h2 style="margin: 0; ${ty(ctx, tok)} color: ${ctx.c('text.primary')}; overflow-wrap: anywhere">${esc(text)}</h2>`);
 export const p = (ctx, text, o = {}) => ann(ctx, o.an, `<p style="margin: 0; ${o.icon ? 'display: flex; gap: 8px; align-items: flex-start;' : ''} ${ty(ctx, o.tok ?? 'callout', { tnum: true, w: o.w })} color: ${ctx.c(o.strong ? 'text.primary' : 'text.secondary')}; overflow-wrap: anywhere">${o.icon ? `<span style="display: flex; padding-top: 2px">${icon(o.icon, px(ctx, 18, true))}</span><span style="min-width: 0">${esc(text)}</span>` : esc(text)}</p>`);

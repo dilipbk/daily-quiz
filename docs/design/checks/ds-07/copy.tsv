@@ -11,7 +11,7 @@ a11y.badges.perfectScoreUnlocked	Perfect score. Unlocked.	screen reader only	10.
 a11y.badges.timeTravellerLockedOf	Time traveller. Locked, {n} of {n2}. Answer {n3} History questions right.	Intl number and plural; screen reader only	10.1 10.2 10.3 10.4 10.5 10.6
 a11y.challenge.compare.loading	Loading the comparison	screen reader only	6.8
 a11y.challenge.landing.codeKQM	Code: K, {n}, Q, {n2}, M, X	Intl number and plural; screen reader only	5.7
-a11y.challenge.landing.moreOptionsForS	More options for {first}’s challenge	screen reader only	5.1 5.10 5.9 8.10 8.11 8.8 8.9
+a11y.challenge.landing.moreOptionsForS	More options for {first}’s challenge	screen reader only	5.1 5.10 5.11 5.12 5.5 5.9 8.10 8.11 8.8 8.9
 a11y.challenge.result.challengeResult	Challenge result	screen reader only	6.1 6.2 6.3 6.4 6.5 6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 a11y.challenge.result.eachQuestion	Each question	screen reader only	6.6 6.7 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
 a11y.challenge.result.moreOptionsForThe	More options for the challenge with {first}	screen reader only	6.6 7.1 7.2 8.1 8.2 8.3 8.4 8.5 8.6 8.7
@@ -78,15 +78,14 @@ a11y.settings.language.contentLanguagesEnglish	Content languages, English	screen
 a11y.settings.language.useDeviceLanguageEnglish	Use device language, English (United States)	screen reader only	16.2
 a11y.settings.languageEnglish	Language, English	screen reader only	11.1 11.2
 a11y.settings.notifications.challengesYourTurnAnd	Challenges, Your turn, and results when a challenge ends	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
-a11y.settings.notifications.from	From, {time}	device clock format; screen reader only	14.4
 a11y.settings.notifications.notificationsAreOff	Notifications are off	screen reader only	14.2
 a11y.settings.notifications.productNewsNewFeatures	Product news, New features, now and then	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.quietHoursFrom	Quiet hours from, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
 a11y.settings.notifications.quietHoursSwitch	Quiet hours, No notifications at night	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
+a11y.settings.notifications.quietHoursTo	Quiet hours to, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
 a11y.settings.notifications.reminderTime	Reminder time, {time}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
 a11y.settings.notifications.reminderTimeSent	Reminder time, {time}, sent at {end} after quiet hours	device clock format; screen reader only	14.6
 a11y.settings.notifications.streakRemindersOnceA	Streak reminders, Once a day, only if you haven’t played	screen reader only	14.1 14.2 14.3 14.4 14.5 14.6
-a11y.settings.notifications.timesTo	Times, {start} to {end}	device clock format; screen reader only	14.1 14.2 14.3 14.4 14.6
-a11y.settings.notifications.to	To, {time}	device clock format; screen reader only	14.4
 a11y.settings.notificationsStreakReminderAt	Notifications, Streak reminder at {time}	device clock format; screen reader only	11.1 11.2
 a11y.settings.play.autoAdvanceGoTo	Auto-advance, Go to the next question after the explanation	screen reader only	13.1 13.2 13.3 13.4
 a11y.settings.play.dailyGoalRegularXp	Daily goal, Regular, {n} XP a day	Intl number and plural; screen reader only	13.1 13.2 13.3 13.4
@@ -135,7 +134,7 @@ block.wontBeAbleTo	{first} won’t be able to challenge you, and you won’t see
 challenge.compare.checkYourConnection	Check your connection and try again. Your result is saved.		6.9
 challenge.compare.connectToSee	Connect to see the comparison		6.10
 challenge.compare.couldntLoad	We couldn’t load the comparison		6.9
-challenge.compare.notOnThisPhone	{first}’s answers aren’t on this phone yet. A comparison you’ve opened before stays here.		6.10
+challenge.compare.notOnThisPhone	{first}’s answers aren’t on this phone yet. It loads by itself when you’re back online. A comparison you’ve opened before stays here.		6.10
 challenge.compare.stillLoading	Still loading the comparison.		6.8
 challenge.compare.youreOffline	You’re offline.		6.10
 challenge.landing.block	Block {first}		5.9 7.1 8.10
@@ -221,7 +220,7 @@ compete.draw	Draw		2.1 2.3 6.3
 compete.endsInDays	Ends in {n} days	Intl number and plural	1.1 3.1 3.2 3.3 3.4 5.1 5.10 5.9 8.10 8.11 8.8 8.9
 compete.endsInDaysConnect	Ends in {n} days. Connect to the internet to open it.	Intl number and plural	1.6
 compete.endsInHr	Ends in {n} hr	Intl number and plural	1.1 1.6 7.3 7.4
-compete.enterACode	Enter a code	header action label; visible text on 1.2	1.1 1.2 1.3 1.4 1.5 1.6 1.7 2.1 2.2 2.3 2.4 3.1 3.2 3.3 3.4 4.8 7.3 7.4
+compete.enterACode	Enter a code	header action: labelled icon button; also the link on 1.2	1.1 1.2 1.3 1.4 1.5 1.6 1.7 2.1 2.2 2.3 2.4 3.1 3.2 3.3 3.4 4.8 7.3 7.4
 compete.expired	Expired		2.1 2.3 6.7
 compete.inbox	Inbox		1.1 1.2 1.3 1.4 1.5 1.6 2.1 2.2 2.3 3.1 3.2 3.3 3.4 4.8 7.3 7.4
 compete.itEndedBeforeYouPlayed	It ended before you played it.		2.1 2.3
@@ -374,10 +373,9 @@ settings.language.useDeviceLanguageEnglish	Use device language (English)		16.1
 settings.none	None		11.2
 settings.notifications	Notifications		11.1 11.2 14.1 14.2 14.3 14.4
 settings.notifications.enterTime	Enter time		14.3
-settings.notifications.from	From		14.4
+settings.notifications.from	From		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.newFeaturesNowAnd	New features, now and then		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.noNotificationsAtNight	No notifications at night		14.1 14.2 14.3 14.4 14.5 14.6
-settings.notifications.noNotificationsBetweenThese	No notifications between these times.		14.4
 settings.notifications.noNotificationsDuringQuiet	No notifications during quiet hours. Times follow this phone’s clock, so travel and daylight saving move them with you.		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.notificationsAreOffFor	Notifications are off for Octoday on this phone. Turn them on in system settings to get streak reminders and challenge news.		14.2
 settings.notifications.notifyMeAbout	Notify me about		14.1 14.2 14.3 14.4 14.5 14.6
@@ -385,13 +383,13 @@ settings.notifications.onceADayOnly	Once a day, only if you haven’t played		14
 settings.notifications.openSystemSettings	Open system settings		14.2
 settings.notifications.productNews	Product news		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.quietHours	Quiet hours		14.1 14.2 14.3 14.4 14.5 14.6
+settings.notifications.quietHoursFromTitle	Quiet hours from	platform time picker title	14.4
+settings.notifications.quietHoursToTitle	Quiet hours to	platform time picker title; not drawn (as 14.4)	14.4
 settings.notifications.reminderTime	Reminder time		14.1 14.2 14.3 14.4 14.5 14.6
-settings.notifications.save	Save		14.4
 settings.notifications.sentAfterQuietHours	{time}, sent at {end} after quiet hours	device clock format	14.6
 settings.notifications.streakReminders	Streak reminders		14.1 14.2 14.3 14.4 14.5 14.6
-settings.notifications.times	Times		14.1 14.2 14.3 14.4 14.6
 settings.notifications.to	{start} to {end}		14.1 14.2 14.3 14.4 14.5 14.6
-settings.notifications.toLabel	To		14.4
+settings.notifications.toLabel	To		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.when	When		14.1 14.2 14.3 14.4 14.5 14.6
 settings.notifications.yourTurnAndResults	Your turn, and results when a challenge ends		14.1 14.2 14.3 14.4 14.5 14.6
 settings.play	Play		11.1 11.2 13.1 13.2 13.3 13.4
@@ -435,10 +433,12 @@ settings.soundEffectsOnHaptics	Sound effects on · Haptics on		11.1 11.2
 settings.standardModeStandardTimer	Standard mode · Standard timer		11.1 11.2
 settings.streakReminderAt	Streak reminder at {time}	device clock format	11.1 11.2
 settings.versionTermsPrivacyPolicy	Version {version}, terms, privacy policy		11.1 11.2
+update.anUpdateIsReady	An update is ready. Your result is saved.		20.3
 update.betterThanOfPlayers	Better than {n}% of players today	Intl number and plural	20.3
 update.contactSupport	Contact support		20.1 20.2 20.4
 update.theGreatFireOf	The Great Fire of London began in a bakery.		20.3
 update.thisVersionOfOctoday	This version of Octoday can’t connect to our servers any more. Update to keep playing. Your progress is saved.		20.1 20.2 20.4
 update.timeToUpdateOctoday	Time to update Octoday		20.1 20.2 20.4
 update.updateOctoday	Update Octoday		20.1 20.2 20.4
+update.updateToKeepPlaying	Update to keep playing		20.3
 update.youreOfflineConnectTo	You’re offline. Connect to update.		20.2
