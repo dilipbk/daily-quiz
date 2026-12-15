@@ -145,6 +145,13 @@ describe('parseLocalDate', () => {
     expect(parseLocalDate('2024-02-29')).toBe('2024-02-29');
   });
 
+  it.each(['0000-01-01', '0050-01-01', '0099-12-31'])(
+    'accepts %j, a year `Date.UTC` would move to the 1900s',
+    (value) => {
+      expect(parseLocalDate(value)).toBe(value);
+    },
+  );
+
   it.each([
     '2026-02-30',
     '2025-02-29',
@@ -169,6 +176,7 @@ describe('calendar arithmetic', () => {
     expect(daysBetween(parseLocalDate('2025-12-31'), parseLocalDate('2026-01-01'))).toBe(1);
     expect(daysBetween(parseLocalDate('2026-03-01'), parseLocalDate('2026-02-01'))).toBe(-28);
     expect(daysBetween(parseLocalDate('2026-03-08'), parseLocalDate('2026-03-08'))).toBe(0);
+    expect(daysBetween(parseLocalDate('0099-12-31'), parseLocalDate('0100-01-01'))).toBe(1);
   });
 
   it('refuses a step that is not a whole number of days', () => {

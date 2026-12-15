@@ -448,14 +448,12 @@ describe('ADR 0119: a daily is published as its body', () => {
 
   it("the owner's ruling: a correction is a new version under a new token, and the old body stays served", async () => {
     const first = await liveDaily(deps().db, date);
-    // The correction as staff make it: the daily's file is edited and the bank imported again.
+    // As staff publish a corrected question again: `revision` is raised and the bank imported.
     const bank = await bankAt();
     const corrected = {
       ...bank,
       files: bank.files.map((file) =>
-        file.kind === 'daily'
-          ? { ...file, text: file.text.replace('example-drafter', 'someone-else') }
-          : file,
+        file.kind === 'daily' ? { ...file, text: `${file.text}revision: 1\n` } : file,
       ),
     };
     const { added } = await importBank(createDb(db.pool), corrected, today);

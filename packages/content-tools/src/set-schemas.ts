@@ -57,6 +57,8 @@ export const collectionFileSchema = z.strictObject({
 export const dailyFileSchema = z.strictObject({
   date: dateSchema,
   drafter: identitySchema,
+  /** Raised to publish the daily again after one of its questions was corrected (ADR 0119). */
+  revision: z.int().min(1).optional(),
   /** Question ids, in play order. */
   questions: idList,
 });

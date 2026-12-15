@@ -78,6 +78,18 @@ describe('the seed', () => {
       expect.objectContaining({ msg: 'seeded', table: 'content_versions', added: 0 }),
     ]);
     expect(await playerIds()).toEqual(afterFirst);
+    // Every version is published, the daily's included.
+    expect(
+      await query(
+        db.ownerUrl,
+        'SELECT kind, count(*)::int AS n FROM content_publications GROUP BY kind ORDER BY kind',
+      ),
+    ).toEqual([
+      { kind: 'collection', n: 1 },
+      { kind: 'daily', n: 1 },
+      { kind: 'question', n: 13 },
+      { kind: 'quiz', n: 1 },
+    ]);
   });
 
   it('seeded ids are the same on every run', async () => {

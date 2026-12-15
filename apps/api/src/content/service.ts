@@ -504,7 +504,9 @@ export async function publishDaily(
   const { date, drafter, questions } = file.data;
   refuseAuthor(input.reviewer, [drafter]);
   const live = new Map(
-    (await queries.livePublications(deps.db, 'question', questions)).map((row) => [row.id, row]),
+    (await queries.livePublications(deps.db, 'question', questions, { withFile: true })).map(
+      (row) => [row.id, row],
+    ),
   );
   // DLY-08: only a reviewed, published question enters a daily.
   const missing = questions.filter((id) => !live.has(id));

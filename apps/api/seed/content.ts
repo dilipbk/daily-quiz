@@ -21,9 +21,9 @@ export async function seedContent(db: Db, adminDb: Db): Promise<number> {
     sql`INSERT INTO staff (handle, role) VALUES ('seed', 'reviewer') ON CONFLICT DO NOTHING`,
   );
   const deps = { db: adminDb, media: memoryMediaStore(), mediaBaseUrl: 'https://media.invalid' };
-  // In this order: a quiz pins its questions' versions, and a collection names published quizzes.
+  // In this order: a quiz and a daily need published questions, and a collection published quizzes.
   // shortcut: a version left unpublished by a failed run stays so, reset the database if one fails.
-  for (const kind of ['question', 'quiz', 'collection'] as const) {
+  for (const kind of ['question', 'quiz', 'collection', 'daily'] as const) {
     for (const { id, version } of added.filter((item) => item.kind === kind)) {
       await approveVersion(deps, kind, { id, version, reviewer: 'seed', today });
     }

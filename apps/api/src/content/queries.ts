@@ -251,13 +251,14 @@ export async function findPublication(
 }
 
 /**
- * The newest publication of each item named that is not retired, with its version's file and
- * the two labels of it that a quiz's card is computed from.
+ * The newest publication of each item named that is not retired, with the two labels of its
+ * version's file that a quiz's card is computed from, and the whole file when asked for.
  */
 export function livePublications(
   executor: Executor,
   kind: Kind,
   ids: readonly string[],
+  { withFile = false } = {},
 ): Promise<
   {
     id: string;
@@ -273,7 +274,7 @@ export function livePublications(
       id: contentPublications.id,
       version: contentPublications.version,
       published: contentPublications.published,
-      file: contentVersions.file,
+      file: withFile ? contentVersions.file : sql<unknown>`NULL`,
       difficulty: sql`${contentVersions.file}->'difficulty'`,
       regionTags: sql`${contentVersions.file}->'regionTags'`,
     })

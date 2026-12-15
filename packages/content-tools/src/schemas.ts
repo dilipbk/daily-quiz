@@ -1,5 +1,4 @@
 import { localDateSchema, slugSchema } from '@repo/contracts';
-import { parseLocalDate } from '@repo/game-rules';
 import { maxResponseLength, mvpRegistry } from '@repo/quiz-engine';
 import type { Question } from '@repo/quiz-engine';
 import * as z from 'zod';
@@ -22,22 +21,9 @@ export const idSchema = z.string().refine((id) => slugSchema.safeParse(id).succe
     'Write the id as lowercase words and digits joined by hyphens, up to 64 characters, such as "capital-canberra".',
 });
 
-const isReadableDate = (value: string): boolean => {
-  if (!localDateSchema.safeParse(value).success) return false;
-  try {
-    parseLocalDate(value);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/**
- * A date in contracts' form that game-rules can also read: years 0000 to 0099 pass the first and
- * not the second. Refused here, so no later step meets a date it can't read.
- */
+/** A date in contracts' form. Years 0000 to 0099 are refused as typos, such as 0027 for 2027. */
 export const dateSchema = z.string().superRefine((value, context) => {
-  if (isReadableDate(value)) return;
+  if (localDateSchema.safeParse(value).success && value >= '0100') return;
   context.addIssue({
     code: 'custom',
     message: `"${value}" is not a calendar date that can be read. Write it as YYYY-MM-DD, such as 2027-06-01.`,

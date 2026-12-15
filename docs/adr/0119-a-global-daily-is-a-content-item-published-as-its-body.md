@@ -21,6 +21,9 @@
 4. **A content version is a random 128-bit token, minted at publish and held in the publication.** It can't be guessed, so tomorrow's keys reach a device only through a session. The body is public and immutable for its date and token, with the token as its strong `ETag`.
 5. **Correcting or retiring a published daily (the owner's ruling, 2026-12-15).**
    - A correction is an edit of the daily's file. It makes a new version, which is reviewed and published under a new token.
+   - A corrected question reaches a published daily when staff raise `revision` in the daily's file, import it and approve the new version. The file holds question ids, so a corrected question leaves it unchanged, and an unchanged file imports as no new version (ADR 0114, decision 1). `revision` is an optional positive integer whose only use is to change the file.
+   - That isn't automatic, as it is for a quiz. A quiz serves each question at its live version; a daily's publication is the body itself, immutable for its token, so a correction needs a new body, and a person approves every body.
+   - A daily with a retired question still starts new sessions, unlike a quiz (ADR 0114, decision 1). Its body holds the question already, and refusing would take the date from every player. To remove the question, staff swap it in the daily's file and publish that; raising `revision` alone is refused, because a retired question has no live publication.
    - New sessions get the newest published version. A session that already exists, a prefetched one included, keeps the version it holds, so two players can play different versions of one date. DLY-01's "identical for every user" holds until a correction.
    - A body is served for its token whatever is retired afterwards, a question or the daily, so a session already made stays playable (spec §11.2).
    - Retiring a daily removes that date for good: no new session is made for it, and nothing un-retires an item (ADR 0108).
@@ -36,6 +39,7 @@
 |---|---|
 | A content version that is an HMAC of the date and version | Needs a new secret, and rotating it breaks every URL |
 | The version number as the content version | It can be guessed, so tomorrow's keys could be fetched without a session |
+| Publish a daily again by itself when one of its questions is corrected | Players would get a body nobody approved |
 | Pull the date until a fix is published | 404 for every player who hasn't prefetched, at their midnight |
 | Push a fix into sessions that exist | Breaks the immutable snapshot (ADR 0024 S2), and a device may already have played it offline |
 | One statement: a CTE that inserts, then selects | It reads one snapshot, so the loser of a race sees no row |

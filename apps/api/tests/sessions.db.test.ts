@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadContentFolder } from '@repo/content-tools/node';
+import type { ContentFolder } from '@repo/content-tools/node';
 import { dailySetSchema, sessionSchema } from '@repo/contracts';
 import type { GuestResponse, Session } from '@repo/contracts';
 import { parseLocalDate } from '@repo/game-rules';
@@ -8,6 +9,7 @@ import { Client } from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import {
+  approveVersion,
   importBank,
   memoryMediaStore,
   publishDaily,
@@ -33,16 +35,18 @@ const NO_DAILY = '2026-12-08';
 const PAST_WINDOW = '2026-12-12';
 const BEFORE_WINDOW = '2026-12-07';
 const CORRECTED = '2026-12-11';
+const YEAR_50 = '0050-01-01';
 const SECRET = Buffer.alloc(32, 0x62).toString('base64url');
 const reviewer = 'example-reviewer';
 const today = parseLocalDate(TODAY);
+const bats = 'example-bats-eyesight';
 const questions = [
   'example-players-per-side',
   'example-romeo-and-juliet-author',
   'example-statue-of-liberty-gift',
   'example-prime-meridian',
   'example-how-plants-make-sugar',
-  'example-bats-eyesight',
+  bats,
   'example-outer-planets-order',
   'example-temperature-base-unit',
 ];
@@ -52,22 +56,41 @@ const staffDeps = () => ({
   mediaBaseUrl: 'https://media.example.com',
 });
 
-/** Stores a version of the daily of `date` past the import, publishes it and answers its token. */
-async function publish(date: string, version = 1): Promise<string> {
+/** Stores the daily of `date` past the import, publishes it and answers its token. */
+async function publish(date: string): Promise<string> {
   await db.pool.query(
     `INSERT INTO content_items (kind, id) VALUES ('daily', $1) ON CONFLICT DO NOTHING`,
     [date],
   );
   await db.pool.query(
-    `INSERT INTO content_versions (kind, id, version, file, file_hash) VALUES ('daily', $1, $2, $3::text::jsonb, md5($3::text))`,
-    [
-      date,
-      version,
-      JSON.stringify({ date, drafter: { person: `drafter-${String(version)}` }, questions }),
-    ],
+    `INSERT INTO content_versions (kind, id, version, file, file_hash) VALUES ('daily', $1, 1, $2::text::jsonb, md5($2::text))`,
+    [date, JSON.stringify({ date, drafter: { person: 'example-drafter' }, questions })],
   );
-  const { stored } = await publishDaily(staffDeps(), { id: date, version, reviewer, today });
+  const { stored } = await publishDaily(staffDeps(), { id: date, version: 1, reviewer, today });
   return stored.contentVersion;
+}
+
+let bank: ContentFolder;
+
+/** Imports the example bank, its daily moved to CORRECTED, as staff edit it; what was added. */
+async function importBankWith({ batsKey = false, revision = '' } = {}) {
+  const files = bank.files.map((file) => {
+    if (file.kind === 'daily') {
+      const text = file.text.replace('2027-01-04', CORRECTED) + revision;
+      return { ...file, path: `dailies/${CORRECTED}.yaml`, text };
+    }
+    return file.path.endsWith(`/${bats}.yaml`)
+      ? { ...file, text: file.text.replace('value: false', `value: ${String(batsKey)}`) }
+      : file;
+  });
+  return (await importBank(createDb(db.pool), { ...bank, files }, today)).added;
+}
+
+/** The answer key of the bats question in CORRECTED's body under this content version. */
+async function batsKeyIn(contentVersion: string): Promise<unknown> {
+  const response = await send('GET', `/daily/global/${CORRECTED}/${contentVersion}`);
+  const body = dailySetSchema.parse(await response.json());
+  return body.questions.find(({ id }) => id === bats)?.question.key;
 }
 
 /** The real app on its own pool, as one machine of the API. */
@@ -129,12 +152,13 @@ let tokens: Record<string, string>;
 beforeAll(async () => {
   send = api();
   await db.staffPool.query(`INSERT INTO staff (handle, role) VALUES ($1, 'reviewer')`, [reviewer]);
-  const bank = await loadContentFolder(fileURLToPath(new URL('../../../content', import.meta.url)));
-  await importBank(createDb(db.pool), bank, today);
+  bank = await loadContentFolder(fileURLToPath(new URL('../../../content', import.meta.url)));
+  await importBankWith();
   for (const id of questions)
     await publishQuestion(staffDeps(), { id, version: 1, reviewer, today });
   tokens = {};
-  for (const date of [TODAY, TOMORROW, CORRECTED, PAST_WINDOW, BEFORE_WINDOW])
+  await approveVersion(staffDeps(), 'daily', { id: CORRECTED, version: 1, reviewer, today });
+  for (const date of [TODAY, TOMORROW, PAST_WINDOW, BEFORE_WINDOW])
     tokens[date] = await publish(date);
 });
 
@@ -219,7 +243,7 @@ describe('POST /sessions for a Global Daily (ADR 0119)', () => {
 
   it('answers daily_not_available outside the window, daily or no daily, and for a date with none', async () => {
     const bearer = await player();
-    for (const date of [PAST_WINDOW, BEFORE_WINDOW, NO_DAILY]) {
+    for (const date of [PAST_WINDOW, BEFORE_WINDOW, NO_DAILY, YEAR_50]) {
       const response = await create(bearer, date);
       expect(response.status).toBe(404);
       expect((await problemIn(response)).code).toBe('daily_not_available');
@@ -253,16 +277,34 @@ describe('POST /sessions for a Global Daily (ADR 0119)', () => {
 });
 
 describe("the owner's ruling on correcting and retiring a published daily (ADR 0119)", () => {
-  it('a correction reaches new sessions only, and retiring ends new sessions and keeps the old playable', async () => {
+  it('a corrected question reaches a published daily when its revision is raised, for new sessions only', async () => {
     const early = await player();
     const held = await session(early, CORRECTED);
 
-    const corrected = await publish(CORRECTED, 2);
+    expect(await importBankWith({ batsKey: true })).toEqual([
+      { kind: 'question', id: bats, version: 2 },
+    ]);
+    await approveVersion(staffDeps(), 'question', { id: bats, version: 2, reviewer, today });
+    // The daily's file hasn't changed, so new sessions still get the old key.
+    expect((await session(await player(), CORRECTED)).contentVersion).toBe(held.contentVersion);
+    expect(await batsKeyIn(held.contentVersion)).toEqual({ value: false });
+
+    expect(await importBankWith({ batsKey: true, revision: 'revision: 1\n' })).toEqual([
+      { kind: 'daily', id: CORRECTED, version: 2 },
+    ]);
+    await approveVersion(staffDeps(), 'daily', { id: CORRECTED, version: 2, reviewer, today });
     const late = await session(await player(), CORRECTED);
 
-    expect(corrected).not.toBe(held.contentVersion);
-    expect(late.contentVersion).toBe(corrected);
+    expect(late.contentVersion).not.toBe(held.contentVersion);
+    expect(await batsKeyIn(late.contentVersion)).toEqual({ value: true });
     expect((await session(early, CORRECTED)).contentVersion).toBe(held.contentVersion);
+    expect(await batsKeyIn(held.contentVersion)).toEqual({ value: false });
+  });
+
+  it('a retired question ends no daily; retiring the daily ends new sessions and keeps the old playable', async () => {
+    const early = await player();
+    await retireItem(staffDeps().db, 'question', bats, reviewer);
+    const held = await session(early, CORRECTED);
 
     await retireItem(staffDeps().db, 'daily', CORRECTED, reviewer);
 
@@ -270,9 +312,9 @@ describe("the owner's ruling on correcting and retiring a published daily (ADR 0
       'daily_not_available',
     );
     expect((await session(early, CORRECTED)).id).toBe(held.id);
-    for (const version of [held.contentVersion, corrected]) {
-      expect((await send('GET', `/daily/global/${CORRECTED}/${version}`)).status).toBe(200);
-    }
+    expect((await send('GET', `/daily/global/${CORRECTED}/${held.contentVersion}`)).status).toBe(
+      200,
+    );
   });
 });
 

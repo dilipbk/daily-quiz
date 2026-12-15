@@ -126,6 +126,15 @@ describe('a daily set', () => {
     expect(report.files.map(({ level }) => level)).toEqual(report.files.map(() => 'ready'));
   });
 
+  it('takes a revision, a positive integer that changes nothing it checks (ADR 0119)', () => {
+    const levelWith = (revision: unknown) => {
+      const set = { date: dailyDate, drafter, questions: ids, revision };
+      return reportFor([...questionFiles(), writeSet(dailyPath, 'daily', set)], dailyPath).level;
+    };
+    expect([1, 2].map(levelWith)).toEqual(['ready', 'ready']);
+    expect([0, -1, 1.5, '1'].map(levelWith)).toEqual(Array(4).fill('invalid'));
+  });
+
   it('a daily refuses a region-tagged question (L10N-06, TX-13)', () => {
     const found = dailyIssues({
       'set-empire': { ...baseDrafts()['set-empire'], regionTags: ['GB'] },

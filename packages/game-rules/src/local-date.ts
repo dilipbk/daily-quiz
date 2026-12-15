@@ -74,7 +74,8 @@ function toEpochDay(date: LocalDate): number {
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
   const day = Number(date.slice(8, 10));
-  return Date.UTC(year, month - 1, day) / DAY_MS;
+  // `Date.UTC` reads years 0 to 99 as 1900 to 1999; this setter doesn't.
+  return new Date(0).setUTCFullYear(year, month - 1, day) / DAY_MS;
 }
 
 function fromEpochDay(epochDay: number): LocalDate {
@@ -85,7 +86,7 @@ function fromEpochDay(epochDay: number): LocalDate {
 export function parseLocalDate(value: string): LocalDate {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const epochDay = toEpochDay(value as LocalDate);
-    // `Date.UTC` rolls 02-30 over into March; a real date survives the round trip unchanged.
+    // The epoch day rolls 02-30 over into March; a real date survives the round trip unchanged.
     if (Number.isInteger(epochDay) && fromEpochDay(epochDay) === value) return value as LocalDate;
   }
   throw new RangeError(`Not a calendar date: ${JSON.stringify(value)}`);
