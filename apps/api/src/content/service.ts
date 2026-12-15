@@ -514,20 +514,24 @@ export async function publishDaily(
     );
   }
   // DLY-01 again, on the questions as they are live: an edit since the import can't break the set.
-  const files = new Map(
-    questions.map((id) => [id, validateQuestion(live.get(id)?.file, { today: input.today }).file]),
-  );
-  const entry = { path: input.id, file: file.data };
-  const lookup = new Map(
-    [...files].map(([id, held]) => [id, { file: held, level: 'ready' as const }]),
-  );
-  const broken = told(dailyRules(entry, lookup, dailyIndex([entry])));
-  const rows = questions.flatMap((id) => {
-    const difficulty = files.get(id)?.difficulty;
-    const stored = live.get(id)?.published as StoredQuestion | undefined;
-    return difficulty === undefined || stored === undefined ? [] : [{ stored, difficulty }];
+  const rows = questions.map((id) => {
+    const held = validateQuestion(live.get(id)?.file, { today: input.today }).file;
+    if (held === undefined) {
+      throw new ContentRefusal(
+        `The daily "${input.id}" names a question that no longer validates: ${id}`,
+      );
+    }
+    return {
+      id,
+      file: held,
+      difficulty: held.difficulty,
+      stored: live.get(id)?.published as StoredQuestion,
+    };
   });
-  if (broken !== '' || rows.length !== questions.length) {
+  const entry = { path: input.id, file: file.data };
+  const lookup = new Map(rows.map((row) => [row.id, { file: row.file, level: 'ready' as const }]));
+  const broken = told(dailyRules(entry, lookup, dailyIndex([entry])));
+  if (broken !== '') {
     throw new ContentRefusal(`The daily "${input.id}" can't be published.\n${broken}`);
   }
   // The config's values, which are constants until a store holds them (ADR 0088).

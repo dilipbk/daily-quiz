@@ -15,7 +15,7 @@
 
 ## Decision
 
-1. **A daily is a content item of kind `daily`, and its id is its date.** It is imported, versioned, reviewed and published as a quiz is (ADRs 0108, 0111). Its publication is the body itself: the snapshot of its questions with the multiplier and the Standard limit each is scored with, and the rules of the set (ADR 0024 S3). Nothing builds a body per request.
+1. **A daily is a content item of kind `daily`, and its id is its date.** It is imported, versioned, reviewed and published as a quiz is (ADRs 0108, 0111). Its publication is the body itself: the snapshot of its questions with the multiplier and the Standard limit each is scored with, and the rules of the set (ADR 0024 S3). Nothing builds a body per request. The body's route is the content module's, which owns publications, and not a `dailies` module of its own (ADR 0091, decision 1).
 2. **Publishing a daily checks it again.** Each question must have a live publication (DLY-08), the reviewer must not be the drafter, and the composition rules of DLY-01 run on the questions as they are live, so an edit made after the import can't break the set.
 3. **A multiplier comes from the seed rating of the question's editorial difficulty** (spec §11.5: easy 1200, medium 1500, hard 1800), until BE-18 stores question ratings.
 4. **A content version is a random 128-bit token, minted at publish and held in the publication.** It can't be guessed, so tomorrow's keys reach a device only through a session. The body is public and immutable for its date and token, with the token as its strong `ETag`.

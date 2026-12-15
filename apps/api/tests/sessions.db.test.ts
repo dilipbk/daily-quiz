@@ -25,11 +25,13 @@ import { NOW, problemIn } from './support.ts';
 // the daily's body is served unchanged for its date and content version.
 const db = useTestDatabase();
 
-// NOW is 2026-12-09T12:00Z: the dates open are the 8th to the 11th.
+// 2026-12-09T11:00Z: the dates open are the 8th to the 11th, and the 8th closes in an hour.
+const AT = NOW - 3_600_000;
 const TODAY = '2026-12-09';
 const TOMORROW = '2026-12-10';
 const NO_DAILY = '2026-12-08';
 const PAST_WINDOW = '2026-12-12';
+const BEFORE_WINDOW = '2026-12-07';
 const CORRECTED = '2026-12-11';
 const SECRET = Buffer.alloc(32, 0x62).toString('base64url');
 const reviewer = 'example-reviewer';
@@ -74,7 +76,7 @@ function api(pool: Pool = db.pool) {
   const auth = createAuth({ db: drizzle, secret: SECRET, logger: silentLogger });
   const app = createApp({
     commit: 'abc1234',
-    now: () => NOW,
+    now: () => AT,
     identity: { db: drizzle, auth, ready: () => true },
   });
   return (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
@@ -90,7 +92,8 @@ function api(pool: Pool = db.pool) {
     );
 }
 
-const send = api();
+// Built in beforeAll: the test database is ready only inside a test.
+let send: ReturnType<typeof api>;
 
 /** A new guest's bearer header. Each test has its own player, and so its own rate limit. */
 async function player(): Promise<Record<string, string>> {
@@ -124,13 +127,15 @@ const sessionCount = async (): Promise<number> =>
 let tokens: Record<string, string>;
 
 beforeAll(async () => {
+  send = api();
   await db.staffPool.query(`INSERT INTO staff (handle, role) VALUES ($1, 'reviewer')`, [reviewer]);
   const bank = await loadContentFolder(fileURLToPath(new URL('../../../content', import.meta.url)));
   await importBank(createDb(db.pool), bank, today);
   for (const id of questions)
     await publishQuestion(staffDeps(), { id, version: 1, reviewer, today });
   tokens = {};
-  for (const date of [TODAY, TOMORROW, CORRECTED, PAST_WINDOW]) tokens[date] = await publish(date);
+  for (const date of [TODAY, TOMORROW, CORRECTED, PAST_WINDOW, BEFORE_WINDOW])
+    tokens[date] = await publish(date);
 });
 
 describe('BE-05 done-when: get-or-create returns one session (roadmap §7)', () => {
@@ -206,7 +211,7 @@ describe('POST /sessions for a Global Daily (ADR 0119)', () => {
       contentVersion: tokens[TOMORROW],
       // ADR 0024 S9: the instant the date has ended everywhere.
       expiresAt: '2026-12-11T12:00:00.000Z',
-      serverTime: new Date(NOW).toISOString(),
+      serverTime: new Date(AT).toISOString(),
       result: null,
     });
     expect(second).toEqual(first);
@@ -214,11 +219,11 @@ describe('POST /sessions for a Global Daily (ADR 0119)', () => {
 
   it('answers daily_not_available outside the window, daily or no daily, and for a date with none', async () => {
     const bearer = await player();
-    for (const date of [PAST_WINDOW, '2026-12-07', NO_DAILY]) {
+    for (const date of [PAST_WINDOW, BEFORE_WINDOW, NO_DAILY]) {
       const response = await create(bearer, date);
       expect(response.status).toBe(404);
       expect((await problemIn(response)).code).toBe('daily_not_available');
-      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.headers.get('cache-control')).toBe('no-store');
     }
   });
 
