@@ -1,4 +1,4 @@
-import { PlaceholderScreen } from '../../../features/shell/placeholder-screen';
+import { PlaceholderScreen } from '../../../features/shell';
 
 export { ErrorBoundary } from '../../../lib/errors/error-boundary';
 

@@ -37,6 +37,6 @@
     "checks": "Hermes checks",
     "runChecks": "Run the checks",
     "checksSummary": "{passed, number} of {total, plural, one {# check} other {# checks}} passed",
-    "checkResult": "{label}: {status, select, pass {pass} fail {fail} other {skipped}}. {detail}"
+    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}"
   }
 }

@@ -29,6 +29,15 @@ describe('the reporter (PRIV-08)', () => {
     ).toEqual({ category: 'fetch', data: { url: 'https://api.example.com/config' } });
   });
 
+  it('strips query strings from web navigation breadcrumbs', () => {
+    expect(
+      scrubBreadcrumb({
+        category: 'navigation',
+        data: { from: '/share/abc?ref=x', to: '/today#top' },
+      }),
+    ).toEqual({ category: 'navigation', data: { from: '/share/abc', to: '/today' } });
+  });
+
   it('scrubs the breadcrumbs an event carries, native ones included', () => {
     const event = scrubEvent({
       type: undefined,

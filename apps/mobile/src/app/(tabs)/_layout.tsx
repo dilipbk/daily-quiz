@@ -11,8 +11,9 @@ export { ErrorBoundary } from '../../lib/errors/error-boundary';
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useUnistyles().theme;
-  // Native tabs can't add or remove a tab while the app runs (ADR 0031), so the flag is read
-  // once. The Explore layout's redirect covers a change mid-session.
+  // Hiding a native tab while the app runs remounts the navigator and resets its state
+  // (expo-router `NativeTabs.Trigger` `hidden`), so the flag is read once. The Explore layout's
+  // redirect covers a change mid-session.
   const [exploreShown] = useState(() => getFlag('explore'));
 
   return (

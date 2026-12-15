@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 import * as probes from './hermes-probes';
 import { runChecks, type Check } from './run-checks';
 
@@ -7,9 +5,8 @@ import { runChecks, type Check } from './run-checks';
 const checks: readonly Check[] = Object.entries(probes).map(([name, run]) => ({
   id: name,
   label: name.replace(/^probe/, ''),
-  platforms: ['ios', 'android', 'web'],
   run,
 }));
 
-export const runHermesChecks = () => runChecks(checks, Platform.OS as 'ios' | 'android' | 'web');
+export const runHermesChecks = () => runChecks(checks);
 export type { CheckResult } from './run-checks';

@@ -43,6 +43,7 @@ export function refreshFlags(apiUrl: string): Promise<void> {
       if (!result) return;
       storage.set('flags', JSON.stringify(result.core.flags));
       if (result.etag) storage.set('configEtag', result.etag);
+      else storage.remove('configEtag');
     })
     .catch((error: unknown) => {
       // Offline and slow are normal; a config that doesn't parse is ours to hear about.

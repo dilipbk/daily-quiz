@@ -19,7 +19,10 @@ export function scrubEvent<E extends SentryEvent>(event: E): E {
 /** Console output can hold anything, and a query string can hold a token. */
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category === 'console') return null;
-  if (breadcrumb.data?.url) breadcrumb.data.url = withoutQuery(breadcrumb.data.url);
+  // `url` on network breadcrumbs; `from` and `to` on the browser's navigation ones.
+  for (const key of ['url', 'from', 'to']) {
+    if (breadcrumb.data?.[key]) breadcrumb.data[key] = withoutQuery(breadcrumb.data[key]);
+  }
   delete breadcrumb.data?.['http.query'];
   delete breadcrumb.data?.['http.fragment'];
   return breadcrumb;

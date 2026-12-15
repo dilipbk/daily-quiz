@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { PlaceholderScreen } from '../../../features/shell/placeholder-screen';
+import { PlaceholderScreen } from '../../../features/shell';
 import { env } from '../../../lib/env';
 
 export { ErrorBoundary } from '../../../lib/errors/error-boundary';

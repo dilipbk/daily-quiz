@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, AppState, Platform, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 import { useMMKVString } from 'react-native-mmkv';
 import { UnistylesRuntime } from 'react-native-unistyles';
 
@@ -13,19 +13,23 @@ const readHighContrast = (): Promise<boolean> =>
     default: () => Promise.resolve(false),
   })();
 
+const contrastChanged = Platform.select({
+  ios: 'darkerSystemColorsChanged',
+  android: 'highTextContrastChanged',
+  default: undefined,
+} as const);
+
 /** Applies the theme for the stored preference, the system scheme and the system contrast. */
 export function useThemeSync() {
   const [preference] = useMMKVString('theme', storage);
   const colorScheme = useColorScheme();
   const [highContrast, setHighContrast] = useState(false);
 
-  // The contrast settings send no change event, so they are read again on each return to the app.
+  // Read once, then follow the platform's change event; web has neither.
   useEffect(() => {
-    const read = () => void readHighContrast().then(setHighContrast);
-    read();
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') read();
-    });
+    void readHighContrast().then(setHighContrast);
+    if (!contrastChanged) return;
+    const subscription = AccessibilityInfo.addEventListener(contrastChanged, setHighContrast);
     return () => {
       subscription.remove();
     };

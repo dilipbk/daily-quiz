@@ -21,7 +21,11 @@ require('node:process').env.EXPO_PUBLIC_API_URL = 'http://localhost:8787';
 module.exports = {
   preset: 'jest-expo',
   // Mocks first, then the same theme registration the app's entry file runs.
-  setupFiles: ['react-native-unistyles/mocks', './src/design-system/theme/unistyles.ts'],
+  setupFiles: [
+    'react-native-unistyles/mocks',
+    './src/jest-setup.ts',
+    './src/design-system/theme/unistyles.ts',
+  ],
   transform: { ...preset.transform, '\\.mjs$': babel },
   transformIgnorePatterns: preset.transformIgnorePatterns.map((pattern) =>
     pattern.replace('(.pnpm|', `(.pnpm|${esmOnly.join('|')}|`),

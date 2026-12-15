@@ -1,7 +1,10 @@
 import * as z from 'zod';
 
 const envSchema = z.object({
-  EXPO_PUBLIC_APP_ENV: z.enum(['development', 'staging', 'production']).default('development'),
+  // A release build without the variable must not open the developer menu.
+  EXPO_PUBLIC_APP_ENV: z
+    .enum(['development', 'staging', 'production'])
+    .default(() => (__DEV__ ? 'development' : 'production')),
   EXPO_PUBLIC_API_URL: z.url(),
   EXPO_PUBLIC_SENTRY_DSN: z.url().optional(),
   EXPO_PUBLIC_LOCALE: z.string().optional(),
@@ -9,7 +12,10 @@ const envSchema = z.object({
 
 /** Throws naming the variable, so a bad build fails at start-up, not at the first request. */
 export function parseEnv(raw: Record<string, string | undefined>) {
-  const parsed = envSchema.safeParse(raw);
+  // `NAME=` in a .env file means unset, not an invalid value.
+  const parsed = envSchema.safeParse(
+    Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== '')),
+  );
   if (!parsed.success) {
     const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
     throw new Error(`Invalid environment: ${names.join(', ')}. See apps/mobile/.env.example.`);

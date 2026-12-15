@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
+import { headerFonts } from '../design-system/theme/header-fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -74,7 +75,7 @@ function RootLayout() {
             },
           }}
         >
-          <Stack>
+          <Stack screenOptions={headerFonts}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
           </Stack>

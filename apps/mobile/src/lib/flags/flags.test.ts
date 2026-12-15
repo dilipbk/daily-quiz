@@ -47,6 +47,21 @@ describe('flags from GET /config (§18.6, ADR 0047)', () => {
     expect(getFlag('explore')).toBe(true);
   });
 
+  it('drops a stale ETag when the server stops sending one', async () => {
+    storage.set('configEtag', '"v1"');
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ ...core, flags: { explore: true } })),
+    );
+    await refreshFlags(api);
+
+    fetchMock.mockResolvedValueOnce(answer({ explore: false }));
+    await refreshFlags(api);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      `${api}/config`,
+      expect.objectContaining({ headers: {} }),
+    );
+  });
+
   it('turns a feature off when the remote flag goes off', async () => {
     storage.set('flags', '{"explore":true}');
     fetchMock.mockResolvedValueOnce(answer({ explore: false }));
