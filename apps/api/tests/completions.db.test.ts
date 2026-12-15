@@ -368,6 +368,14 @@ describe('the day a completion credits (STK-03, OFF-04, ADR 0005)', () => {
     const result = await play(player, '2026-11-21', '2026-11-21T18:17:00.000Z');
     expect(result.creditedDate).toBe('2026-11-22');
     expect((await ledgers(player)).days).toEqual(['2026-11-22']);
+    // It is still ranked among the players of its own date.
+    const { rows } = await db.pool.query(
+      'SELECT daily_date::text, completed_at FROM completions WHERE player_id = $1',
+      [player.playerId],
+    );
+    expect(rows).toEqual([
+      { daily_date: '2026-11-21', completed_at: new Date('2026-11-21T18:17:00.000Z') },
+    ]);
   });
 
   it("BE-06 done-when: a completion from a zone the server doesn't know is credited by its offset", async () => {
@@ -657,12 +665,12 @@ describe('the percentile of a Global Daily (DLY-06)', () => {
 
   it('DLY-06: the percentile is null until 20 others have finished, then floor(100 × lower / others)', async () => {
     const date = '2026-06-01';
-    await crowd(date, CROWD.slice(1));
+    await crowd(date, CROWD.slice(0, -1));
     expect((await playNoon(await guest(), date)).percentile).toBeNull();
-    // The player above is the twentieth: 12 of 20 are lower, and three equal.
-    expect((await playNoon(await guest(), date)).percentile).toBe(60);
-    // 12 of 21.
-    expect((await playNoon(await guest(), date)).percentile).toBe(57);
+    // The player above is the twentieth: 13 of 20 are lower, and three equal.
+    expect((await playNoon(await guest(), date)).percentile).toBe(65);
+    // 13 of 21 is 61.9.
+    expect((await playNoon(await guest(), date)).percentile).toBe(61);
   });
 
   it("DLY-06: a too_fast completion gets its own percentile and is left out of everyone else's", async () => {
