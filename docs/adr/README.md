@@ -62,6 +62,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0117 | DS-07 (in use) |
 | 0118 | FE-01 (in use) |
 | 0119 | BE-05 (in use) |
+| 0122 | FE-05 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -236,3 +237,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1 (it amends roadmap §2, rules 1 and 2), and FE-01 exports the tokens |
+
+## App data layer (FE-05)
+
+| ADR | Decision |
+|---|---|
+| 0122 | Proposed: the API client sends once and TanStack Query retries; a device credential is saved before it is used and never replaced on a failed read or a refusal; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |
