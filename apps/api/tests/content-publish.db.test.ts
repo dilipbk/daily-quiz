@@ -1,6 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { loadContentFolder } from '@repo/content-tools/node';
-import { imageAssetSchema, sessionQuestionSchema, unrenderedBlocks } from '@repo/contracts';
+import {
+  dailySetSchema,
+  imageAssetSchema,
+  sessionQuestionSchema,
+  unrenderedBlocks,
+} from '@repo/contracts';
+import { specMvpTunables, specScoringConfig } from '@repo/quiz-engine';
 import { parseLocalDate } from '@repo/game-rules';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -8,9 +14,12 @@ import {
   ContentRefusal,
   importBank,
   publishCollection,
+  dailyBody,
+  liveDaily,
   liveQuestion,
   liveQuiz,
   memoryMediaStore,
+  publishDaily,
   publishQuestion,
   publishQuiz,
   publishedQuestion,
@@ -369,5 +378,100 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
     await expect(
       publishQuestion(deps(), { id: assetId, version: 1, reviewer, today }),
     ).rejects.toThrow(message);
+  });
+});
+
+describe('ADR 0119: a daily is published as its body', () => {
+  const date = '2027-01-04';
+  const daily = (version: number, by = reviewer) =>
+    publishDaily(deps(), { id: date, version, reviewer: by, today });
+  // In play order: 3 easy, 3 medium, 2 hard.
+  const questions = [
+    'example-players-per-side',
+    'example-romeo-and-juliet-author',
+    'example-statue-of-liberty-gift',
+    'example-prime-meridian',
+    'example-how-plants-make-sugar',
+    'example-bats-eyesight',
+    'example-outer-planets-order',
+    'example-temperature-base-unit',
+  ];
+  /** A later version of the daily's file, put in the store past the import. */
+  const storeVersion = (version: number, parts: Record<string, unknown>) =>
+    db.pool.query(
+      `INSERT INTO content_versions (kind, id, version, file, file_hash) VALUES ('daily', $1, $2, $3::text::jsonb, md5($3::text))`,
+      [
+        date,
+        version,
+        JSON.stringify({ date, drafter: { person: 'example-drafter' }, questions, ...parts }),
+      ],
+    );
+
+  it('EG-02: the drafter of a daily cannot approve it', async () => {
+    await expect(daily(1, 'example-drafter')).rejects.toThrow(/can't review it/);
+  });
+
+  it('DLY-08: refuses a daily that names a question with no publication, by its id', async () => {
+    await expect(daily(1)).rejects.toThrow(/not published: example-players-per-side/);
+    expect(await liveDaily(deps().db, date)).toBeUndefined();
+  });
+
+  it('freezes the multipliers, the Standard limits and the rules under a token nobody can guess', async () => {
+    for (const id of questions) await publishQuestion(deps(), { id, version: 1, reviewer, today });
+
+    const racing = await inParallel(5, () => daily(1));
+    const { stored } = await daily(1);
+
+    expect(new Set(racing.map((published) => published.stored.contentVersion))).toEqual(
+      new Set([stored.contentVersion]),
+    );
+    expect(stored.contentVersion).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(dailySetSchema.parse(stored)).toEqual(stored);
+    expect(stored.date).toBe(date);
+    expect(stored.questions.map((question) => question.id)).toEqual(questions);
+    expect(stored.questions.map((question) => question.difficultyMultiplier)).toEqual([
+      0.8, 0.8, 0.8, 1.15, 1.15, 1.15, 1.5, 1.5,
+    ]);
+    // Spec §10.3: 30 s to construct and 20 s to pick; the last two are an ordering and a choice.
+    expect(stored.questions.map((question) => question.standardLimitMs).slice(-2)).toEqual([
+      30_000, 20_000,
+    ]);
+    expect(stored.rules).toEqual({ scoring: specScoringConfig, tunables: specMvpTunables });
+    expect(await liveDaily(deps().db, date)).toBe(stored.contentVersion);
+    expect(await dailyBody(deps().db, date, stored.contentVersion)).toEqual(stored);
+  });
+
+  it('DLY-01: refuses a version that no longer runs easy to hard', async () => {
+    await storeVersion(2, { questions: [...questions].reverse() });
+    await expect(daily(2)).rejects.toThrow(/Open with an easy choice question/);
+  });
+
+  it("the owner's ruling: a correction is a new version under a new token, and the old body stays served", async () => {
+    const first = await liveDaily(deps().db, date);
+    // As staff publish a corrected question again: `revision` is raised and the bank imported.
+    const bank = await bankAt();
+    const corrected = {
+      ...bank,
+      files: bank.files.map((file) =>
+        file.kind === 'daily' ? { ...file, text: `${file.text}revision: 1\n` } : file,
+      ),
+    };
+    const { added } = await importBank(createDb(db.pool), corrected, today);
+    expect(added).toContainEqual({ kind: 'daily', id: date, version: 3 });
+    const { stored } = await daily(3);
+
+    expect(stored.contentVersion).not.toBe(first);
+    expect(await liveDaily(deps().db, date)).toBe(stored.contentVersion);
+    expect(await dailyBody(deps().db, date, first ?? '')).toMatchObject({ contentVersion: first });
+  });
+
+  it("the owner's ruling: retiring a daily removes its date for good, and its bodies stay served", async () => {
+    const live = (await liveDaily(deps().db, date)) ?? '';
+    await retireItem(deps().db, 'daily', date, reviewer);
+
+    expect(await liveDaily(deps().db, date)).toBeUndefined();
+    expect(await dailyBody(deps().db, date, live)).toMatchObject({ contentVersion: live });
+    await storeVersion(4, { drafter: { person: 'example-checker' } });
+    await expect(daily(4)).rejects.toThrow(/is retired/);
   });
 });

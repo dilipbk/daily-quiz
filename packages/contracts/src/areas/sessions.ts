@@ -24,8 +24,10 @@ import { progressSchema } from './progress.ts';
 
 /**
  * What to play. For a daily this is get-or-create, unique on player, date and source, so two
- * devices get one session; it accepts tomorrow's date, which is how a daily is prefetched
- * (DLY-07). A challenge's session comes from accepting the challenge (BE-15).
+ * devices get one session, and it needs no `Idempotency-Key`. It accepts every date that is today
+ * or tomorrow somewhere on Earth, which is how a daily is prefetched (DLY-07); any other date
+ * answers `daily_not_available`, as a date with no daily does (ADR 0119). A challenge's session
+ * comes from accepting the challenge (BE-15).
  */
 export const createSessionSchema = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('global_daily'), date: localDateSchema }),
@@ -83,7 +85,8 @@ const sessionShape = {
   createdAt: isoTimestampSchema,
   /**
    * After this the session can no longer be started or resumed. For a daily it is the moment its
-   * date has ended everywhere; the app also stops at the end of the date where the player is.
+   * date has ended everywhere, 12:00Z on the next day (ADR 0119); the app also stops at the end
+   * of the date where the player is.
    */
   expiresAt: isoTimestampSchema,
   serverTime: isoTimestampSchema,
@@ -94,6 +97,7 @@ const sessionShape = {
 /**
  * A player's session. A Global Daily names the content version of its body, which the app
  * fetches from `GET /daily/global/:date/:contentVersion`; every other source carries its set.
+ * A session keeps the content version it was made with when the daily is corrected (ADR 0119).
  */
 export const sessionSchema = z
   .discriminatedUnion('source', [

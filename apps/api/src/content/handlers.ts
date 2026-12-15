@@ -9,6 +9,7 @@ import * as catalogue from './catalogue.ts';
 import { ContentRefusal, type RefusalReason } from './refusal.ts';
 import {
   approveVersion,
+  dailyBody,
   editVersion,
   rejectVersion,
   retireItem,
@@ -112,5 +113,18 @@ export function catalogueHandlers(db: Db): CatalogueHandlers {
     listCollections: async ({ query }) => answer(await catalogue.collectionPage(db, query)),
     getCollection: async ({ params, query }) =>
       answer(await catalogue.collectionQuizPage(db, params.collectionSlug, query)),
+  };
+}
+
+export type DailyHandlers = Pick<Handlers<typeof endpoints>, 'getGlobalDailySet'>;
+
+/** The Global Daily's body (ADR 0119): one read, the same for every caller, never changed. */
+export function dailyHandlers(db: Db): DailyHandlers {
+  return {
+    getGlobalDailySet: async ({ params: { date, contentVersion } }) => {
+      const body = await dailyBody(db, date, contentVersion);
+      if (body === undefined) throw new ApiError('daily_not_available');
+      return { body, tag: contentVersion };
+    },
   };
 }

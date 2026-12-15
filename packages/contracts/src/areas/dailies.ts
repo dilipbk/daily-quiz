@@ -7,6 +7,9 @@ import { questionSetSchema } from '../questions.ts';
 // built once and served from the CDN under a URL that names the date and the content version, so
 // it never changes and is never purged (roadmap §7). A player's own session (see ./sessions.ts)
 // holds the content version and no questions, and the app fetches this body once per version.
+// The content version is a random token minted when the daily is published, so it reaches a
+// device only through a session; a body is served for its token whatever is retired afterwards,
+// and a correction is published under a new token (ADR 0119).
 
 /** Which body: the daily's date, and the version of its content that a session is pinned to. */
 export const globalSetParamsSchema = z.strictObject({
