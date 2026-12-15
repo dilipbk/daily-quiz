@@ -4,6 +4,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { haptics, type HapticName } from '../../lib/haptics';
+import { press } from '../motion';
 
 export type TappablePreview = 'pressed' | 'focused';
 
@@ -77,6 +78,7 @@ export function Tappable({
       <Animated.View
         style={[
           styles.surface,
+          press,
           style,
           focused && styles.focused(ring),
           { transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }] },
@@ -92,8 +94,6 @@ export function Tappable({
 const styles = StyleSheet.create((theme) => ({
   surface: {
     overflow: 'hidden',
-    transitionProperty: 'transform',
-    transitionDuration: theme.motion.instant.ms,
   },
   focused: (ring?: string) => ({
     outlineWidth: 3,

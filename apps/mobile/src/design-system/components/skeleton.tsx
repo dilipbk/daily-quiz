@@ -5,6 +5,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { announce } from '../../lib/a11y/announce';
+import { pulse } from '../motion';
 import { Button } from './button';
 import { Text } from './text';
 
@@ -45,7 +46,7 @@ function Block({ style, children }: PropsWithChildren<{ style: ViewStyle }>) {
   const reduceMotion = useReducedMotion();
   return (
     <View style={[styles.block, style]}>
-      <Animated.View style={[styles.fill, !reduceMotion && styles.pulse]} />
+      <Animated.View style={[styles.fill, !reduceMotion && pulse]} />
       {children}
     </View>
   );
@@ -123,12 +124,6 @@ const styles = StyleSheet.create((theme) => ({
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.borderStrong }),
   },
   fill: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.colors.surfaceSunken },
-  pulse: {
-    animationName: { from: { opacity: 0.6 }, to: { opacity: 1 } },
-    animationDuration: theme.motion.slow.ms,
-    animationDirection: 'alternate',
-    animationIterationCount: 'infinite',
-  },
   picture: { height: theme.size.avatarXl, borderRadius: theme.radius.md },
   avatar: {
     width: theme.size.avatarMd,

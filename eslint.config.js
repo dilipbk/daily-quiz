@@ -264,7 +264,19 @@ export default defineConfig(
     // that reaches the user comes from i18n (roadmap §7, CS-12, ADR 0102).
     files: ['apps/mobile/src/**/*.{ts,tsx,js,jsx}'],
     plugins: { repo },
-    rules: { 'repo/tokens-only-styles': 'error', 'repo/i18n-only-text': 'error' },
+    rules: {
+      'repo/tokens-only-styles': 'error',
+      'repo/i18n-only-text': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.name='StyleSheet'] Property[key.name=/^(animation|transition)[A-Z]/]",
+          message:
+            'Reanimated never sees these inside a Unistyles style: use a plain object, as design-system/motion.ts does.',
+        },
+      ],
+    },
   },
   {
     // The admin console's copy goes through i18n too (L10N-01). How it is styled is CMS-01's

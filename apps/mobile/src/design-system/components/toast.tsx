@@ -104,7 +104,9 @@ export function Toast({
           importantForAccessibility="no-hide-descendants"
         >
           {/* An empty line keeps the icon centred on the message's first line at any size. */}
-          <Text variant="callout">{'\u200B'}</Text>
+          <Text variant="callout" style={styles.emptyLine}>
+            {' '}
+          </Text>
           <Icon name={icon} color={ink} size={iconSize} />
         </View>
         <Text variant="callout" weight={500} color={ink} style={styles.message}>
@@ -165,8 +167,14 @@ const styles = StyleSheet.create((theme) => ({
   content: { flex: 1, flexDirection: 'row', gap: theme.space.md, paddingVertical: theme.space.sm },
   wholeRow: { flexBasis: '100%' },
   icon: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' },
+  emptyLine: { width: 0 },
   message: { flex: 1 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.size.targetGap },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.size.targetGap,
+  },
   action: {
     minHeight: theme.size.targetBranded,
     minWidth: theme.size.targetBranded,

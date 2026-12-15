@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles, type UnistylesThemes } from 'react-native-unistyles';
 
+import { breathe, turn } from '../motion';
 import { useLargeText } from '../use-large-text';
 import { Icon, type IconName } from './icon';
 import { Tappable, type TappablePreview } from './tappable';
@@ -46,8 +47,12 @@ function Spinner({ color }: { color: string }) {
   const reduceMotion = useReducedMotion();
   return (
     <View style={styles.spinnerBox}>
-      <Animated.View style={[styles.spinner, reduceMotion ? styles.breathe : styles.turn]}>
-        <Icon name="spinner" color={color} size="100%" />
+      <Animated.View style={reduceMotion ? breathe : turn}>
+        {/* An empty line makes the mark as tall as the label's line at any text size. */}
+        <Text variant="headline"> </Text>
+        <View style={StyleSheet.absoluteFill}>
+          <Icon name="spinner" color={color} size="100%" />
+        </View>
       </Animated.View>
     </View>
   );
@@ -152,20 +157,7 @@ const styles = StyleSheet.create((theme) => ({
     textAlign: align === 'start' ? 'auto' : 'center',
   }),
   underlined: { textDecorationLine: 'underline' },
-  spinnerBox: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  // As tall as one line of the label, which is what the box's padding leaves at any text size.
-  spinner: { height: '100%', maxHeight: theme.size.targetBranded, aspectRatio: 1 },
-  turn: {
-    animationName: { to: { transform: [{ rotate: '360deg' }] } },
-    animationDuration: theme.motion.spin.ms,
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
-  },
-  breathe: {
-    animationName: { '50%': { opacity: 0.6 } },
-    animationDuration: theme.motion.spin.ms,
-    animationIterationCount: 'infinite',
-  },
+  spinnerBox: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   withReason: { gap: theme.space.xs },
   reason: { textAlign: 'center' },
 }));
