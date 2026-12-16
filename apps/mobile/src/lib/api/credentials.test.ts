@@ -15,9 +15,11 @@ import { queryClient } from './query-client';
 
 jest.mock('../reporter', () => ({ reportError: jest.fn() }));
 jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 0,
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
   getItemAsync: jest.fn(() => Promise.resolve(null)),
   setItemAsync: jest.fn(() => Promise.resolve()),
+  deleteItemAsync: jest.fn(() => Promise.resolve()),
 }));
 
 const { getMe } = endpoints;
@@ -26,10 +28,16 @@ const credentialIn = async (secrets: SecretStore) =>
   guestRequestSchema.parse(JSON.parse((await secrets.get('device-credential')) ?? 'null'));
 
 /** A client whose store and server write what they did to one list. */
-function watched(secrets: SecretStore, transport: Transport = fakeTransport()) {
+function watched(
+  secrets: SecretStore,
+  transport: Transport = fakeTransport(),
+  onPlayer?: (playerId: string) => void,
+) {
   const did: string[] = [];
   const client = createClient({
+    onPlayer,
     secrets: {
+      ...secrets,
       get: (key) => {
         did.push(`get ${key}`);
         return secrets.get(key);
@@ -246,9 +254,92 @@ describe('the auth session (SEC-02)', () => {
     expect(did.filter((step) => step === 'auth.guest')).toHaveLength(1);
   });
 
+  it('says who the device plays as, from a kept session and from a renewed one', async () => {
+    const secrets = memorySecrets();
+    const onPlayer = jest.fn();
+    const { playerId } = await watched(secrets, fakeTransport(), onPlayer).client.ensureGuest();
+    await watched(secrets, fakeTransport('offline'), onPlayer).client.ensureGuest();
+    expect(onPlayer.mock.calls).toEqual([[playerId], [playerId]]);
+  });
+
+  it('forget drops the session and keeps the guest, or drops both', async () => {
+    const secrets = memorySecrets();
+    const { client } = watched(secrets);
+    const first = await client.ensureGuest();
+
+    await client.forget({ guest: false });
+    expect(await secrets.get('auth-session')).toBeNull();
+    await expect(client.ensureGuest()).resolves.toEqual(first);
+
+    await client.forget({ guest: true });
+    expect(await secrets.get('device-credential')).toBeNull();
+    await expect(client.ensureGuest()).resolves.not.toEqual(first);
+  });
+
+  it.each([{ guest: true }, { guest: false }])(
+    'SEC-02: what starts while forget(%o) runs never brings the old session back',
+    async (what) => {
+      const secrets = memorySecrets();
+      const server = fakeTransport();
+      const { client } = watched(secrets, server);
+      const { playerId } = await client.ensureGuest();
+      const old = await secrets.get('auth-session');
+
+      const forgotten = client.forget(what);
+      const during = client.ensureGuest();
+      await forgotten;
+      const after = await client.ensureGuest();
+
+      expect(await during).toEqual(after);
+      expect(after.playerId === playerId).toBe(!what.guest);
+      expect(await secrets.get('auth-session')).not.toBe(old);
+      // What is kept is what the client plays as.
+      await expect(watched(secrets, server).client.ensureGuest()).resolves.toEqual(after);
+    },
+  );
+
+  it('SEC-02: a renewal in flight when the guest is forgotten does not outlive it', async () => {
+    const secrets = memorySecrets();
+    const server = fakeTransport();
+    await watched(secrets, server).client.ensureGuest();
+    await secrets.remove('auth-session');
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    let calls = 0;
+    const { client } = watched(secrets, async (request) => {
+      if ((calls += 1) === 1) await held;
+      return server(request);
+    });
+    const renewal = client.ensureGuest();
+    const forgotten = client.forget({ guest: true });
+    answer();
+    await forgotten;
+    expect(await secrets.get('auth-session')).toBeNull();
+    expect(await secrets.get('device-credential')).toBeNull();
+    await expect(client.ensureGuest()).resolves.not.toEqual(await renewal);
+  });
+
+  it('SEC-02: when the second delete fails, forget says so and the old guest is still gone', async () => {
+    const secrets = memorySecrets();
+    let deletes = 0;
+    const { client } = watched({
+      ...secrets,
+      remove: (key) =>
+        (deletes += 1) === 2 ? Promise.reject(new Error('locked')) : secrets.remove(key),
+    });
+    const { playerId } = await client.ensureGuest();
+    await expect(client.forget({ guest: true })).rejects.toMatchObject({
+      code: 'secure_store_unavailable',
+    });
+    await expect(client.ensureGuest()).resolves.not.toEqual({ playerId });
+  });
+
   it('a token that cannot be read or saved costs a guest call, not the player', async () => {
     const secrets = memorySecrets();
     const broken: SecretStore = {
+      ...secrets,
       get: (key) =>
         key === 'auth-session' ? Promise.reject(new Error('unreadable')) : secrets.get(key),
       set: (key, value) =>
@@ -262,12 +353,16 @@ describe('the auth session (SEC-02)', () => {
 });
 
 describe('where the secrets go (SEC-02)', () => {
-  it('SEC-02: SecureStore keeps them on this device only', async () => {
-    const options = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
-    await secureStore.set('key', 'value');
-    await secureStore.get('key');
-    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('key', 'value', options);
-    expect(SecureStore.getItemAsync).toHaveBeenCalledWith('key', options);
+  it.each([
+    ['device-credential', 'moves to a new iPhone', SecureStore.AFTER_FIRST_UNLOCK],
+    ['auth-session', 'stays', SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY],
+  ])('SEC-02: SecureStore keeps the %s, which %s', async (key, _, keychainAccessible) => {
+    await secureStore.set(key, 'value');
+    await secureStore.get(key);
+    await secureStore.remove(key);
+    expect(SecureStore.setItemAsync).toHaveBeenLastCalledWith(key, 'value', { keychainAccessible });
+    expect(SecureStore.getItemAsync).toHaveBeenLastCalledWith(key, { keychainAccessible });
+    expect(SecureStore.deleteItemAsync).toHaveBeenLastCalledWith(key, { keychainAccessible });
   });
 
   it('SEC-02: no error, report, log line or cached query holds the secret or the token', async () => {

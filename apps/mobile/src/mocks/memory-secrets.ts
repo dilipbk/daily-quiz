@@ -6,5 +6,6 @@ export function memorySecrets(): SecretStore {
   return {
     get: (key) => Promise.resolve(kept.get(key) ?? null),
     set: (key, value) => Promise.resolve(void kept.set(key, value)),
+    remove: (key) => Promise.resolve(void kept.delete(key)),
   };
 }

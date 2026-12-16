@@ -10,18 +10,26 @@ import { ApiError } from './api-error';
 export interface SecretStore {
   readonly get: (key: string) => Promise<string | null>;
   readonly set: (key: string, value: string) => Promise<void>;
+  readonly remove: (key: string) => Promise<void>;
 }
-
-// Readable while the phone is locked, and never carried to another device (ADR 0073).
-const options = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
-
-export const secureStore: SecretStore = {
-  get: (key) => SecureStore.getItemAsync(key, options),
-  set: (key, value) => SecureStore.setItemAsync(key, value, options),
-};
 
 const credentialKey = 'device-credential';
 const sessionKey = 'auth-session';
+
+// Both are readable while the phone is locked. Only the credential moves to a new iPhone, where it
+// starts a session of its own (ADR 0122, decision 6).
+const optionsFor = (key: string) => ({
+  keychainAccessible:
+    key === credentialKey
+      ? SecureStore.AFTER_FIRST_UNLOCK
+      : SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+});
+
+export const secureStore: SecretStore = {
+  get: (key) => SecureStore.getItemAsync(key, optionsFor(key)),
+  set: (key, value) => SecureStore.setItemAsync(key, value, optionsFor(key)),
+  remove: (key) => SecureStore.deleteItemAsync(key, optionsFor(key)),
+};
 
 const authSessionSchema = z.object({ playerId: z.string(), token: z.string() });
 type AuthSession = z.infer<typeof authSessionSchema>;
@@ -75,15 +83,17 @@ async function keptSession(store: SecretStore): Promise<AuthSession | undefined>
 
 /**
  * The player's auth session: the kept one, or a new one that `signIn` starts from the device
- * credential.
+ * credential. `onPlayer` hears who each start plays as.
  */
 export function createAuthSession(
   store: SecretStore,
   signIn: (credential: GuestRequest) => Promise<GuestResponse>,
+  onPlayer?: (playerId: string) => void,
 ) {
   let current: AuthSession | undefined;
   let starting: Promise<AuthSession> | undefined;
-  let refused = false;
+  let forgetting: Promise<void> = Promise.resolve();
+  let keptIsDead = false;
   let reported = false;
 
   async function renew(): Promise<AuthSession> {
@@ -102,14 +112,16 @@ export function createAuthSession(
   }
 
   async function start(): Promise<AuthSession> {
-    // Once a token is refused, the kept one is it or an older one.
-    current = (refused ? undefined : await keptSession(store)) ?? (await renew());
+    // Once a token is refused or forgotten, the kept one is it or an older one.
+    current = (keptIsDead ? undefined : await keptSession(store)) ?? (await renew());
+    onPlayer?.(current.playerId);
     return current;
   }
 
   return {
     /** Every caller waits on the same start. A failed one is dropped, so the next call tries again. */
     async get(): Promise<AuthSession> {
+      await forgetting.catch(() => undefined);
       if (current) return current;
       starting ??= start().finally(() => {
         starting = undefined;
@@ -118,8 +130,25 @@ export function createAuthSession(
     },
     /** Drops the session whose token the API refused, unless a newer one has replaced it. */
     refuse(token: string) {
-      refused = true;
+      keptIsDead = true;
       if (current?.token === token) current = undefined;
+    },
+    /** Deletes the auth session, and with `guest` the device credential too: the next start is a new guest. */
+    async forget({ guest }: { guest: boolean }) {
+      // Never at once with a start, which would save again what this deletes.
+      forgetting = forgetting
+        .catch(() => undefined)
+        .then(async () => {
+          await starting?.catch(() => undefined);
+          current = undefined;
+          keptIsDead = true;
+          await onStore(async () => {
+            // First, so a failure half way can't renew the old guest.
+            if (guest) await store.remove(credentialKey);
+            await store.remove(sessionKey);
+          });
+        });
+      return forgetting;
     },
   };
 }
