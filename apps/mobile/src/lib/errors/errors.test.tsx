@@ -19,7 +19,7 @@ describe('error boundaries (§18.6)', () => {
     const retry = jest.fn(() => Promise.resolve());
     await render(<ErrorBoundary error={new Error('ECONNRESET at 0x1')} retry={retry} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
+    expect(screen.getByRole('header')).toHaveTextContent('Something went wrong. Try again.');
     expect(screen.queryByText(/ECONNRESET/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
