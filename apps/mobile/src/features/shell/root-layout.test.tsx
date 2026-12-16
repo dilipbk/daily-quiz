@@ -5,6 +5,7 @@ import { act, fireEvent } from '@testing-library/react-native';
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout from '../../app/_layout';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import type { NetworkState } from 'expo-network';
 import { AccessibilityInfo, AppState, Pressable, type AppStateStatus } from 'react-native';
 
 import { fakeTransport } from '../../mocks/fake-transport';
@@ -16,10 +17,20 @@ import { OfflineNotice } from './offline-notice';
 const mockSecrets = new Map<string, string>();
 const mockAnswer = jest.fn<Transport>();
 
-jest.mock('expo-network', () => ({
-  addNetworkStateListener: () => ({ remove: () => undefined }),
-  getNetworkStateAsync: () => new Promise(() => undefined),
-}));
+type Listener = (state: NetworkState) => void;
+jest.mock('expo-network', () => {
+  const listeners = new Set<Listener>();
+  return {
+    addNetworkStateListener: (listener: Listener) => {
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    },
+    getNetworkStateAsync: () => new Promise(() => undefined),
+    emit: (state: NetworkState) => {
+      for (const listener of listeners) listener(state);
+    },
+  };
+});
 jest.mock('expo-secure-store', () => ({
   getItemAsync: (key: string) => Promise.resolve(mockSecrets.get(key) ?? null),
   setItemAsync: (key: string, value: string) => Promise.resolve(void mockSecrets.set(key, value)),
@@ -36,10 +47,13 @@ let appState: (state: AppStateStatus) => void = () => undefined;
 const strip = { name: /^Offline/ };
 const guestCalls = () =>
   mockAnswer.mock.calls.filter(([{ endpoint }]) => endpoint.id === 'auth.guest').length;
-const setOnline = (online: boolean) =>
+/** What the device says of its connection. `reaches` is whether a request gets an answer. */
+let reaches = true;
+const connection = (isConnected: boolean, reachable = isConnected) =>
   act(async () => {
-    onlineManager.setOnline(online);
-    await Promise.resolve();
+    reaches = reachable;
+    jest.requireMock<{ emit: Listener }>('expo-network').emit({ isConnected });
+    await jest.advanceTimersByTimeAsync(20);
   });
 
 // The router's testing library turns fake timers on.
@@ -68,9 +82,9 @@ beforeEach(() => {
   mockSecrets.clear();
   mockAnswer.mockReset();
   const server = fakeTransport();
-  // No connection, no answer.
+  reaches = true;
   mockAnswer.mockImplementation((request) =>
-    onlineManager.isOnline() ? server(request) : Promise.reject(new TypeError('offline')),
+    reaches ? server(request) : Promise.reject(new TypeError('offline')),
   );
   announced.mockClear();
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
@@ -99,16 +113,20 @@ describe('the guest at launch (ONB-02)', () => {
   });
 
   it('ONB-02: a first launch offline renders, keeps its credential, and makes its one guest on reconnection', async () => {
-    onlineManager.setOnline(false);
+    reaches = false;
     await launch();
+    await connection(false);
     expect(screen.getByRole('button', { name: 'Play' })).toBeOnTheScreen();
     expect(mockSecrets.get('auth-session')).toBeUndefined();
     const credential = mockSecrets.get('device-credential');
     expect(credential).toBeDefined();
 
+    // Android out of airplane mode: cellular first, with no route yet, then Wi-Fi.
+    await connection(true, false);
+    expect(mockSecrets.get('auth-session')).toBeUndefined();
     mockAnswer.mockClear();
-    await setOnline(true);
-    await settle();
+    await connection(true);
+    await connection(true);
     expect(guestCalls()).toBe(1);
     expect(mockSecrets.get('auth-session')).toContain('player-0001');
     expect(mockSecrets.get('device-credential')).toBe(credential);
@@ -120,18 +138,18 @@ describe('the offline strip (OFF-06, DS-03 13.5)', () => {
     await launch();
     expect(screen.queryByLabelText(strip.name)).toBeNull();
 
-    await setOnline(false);
+    await connection(false);
     expect(screen.getAllByLabelText(strip.name)).toHaveLength(2);
     expect(announced.mock.calls).toEqual([['Offline. Your answers are saved on this device.']]);
 
-    await setOnline(true);
+    await connection(true);
     expect(screen.queryByLabelText(strip.name)).toBeNull();
     expect(announced).toHaveBeenCalledTimes(1);
   });
 
   it('OFF-06: a control under the strip still responds, and a screen can say its own sentence', async () => {
-    onlineManager.setOnline(false);
     await launch();
+    await connection(false);
     expect(screen.getByLabelText('Offline. The daily is on this device.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(onPress).toHaveBeenCalledTimes(1);
