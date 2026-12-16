@@ -34,8 +34,11 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
   const [hasFocus, setHasFocus] = useState(false);
   const label = t('offlineBanner.label', { detail });
 
-  if (!visible) return null;
+  // Read while hidden too: Unistyles follows only the values a render has read, and a theme can
+  // change before the strip shows.
   const ink = theme.colors.textPrimary;
+
+  if (!visible) return null;
   const fast = theme.motion.fast.ms;
   const base = theme.motion.base.ms;
   return (
