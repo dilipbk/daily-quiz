@@ -21,10 +21,6 @@ export { ErrorBoundary } from '../lib/errors/error-boundary';
 
 initReporter(env.sentryDsn, env.appEnv);
 
-const queryClient = new QueryClient();
-// Each family is one weight's file, so the weight stays the default one.
-const font = (fontFamily: string) => ({ ...DefaultTheme.fonts.regular, fontFamily });
-
 function RootLayout() {
   const { t } = useTranslation();
   const { theme, rt } = useUnistyles();
