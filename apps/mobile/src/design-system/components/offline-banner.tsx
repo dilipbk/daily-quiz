@@ -22,13 +22,12 @@ export interface OfflineBannerProps {
   preview?: 'focused';
 }
 
-const easing = Easing.inOut(Easing.quad);
 const folded = { opacity: 0, transform: [{ scaleY: 0 }] };
 const open = { opacity: 1, transform: [{ scaleY: 1 }] };
 // Not StretchInY: it sets no opacity, and on Android Reanimated 4.7.1 can then leave the strip at
 // the opacity 0 it mounts with.
-const unfold = new Keyframe({ from: folded, to: { ...open, easing } });
-const fold = new Keyframe({ from: open, to: { ...folded, easing } });
+const between = (from: typeof open, to: typeof open) =>
+  new Keyframe({ from, to: { ...to, easing: Easing.inOut(Easing.quad) } });
 
 /**
  * A strip under the header that pushes the content down. Not a control, and not dismissable.
@@ -61,12 +60,14 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
       onBlur={() => {
         setHasFocus(false);
       }}
-      entering={(reduceMotion ? FadeIn.duration(fast) : unfold.duration(base)).reduceMotion(
-        ReduceMotion.Never,
-      )}
-      exiting={(reduceMotion ? FadeOut.duration(fast) : fold.duration(base)).reduceMotion(
-        ReduceMotion.Never,
-      )}
+      entering={(reduceMotion
+        ? FadeIn.duration(fast)
+        : between(folded, open).duration(base)
+      ).reduceMotion(ReduceMotion.Never)}
+      exiting={(reduceMotion
+        ? FadeOut.duration(fast)
+        : between(open, folded).duration(base)
+      ).reduceMotion(ReduceMotion.Never)}
       style={[styles.strip, (hasFocus || preview === 'focused') && styles.focused]}
     >
       <Icon name="offline" color={ink} />

@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import * as Haptics from 'expo-haptics';
 import { createRef } from 'react';
 import { AccessibilityInfo, StyleSheet, type HostInstance } from 'react-native';
-import { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import {
   Button,
@@ -467,15 +467,19 @@ describe('OfflineBanner (DS-03 13.5)', () => {
 });
 
 it.each([
-  ['Toast', <Toast key="t" message="Saved" icon="check" onDismiss={jest.fn()} />],
-  ['OfflineBanner', <OfflineBanner key="o" visible detail="Saved." />],
-] as const)('%s enters with a fade alone under Reduce Motion only (A11Y-04)', async (_, part) => {
-  // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
-  const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
-  const view = await render(part);
-  expect(entersWith(FadeIn)).toBe(false);
-  await view.unmount();
-  jest.mocked(useReducedMotion).mockReturnValue(true);
-  await render(part);
-  expect(entersWith(FadeIn)).toBe(true);
-});
+  ['Toast', <Toast key="t" message="Saved" icon="check" onDismiss={jest.fn()} />, FadeInDown],
+  ['OfflineBanner', <OfflineBanner key="o" visible detail="Saved." />, undefined],
+] as const)(
+  '%s enters with a fade alone under Reduce Motion only (A11Y-04)',
+  async (_, part, moves) => {
+    // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
+    const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
+    const view = await render(part);
+    expect(entersWith(FadeIn)).toBe(false);
+    if (moves) expect(entersWith(moves)).toBe(true);
+    await view.unmount();
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await render(part);
+    expect(entersWith(FadeIn)).toBe(true);
+  },
+);
