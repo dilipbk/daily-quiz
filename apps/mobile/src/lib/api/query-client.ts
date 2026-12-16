@@ -80,7 +80,7 @@ if (Platform.OS !== 'web') {
 }
 
 /** Empties every query. The ones on screen load again. */
-function clearQueries() {
+export function clearQueries() {
   void queryClient.resetQueries();
   cacheStore.set('clears', clears() + 1);
   cacheStore.remove('queries');

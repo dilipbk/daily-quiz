@@ -9,7 +9,7 @@ import { clearPlayerData, keepPlayer } from './query-client';
 
 // A `require` in a `__DEV__` branch is cut from a production bundle with its whole module graph.
 const mocks = __DEV__
-  ? // eslint-disable-next-line @typescript-eslint/no-require-imports -- an import would ship the fake server
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports, no-restricted-syntax -- an import would ship the fake server
     (require('../../mocks') as typeof import('../../mocks'))
   : undefined;
 
