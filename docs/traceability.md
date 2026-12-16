@@ -18,7 +18,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
 | DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | todo |
-| DLY-08 | Editorially reviewed questions only | CT-02, BE-05, CMS-01 | todo |
+| DLY-08 | Editorially reviewed questions only | CT-02, BE-05, CMS-01 | built |
 | D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12 | todo |
 | D5-02 | Either daily counts toward streak and goal | BE-18, FE-12 | todo |
 | STK-01 | Streak increments once per local day on a qualifying session | ENG-03, BE-06 | todo |
@@ -59,7 +59,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PLAY-02 | Standard, Relaxed, Practice | BE-13b, FE-15 | todo |
 | PLAY-03 | Sessions follow spec §10 | FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
-| PLAY-06 | Explanation and sources on every question | FE-02, CT-02 | todo |
+| PLAY-06 | Explanation and sources on every question | FE-02b, CT-02 | todo |
 | PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
 | QT-01 | Question types as registry modules | ENG-02, FE-04 | todo |
 | QT-02 | Deterministic graders on shared fixtures | ENG-02, FND-05b | todo |
@@ -97,13 +97,13 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
-| A11Y-01 | Role, label and state on every control | FE-02 | todo |
+| A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c | todo |
 | A11Y-02 | Focus moves to the question; result announced | FE-03 | todo |
-| A11Y-03 | Reflow to the largest text sizes | DS-09, FE-02 | todo |
-| A11Y-04 | Reduce Motion; timer as text | FE-02, FE-03 | todo |
-| A11Y-05 | Colour never the only signal | DS-03, FE-02 | todo |
-| A11Y-06 | Contrast in all three themes | DS-03, FE-02 | todo |
-| A11Y-07 | Touch target sizes | DS-03, FE-02 | todo |
+| A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
+| A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
 | A11Y-09 | Alternatives to drag | FE-04 | todo |
 | A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | built |
@@ -115,7 +115,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
 | L10N-03 | Language follows the device, with an override | FE-01, FE-20 | todo |
 | L10N-06 | Region tags on questions | CT-02, BE-13 | built |
-| L10N-09 | `Intl` formatting | FE-01 | todo |
+| L10N-09 | `Intl` formatting | FE-01, FE-02c | todo |
 | L10N-11 | Launch in English | CT-06, REL-01 | todo |
 
 ## Offline, security and privacy (spec §16, §17)
@@ -152,7 +152,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §11.1–11.3 | Content model, versioning, rich blocks | ENG-01, BE-04 | built |
 | §11.5 | Ratings and the ~70% target | BE-18 | todo |
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |
-| §12 | Design system and components | DS-03, DS-11, DS-12, FE-02, FE-12 | todo |
+| §12 | Design system and components | DS-03, DS-11, DS-12, FE-02a, FE-02b, FE-02c, FE-12 | todo |
 | §15 | Performance budgets (Android now; iPhone and iPad with IOS-06) | QA-01, QA-06, IOS-06 | todo |
 | §19.5 | Data model: each MVP entity is built by the ticket that writes it (BE-02 plan, D1) | BE-02, BE-03, BE-04, BE-05, BE-06, BE-10, BE-11, BE-12, BE-14, BE-15, BE-17, BE-18 | todo |
 | §19.6 | Fake server and scenario switcher | FE-05 | todo |

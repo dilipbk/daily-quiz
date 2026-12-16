@@ -38,6 +38,18 @@ pnpm typecheck
 scripts/check-page-size.sh android/app/build/outputs/apk/release/app-release.apk   # Android 16 KB page size
 ```
 
+## The gallery (FE-02)
+
+Every design-system component in every drawn state, in development builds only: open the developer menu and tap Gallery, or open `dailyquiz://dev/gallery/<component>?theme=light|dark|hcLight|hcDark`. Add a state as one line in `src/features/gallery/entries/`. Text sizes come from the system setting.
+
+```bash
+scripts/capture-gallery.sh android emulator-5554 /tmp/gallery   # or: ios <simulator-id> <dir>
+```
+
+The script photographs each page in four themes at the default and the largest text size, with a development build already connected to Metro. When an entry gains a state, update its count in the script; `gallery.test.tsx` fails until you do.
+
+A production export must not hold the gallery: `expo export --platform android --output-dir <dir>`, then `find <dir> -name '*.hbc' -exec strings {} + | grep octoday-gallery-workbench` finds nothing. CI makes the same search of the web export.
+
 ## Not wired yet
 
 Everything that needs an account waits for the EAS half of FND-05: `eas.json`, the EAS project id, EAS Update, `expo-observe` (ADR 0009), the Sign in with Apple entitlement (ADR 0010), Sentry and PostHog keys, Google client ids, push credentials and the real bundle identifier. The identity in `app.config.ts` is a placeholder and must never be uploaded.

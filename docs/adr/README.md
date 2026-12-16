@@ -62,6 +62,9 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0117 | DS-07 (in use) |
 | 0118 | FE-01 (in use) |
 | 0119 | BE-05 (in use) |
+| 0120 | FE-02a (in use) |
+| 0121 | BE-06 (reserved) |
+| 0122 | FE-05 (reserved) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -236,3 +239,15 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0118 | A build ticket waits only for the designs it uses: an FE ticket depends on the merged design tickets it builds, not on DS-11 or G1 (it amends roadmap §2, rules 1 and 2), and FE-01 exports the tokens |
+
+## Dailies (BE-05)
+
+| ADR | Decision |
+|---|---|
+| 0119 | A Global Daily is a content item published as its body, under a random content version; a session is got or created on a unique key, for any date that is today or tomorrow somewhere |
+
+## Component library (FE-02a)
+
+| ADR | Decision |
+|---|---|
+| 0120 | Component icons are SVG paths drawn from one map, alike on every platform and safe under Android's high-contrast text; native chrome keeps SF Symbols and Material Symbols |
