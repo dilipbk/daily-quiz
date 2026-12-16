@@ -5,7 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-01, accepted 2026-12-02 |
 | **Ticket** | `ENG-04` follow-up (Untimed is scored against the Standard limit) |
-| **Amended** | 2026-12-16, BE-06 (pull request 178, ADR 0121): the open point is settled. No answer in a play with no timer is graded as unanswered and not refused. |
+| **Amended** | 2026-12-16, BE-06 (pull request 178, ADR 0121): the open point is settled. An `answer: null` in a play with no timer is graded as unanswered, not refused. |
 | **Requirements** | A11Y-08, PLAY-02, D13; spec §10.3, §10.5; supersedes ADR 0021's R10 for the Untimed setting |
 
 ## Context
