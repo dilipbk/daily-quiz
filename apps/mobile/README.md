@@ -65,4 +65,4 @@ Everything that needs an account waits for the EAS half of FND-05: `eas.json`, t
 - **Errors.** Every route file exports `ErrorBoundary` from `src/lib/errors`; a test in `packages/config/tests` fails when one doesn't.
 - **Developer menu.** Profile, then Developer, or `dailyquiz://dev`; not in production. Theme, language, flag overrides, the data source and the identity (development builds), a test error, and the Hermes checks.
 - **Data source.** The developer menu answers from the real API or from a scenario of the fake server (ADR 0042). In a scenario the app never touches SecureStore.
-- **Server data.** Queries are kept for 7 days and restored before the first render. Mark one that must not be written with `meta: { persist: false }` (ADR 0122).
+- **Server data.** Queries are kept for 7 days and restored before the first render (ADR 0122). Mark one that must not be written with `meta: { persist: false }`.

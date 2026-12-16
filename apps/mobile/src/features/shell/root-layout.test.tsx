@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { onlineManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
@@ -105,7 +105,9 @@ describe('the guest at launch (ONB-02)', () => {
     expect(guestCalls()).toBe(1);
     await act(async () => {
       appState('background');
+      expect(focusManager.isFocused()).toBe(false);
       appState('active');
+      expect(focusManager.isFocused()).toBe(true);
       await Promise.resolve();
     });
     expect(guestCalls()).toBe(1);

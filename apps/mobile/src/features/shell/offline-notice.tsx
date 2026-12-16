@@ -7,7 +7,7 @@ import { useOnline } from '../../lib/api/online';
 
 /**
  * The offline strip, mounted at the top of a screen's content (DS-03 13.5). `detail` is the
- * screen's own sentence about what still works. It announces nothing: the root does, once.
+ * screen's own sentence about what still works.
  */
 export function OfflineNotice({ detail }: { detail?: string }) {
   const { t } = useTranslation();

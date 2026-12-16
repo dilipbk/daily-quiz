@@ -31,7 +31,7 @@ interface CallOptions {
   readonly timeoutMs?: number;
 }
 
-export interface ClientConfig {
+interface ClientConfig {
   readonly transport: Transport;
   /** Without one, as on the web, only public endpoints can be called. */
   readonly secrets?: SecretStore | undefined;

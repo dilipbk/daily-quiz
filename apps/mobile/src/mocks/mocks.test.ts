@@ -96,6 +96,22 @@ describe('the fake server in the app (§19.6, ADR 0042)', () => {
     cache.queryClient.clear();
   });
 
+  it('a sign-in that ends after the scenario changed does not name the player', async () => {
+    const { cache, data } = launch('slowNetwork');
+    const late = data.api.ensureGuest();
+    data.setScenario('newPlayer');
+    await jest.advanceTimersByTimeAsync(20_000);
+    await late;
+    expect(cache.cacheStore.getString('playerId')).toBeUndefined();
+  });
+
+  it('choosing the current scenario again keeps the client, with whatever it is doing', () => {
+    const { data } = launch('newPlayer');
+    const before = data.api;
+    data.setScenario('newPlayer');
+    expect(data.api).toBe(before);
+  });
+
   it('puts in an answer the marker that CI looks for in the web build', async () => {
     const { data } = launch('newPlayer');
     const answer = await data.api.callIfChanged(endpoints.getConfig, {}, undefined);
