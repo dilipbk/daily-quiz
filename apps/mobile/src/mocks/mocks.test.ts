@@ -1,7 +1,10 @@
+/// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints } from '@repo/contracts';
 import { progressQueryFixture as query } from '@repo/contracts/fixtures';
 import * as SecureStore from 'expo-secure-store';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { env } from '../lib/env';
 
@@ -91,5 +94,13 @@ describe('the fake server in the app (§19.6, ADR 0042)', () => {
       code: 'network_error',
     });
     cache.queryClient.clear();
+  });
+
+  it('puts in an answer the marker that CI looks for in the web build', async () => {
+    const { data } = launch('newPlayer');
+    const answer = await data.api.callIfChanged(endpoints.getConfig, {}, undefined);
+    expect(answer?.etag).toContain('octoday-fake-server');
+    const ci = readFileSync(join(__dirname, '../../../../.github/workflows/ci.yml'), 'utf8');
+    expect(ci).toContain('octoday-fake-server');
   });
 });

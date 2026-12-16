@@ -23,6 +23,39 @@ async function severities(path: string) {
   };
 }
 
+describe('who may import the fake server: ADR 0122', () => {
+  const rules = [
+    'no-restricted-imports',
+    'no-restricted-syntax',
+    '@typescript-eslint/no-require-imports',
+  ];
+  const refusals = async (path: string, code: string) => {
+    const [result] = await eslint.lintText(code, { filePath: join(root, path) });
+    return result?.messages.filter(({ ruleId }) => rules.includes(ruleId ?? '')).length;
+  };
+  const app = 'apps/mobile/src/features/dev/dev-screen.tsx';
+
+  it.each([
+    "import { scenarios } from '@repo/contracts/fake';",
+    "import { scenarios } from '../../mocks';",
+    "import type { memorySecrets } from '../../mocks/memory-secrets';",
+    "export * from '@repo/contracts/fake';",
+    "void import('../../mocks');",
+    "require('../../mocks');",
+  ])('refuses %s in the app', async (code) => {
+    expect(await refusals(app, code)).toBe(1);
+  });
+
+  it.each([
+    ['apps/mobile/src/mocks/fake-transport.ts', "import '@repo/contracts/fake';"],
+    ['apps/mobile/src/lib/api/client.suite.ts', "import '../../mocks/memory-secrets';"],
+    ['apps/mobile/src/lib/api/client.test.ts', "import '../../mocks/fake-transport';"],
+    [app, "import { endpoints } from '@repo/contracts';"],
+  ])('allows %s: %s', async (path, code) => {
+    expect(await refusals(path, code)).toBe(0);
+  });
+});
+
 describe('the app lint rules: roadmap §7, CS-12', () => {
   it.each([
     'apps/mobile/src/app/index.tsx',

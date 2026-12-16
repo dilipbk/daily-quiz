@@ -133,7 +133,8 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
       body: bodyOf(endpoint, player, body),
     };
     if (endpoint.caching !== 'etag') return success;
-    const etag = `"fake-${scenario}"`;
+    // CI looks for `octoday-fake-server` in a production export (ADR 0122), so keep it in code that runs.
+    const etag = `"octoday-fake-server-${scenario}"`;
     return ifNoneMatch === etag ? { status: 304, etag } : { ...success, etag };
   }
 
