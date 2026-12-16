@@ -17,9 +17,9 @@ jest.mock('../storage', () => {
     typeof import('react-native-mmkv/lib/createMMKV/createMockMMKV')
   >('react-native-mmkv/lib/createMMKV/createMockMMKV');
   const scope = globalThis as { disk?: Map<string, MMKV> };
-  const disk = (scope.disk ??= new Map());
+  const disk = (scope.disk ??= new Map<string, MMKV>());
   return {
-    createStore: (id: string) => {
+    createStore: (id: string): MMKV => {
       const store = disk.get(id) ?? createMockMMKV({ id });
       disk.set(id, store);
       return store;
@@ -200,5 +200,83 @@ describe('whose cache it is (ADR 0122, decision 9)', () => {
 
     app.keepPlayer('player-0002');
     expect(reportError).not.toHaveBeenCalled();
+  });
+
+  // The persister writes in steps: a snapshot, then the file. A clear can fall between the two.
+  describe.each([
+    [
+      'clearPlayerData',
+      (app: QueryClientModule) => {
+        app.clearPlayerData();
+      },
+    ],
+    [
+      'a new player',
+      (app: QueryClientModule) => {
+        app.keepPlayer('player-new');
+      },
+    ],
+    [
+      // Two scenarios of the fake server give their guests one id.
+      'clearPlayerData, then a player of the same id',
+      (app: QueryClientModule) => {
+        app.clearPlayerData();
+        app.keepPlayer('player-old');
+      },
+    ],
+  ])("%s never brings the old player's queries back", (_, clear) => {
+    const oldWords = /saved (one|two|late)/;
+
+    async function filled() {
+      const app = launch();
+      app.keepPlayer('player-old');
+      await saveQuery(app, 'one');
+      await saveQuery(app, 'two');
+      // Past the throttle, so the clear's first event is written at once.
+      await jest.advanceTimersByTimeAsync(2000);
+      return app;
+    }
+    /** What a launch finds at once, as after a kill, and what the disk holds once every write is done. */
+    async function expectGone(app: QueryClientModule) {
+      await jest.advanceTimersByTimeAsync(0);
+      const { queryClient } = launch();
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+      await jest.advanceTimersByTimeAsync(2500);
+      expect(app.cacheStore.getString('queries') ?? '').not.toMatch(oldWords);
+    }
+
+    it('when no save is pending', async () => {
+      const app = await filled();
+      clear(app);
+      await expectGone(app);
+    });
+
+    it('when a save has just started, and when one is pending', async () => {
+      const app = await filled();
+      app.queryClient.setQueryData(['one'], 'saved one again');
+      app.queryClient.setQueryData(['two'], 'saved two again');
+      clear(app);
+      await expectGone(app);
+    });
+
+    it('when a query in flight answers after the clear', async () => {
+      const app = await filled();
+      let answer: (value: string) => void = () => undefined;
+      const inFlight = app.queryClient
+        .query({
+          queryKey: ['late'],
+          queryFn: () =>
+            new Promise<string>((resolve) => {
+              answer = resolve;
+            }),
+        })
+        .catch(() => undefined);
+      await jest.advanceTimersByTimeAsync(0);
+      clear(app);
+      answer('saved late');
+      await inFlight;
+      expect(app.queryClient.getQueryData(['late'])).toBeUndefined();
+      await expectGone(app);
+    });
   });
 });

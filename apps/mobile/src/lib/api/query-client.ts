@@ -19,11 +19,14 @@ export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetry, retryDelay: retryDelayMs, gcTime: keptForMs } },
 });
 
-/** The persisted queries, and `playerId`: whose they are. */
+/** The persisted `queries`, the `playerId` they belong to, and how many `clears` there were. */
 export const cacheStore = createStore('query-cache');
 
 // The shape of an answer can change with the JavaScript bundle, so each bundle starts empty.
 const bundle = Updates.updateId ?? Application.nativeBuildVersion ?? '';
+const clears = () => cacheStore.getNumber('clears') ?? 0;
+// The persister can write what it copied just before a clear. Counting the clears voids that copy.
+const buster = () => `${bundle} ${String(clears())}`;
 
 /** Synchronous, so the first render has the data (OFF-07). The library's own restore is not. */
 function restore() {
@@ -31,7 +34,7 @@ function restore() {
     const json = cacheStore.getString('queries');
     if (json === undefined) return;
     const saved = JSON.parse(json) as PersistedClient;
-    if (saved.buster !== bundle) throw new Error('Another bundle wrote it.');
+    if (saved.buster !== buster()) throw new Error('From another bundle, or before a clear.');
     const queries = saved.clientState.queries
       .filter(({ state }) => {
         const age = Date.now() - state.dataUpdatedAt;
@@ -53,7 +56,9 @@ if (Platform.OS !== 'web') {
   restore();
   persistQueryClientSubscribe({
     queryClient,
-    buster: bundle,
+    get buster() {
+      return buster();
+    },
     persister: createAsyncStoragePersister({
       key: 'queries',
       storage: {
@@ -77,6 +82,7 @@ if (Platform.OS !== 'web') {
 /** Empties every query. The ones on screen load again. */
 function clearQueries() {
   void queryClient.resetQueries();
+  cacheStore.set('clears', clears() + 1);
   cacheStore.remove('queries');
 }
 
@@ -94,5 +100,5 @@ export function keepPlayer(playerId: string) {
 /** For a change of player that someone asked for: sign-out, account deletion, another scenario. */
 export function clearPlayerData() {
   clearQueries();
-  cacheStore.clearAll();
+  cacheStore.remove('playerId');
 }
