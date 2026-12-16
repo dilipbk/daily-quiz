@@ -264,7 +264,11 @@ export default defineConfig(
     // that reaches the user comes from i18n (roadmap §7, CS-12, ADR 0102).
     files: ['apps/mobile/src/**/*.{ts,tsx,js,jsx}'],
     plugins: { repo },
-    rules: { 'repo/tokens-only-styles': 'error', 'repo/i18n-only-text': 'error' },
+    rules: {
+      'repo/tokens-only-styles': 'error',
+      'repo/i18n-only-text': 'error',
+      'repo/no-motion-in-stylesheet': 'error',
+    },
   },
   {
     // The admin console's copy goes through i18n too (L10N-01). How it is styled is CMS-01's
@@ -278,6 +282,12 @@ export default defineConfig(
     files: ['apps/{mobile,admin}/src/**/*.test.{ts,tsx,js,jsx}'],
     plugins: { repo },
     rules: { 'repo/tokens-only-styles': 'off', 'repo/i18n-only-text': 'off' },
+  },
+  {
+    // The gallery's samples are data for a development-only route, the boards' own strings.
+    files: ['apps/mobile/src/features/gallery/**'],
+    plugins: { repo },
+    rules: { 'repo/i18n-only-text': 'off' },
   },
   {
     // Every file of the API's source: no SQL library, no module's internals, no other's table.

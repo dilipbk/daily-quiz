@@ -1,5 +1,6 @@
 import { themeNames } from '@repo/design-tokens';
 import * as Application from 'expo-application';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -64,6 +65,7 @@ const flagNames = Object.keys(flagDefaults) as FlagName[];
 /** The developer menu. Never reachable in production: see the route's layout. */
 export function DevScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [theme, setTheme] = useMMKVString('theme', storage);
   const [language, setLanguage] = useMMKVString('language', storage);
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
@@ -80,6 +82,14 @@ export function DevScreen() {
       style={styles.root}
       contentContainerStyle={styles.content}
     >
+      {__DEV__ && (
+        <Action
+          label={t('dev.gallery')}
+          onPress={() => {
+            router.push('/dev/gallery');
+          }}
+        />
+      )}
       <Choice
         title={t('dev.theme')}
         value={theme}
