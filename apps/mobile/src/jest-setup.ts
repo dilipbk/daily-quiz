@@ -24,7 +24,7 @@ jest.mock('react-native-reanimated', () => {
   };
   return {
     __esModule: true,
-    default: { View },
+    default: { View, createAnimatedComponent: <T>(component: T) => component },
     useReducedMotion: jest.fn(() => false),
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
     FadeIn: builder(),

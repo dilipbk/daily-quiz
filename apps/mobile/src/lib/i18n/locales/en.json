@@ -55,6 +55,7 @@
   },
   "offlineBanner": {
     "title": "Offline",
-    "label": "Offline. {detail}"
+    "label": "Offline. {detail}",
+    "detail": "Your answers are saved on this device."
   }
 }

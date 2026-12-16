@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +11,9 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
+import { useOfflineAnnouncement } from '../features/shell';
+import { api } from '../lib/api';
+import { useOnline } from '../lib/api/online';
 import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -21,11 +24,16 @@ export { ErrorBoundary } from '../lib/errors/error-boundary';
 
 initReporter(env.sentryDsn, env.appEnv);
 
+// A failure waits for the next trigger: a reconnection, a return to the app, or a player's query.
+const ensureGuest = () => void api.ensureGuest().catch(() => undefined);
+
 function RootLayout() {
   const { t } = useTranslation();
   const { theme, rt } = useUnistyles();
   const fontsLoaded = useAppFonts();
   useThemeSync();
+  useOfflineAnnouncement();
+  const online = useOnline();
 
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
@@ -35,12 +43,18 @@ function RootLayout() {
     };
     refresh();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
+      focusManager.setFocused(state === 'active');
+      if (state !== 'active') return;
+      refresh();
+      ensureGuest();
     });
     return () => {
       subscription.remove();
     };
   }, []);
+
+  // Offline too: the first launch makes its device credential, and the reconnection its guest (ONB-02).
+  useEffect(ensureGuest, [online]);
 
   if (!fontsLoaded) return null;
 

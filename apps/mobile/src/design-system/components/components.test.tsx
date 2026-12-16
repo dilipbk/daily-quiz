@@ -447,14 +447,13 @@ describe('Toast (DS-03 13.4)', () => {
 });
 
 describe('OfflineBanner (DS-03 13.5)', () => {
-  it('is one stop with the whole sentence, announced once when it appears', async () => {
+  it('is one stop with the whole sentence, and leaves the announcement to the root', async () => {
     const detail = 'Your answers are saved on this device.';
     const view = await render(<OfflineBanner visible={false} detail={detail} />);
-    expect(announced).not.toHaveBeenCalled();
-    await view.rerender(<OfflineBanner visible detail={detail} />);
+    expect(screen.queryByLabelText(/Offline/)).toBeNull();
     await view.rerender(<OfflineBanner visible detail={detail} />);
     expect(screen.getByLabelText(`Offline. ${detail}`)).toBeOnTheScreen();
-    expect(announced).toHaveBeenCalledTimes(1);
+    expect(announced).not.toHaveBeenCalled();
   });
 });
 

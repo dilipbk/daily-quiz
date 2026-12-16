@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Animated, {
   FadeIn,
@@ -10,7 +10,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { announce } from '../../lib/a11y/announce';
 import { useLargeText } from '../use-large-text';
 import { Icon } from './icon';
 import { Text } from './text';
@@ -23,7 +22,10 @@ export interface OfflineBannerProps {
   preview?: 'focused';
 }
 
-/** A strip under the header that pushes the content down. Not a control, and not dismissable. */
+/**
+ * A strip under the header that pushes the content down. Not a control, and not dismissable.
+ * The root layout announces it, since more than one screen can show it.
+ */
 export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -31,9 +33,6 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
   const large = useLargeText();
   const [hasFocus, setHasFocus] = useState(false);
   const label = t('offlineBanner.label', { detail });
-  useEffect(() => {
-    if (visible) announce(label);
-  }, [visible, label]);
 
   if (!visible) return null;
   const ink = theme.colors.textPrimary;
