@@ -37,6 +37,24 @@
     "checks": "Hermes checks",
     "runChecks": "Run the checks",
     "checksSummary": "{passed, number} of {total, plural, one {# check} other {# checks}} passed",
-    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}"
+    "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}",
+    "gallery": "Gallery"
+  },
+  "skeleton": {
+    "label": "Loading",
+    "line": "Loading…",
+    "slowLabel": "Still loading",
+    "slowLine": "Still loading. Check your connection."
+  },
+  "errorState": {
+    "label": "{title}. {body}",
+    "close": "Close"
+  },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
+  "offlineBanner": {
+    "title": "Offline",
+    "label": "Offline. {detail}"
   }
 }

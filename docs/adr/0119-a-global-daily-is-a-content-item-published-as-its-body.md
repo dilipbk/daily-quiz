@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `BE-05` (issue #60) |
 | **Requirements** | DLY-01, DLY-02, DLY-07, DLY-08, OFF-01; spec §10.1, §10.6, §11.2, §19.2, §19.3; roadmap §4.3, §7 (Data, queries and concurrency; Caching); ADRs 0005, 0024, 0091, 0108, 0114; `docs/plans/BE-05.md` |

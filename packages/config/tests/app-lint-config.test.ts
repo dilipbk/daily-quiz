@@ -16,7 +16,11 @@ async function severities(path: string) {
     const setting = config.rules?.[rule];
     return Array.isArray(setting) ? setting[0] : setting;
   };
-  return { tokens: level('repo/tokens-only-styles'), text: level('repo/i18n-only-text') };
+  return {
+    tokens: level('repo/tokens-only-styles'),
+    text: level('repo/i18n-only-text'),
+    motion: level('repo/no-motion-in-stylesheet'),
+  };
 }
 
 describe('the app lint rules: roadmap §7, CS-12', () => {
@@ -31,12 +35,15 @@ describe('the app lint rules: roadmap §7, CS-12', () => {
     'apps/mobile/src/design-system/theme/unistyles.ts',
     'apps/mobile/src/features/dev/dev-screen.tsx',
     'apps/mobile/src/features/dev/checks/hermes-probes.ts',
-  ])('are both errors in %s', async (path) => {
-    expect(await severities(path)).toEqual({ tokens: 2, text: 2 });
+  ])('are all errors in %s', async (path) => {
+    expect(await severities(path)).toEqual({ tokens: 2, text: 2, motion: 2 });
   });
 
   it('gives the admin console the i18n rule only: CMS-01 decides how it is styled', async () => {
-    expect(await severities('apps/admin/src/app.tsx')).toEqual({ tokens: undefined, text: 2 });
+    expect(await severities('apps/admin/src/app.tsx')).toMatchObject({
+      tokens: undefined,
+      text: 2,
+    });
   });
 
   it.each([
@@ -46,7 +53,7 @@ describe('the app lint rules: roadmap §7, CS-12', () => {
     'apps/admin/src/app.test.tsx',
     'apps/mobile/src/features/dev/helpers.test.js',
   ])('are off in %s', async (path) => {
-    expect(await severities(path)).toEqual({ tokens: 0, text: 0 });
+    expect(await severities(path)).toMatchObject({ tokens: 0, text: 0 });
   });
 
   it.each([
@@ -54,6 +61,10 @@ describe('the app lint rules: roadmap §7, CS-12', () => {
     'apps/api/src/server.ts',
     'apps/mobile/babel.config.js',
   ])('never reach %s', async (path) => {
-    expect(await severities(path)).toEqual({ tokens: undefined, text: undefined });
+    expect(await severities(path)).toEqual({
+      tokens: undefined,
+      text: undefined,
+      motion: undefined,
+    });
   });
 });

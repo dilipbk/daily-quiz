@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted |
 | **Date** | 2026-11-21, accepted 2026-12-01 |
+| **Amended** | 2026-12-15, BE-05 (pull request 170, ADR 0119): S1, S9 and S10 are finalised by ADR 0119. |
 | **Ticket** | `ENG-04` |
 | **Requirements** | Spec §19.2, §19.3, §10.1, §10.3, §10.6, OFF-03, OFF-04, DLY-06, DLY-07, ONB-02, STK-02, STK-03; roadmap §4.3, §7; ADRs 0003, 0004, 0005, 0020, 0021 |
 
