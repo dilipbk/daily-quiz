@@ -63,8 +63,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0118 | FE-01 (in use) |
 | 0119 | BE-05 (in use) |
 | 0120 | FE-02a (in use) |
-| 0121 | BE-06 (reserved) |
-| 0122 | FE-05 (reserved) |
+| 0121 | BE-06 (in use) |
+| 0122 | FE-05 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -251,3 +251,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0120 | Component icons are SVG paths drawn from one map, alike on every platform and safe under Android's high-contrast text; native chrome keeps SF Symbols and Material Symbols |
+
+## App data layer (FE-05)
+
+| ADR | Decision |
+|---|---|
+| 0122 | Proposed: the API client sends once and TanStack Query retries; a device credential is saved before it is used and never replaced on a failed read or a refusal; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |

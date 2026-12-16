@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
@@ -12,6 +12,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useAppFonts } from '../design-system/theme/fonts';
 import { headerFonts } from '../design-system/theme/header-fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
+import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
 import { syncLanguage } from '../lib/i18n';
@@ -20,8 +21,6 @@ import { initReporter } from '../lib/reporter';
 export { ErrorBoundary } from '../lib/errors/error-boundary';
 
 initReporter(env.sentryDsn, env.appEnv);
-
-const queryClient = new QueryClient();
 
 // Each family is one weight's file, so the weight stays the default one.
 const font = (fontFamily: string) => ({ ...DefaultTheme.fonts.regular, fontFamily });
@@ -35,7 +34,7 @@ function RootLayout() {
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
     const refresh = () => {
-      void refreshFlags(env.apiUrl);
+      void refreshFlags();
       syncLanguage();
     };
     refresh();

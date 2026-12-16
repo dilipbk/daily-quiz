@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { env } from '../env';
 import { reportError } from '../reporter';
 import { storage } from '../storage';
 import { getFlag, refreshFlags, resolveFlag } from './flags';
 
 jest.mock('../reporter', () => ({ reportError: jest.fn() }));
 
-const api = 'https://api.example.com';
+const configUrl = `${env.apiUrl}/config`;
 const core = {
   version: 'v2',
   serverTime: '2026-12-15T09:00:00.000Z',
@@ -23,6 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   fetchMock.mockReset();
+  jest.useRealTimers();
 });
 
 describe('flags from GET /config (§18.6, ADR 0047)', () => {
@@ -35,13 +37,13 @@ describe('flags from GET /config (§18.6, ADR 0047)', () => {
 
   it('stores the flags of a 200 and sends their ETag next time', async () => {
     fetchMock.mockResolvedValueOnce(answer({ explore: true }));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(getFlag('explore')).toBe(true);
 
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(fetchMock).toHaveBeenLastCalledWith(
-      `${api}/config`,
+      configUrl,
       expect.objectContaining({ headers: { 'If-None-Match': '"v2"' } }),
     );
     expect(getFlag('explore')).toBe(true);
@@ -52,50 +54,68 @@ describe('flags from GET /config (§18.6, ADR 0047)', () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ ...core, flags: { explore: true } })),
     );
-    await refreshFlags(api);
+    await refreshFlags();
 
     fetchMock.mockResolvedValueOnce(answer({ explore: false }));
-    await refreshFlags(api);
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      `${api}/config`,
-      expect.objectContaining({ headers: {} }),
-    );
+    await refreshFlags();
+    expect(fetchMock).toHaveBeenLastCalledWith(configUrl, expect.objectContaining({ headers: {} }));
   });
 
   it('turns a feature off when the remote flag goes off', async () => {
     storage.set('flags', '{"explore":true}');
     fetchMock.mockResolvedValueOnce(answer({ explore: false }));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(getFlag('explore')).toBe(false);
   });
 
   it('keeps the last good flags on a network error or a server error', async () => {
     storage.set('flags', '{"explore":true}');
     fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
-    await refreshFlags(api);
+    await refreshFlags();
     fetchMock.mockResolvedValueOnce(new Response('', { status: 503 }));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(getFlag('explore')).toBe(true);
     expect(reportError).not.toHaveBeenCalled();
   });
 
+  it('gives up after 5 s and keeps the last good flags (ADR 0122)', async () => {
+    jest.useFakeTimers();
+    storage.set('flags', '{"explore":true}');
+    fetchMock.mockImplementationOnce(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('Aborted'));
+          });
+        }),
+    );
+    const settled = jest.fn();
+    void refreshFlags().then(settled);
+
+    await jest.advanceTimersByTimeAsync(4999);
+    expect(settled).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(settled).toHaveBeenCalled();
+    expect(getFlag('explore')).toBe(true);
+  });
+
   it("still reads the flags when the tunables aren't ones this build knows", async () => {
     fetchMock.mockResolvedValueOnce(answer({ explore: true }, { tunables: { fromTheFuture: 1 } }));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(getFlag('explore')).toBe(true);
   });
 
   it('keeps the last good flags and reports when the core does not parse', async () => {
     storage.set('flags', '{"explore":true}');
     fetchMock.mockResolvedValueOnce(answer('nonsense'));
-    await refreshFlags(api);
+    await refreshFlags();
     expect(getFlag('explore')).toBe(true);
     expect(reportError).toHaveBeenCalledTimes(1);
   });
 
   it('makes one request for two refreshes at once', async () => {
     fetchMock.mockResolvedValueOnce(answer({ explore: true }));
-    await Promise.all([refreshFlags(api), refreshFlags(api)]);
+    await Promise.all([refreshFlags(), refreshFlags()]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

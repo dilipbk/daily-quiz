@@ -1,7 +1,8 @@
 // The public API of @repo/contracts: the wire shapes of the API as zod schemas, the endpoint
 // registry, and the error catalogue (spec §19.2, §19.3). Re-exports only, each by name. Fixtures
-// are a second entry point, `@repo/contracts/fixtures`, and the OpenAPI generator a third,
-// `@repo/contracts/openapi`, so neither is bundled into the app by accident.
+// are a second entry point, `@repo/contracts/fixtures`, the OpenAPI generator a third,
+// `@repo/contracts/openapi`, and the fake server a fourth, `@repo/contracts/fake`, so none is
+// bundled into the app by accident.
 
 export {
   appVersionSchema,
