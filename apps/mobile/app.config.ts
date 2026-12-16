@@ -1,5 +1,10 @@
 import type { ExpoConfig } from 'expo/config';
-import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  withAndroidStyles,
+  withEntitlementsPlist,
+  type ConfigPlugin,
+} from 'expo/config-plugins';
 
 // A placeholder identity for local smoke builds (FND-05). Nothing built from it is
 // uploaded: the real name and bundle identifier are chosen with the EAS half of the
@@ -17,6 +22,19 @@ const withoutAppleSignInEntitlement: ConfigPlugin = (config) =>
     mod.modResults = Object.fromEntries(
       Object.entries(mod.modResults).filter(([key]) => key !== appleSignInEntitlement),
     );
+    return mod;
+  });
+
+// Material holds a tab label to one line and cuts off the rest; DS-03 16.1 wants a second line.
+// NativeTabs has no prop for it, but the tab bar reads this attribute from the app's theme.
+const withTwoLineTabLabels: ConfigPlugin = (config) =>
+  withAndroidStyles(config, (mod) => {
+    mod.modResults = AndroidConfig.Styles.assignStylesValue(mod.modResults, {
+      add: true,
+      parent: AndroidConfig.Styles.getAppThemeGroup(),
+      name: 'labelMaxLines',
+      value: '2',
+    });
     return mod;
   });
 
@@ -91,4 +109,4 @@ const config: ExpoConfig = {
   },
 };
 
-export default withoutAppleSignInEntitlement(config);
+export default withTwoLineTabLabels(withoutAppleSignInEntitlement(config));

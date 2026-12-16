@@ -59,6 +59,7 @@ Everything that needs an account waits for the EAS half of FND-05: `eas.json`, t
 - **Environment.** Copy `.env.example` to `.env.local`. `src/lib/env.ts` parses the `EXPO_PUBLIC_*` variables at start-up and throws naming a bad one.
 - **Themes.** `@repo/design-tokens` builds `light`, `dark`, `hcLight` and `hcDark` from `docs/design/tokens.json`. The app picks one from the stored preference, the system scheme and the system contrast setting (`src/design-system/theme`).
 - **Fonts.** `assets/fonts` holds Figtree 600, 700 and 800 (github.com/erikdkennedy/figtree, commit 032dfa7) and Inter 400, 500 and 700 (rsms/inter release v4.1, `extras/ttf`), each with its upstream OFL 1.1 text beside it. DS-12 confirms the licences for the store build.
+- **Tab icons.** iPhone uses SF Symbols. Android uses the PNGs in `assets/tab-icons`, rendered at 96 px from the Material Symbols font (weight 400), because high-contrast text outlines a font's glyphs. DS-12 confirms their Apache 2.0 licence for the store build.
 - **Strings.** Every string is an ICU message in `src/lib/i18n/locales/en.json`. The pseudo-locale is `en-XA`: set an Android device to it, pick it in the developer menu, or set `EXPO_PUBLIC_LOCALE=en-XA`.
 - **Flags.** `useFlag(name)` reads the flags of `GET /config` (ADR 0047), kept on the device. A new flag gets a default in `src/lib/flags/flags.ts`.
 - **Errors.** Every route file exports `ErrorBoundary` from `src/lib/errors`; a test in `packages/config/tests` fails when one doesn't.
