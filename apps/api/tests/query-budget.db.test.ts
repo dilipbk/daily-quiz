@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { GuestResponse } from '@repo/contracts';
+import type { GuestResponse, Session } from '@repo/contracts';
+import { completionFixture, globalDailySetFixture } from '@repo/contracts/fixtures';
 import { eq } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
@@ -157,6 +158,8 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getMe: 4,
   updateMe: 9,
   putDevice: 4,
+  // ADR 0121: the ledgers and the stored figures are one statement.
+  getProgress: 4,
   // The catalogue (ADR 0114): the taxonomy is code, and each list or detail is one select.
   getDomains: 1,
   getTopic: 1,
@@ -168,10 +171,18 @@ const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getGlobalDailySet: 2,
   // A new session: the limit, Better Auth's two, then the lookup, the live version, the insert.
   createSession: 6,
+  // ADR 0121. Before the transaction: the limit, Better Auth's two, the session, the daily's
+  // body, the percentile's count. In it: BEGIN, the lock's two, the progress, the four writes,
+  // COMMIT.
+  completeSession: 15,
 };
 
 /** A session that exists: the limit, Better Auth's two, the lookup. */
 const EXISTING_SESSION_BUDGET = 4;
+/** A completion sent again: the limit, Better Auth's two, the session with its stored result. */
+const REPLAYED_COMPLETION_BUDGET = 4;
+/** A completed session fetched again: the same lookup, and the percentile's count. */
+const COMPLETED_SESSION_BUDGET = 5;
 
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
@@ -245,6 +256,7 @@ describe('the budget of every request', () => {
         ready: () => true,
       }),
       db: drizzle,
+      logger: silentLogger,
     });
 
     expect(Object.keys(handlers).filter((name) => !(name in HANDLER_BUDGETS))).toEqual([]);
@@ -307,6 +319,7 @@ describe('the budget of every request', () => {
           timeZone: 'UTC',
           pushToken: null,
         }),
+      getProgress: () => send('/me/progress?timeZone=UTC&utcOffsetMinutes=0', bearer),
     };
     for (const [name, call] of Object.entries(calls)) {
       const response = await expectExactQueries(db, HANDLER_BUDGETS[name] ?? 0, call);
@@ -466,6 +479,7 @@ describe('the budget of every request', () => {
     // NOW is 2026-12-09T12:00Z, so that date is open (ADR 0119).
     const date = '2026-12-09';
     const token = 'budget-token-0000000000';
+    const body = JSON.stringify({ ...globalDailySetFixture, date, contentVersion: token });
     await seedPlayers(createDb(db.pool), SEEDED);
     const owner = new Client({ connectionString: db.ownerUrl });
     await owner.connect();
@@ -476,10 +490,20 @@ describe('the budget of every request', () => {
         INSERT INTO content_versions (kind, id, version, file, file_hash)
           VALUES ('daily', '${date}', 1, '{}', 'seed');
         INSERT INTO content_publications (kind, id, version, published, reviewer)
-          VALUES ('daily', '${date}', 1, '{"contentVersion":"${token}"}', 'seed-daily');
+          VALUES ('daily', '${date}', 1, $body$${body}$body$, 'seed-daily');
         INSERT INTO sessions (player_id, source, mode, local_date, content_version, expires_at)
           SELECT id, 'global_daily', 'standard', '${date}', '${token}', now() FROM players;
-        ANALYZE sessions;`);
+        INSERT INTO completions (session_id, player_id, idempotency_key, request_hash, engine_version,
+            completed_at, received_at, credited_date, daily_date, total_points, ranked, signals, answers, result)
+          SELECT id, player_id, 'key', 'hash', 1, now(), now(), '${date}', '${date}',
+                 hashtext(id::text) & 1023, true, '{}', '[]', '{}' FROM sessions;
+        INSERT INTO xp_events (player_id, session_id, local_date, amount)
+          SELECT player_id, id, local_date, 22 FROM sessions;
+        INSERT INTO streak_days (player_id, session_id, local_date)
+          SELECT player_id, id, local_date FROM sessions;
+        ANALYZE sessions, xp_events, streak_days;`);
+      // As autovacuum leaves it, so a count can be answered from the index alone.
+      await owner.query('VACUUM ANALYZE completions');
     } finally {
       await owner.end();
     }
@@ -488,21 +512,46 @@ describe('the budget of every request', () => {
     const { session } = (await (
       await send('/auth/guest', {}, 'POST', pair)
     ).json()) as GuestResponse;
-    const create = () =>
-      send('/sessions', { Authorization: `Bearer ${session.token}` }, 'POST', {
-        source: 'global_daily',
-        date,
-      });
+    const bearer = { Authorization: `Bearer ${session.token}` };
+    const create = () => send('/sessions', bearer, 'POST', { source: 'global_daily', date });
 
     const created = await expectExactQueries(db, HANDLER_BUDGETS.createSession ?? 0, create);
     expect(created.status).toBe(200);
     measured.add('createSession');
     expect((await expectExactQueries(db, EXISTING_SESSION_BUDGET, create)).status).toBe(200);
-    const body = await expectExactQueries(db, HANDLER_BUDGETS.getGlobalDailySet ?? 0, () =>
+    const served = await expectExactQueries(db, HANDLER_BUDGETS.getGlobalDailySet ?? 0, () =>
       send(`/daily/global/${date}/${token}`),
     );
-    expect(body.status).toBe(200);
+    expect(served.status).toBe(200);
     measured.add('getGlobalDailySet');
+
+    const { id } = (await created.json()) as Session;
+    const keyed = { ...bearer, 'Idempotency-Key': randomUUID() };
+    const complete = () => send(`/sessions/${id}/complete`, keyed, 'POST', completionFixture);
+    const { result: completed, queries } = await countQueries(db, complete);
+    expect(queries.statements).toHaveLength(HANDLER_BUDGETS.completeSession ?? 0);
+    expect(completed.status).toBe(200);
+    measured.add('completeSession');
+    const replayed = await expectExactQueries(db, REPLAYED_COMPLETION_BUDGET, complete);
+    expect(await replayed.json()).toEqual(await completed.json());
+    expect((await expectExactQueries(db, COMPLETED_SESSION_BUDGET, create)).status).toBe(200);
+
+    // The reads of a completion that grow with players and days, as the handler sent them.
+    const sent = (part: string) => queries.statements.find((text) => text.includes(part)) ?? '';
+    const percentile = await explainOf(db, { sql: sent('FILTER'), params: [900, date] });
+    expectIndexUsed(percentile, 'completions_daily_date_total_points_idx');
+    const seeded = '00000000-0000-7000-8000-000000054321';
+    const progress = await explainOf(db, {
+      sql: sent('json_agg'),
+      params: [seeded, date, seeded, seeded],
+    });
+    const lookup = await explainOf(db, {
+      sql: sent('left join "completions"'),
+      params: [seeded, id],
+    });
+    expectIndexUsed(lookup, 'completions_pkey');
+    expectIndexUsed(progress, 'xp_events_player_id_local_date_idx');
+    expectIndexUsed(progress, 'streak_days_player_id_local_date_key');
 
     const plan = await explainOf(db, {
       sql: `SELECT id FROM sessions WHERE player_id = $1 AND source = $2 AND local_date = $3`,

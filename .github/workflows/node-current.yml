@@ -1,0 +1,42 @@
+name: Node is current
+
+# Zone data reaches the API image only through a Node upgrade (ADRs 0079, 0121), so a Node whose
+# zone data falls behind credits streak days by old rules. Runs alone, so no other guard runs weekly.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-current:
+    name: node-current
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the Node version from `devEngines.runtime` in package.json.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - id: pinned
+        run: node -p '`major=${process.versions.node.split(".")[0]}\ntz=${process.versions.tz}`' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.pinned.outputs.major }}
+          check-latest: true
+
+      - name: Compare the pinned Node's zone data with the newest release's of its major
+        env:
+          PINNED: ${{ steps.pinned.outputs.tz }}
+        run: |
+          newest=$(node -p process.versions.tz)
+          echo "pinned $PINNED, newest $newest in Node $(node --version)"
+          [[ ! "$newest" > "$PINNED" ]] || { echo "::error::Upgrade Node: its zone data $PINNED is older than $newest."; exit 1; }

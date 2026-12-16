@@ -59,6 +59,8 @@ export default async function setup(project: SetupProject): Promise<() => Promis
     // In memory, as compose has it. The Postgres 18 image exits if anything is mounted at the old
     // /var/lib/postgresql/data, so the mount is its parent.
     .withTmpFs({ '/var/lib/postgresql': 'rw' })
+    // Every file's pools share it: a dozen files at 10 connections each pass the default of 100.
+    .withCommand(['postgres', '-c', 'max_connections=300'])
     .start();
 
   try {

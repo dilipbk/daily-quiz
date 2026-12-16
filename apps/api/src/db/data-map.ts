@@ -2,6 +2,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { dataMapEntries as content } from '../content/tables.ts';
 import { dataMapEntries as identity } from '../identity/tables.ts';
 import { dataMapEntries as players, players as playersTable } from '../players/tables.ts';
+import { dataMapEntries as progress } from '../progress/tables.ts';
 import { dataMapEntries as rateLimit } from '../rate-limit/tables.ts';
 import { dataMapEntries as sessions } from '../sessions/tables.ts';
 import { dataMapEntries as staff } from '../staff/tables.ts';
@@ -160,6 +161,7 @@ export const dataMap: DataMap = mergeDataMaps(
   content,
   identity,
   players,
+  progress,
   rateLimit,
   sessions,
   staff,

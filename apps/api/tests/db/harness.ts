@@ -78,7 +78,13 @@ function instrument(client: PoolClient, recorder: Recorder): void {
  * before handing it out, so each client is wrapped once and every statement on it is seen (D6).
  */
 function openPool(url: string, recorder: Recorder): Pool {
-  const pool = new Pool({ connectionString: url, ...MAIN_SESSION });
+  // Not production's 2 s: on a busy machine the last of 50 parallel requests waits longer for one
+  // of the 10 connections, and fails a test that isn't about speed.
+  const pool = new Pool({
+    connectionString: url,
+    ...MAIN_SESSION,
+    connectionTimeoutMillis: 20_000,
+  });
   pool.on('connect', (client) => {
     instrument(client, recorder);
   });
@@ -271,4 +277,24 @@ export function expectIndexUsed(plan: unknown, indexName: string): void {
 /** Runs `run(0)` … `run(n - 1)`, every one started before any is awaited. */
 export async function inParallel<T>(n: number, run: (i: number) => Promise<T>): Promise<T[]> {
   return Promise.all(Array.from({ length: n }, (_, i) => run(i)));
+}
+
+/**
+ * Waits until one session of the database waits for a lock in a statement like `pattern`. It asks
+ * on the pool, because a transaction sees one unchanging snapshot of `pg_stat_activity`.
+ */
+export async function waitingOnLock(db: TestDatabase, pattern: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const { rows } = await db.pool.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE $1`,
+          [pattern],
+        );
+        return rows[0]?.n;
+      },
+      { timeout: 4_000, interval: 20 },
+    )
+    .toBe(1);
 }

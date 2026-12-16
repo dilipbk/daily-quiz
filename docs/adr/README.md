@@ -246,6 +246,12 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0119 | A Global Daily is a content item published as its body, under a random content version; a session is got or created on a unique key, for any date that is today or tomorrow somewhere |
 
+## Completions (BE-06)
+
+| ADR | Decision |
+|---|---|
+| 0121 | Proposed: a completion is credited once per session, whenever it arrives, to the local date it finished on; XP and streak days are two ledgers, and the percentile is counted among the date's other ranked players |
+
 ## Component library (FE-02a)
 
 | ADR | Decision |
