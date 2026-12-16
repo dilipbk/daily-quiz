@@ -27,10 +27,14 @@ jest.mock('react-native-reanimated', () => {
     default: { View, createAnimatedComponent: <T>(component: T) => component },
     useReducedMotion: jest.fn(() => false),
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
+    Easing: { inOut: () => undefined },
     FadeIn: builder(),
     FadeInDown: builder(),
     FadeOut: builder(),
-    StretchInY: builder(),
-    StretchOutY: builder(),
+    // Keeps its frames, so a test can read them.
+    Keyframe: function (frames: object) {
+      const self = { frames, duration: () => self, reduceMotion: () => self };
+      return self;
+    },
   };
 });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
+  Keyframe,
   ReduceMotion,
-  StretchInY,
-  StretchOutY,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -21,6 +21,14 @@ export interface OfflineBannerProps {
   /** Gallery only: holds the focus ring still so it can be photographed. */
   preview?: 'focused';
 }
+
+const easing = Easing.inOut(Easing.quad);
+const folded = { opacity: 0, transform: [{ scaleY: 0 }] };
+const open = { opacity: 1, transform: [{ scaleY: 1 }] };
+// Not StretchInY: it sets no opacity, and on Android Reanimated 4.7.1 can then leave the strip at
+// the opacity 0 it mounts with.
+const unfold = new Keyframe({ from: folded, to: { ...open, easing } });
+const fold = new Keyframe({ from: open, to: { ...folded, easing } });
 
 /**
  * A strip under the header that pushes the content down. Not a control, and not dismissable.
@@ -53,10 +61,10 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
       onBlur={() => {
         setHasFocus(false);
       }}
-      entering={(reduceMotion ? FadeIn.duration(fast) : StretchInY.duration(base)).reduceMotion(
+      entering={(reduceMotion ? FadeIn.duration(fast) : unfold.duration(base)).reduceMotion(
         ReduceMotion.Never,
       )}
-      exiting={(reduceMotion ? FadeOut.duration(fast) : StretchOutY.duration(base)).reduceMotion(
+      exiting={(reduceMotion ? FadeOut.duration(fast) : fold.duration(base)).reduceMotion(
         ReduceMotion.Never,
       )}
       style={[styles.strip, (hasFocus || preview === 'focused') && styles.focused]}
