@@ -1,9 +1,8 @@
+import { configCoreSchema, endpoints } from '@repo/contracts';
 import { useMMKVString } from 'react-native-mmkv';
-import { ZodError } from 'zod';
 
-import { reportError } from '../reporter';
+import { api } from '../api';
 import { storage } from '../storage';
-import { fetchConfigCore } from './fetch-config';
 
 // Flags and kill switches come from `GET /config`, which works with analytics consent off
 // (ADR 0047). Compiled-in defaults: a feature flag is off, a kill switch is on.
@@ -37,18 +36,21 @@ export function useFlag(name: FlagName): boolean {
 let inFlight: Promise<void> | undefined;
 
 /** Fetches the flags and stores them. On any failure the last good flags stay. */
-export function refreshFlags(apiUrl: string): Promise<void> {
-  inFlight ??= fetchConfigCore(apiUrl, storage.getString('configEtag'))
-    .then((result) => {
-      if (!result) return;
-      storage.set('flags', JSON.stringify(result.core.flags));
-      if (result.etag) storage.set('configEtag', result.etag);
+export function refreshFlags(): Promise<void> {
+  inFlight ??= api
+    .callIfChanged(endpoints.getConfig, {}, storage.getString('configEtag'), {
+      // The core only, so the flags parse when a newer server sends tunables this build can't read.
+      schema: configCoreSchema,
+      timeoutMs: 5000,
+    })
+    .then((config) => {
+      if (!config) return;
+      storage.set('flags', JSON.stringify(config.body.flags));
+      if (config.etag) storage.set('configEtag', config.etag);
       else storage.remove('configEtag');
     })
-    .catch((error: unknown) => {
-      // Offline and slow are normal; a config that doesn't parse is ours to hear about.
-      if (error instanceof ZodError) reportError(error);
-    })
+    // Offline and slow are normal, and the client reports a config that doesn't parse.
+    .catch(() => undefined)
     .finally(() => {
       inFlight = undefined;
     });

@@ -7,6 +7,7 @@ export {
   daysBetween,
   isValidTimeZone,
   localDateOf,
+  localDateOrOffset,
   parseLocalDate,
   type LocalDate,
 } from './local-date.ts';

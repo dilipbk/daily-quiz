@@ -124,7 +124,12 @@ export function createApp({
     identity && options.resolvePrincipal === undefined
       ? { ...base, resolvePrincipal: identity.principalOf }
       : base;
-  withPipeline(app, deps, endpoints, handlersOf({ config, identity, db: identityDeps?.db }));
+  withPipeline(
+    app,
+    deps,
+    endpoints,
+    handlersOf({ config, identity, db: identityDeps?.db, logger: base.logger }),
+  );
   if (staff !== undefined && adminDeps !== undefined) {
     mountEndpoints(
       app,

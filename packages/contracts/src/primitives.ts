@@ -39,14 +39,15 @@ export const isoTimestampSchema = z.iso.datetime({ precision: 3 });
 export const localDateSchema = z.iso.date();
 
 /**
- * An IANA time-zone id, such as `Asia/Kathmandu`. Checked for its spelling only: whether a zone
- * exists depends on the reader's time-zone data, and the server's can be older than a phone's
- * (ADR 0005). Wherever a zone decides a date, `utcOffsetMinutesSchema` travels with it.
+ * An IANA time-zone id, such as `Asia/Kathmandu`, or an offset, as Android spells a custom zone:
+ * `GMT+05:30`. Checked for its spelling only: whether a zone exists depends on the reader's
+ * time-zone data, and the server's can be older than a phone's (ADR 0005). Wherever a zone decides
+ * a date, `utcOffsetMinutesSchema` travels with it.
  */
 export const timeZoneSchema = z
   .string()
   .max(64)
-  .regex(/^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)*$/);
+  .regex(/^[A-Za-z0-9_+:-]+(?:\/[A-Za-z0-9_+:-]+)*$/);
 
 /**
  * Local time minus UTC, in minutes, east of Greenwich positive: Kathmandu is +345, Los Angeles

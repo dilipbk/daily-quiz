@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import * as fake from '../src/fake/index.ts';
 import * as fixtures from '../src/fixtures/index.ts';
 import * as contracts from '../src/index.ts';
 import * as openapi from '../src/openapi.ts';
 
-// What the three entry points of `@repo/contracts` export at run time. The app, the API and the
+// What the four entry points of `@repo/contracts` export at run time. The app, the API and the
 // fake server build on these names, so adding or removing one is a deliberate edit to these lists.
 
 describe('public API', () => {
@@ -114,8 +115,13 @@ describe('public API', () => {
     expect(Object.keys(openapi)).toEqual(['generateOpenApi']);
   });
 
-  it('the main entry point does not carry the fixtures or the generator into the app', () => {
+  it('@repo/contracts/fake exports the fake server and its scenarios', () => {
+    expect(Object.keys(fake).sort()).toEqual(['createFakeServer', 'scenarios']);
+  });
+
+  it('the main entry point does not carry the fixtures, the generator or the fake into the app', () => {
     expect(contracts).not.toHaveProperty('fixtures');
     expect(contracts).not.toHaveProperty('generateOpenApi');
+    expect(contracts).not.toHaveProperty('createFakeServer');
   });
 });

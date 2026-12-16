@@ -120,7 +120,7 @@ export function checkTarget(url: URL): void {
   }
 }
 
-/** The key, where the endpoint requires one (spec §19.2). Storing and replaying it is BE-06's. */
+/** The key, where the endpoint requires one (spec §19.2). Its handler stores and replays it. */
 export function readIdempotencyKey(endpoint: Endpoint, headers: Headers): string | undefined {
   if (!endpoint.idempotencyKey) return undefined;
   const key = headers.get(headerNames.idempotencyKey);

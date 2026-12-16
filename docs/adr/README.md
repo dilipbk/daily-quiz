@@ -63,8 +63,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0118 | FE-01 (in use) |
 | 0119 | BE-05 (in use) |
 | 0120 | FE-02a (in use) |
-| 0121 | BE-06 (reserved) |
-| 0122 | FE-05 (reserved) |
+| 0121 | BE-06 (in use) |
+| 0122 | FE-05 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -246,8 +246,20 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0119 | A Global Daily is a content item published as its body, under a random content version; a session is got or created on a unique key, for any date that is today or tomorrow somewhere |
 
+## Completions (BE-06)
+
+| ADR | Decision |
+|---|---|
+| 0121 | Proposed: a completion is credited once per session, whenever it arrives, to the local date it finished on; XP and streak days are two ledgers, and the percentile is counted among the date's other ranked players |
+
 ## Component library (FE-02a)
 
 | ADR | Decision |
 |---|---|
 | 0120 | Component icons are SVG paths drawn from one map, alike on every platform and safe under Android's high-contrast text; native chrome keeps SF Symbols and Material Symbols |
+
+## App data layer (FE-05)
+
+| ADR | Decision |
+|---|---|
+| 0122 | Proposed: the API client sends once and TanStack Query retries; a device credential is saved before it is used and never replaced on a failed read or a refusal; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |

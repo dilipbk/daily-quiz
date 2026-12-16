@@ -6,6 +6,7 @@ import {
   daysBetween,
   isValidTimeZone,
   localDateOf,
+  localDateOrOffset,
   parseLocalDate,
 } from '../src/local-date.ts';
 import { allZones, dateByOffset, offsetChanges2026 } from './support/zones.ts';
@@ -191,5 +192,27 @@ describe('calendar arithmetic', () => {
         expect(addDays(addDays(day, n), -n)).toBe(day);
       }),
     );
+  });
+});
+
+describe('localDateOrOffset (ADR 0005)', () => {
+  const instant = at('2026-06-15T10:30:00Z');
+
+  it('a known zone ignores the offset', () => {
+    expect(localDateOrOffset(instant, 'Pacific/Kiritimati', -720)).toBe('2026-06-16');
+  });
+
+  it.each([
+    { offset: 345, before: '2026-06-15T18:14:59.999Z', after: '2026-06-15T18:15:00Z' },
+    { offset: 765, before: '2026-06-15T11:14:59.999Z', after: '2026-06-15T11:15:00Z' },
+    { offset: 840, before: '2026-06-15T09:59:59.999Z', after: '2026-06-15T10:00:00Z' },
+  ])('an unknown zone turns the day at midnight by its offset, +$offset', (example) => {
+    const dateAt = (iso: string) => localDateOrOffset(at(iso), 'Mars/Olympus', example.offset);
+    expect(dateAt(example.before)).toBe('2026-06-15');
+    expect(dateAt(example.after)).toBe('2026-06-16');
+  });
+
+  it('an unknown zone west of Greenwich is still on the day before', () => {
+    expect(localDateOrOffset(instant, 'Mars/Olympus', -720)).toBe('2026-06-14');
   });
 });

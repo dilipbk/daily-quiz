@@ -107,11 +107,14 @@ describe('POST /sessions/:sessionId/complete', () => {
       expect.arrayContaining([
         'idempotency_key_required',
         'idempotency_key_reused',
-        'request_in_progress',
         'payload_too_large',
         'session_expired',
       ]),
     );
+  });
+
+  it('sessions.complete does not list request_in_progress (ADR 0121)', () => {
+    expect(completeSession.errors).not.toContain('request_in_progress');
   });
 
   it('the completion fixture parses', () => {
