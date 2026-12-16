@@ -60,7 +60,9 @@ export default async function setup(project: SetupProject): Promise<() => Promis
     // /var/lib/postgresql/data, so the mount is its parent.
     .withTmpFs({ '/var/lib/postgresql': 'rw' })
     // Every file's pools share it: a dozen files at 10 connections each pass the default of 100.
-    .withCommand(['postgres', '-c', 'max_connections=300'])
+    // Autovacuum is off: its ANALYZE of one table holds a snapshot that stops a test's own VACUUM
+    // of another marking pages all-visible, and then the plan the test asserts changes.
+    .withCommand(['postgres', '-c', 'max_connections=300', '-c', 'autovacuum=off'])
     .start();
 
   try {
