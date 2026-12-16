@@ -21,12 +21,12 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | DLY-08 | Editorially reviewed questions only | CT-02, BE-05, CMS-01 | built |
 | D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12 | todo |
 | D5-02 | Either daily counts toward streak and goal | BE-18, FE-12 | todo |
-| STK-01 | Streak increments once per local day on a qualifying session | ENG-03, BE-06 | todo |
+| STK-01 | Streak increments once per local day on a qualifying session | ENG-03, BE-06 | built |
 | STK-02 | Server authoritative; client optimistic | BE-06, FE-07 | todo |
-| STK-03 | Local-day boundary at the completion instant, no time-zone credit limit (ADR 0003), DST safe | ENG-03, BE-06 | todo |
+| STK-03 | Local-day boundary at the completion instant, no time-zone credit limit (ADR 0003), DST safe | ENG-03, BE-06 | built |
 | STK-04 | Automatic freeze, hold up to 2, earned at milestones | ENG-03, BE-11 | todo |
 | STK-06 | Milestone celebrations and badges | ENG-03, BE-11, FE-12 | todo |
-| XP-01 | XP formula | ENG-03, BE-06 | todo |
+| XP-01 | XP formula | ENG-03, BE-06 | built |
 | XP-02 | Levels and level-up celebration | ENG-03, BE-11, FE-12 | todo |
 | XP-03 | Daily goal ring | ENG-03, BE-11, FE-12 | todo |
 | XP-04 | Offline XP capped until validated | ENG-03, BE-06, FE-07 | todo |
@@ -41,7 +41,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
 | ONB-01 | First-launch flow; first question within 30 s | BE-10, FE-10 | todo |
-| ONB-02 | Guest mode on a server-side guest account | BE-03, FE-05, FE-10 | todo |
+| ONB-02 | Guest mode on a server-side guest account | BE-03, FE-05a, FE-05b, FE-10 | todo |
 | ONB-03 | Account prompts at moments of value | FE-11, FE-12, FE-17 | todo |
 | ONB-04 | Google, email magic link; Apple arrives with iOS | BE-16, FE-11, IOS-03 | todo |
 | ONB-05 | Guest upgrade keeps progress | BE-16, FE-11 | todo |
@@ -125,13 +125,13 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | OFF-01 | Dailies prefetched | BE-05, BE-18, FE-07, FE-12 | todo |
 | OFF-03 | Outbox with idempotency keys | FE-07, BE-06 | todo |
 | OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | todo |
-| OFF-06 | Offline indicator never blocks | FE-05 | todo |
-| OFF-07 | Query cache persisted and restored | FE-05 | todo |
+| OFF-06 | Offline indicator never blocks | FE-05b | todo |
+| OFF-07 | Query cache persisted and restored | FE-05b | todo |
 | SEC-01 | No secrets in the bundle | FND-04, QA-08 | todo |
-| SEC-02 | Revocable session and device secret in SecureStore (roadmap A3) | BE-03, FE-05 | todo |
+| SEC-02 | Revocable session and device secret in SecureStore (roadmap A3) | BE-03, FE-05a, FE-05b | todo |
 | SEC-03 | Integrity tiers enforced | BE-06, QA-08 | todo |
-| SEC-05 | Plausibility checks on Tier B | BE-06 | todo |
-| SEC-06 | 429 and `Retry-After` handled | FE-05 | todo |
+| SEC-05 | Plausibility checks on Tier B | BE-06 | built |
+| SEC-06 | 429 and `Retry-After` handled | FE-05a | built |
 | SEC-07 | Deep links validated; never act without a tap | WB-01, QA-08 | todo |
 | SEC-08 | Structured blocks only; https links | ENG-01, FE-04 | todo |
 | PRIV-01 | Age gate 13+ | BE-10, FE-10 | todo |
@@ -155,7 +155,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | §12 | Design system and components | DS-03, DS-11, DS-12, FE-02a, FE-02b, FE-02c, FE-12 | todo |
 | §15 | Performance budgets (Android now; iPhone and iPad with IOS-06) | QA-01, QA-06, IOS-06 | todo |
 | §19.5 | Data model: each MVP entity is built by the ticket that writes it (BE-02 plan, D1) | BE-02, BE-03, BE-04, BE-05, BE-06, BE-10, BE-11, BE-12, BE-14, BE-15, BE-17, BE-18 | todo |
-| §19.6 | Fake server and scenario switcher | FE-05 | todo |
+| §19.6 | Fake server and scenario switcher | FE-05a, FE-05b, BE-15 | todo |
 | §20 | Analytics events and funnels | FE-21 | todo |
 | §21.1 | Test layers and end-to-end flows (beta on TestFlight with IOS-07) | QA-01, QA-07, IOS-07 | todo |
 | §21.2 | CI/CD, updates, forced update (the App Store release is IOS-08) | FND-02, FND-07a, FND-07b, QA-02, FE-01, FE-21, IOS-08 | todo |

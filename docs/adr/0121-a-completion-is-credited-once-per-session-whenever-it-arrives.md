@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `BE-06` (issue #61) |
 | **Requirements** | STK-01, STK-02, STK-03, XP-01, XP-04, DLY-06, OFF-03, OFF-04, SEC-03, SEC-05; spec §10.1, §19.2, §19.3, §19.5; roadmap §4.3, §7; ADRs 0003, 0004, 0005, 0021, 0024, 0084, 0091, 0092, 0119; `docs/plans/BE-06.md` |

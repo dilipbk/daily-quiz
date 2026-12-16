@@ -250,7 +250,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 
 | ADR | Decision |
 |---|---|
-| 0121 | Proposed: a completion is credited once per session, whenever it arrives, to the local date it finished on; XP and streak days are two ledgers, and the percentile is counted among the date's other ranked players |
+| 0121 | A completion is credited once per session, whenever it arrives, to the local date it finished on; XP and streak days are two ledgers, and the percentile is counted among the date's other ranked players |
 
 ## Component library (FE-02a)
 
