@@ -6,7 +6,7 @@ import { storage } from '../storage';
 
 // Flags and kill switches come from `GET /config`, which works with analytics consent off
 // (ADR 0047). Compiled-in defaults: a feature flag is off, a kill switch is on.
-export const flagDefaults = { explore: false } as const;
+export const flagDefaults = { explore: false, globalDaily: false } as const;
 export type FlagName = keyof typeof flagDefaults;
 
 const parse = (json: string | undefined): Partial<Record<string, boolean>> => {

@@ -11,6 +11,12 @@ export const haptics = {
   selection: () => {
     quiet(Haptics.selectionAsync());
   },
+  correct: () => {
+    quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+  },
+  wrong: () => {
+    quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+  },
 };
 
 export type HapticName = keyof typeof haptics;

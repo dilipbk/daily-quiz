@@ -30,6 +30,7 @@ jest.mock('react-native-reanimated', () => {
     Easing: { inOut: () => undefined },
     FadeIn: builder(),
     FadeInDown: builder(),
+    ZoomIn: builder(),
     FadeOut: builder(),
     // Keeps its frames, so a test can read them.
     Keyframe: function (frames: object) {

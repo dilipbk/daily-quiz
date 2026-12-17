@@ -1,0 +1,202 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type { Block } from '@repo/content-blocks';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { openBrowserAsync } from 'expo-web-browser';
+import { Platform, StyleSheet } from 'react-native';
+import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
+
+import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
+import '../../lib/i18n';
+import { reportError } from '../../lib/reporter';
+import { setFontScale } from '../../set-font-scale';
+
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+jest.mock('../../lib/reporter', () => ({ reportError: jest.fn() }));
+
+const none = { media: [], math: [], code: [] };
+const text = (value: string) => ({ type: 'text' as const, text: value });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setFontScale(1);
+});
+
+describe('AnswerButton (A11Y-01, A11Y-05, A11Y-07)', () => {
+  const answer = (state: AnswerState, onPress = jest.fn()) =>
+    render(
+      <AnswerButton label="Jupiter" state={state} onPress={onPress}>
+        <Text>Jupiter</Text>
+      </AnswerButton>,
+    );
+
+  it.each([
+    ['idle', 'Jupiter', undefined, { disabled: false }],
+    ['locked', 'Jupiter', undefined, { disabled: true, selected: true }],
+    ['correct', 'Correct, your answer. Jupiter.', 'Correct', { disabled: true, selected: true }],
+    [
+      'incorrect',
+      'Incorrect, your answer. Jupiter.',
+      'Incorrect',
+      { disabled: true, selected: true },
+    ],
+    ['revealed', 'Correct answer. Jupiter.', 'Correct answer', { disabled: true }],
+    ['disabled', 'Jupiter', undefined, { disabled: true }],
+  ] as const)('%s says "%s" and shows %s', async (state, name, caption, expected) => {
+    await answer(state);
+    expect(screen.getByRole('button', { name }).props.accessibilityState).toMatchObject(expected);
+    const shown = ['Correct', 'Incorrect', 'Correct answer'].filter((w) => screen.queryByText(w));
+    expect(shown).toEqual(caption ? [caption] : []);
+  });
+
+  it('takes a tap only while it is idle', async () => {
+    const onPress = jest.fn();
+    await answer('idle', onPress);
+    await fireEvent.press(screen.getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await answer('locked', onPress);
+    await fireEvent.press(screen.getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('size and motion', () => {
+  it('an answer is at least 80 pt high on iPhone and 88 dp on Android (A11Y-07)', async () => {
+    await render(
+      <AnswerButton label="Jupiter" state="idle" onPress={jest.fn()}>
+        <Text>Jupiter</Text>
+      </AnswerButton>,
+    );
+    const minHeight = Platform.OS === 'android' ? 88 : 80;
+    expect(screen.getByRole('button').children[0]).toHaveStyle({ minHeight });
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])('with Reduce Motion %s, the mark of a result grows: %s (A11Y-04)', async (reduced, grows) => {
+    jest.mocked(useReducedMotion).mockReturnValue(reduced);
+    await render(
+      <AnswerButton label="Jupiter" state="correct" onPress={jest.fn()}>
+        <Text>Jupiter</Text>
+      </AnswerButton>,
+    );
+    const entering = screen.container
+      .queryAll(({ props }) => props.entering !== undefined)
+      .map(({ props }) => props.entering as unknown);
+    expect(entering).toHaveLength(2);
+    expect(entering.includes(ZoomIn)).toBe(grows);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+  });
+
+  it('the explanation rises into place, and only fades under Reduce Motion (A11Y-04)', async () => {
+    const panel = (
+      <ExplanationPanel correct answer="Jupiter" blocks={[]} renderings={none} sources={[]} />
+    );
+    // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
+    const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
+    await render(panel);
+    expect(entersWith(FadeInDown)).toBe(true);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await render(panel);
+    expect(entersWith(FadeIn)).toBe(true);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+  });
+});
+
+describe('ExplanationPanel (PLAY-06, SEC-08)', () => {
+  const source = { title: 'Pacific Ocean', url: 'https://en.wikipedia.org/wiki/Pacific_Ocean' };
+  const panel = (sources: (typeof source)[]) =>
+    render(
+      <ExplanationPanel
+        correct={false}
+        answer="Jupiter"
+        blocks={[{ type: 'paragraph', children: [text('It turns fastest.')] }]}
+        renderings={none}
+        sources={sources}
+      />,
+    );
+
+  it('names the result once, in its heading', async () => {
+    await panel([source]);
+    expect(screen.getByRole('header', { name: 'Incorrect. The answer is Jupiter.' })).toBeTruthy();
+  });
+
+  it('opens a source in the in-app browser, and reports a browser that fails', async () => {
+    jest.mocked(openBrowserAsync).mockRejectedValue(new Error('No browser'));
+    await panel([source]);
+    await fireEvent.press(screen.getByRole('link', { name: 'Source: Pacific Ocean' }));
+    expect(openBrowserAsync).toHaveBeenCalledWith(source.url);
+    await waitFor(() => {
+      expect(reportError).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('lists several sources under a heading', async () => {
+    await panel([source, { title: 'Oceans', url: 'https://example.org/oceans' }]);
+    expect(screen.getByText('Sources')).toBeTruthy();
+    expect(
+      screen.getAllByRole('link').map((link) => link.props.accessibilityLabel as string),
+    ).toEqual(['Pacific Ocean', 'Oceans']);
+  });
+});
+
+describe('Blocks (§11.3)', () => {
+  const code = { type: 'code' as const, language: 'python', source: 'if x:\n  go()' };
+  const lines = [
+    [
+      { text: 'if', kind: 'keyword' },
+      { text: ' x:', kind: 'a_new_kind' },
+    ],
+    [{ text: '  go()', kind: 'function' }],
+  ];
+  const keyword = () =>
+    StyleSheet.flatten(screen.getByText('if').props.style as object) as { fontWeight?: number };
+
+  it('draws a listing line by line, with keywords bold and an unknown kind plain', async () => {
+    await render(<Blocks blocks={[code]} renderings={{ ...none, code: [{ ...code, lines }] }} />);
+    expect(screen.getByLabelText('Code, Python')).toBeTruthy();
+    expect(screen.getByText('if x:')).toBeTruthy();
+    expect(screen.getByText('  go()')).toBeTruthy();
+    expect(keyword().fontWeight).toBe(700);
+  });
+
+  it('draws the source when the listing was never rendered', async () => {
+    await render(<Blocks blocks={[code]} renderings={none} />);
+    expect(screen.getByText('if x:')).toBeTruthy();
+    expect(screen.getByText('  go()')).toBeTruthy();
+  });
+
+  it.each<[Block, string]>([
+    [{ type: 'quote', children: [text('To be')] }, 'To be'],
+    [
+      {
+        type: 'paragraph',
+        children: [
+          text('See '),
+          { type: 'link', href: 'https://example.org', children: [text('this')] },
+        ],
+      },
+      'See this',
+    ],
+    [
+      {
+        type: 'list',
+        ordered: false,
+        items: [{ children: [text('One')] }, { children: [text('Two')] }],
+      },
+      'One\nTwo',
+    ],
+    [{ type: 'math', latex: 'x^2' }, 'x^2'],
+    [{ type: 'image', assetId: 'map', alt: 'A map of a river' }, 'A map of a river'],
+    [{ type: 'audio', assetId: 'song', transcript: 'A bird sings' }, 'A bird sings'],
+  ])('says the words of a block it cannot draw yet: %j', async (block, words) => {
+    await render(<Blocks blocks={[block]} renderings={none} />);
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(wordsOf([block], none)).toBe(words);
+  });
+
+  it('reads maths by its spoken form', () => {
+    const math = { latex: 'x^2', svg: '<svg/>', widthEx: 1, heightEx: 1, speech: 'x squared' };
+    expect(wordsOf([{ type: 'math', latex: 'x^2' }], { ...none, math: [math] })).toBe('x squared');
+  });
+});

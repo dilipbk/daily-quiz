@@ -8,6 +8,12 @@ import { Button, Text } from '../../design-system/components';
 import { storage } from '../../lib/storage';
 import { buttonEntry } from './entries/button';
 import { partsEntry } from './entries/parts';
+import {
+  answerButtonEntry,
+  codeEntry,
+  explanationPanelEntry,
+  questionViewEntry,
+} from './entries/question';
 import { skeletonEntry } from './entries/skeleton';
 import { emptyStateEntry, errorStateEntry } from './entries/states';
 import { offlineBannerEntry, toastEntry } from './entries/toast';
@@ -22,6 +28,10 @@ export const entries: Record<string, GalleryEntry> = {
   toast: toastEntry,
   'offline-banner': offlineBannerEntry,
   parts: partsEntry,
+  'question-view': questionViewEntry,
+  code: codeEntry,
+  'answer-button': answerButtonEntry,
+  'explanation-panel': explanationPanelEntry,
 };
 
 // Found in no production export: the README's gallery section says how to search for it.

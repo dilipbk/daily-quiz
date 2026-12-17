@@ -10,15 +10,25 @@ import { useLargeText } from '../../design-system/use-large-text';
 import { setFontScale } from '../../set-font-scale';
 import { entries, galleryMarker } from '.';
 
-// Spec §12.9's FE-02 list, as far as FE-02a builds it.
-const built = ['button', 'skeleton', 'empty-state', 'error-state', 'toast', 'offline-banner'];
+// Spec §12.9's FE-02 list, as far as FE-02a and FE-02b build it.
+const built = [
+  'button',
+  'skeleton',
+  'empty-state',
+  'error-state',
+  'toast',
+  'offline-banner',
+  'question-view',
+  'answer-button',
+  'explanation-panel',
+];
 
 const cases = Object.entries(entries).flatMap(([name, entry]) =>
   Object.entries(entry).map(([state, draw]) => [`${name}: ${state}`, draw] as const),
 );
 
 describe('the gallery (§12.9, ADR 0043)', () => {
-  it('has an entry for every component FE-02a builds', () => {
+  it('has an entry for every component that is built', () => {
     expect(Object.keys(entries)).toEqual(expect.arrayContaining(built));
   });
 

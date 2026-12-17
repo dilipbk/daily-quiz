@@ -14,6 +14,7 @@ export const skeletonEntry: GalleryEntry = {
       />
     </Frame>
   ),
+  quiz: () => <Skeleton shape="quiz" />,
   'list rows': () => <Skeleton shape="rows" />,
   'text lines': () => <Skeleton shape="text" />,
 };

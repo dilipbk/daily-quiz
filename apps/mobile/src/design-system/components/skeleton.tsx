@@ -39,7 +39,7 @@ export function useSlowLoad(loading: boolean, attempt: number): SlowStage {
 }
 
 export interface SkeletonProps {
-  shape: 'card' | 'rows' | 'text';
+  shape: 'card' | 'quiz' | 'rows' | 'text';
   slow?: Exclude<SlowStage, 'timedOut'>;
   onRetry?: () => void;
 }
@@ -88,6 +88,15 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
             {line('40%')}
           </>
         )}
+        {shape === 'quiz' && (
+          <>
+            <Block style={styles.picture} />
+            {loadingLine}
+            {['a', 'b', 'c', 'd'].map((answer) => (
+              <Block key={answer} style={styles.answer} />
+            ))}
+          </>
+        )}
         {shape === 'rows' &&
           (['60%', '75%', '50%'] as const).map((width, index) => (
             <Fragment key={width}>
@@ -128,6 +137,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   fill: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.colors.surfaceSunken },
   picture: { height: theme.size.avatarXl, borderRadius: theme.radius.md },
+  answer: { height: theme.size.answerSessionIphone, borderRadius: theme.radius.lg },
   avatar: {
     width: theme.size.avatarMd,
     height: theme.size.avatarMd,

@@ -63,6 +63,7 @@ Everything that needs an account waits for the EAS half of FND-05: `eas.json`, t
 - **Strings.** Every string is an ICU message in `src/lib/i18n/locales/en.json`. The pseudo-locale is `en-XA`: set an Android device to it, pick it in the developer menu, or set `EXPO_PUBLIC_LOCALE=en-XA`.
 - **Flags.** `useFlag(name)` reads the flags of `GET /config` (ADR 0047), kept on the device. A new flag gets a default in `src/lib/flags/flags.ts`.
 - **Errors.** Every route file exports `ErrorBoundary` from `src/lib/errors`; a test in `packages/config/tests` fails when one doesn't.
+- **Play a quiz.** The Global Daily is behind the `globalDaily` flag, off by default. In the developer menu turn the flag on and pick New player as the data source; Today then shows Play.
 - **Developer menu.** Profile, then Developer, or `dailyquiz://dev`; not in production. Theme, language, flag overrides, the data source and the identity (development builds), a test error, and the Hermes checks.
 - **Data source.** The developer menu answers from the real API or from a scenario of the fake server (ADR 0042). In a scenario the app never touches SecureStore.
 - **Server data.** Queries are kept for 7 days and restored before the first render (ADR 0122). Mark one that must not be written with `meta: { persist: false }`.
