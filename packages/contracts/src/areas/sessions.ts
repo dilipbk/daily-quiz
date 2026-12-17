@@ -159,9 +159,10 @@ const answerEntrySchema = z.strictObject({
   elapsedMs: z.int().min(0).max(maxQuestionMs),
   /**
    * Whether the answer is scored against the question's Standard limit (D13, ADR 0084). `true` in
-   * a timed play mode whatever the player's timer setting (A11Y-08), Untimed included: a correct
-   * answer gets the speed bonus for the time left on that limit, and none after it. `false` in a
-   * play mode with no timer, which is Relaxed (PLAY-02) today: no limit, and so no speed bonus.
+   * a timed play mode, Standard or Practice (ADR 0124), whatever the player's timer setting
+   * (A11Y-08), Untimed included: a correct answer gets the speed bonus for the time left on that
+   * limit, and none after it. `false` in a play mode with no timer, which is Relaxed (PLAY-02)
+   * today: no limit, and so no speed bonus.
    */
   timed: z.boolean(),
   /** Whole milliseconds the question spent paused, for the plausibility check (spec §10.3). */
