@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-11-14 |
 | **Ticket** | `FND-03` |
+| **Amended** | 2026-12-18, FE-02b (pull request 192, ADR 0123): a ticket's component is done when its gallery entry shows every state that ticket builds, not every state of §12.9. |
 | **Requirements** | Spec §12.9, §18.2, §21.1; roadmap §3.1 (Component workbench), §3.3 A5, §7 |
 
 ## Context

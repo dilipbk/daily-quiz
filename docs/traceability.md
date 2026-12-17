@@ -13,8 +13,8 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 |---|---|---|---|
 | DLY-01 | One Global Daily per date, 8 questions, ≥ 5 domains, easy to hard | BE-05, CT-04 | todo |
 | DLY-02 | Unlocks at local midnight; same set everywhere | BE-05, FE-06 | todo |
-| DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-06, FE-15 | todo |
-| DLY-04 | Today card: available, in progress, completed, next unlock | FE-06 | todo |
+| DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-03, FE-06, FE-12, FE-16 | todo |
+| DLY-04 | Today card: available, in progress, completed, next unlock | FE-02c, FE-03, FE-06 | todo |
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
 | DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | todo |
@@ -57,9 +57,9 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | EXP-06 | Rule-based ranking with ~20% exploration | BE-19 | todo |
 | PLAY-01 | Quiz detail | FE-15 | todo |
 | PLAY-02 | Standard, Relaxed, Practice | BE-13b, FE-15 | todo |
-| PLAY-03 | Sessions follow spec §10 | FE-03 | todo |
+| PLAY-03 | Sessions follow spec §10 | FE-02b, FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
-| PLAY-06 | Explanation and sources on every question | FE-02b, CT-02 | todo |
+| PLAY-06 | Explanation and sources on every question | FE-02b, FE-04, CT-02 | todo |
 | PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
 | QT-01 | Question types as registry modules | ENG-02, FE-04 | todo |
 | QT-02 | Deterministic graders on shared fixtures | ENG-02, FND-05b | todo |
@@ -98,7 +98,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
 | A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c | todo |
-| A11Y-02 | Focus moves to the question; result announced | FE-03 | todo |
+| A11Y-02 | Focus moves to the question; result spoken once | FE-02b, FE-03 | todo |
 | A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
 | A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | todo |
@@ -148,11 +148,11 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Spec section | Scope | Tickets | Status |
 |---|---|---|---|
 | §7.11 | Settings groups | FE-20 | todo |
-| §10 | Session engine: states, timing, rhythm, scoring, persistence, preloading | ENG-02, FE-03 | todo |
+| §10 | Session engine: states, timing, rhythm, scoring, persistence, preloading | ENG-02, FE-02b, FE-03 | todo |
 | §11.1–11.3 | Content model, versioning, rich blocks | ENG-01, BE-04 | built |
 | §11.5 | Ratings and the ~70% target | BE-18 | todo |
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |
-| §12 | Design system and components | DS-03, DS-11, DS-12, FE-02a, FE-02b, FE-02c, FE-12 | todo |
+| §12 | Design system and components | DS-03, DS-11, DS-12, FE-02a, FE-02b, FE-02c, FE-03, FE-04, FE-12 | todo |
 | §15 | Performance budgets (Android now; iPhone and iPad with IOS-06) | QA-01, QA-06, IOS-06 | todo |
 | §19.5 | Data model: each MVP entity is built by the ticket that writes it (BE-02 plan, D1) | BE-02, BE-03, BE-04, BE-05, BE-06, BE-10, BE-11, BE-12, BE-14, BE-15, BE-17, BE-18 | todo |
 | §19.6 | Fake server and scenario switcher | FE-05a, FE-05b, BE-15 | todo |
