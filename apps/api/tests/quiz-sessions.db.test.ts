@@ -181,7 +181,7 @@ describe('PLAY-02: starting a quiz', () => {
     expect((await start(player, 'practice')).id).not.toBe(replay.id);
   });
 
-  it('an expired play is replaced, and its late completion still counts as the first play', async () => {
+  it('an expired first play is replaced, and its late completion still completes the quiz', async () => {
     const player = await guest();
     const left = await start(player, 'standard');
     clock.ms = NOW + 30 * DAY - 1;

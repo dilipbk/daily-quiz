@@ -7,7 +7,7 @@
 | **Ticket** | `BE-13b` (issue #164) |
 | **Requirements** | PLAY-02, STK-01, XP-01; spec §6.4, §10.1, §10.3, §10.5, §10.6, §11.2, D13; roadmap §4.3, §7; ADRs 0004, 0024, 0084, 0093, 0114, 0115, 0116, 0119, 0121; `docs/plans/BE-13b.md` |
 
-> Adds quizzes to what ADR 0119 decided for a Global Daily. Settles ADR 0084's open point on Practice, as ADR 0116 (decision 4) ruled it.
+> Adds quizzes to what ADR 0119 decided for a Global Daily. Settles ADR 0084's open point on Practice, as ADR 0116 (decision 4) ruled it. `liveQuizSet` takes the place of `quizQuestionIds`, which ADR 0114 (decision 1) names.
 
 ## Context
 
@@ -35,7 +35,8 @@ A *first play* is a session in Standard or Relaxed.
 3. **A session expires 30 days after it is made, in every mode** (the owner's ruling, 2026-12-17). That bounds resuming and get-or-create only: a late completion still counts (ADR 0121).
 4. **A session stores pins, not questions.** `question_pins` holds the rules and each question's id, version, multiplier and Standard limit, in play order. The set is rebuilt from the publications those versions name, which are never changed or deleted.
 5. **A correction or a retirement doesn't reach a session that exists.** It is returned, playable and graded as it was made (spec §11.2). A new session gets the corrected question, and `404 not_found` once the quiz or one of its questions is retired, Practice included.
-6. **The mode decides whether an answer is timed, not the device.** Standard and Practice are timed and Relaxed is not. An answer that says otherwise is graded by the mode and recorded as `timed_mismatch`.
+6. **No server flag.** As for the Global Daily (ADR 0119, decision 10), retiring a quiz is the way to stop it.
+7. **The mode decides whether an answer is timed, not the device.** Standard and Practice are timed and Relaxed is not. An answer that says otherwise is graded by the mode and recorded as `timed_mismatch`.
 
 ## Alternatives considered
 
@@ -53,6 +54,7 @@ A *first play* is a session in Standard or Relaxed.
 ## Consequences
 
 - A first play that expired and the one that replaced it can both be completed, each for full XP: one more per quiz in 30 days at most. Accepted, as ADR 0121 accepts late days.
+- A tampered app can fill missed days more easily than ADR 0121 says. It could do so only with a daily it fetched while that daily was open; now it can also open several quizzes of five or more questions and complete each with a time on a different later day. It still gains nothing but its own streak and the XP those quizzes earn anyway.
 - A player who left a quiz on one device starts it from question 1 on another: the server holds no answers before completion.
 - The app must send its outbox before it asks for Practice, and treat `quiz_not_completed` as a reason to do so.
 - A second device learns that a quiz is completed only when the player taps it: no endpoint reads a player's quiz states yet.

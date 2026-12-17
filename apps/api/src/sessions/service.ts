@@ -25,7 +25,7 @@ import { lockPlayer } from '../players/index.ts';
 import { appendCredit, progressOf } from '../progress/index.ts';
 import { creditedInstant, isRanked, isTimed, signalsOf } from './plausibility.ts';
 import * as queries from './queries.ts';
-import { decide } from './quiz-attempts.ts';
+import { sessionToPlay } from './quiz-attempts.ts';
 
 /**
  * The player's session of a Global Daily or a quiz, made on the first call (ADR 0119, ADR 0124).
@@ -72,7 +72,7 @@ async function createQuizSession(
   nowMs: number,
 ): Promise<Session> {
   const { quizId, mode } = asked;
-  const found = decide(await queries.findQuizSessions(db, playerId, quizId), mode, nowMs);
+  const found = sessionToPlay(await queries.findQuizSessions(db, playerId, quizId), mode, nowMs);
   if ('refused' in found) throw new ApiError(found.refused);
   if ('held' in found) {
     const { questionPins, completion } = found.held;

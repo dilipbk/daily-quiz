@@ -1,6 +1,6 @@
 import type { PlayMode } from '@repo/contracts';
 import { describe, expect, it } from 'vitest';
-import { decide } from '../src/sessions/quiz-attempts.ts';
+import { sessionToPlay } from '../src/sessions/quiz-attempts.ts';
 
 // ADR 0124: what a request to play a quiz gets, from the player's sessions of it.
 
@@ -24,18 +24,23 @@ const play = (
 describe('ADR 0124: the session a request for a quiz gets', () => {
   it.each([
     ['standard', 'no session', [], { attempt: 1 }],
-    ['relaxed', 'an expired play', [play('standard', 1, 'expired')], { attempt: 2 }],
-    ['relaxed', 'an open Standard play', [play('standard', 1, 'open')], { held: 1 }],
-    ['standard', 'a completed play', [play('relaxed', 1, 'completed')], { held: 1 }],
+    ['relaxed', 'an expired first play', [play('standard', 1, 'expired')], { attempt: 2 }],
+    ['relaxed', 'an open first play in Standard', [play('standard', 1, 'open')], { held: 1 }],
+    ['standard', 'a completed first play', [play('relaxed', 1, 'completed')], { held: 1 }],
     [
       'standard',
-      'a completed play and an open replay',
+      'a completed first play and an open replay',
       [play('standard', 1, 'completed', 2), play('practice', 2, 'open')],
       { held: 1 },
     ],
     ['practice', 'no session', [], { refused: 'quiz_not_completed' }],
-    ['practice', 'an open play', [play('standard', 1, 'open')], { refused: 'quiz_not_completed' }],
-    ['practice', 'a completed play', [play('standard', 1, 'completed')], { attempt: 2 }],
+    [
+      'practice',
+      'an open first play',
+      [play('standard', 1, 'open')],
+      { refused: 'quiz_not_completed' },
+    ],
+    ['practice', 'a completed first play', [play('standard', 1, 'completed')], { attempt: 2 }],
     [
       'practice',
       'an open replay',
@@ -57,18 +62,18 @@ describe('ADR 0124: the session a request for a quiz gets', () => {
     // Attempt 1 expired, attempt 2 was started, then attempt 1's completion arrived.
     [
       'standard',
-      'an open play and an older one completed late',
+      'an open first play and an older one completed late',
       [play('relaxed', 2, 'open'), play('standard', 1, 'completed', 2)],
       { held: 1 },
     ],
     [
       'practice',
-      'an open play and an older one completed late',
+      'an open first play and an older one completed late',
       [play('relaxed', 2, 'open'), play('standard', 1, 'completed', 2)],
       { attempt: 3 },
     ],
   ] as const)('%s with %s', (mode, _sessions, rows, expected) => {
-    const found = decide(rows, mode, NOW);
+    const found = sessionToPlay(rows, mode, NOW);
     expect('held' in found ? { held: found.held.attempt } : found).toEqual(expected);
   });
 });

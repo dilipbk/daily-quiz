@@ -61,7 +61,6 @@ export async function insertDailySession(
 const quizRow = {
   id: sessions.id,
   mode: sessions.mode,
-  attempt: sessions.attempt,
   // Never null for a quiz: the table's check holds them.
   quizId: sql<string>`${sessions.quizId}`,
   quizVersion: sql<number>`${sessions.quizVersion}`,
@@ -73,14 +72,14 @@ const quizRow = {
 export type QuizSessionRow = Awaited<ReturnType<typeof findQuizSessions>>[number];
 
 /**
- * The two of the player's sessions of a quiz that decide what a request gets: the play in Standard
- * or Relaxed, a completed one before any other, and the newest replay in Practice.
+ * The player's sessions of a quiz that can decide what a request gets: of the first plays and of
+ * the Practice sessions, the newest completed one and the newest that is not.
  */
 export function findQuizSessions(executor: Executor, playerId: string, quizId: string) {
-  const isReplay = sql`${sessions.mode} = 'practice'`;
-  const isCompletedPlay = sql`${sessions.mode} <> 'practice' AND ${completions.sessionId} IS NOT NULL`;
+  const isPractice = sql`${sessions.mode} = 'practice'`;
+  const isCompleted = sql`${completions.sessionId} IS NOT NULL`;
   return executor
-    .selectDistinctOn([isReplay], {
+    .selectDistinctOn([isPractice, isCompleted], {
       ...quizRow,
       lastAttempt: sql<number>`max(${sessions.attempt}) OVER ()`,
       completion: { result: completions.result },
@@ -88,7 +87,7 @@ export function findQuizSessions(executor: Executor, playerId: string, quizId: s
     .from(sessions)
     .leftJoin(completions, eq(completions.sessionId, sessions.id))
     .where(and(eq(sessions.playerId, playerId), eq(sessions.quizId, quizId)))
-    .orderBy(isReplay, desc(isCompletedPlay), desc(sessions.attempt));
+    .orderBy(isPractice, isCompleted, desc(sessions.attempt));
 }
 
 /** The new session, or nothing when another request took the attempt. */
