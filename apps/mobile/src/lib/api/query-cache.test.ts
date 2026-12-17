@@ -111,6 +111,14 @@ describe('the persisted query cache (OFF-07, ADR 0122)', () => {
     expect(launch().queryClient.getQueryData(['newer'])).toBeUndefined();
   });
 
+  it('OFF-07: a restored query that no screen shows is kept for the 7 days', async () => {
+    await saveQuery(launch(), 'daily');
+    const second = launch();
+    await jest.advanceTimersByTimeAsync(6 * day);
+    await saveQuery(second, 'other');
+    expect(launch().queryClient.getQueryData(['daily'])).toBe('saved daily');
+  });
+
   it('OFF-07: a saved query outlives a refetch that fails', async () => {
     const first = launch();
     await saveQuery(first, 'daily');
@@ -130,13 +138,25 @@ describe('the persisted query cache (OFF-07, ADR 0122)', () => {
       .getMutationCache()
       .build(app.queryClient, { mutationFn: () => Promise.resolve('mutated') })
       .execute(undefined);
+    // Of two in one scope, the second is paused until the first ends.
+    for (const variables of ['running', 'paused']) {
+      void app.queryClient
+        .getMutationCache()
+        .build<unknown, Error, string, unknown>(app.queryClient, {
+          scope: { id: 'one at a time' },
+          mutationFn: () => new Promise(() => undefined),
+        })
+        .execute(variables);
+    }
     await saveQuery(app, 'failed', () => Promise.reject(new Error('down')));
     await saveQuery(app, 'private', undefined, { persist: false });
     await saveQuery(app, 'public');
 
     const written = onDisk();
     expect(written).toContain('saved public');
-    for (const word of ['mutated', 'failed', 'private']) expect(written).not.toContain(word);
+    for (const word of ['mutated', 'paused', 'failed', 'private']) {
+      expect(written).not.toContain(word);
+    }
   });
 
   it('a file that cannot be read is dropped', () => {
