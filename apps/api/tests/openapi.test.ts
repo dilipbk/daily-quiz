@@ -23,7 +23,7 @@ const info = {
 
 /** The real app, as `main.ts` builds it, on a fixed clock. */
 function openApiApp(options: Partial<AppOptions> = {}) {
-  return createApp({ commit: 'abc1234', now: () => NOW, ...options });
+  return createApp({ commit: 'abc1234', now: () => NOW, monotonicNow: () => 0, ...options });
 }
 
 /** What @hono/node-server gives a request beside it: the socket it came in on. */

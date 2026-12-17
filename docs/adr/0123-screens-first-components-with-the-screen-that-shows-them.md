@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-17 |
 | **Ticket** | `FE-02b` (issue #171) |
 | **Requirements** | Spec §12.9; roadmap §2 (rule 2), §6 (FE-02b, FE-02c, FE-03, FE-04, FE-06), §7; amends ADR 0043 |
