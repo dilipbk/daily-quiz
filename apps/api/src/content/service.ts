@@ -29,7 +29,7 @@ import * as z from 'zod';
 import { cardOf, decodeCursor, difficulties, encodeCursor } from './catalogue.ts';
 import type { QuizCard } from './catalogue.ts';
 import type { MediaStore } from './media-store.ts';
-import { questionSetOf } from './snapshot.ts';
+import { questionSetOf, standardLimitOf } from './snapshot.ts';
 import type { ContentFolder } from '@repo/content-tools/node';
 import {
   dailySetSchema,
@@ -442,15 +442,14 @@ export async function publishQuiz(
   // The timing values are the config's, which are constants until a store holds them (ADR 0088).
   const card = cardOf(
     rows.data.map(({ published, difficulty, regionTags }) => {
-      const { question, renderings } = published as StoredQuestion;
+      const stored = published as StoredQuestion;
       return {
-        type: question.type,
-        hasMediaOrMath: renderings.math.length + renderings.media.length > 0,
+        type: stored.question.type,
+        limitMs: standardLimitOf(stored, specTimingConfig),
         difficulty,
         regionTags: regionTags ?? [],
       };
     }),
-    specTimingConfig,
   );
   const questionRefs = rows.data.map(({ id, version }) => ({ id, version }));
   const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs, card };

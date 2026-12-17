@@ -3,7 +3,7 @@ import { questionSetFixture } from '@repo/contracts/fixtures';
 import { describe, expect, it } from 'vitest';
 import { defaultConfigValues } from '../src/config/values.ts';
 import type { StoredQuestion } from '../src/content/index.ts';
-import { questionSetOf } from '../src/content/snapshot.ts';
+import { questionSetOf, standardLimitOf } from '../src/content/snapshot.ts';
 
 // BE-05, ADR 0024 S3: a set freezes each question's multiplier and Standard limit, and its rules.
 
@@ -41,5 +41,28 @@ describe('ADR 0024 S3: the snapshot of a set', () => {
     const { tunables } = defaultConfigValues;
     const scoring = { ...tunables.scoring, basePoints: tunables.scoring.basePoints + 1 };
     expect(questionSetOf(rows, { ...tunables, scoring }).rules.scoring).toEqual(scoring);
+  });
+});
+
+describe("spec §10.3: a question's Standard limit, for its card and for play", () => {
+  const { timing } = defaultConfigValues.tunables;
+  const stored = (id: string): StoredQuestion => {
+    const row = rows.find((held) => held.stored.id === id);
+    if (row === undefined) throw new Error(`The fixture has no question "${id}".`);
+    return row.stored;
+  };
+
+  it('is 10 s more with an image or a formula in the prompt or the answers', () => {
+    expect(standardLimitOf(stored('q-largest-ocean'), timing)).toBe(20_000);
+    expect(standardLimitOf(stored('q-which-is-a-mammal'), timing)).toBe(30_000);
+    expect(standardLimitOf(stored('q-solve-for-x'), timing)).toBe(40_000);
+  });
+
+  it('is no longer for an image in the explanation, which the clock never runs on', () => {
+    const plain = stored('q-largest-ocean');
+    const { renderings } = stored('q-which-is-a-mammal');
+    expect(renderings.media).not.toEqual([]);
+    const explained = { ...plain, explanation: { ...plain.explanation, renderings } };
+    expect(standardLimitOf(explained, timing)).toBe(20_000);
   });
 });
