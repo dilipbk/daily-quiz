@@ -343,7 +343,7 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
   });
 
   it('refuses a picture with a variant over 150,000 bytes, and stores nothing of it', async () => {
-    await media.put('originals/noise', await picture(255), 'image/png');
+    await media.put('originals/noise', await picture(255, 1200), 'image/png');
     await store('too-heavy', imageChoice(['noise', 'noise']));
     const [assets, keys] = [await rows('media_assets'), media.keys().length];
     await expect(
@@ -361,7 +361,8 @@ describe("spec §15.2, ADR 0059: an image over 150 KB can't be published", () =>
       'that is a GIF',
       'a-gif',
       async () =>
-        sharp(await picture(24))
+        // Tiny: the format is checked before any encoding, and a GIF of a full picture takes 15 s under load.
+        sharp(await picture(24, 64))
           .gif()
           .toBuffer(),
       /PNG/,
