@@ -54,10 +54,17 @@ describe('ADR 0124: the session a request for a quiz gets', () => {
       [play('standard', 1, 'completed', 2), play('practice', 2, 'expired')],
       { attempt: 3 },
     ],
+    // Attempt 1 expired, attempt 2 was started, then attempt 1's completion arrived.
+    [
+      'standard',
+      'an open play and an older one completed late',
+      [play('relaxed', 2, 'open'), play('standard', 1, 'completed', 2)],
+      { held: 1 },
+    ],
     [
       'practice',
-      'a late completion under a newer open play',
-      [play('standard', 1, 'completed', 2)],
+      'an open play and an older one completed late',
+      [play('relaxed', 2, 'open'), play('standard', 1, 'completed', 2)],
       { attempt: 3 },
     ],
   ] as const)('%s with %s', (mode, _sessions, rows, expected) => {

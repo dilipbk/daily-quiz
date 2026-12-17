@@ -28,9 +28,11 @@ A *first play* is a session in Standard or Relaxed.
    | Practice | Completed, and Practice open and not expired | That Practice session |
    | Practice | Completed, and no such session | A new Practice session |
 
+   A completed first play wins over an open one. A player can have both: a first play expires, another is started, and then the first one's completion arrives late. The open one can still be completed (ADR 0121), but is no longer returned.
+
    "Completed" is per quiz, not per version: a new version of a completed quiz is played in Practice.
 2. **The unique key is player, quiz and attempt.** Attempts count from 1. The handler reads the sessions that decide, applies the table in a pure function, and inserts the next attempt with `ON CONFLICT DO NOTHING`. No row means another request won, so it starts again from the read. As in ADR 0119 (decision 6), there is no transaction and no player lock.
-3. **A session expires 30 days after it is made, in every mode.** That bounds resuming and get-or-create only: a late completion still counts (ADR 0121).
+3. **A session expires 30 days after it is made, in every mode** (the owner's ruling, 2026-12-17). That bounds resuming and get-or-create only: a late completion still counts (ADR 0121).
 4. **A session stores pins, not questions.** `question_pins` holds the rules and each question's id, version, multiplier and Standard limit, in play order. The set is rebuilt from the publications those versions name, which are never changed or deleted.
 5. **A correction or a retirement doesn't reach a session that exists.** It is returned, playable and graded as it was made (spec §11.2). A new session gets the corrected question, and `404 not_found` once the quiz or one of its questions is retired, Practice included.
 6. **The mode decides whether an answer is timed, not the device.** Standard and Practice are timed and Relaxed is not. An answer that says otherwise is graded by the mode and recorded as `timed_mismatch`.

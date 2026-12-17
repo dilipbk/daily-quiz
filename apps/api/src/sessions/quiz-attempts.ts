@@ -12,8 +12,8 @@ export interface QuizAttempt {
 
 /**
  * What a request to play a quiz gets (ADR 0124): a session the player holds, a new one under the
- * next attempt, or a refusal. `rows` has at most one play in Standard or Relaxed, a completed one
- * before any other, and at most one replay in Practice, the newest.
+ * next attempt, or a refusal. A completed first play wins over an open one: a play that expired can
+ * be completed late, after another was started.
  */
 export function decide<T extends QuizAttempt>(
   rows: readonly T[],
@@ -21,7 +21,8 @@ export function decide<T extends QuizAttempt>(
   nowMs: number,
 ): { held: T } | { attempt: number } | { refused: 'quiz_not_completed' } {
   const isOpen = (row: T) => row.completion === null && row.expiresAt.getTime() > nowMs;
-  const play = rows.find((row) => row.mode !== 'practice');
+  const plays = rows.filter((row) => row.mode !== 'practice');
+  const play = plays.find((row) => row.completion !== null) ?? plays[0];
   const replay = rows.find((row) => row.mode === 'practice');
   const next = { attempt: (rows[0]?.lastAttempt ?? 0) + 1 };
 
