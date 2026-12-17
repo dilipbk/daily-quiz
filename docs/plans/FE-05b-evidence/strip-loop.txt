@@ -1,0 +1,33 @@
+The offline strip that kept its space and was not drawn: cause and counts (2026-12-16).
+
+Android 16 emulator, debug build, 10 busy loops on its 4 cores. x = still not drawn 5 s after the
+first look, . = drawn. Without that load StretchInY had 0 misses in 75 tries, each after a theme
+change. 25 more tries without one are void: 3 showed no strip and no gap, which is not this fault,
+but another test was driving the same emulator at the time.
+"Today" is the real screen with airplane mode. "Harness" shows 8 strips at once; they miss together.
+
+Before (StretchInY)
+  Today                          7 of 40   ..x....x.....xx.......x..........x.....x
+  Harness                        6 of 40   ......x.x...x....xx................x....
+  Harness, without a58e8d2       8 of 40   ..x..x...x.x.......x..........xx..x.....
+  Harness, beside the fix        5 of 30   ...x.x.........x.....x.......x
+After (keyframes that set the opacity)
+  Harness                        0 of 60
+  Today                          0 of 60
+  Today, the code as merged      0 of 30
+iPhone 17 simulator, no load, a theme change before each try
+  Today                          0 of 20
+  The strip was shown by telling the app it was offline, not by the network. Two earlier iPhone
+  loops are void (19 of 40 and 18 of 20 had no strip yet when pictured): that harness stacked a new
+  Today screen for each try. The strip came up later, and in time once the harness stopped stacking.
+
+Cause. At the 10 misses inspected, the window manager's view dump shows the strip at alpha 0, scaleY 1. A probe
+that also animates scaleX to 0.5 was missed 5 times in 40, each time at alpha 0, scaleX 0.5: the
+animation reached the view, and only its opacity was lost. Reanimated 4.7.1 mounts an entering view
+at opacity 0 and gives the opacity back in the first frame only. On a busy device that frame can
+land before the mount that hides the view. StretchInY sets no opacity, so no later frame showed it.
+Fixed upstream in 4.7.2 (software-mansion/react-native-reanimated pull request 10817).
+
+The app's other entry animations set the opacity in every frame. With the strip's content, on 4.7.1:
+  FadeIn (empty and error states)   0 of 40
+  FadeInDown (toast)                0 of 40
