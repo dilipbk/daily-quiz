@@ -30,9 +30,9 @@ import { progressSchema } from './progress.ts';
  * Earth is accepted, which is how a daily is prefetched (DLY-07); any other date answers
  * `daily_not_available`, as a date with no daily does (ADR 0119).
  *
- * A quiz has one open session per player (ADR 0124). One that is open is returned in the mode it
- * began in, whatever mode is asked. Once the quiz is completed, `standard` and `relaxed` return
- * that completed session and `practice` starts a replay; before that, `practice` answers
+ * A quiz is first played in `standard` or `relaxed`, and either one returns the open session of the
+ * other, in the mode it began in (ADR 0124). Once the quiz is completed, both return that completed
+ * session, and `practice` returns the open replay or starts one. Before that, `practice` answers
  * `quiz_not_completed`, which a completion still in the outbox can cause.
  *
  * A challenge's session comes from accepting the challenge (BE-15).

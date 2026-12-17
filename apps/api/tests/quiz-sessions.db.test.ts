@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { completionResultSchema, sessionSchema } from '@repo/contracts';
+import { completionResultSchema, quizSchema, sessionSchema } from '@repo/contracts';
 import type { Completion, CompletionResult, PlayMode, Session } from '@repo/contracts';
 import { Client } from 'pg';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -212,6 +212,20 @@ describe('PLAY-02: starting a quiz', () => {
   });
 });
 
+describe('spec §10.3: the time a quiz is said to take', () => {
+  it("is the sum of its session's limits, and math in an explanation adds none", async () => {
+    const math = { type: 'math', latex: '1 + 1 = 2' };
+    await question('q-math', { prompt: [math] });
+    await question('q-explained', { explanation: [math] });
+    await quiz('mathematical', { topic: 'physics', questions: ['q-math', 'q-explained'] });
+
+    const { set } = await start(await guest(), 'standard', 'mathematical');
+    expect(set.questions.map((entry) => entry.standardLimitMs)).toEqual([30_000, 20_000]);
+    const card = quizSchema.parse(await (await app.request('/quizzes/mathematical')).json());
+    expect(card.estimatedSeconds).toBe(50);
+  });
+});
+
 describe('get-or-create returns one session (roadmap §7)', () => {
   it.each(['standard', 'practice'] as const)(
     '50 parallel creates in %s through two instances return one session',
@@ -279,6 +293,17 @@ describe('spec §11.2: a question corrected or retired after the start', () => {
     expect(await start(early, 'standard', 'corrected')).toEqual(held);
     // Graded against version 1, whose key said true.
     expect((await complete(early, held)).evaluation.score.correctCount).toBe(2);
+  });
+
+  it('a retired quiz keeps its sessions and starts no more', async () => {
+    await quiz('retired', { topic: 'physics', questions: ['q-1', 'q-2'] });
+    const player = await guest();
+    const held = await start(player, 'standard', 'retired');
+
+    await retire('quiz', 'retired');
+    expect(await refusal(ask(await guest(), 'standard', 'retired'))).toBe('not_found');
+    expect(await start(player, 'standard', 'retired')).toEqual(held);
+    expect((await complete(player, held)).evaluation.score.correctCount).toBe(2);
   });
 });
 
