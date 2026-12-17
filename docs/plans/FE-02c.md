@@ -59,6 +59,8 @@ It counts 3 questions, not 8, until FE-04 draws the other types.
 
 **Durations (ADR 0126).** They are messages in `en.json`: "{hours} hr, {minutes} min" to see and "7 hours, 42 minutes" to hear. `Intl` still writes the numbers and picks the plurals, and I ran both forms through our message library. The polyfill FE-02 named uses the same unit and list formatting (ECMA-402), so it would need polyfills for those too. A language added in V1 translates these like any other text. The old probe `probeDurationFormat`, which always fails, is removed, so the Hermes checks pass again.
 
+**Parts that come and go (FE-24's finding, pull request 199).** A part drawn only sometimes inside a mounted component can come back in the old theme's colours. So each such part is its own component and mounts afresh: each state of the card, the "Frozen" tag, the snowflake, and the result's streak row.
+
 ```
 packages/game-rules/src/        local-date.ts (nextDateAt) · streak.ts (optimisticStreak)
 packages/contracts/src/fake/    index.ts: a Global Daily session for the date asked
@@ -92,6 +94,7 @@ No new dependency. No change to a contract or to the API. None of FE-24's four f
 | Double tap on See results | One record: saving the same session again replaces it |
 | **Largest text** | Title, then the button, then the rest, then the art. Buttons wrap. The header's count stops at 1.6 times, as DS-04 draws it, because a native bar has a fixed height |
 | Reduce Motion | One fade of 150 ms |
+| **Theme changed while a part is hidden** | It comes back in the new theme's colours (section 3) |
 
 **Screen reader and the countdown.** The card is read as one item: "Next quiz in 7 hours, 42 minutes. Today: 2 of 3 correct. 1 day in a row." The words change each minute in silence: it is plain text, not a timer, and not a live region. After the result, focus goes to the card and it is read once.
 
@@ -130,6 +133,8 @@ Each step is its own commit.
 | `daily.test.tsx` (new, components) | Role, label and state of each part in each state; a word beside every mark; the reading order at font scale 3.2 |
 | `gallery.test.tsx` (exists) | Every panel in four themes at both text sizes |
 
+Once pull request 199 merges, Jest compiles with the React Compiler. A test that changes a mock then unmounts and renders again, instead of only rerendering. I write them that way from the start.
+
 ## 8. How each line is proven
 
 | Line | Proof |
@@ -137,6 +142,7 @@ Each step is its own commit.
 | Finishes and sees the result | `play-screen.test.tsx`; a recording on an iOS simulator and an Android emulator |
 | Completed, then the countdown | The same; the app killed and reopened on both; an emulator with its clock moved over midnight and its zone changed |
 | Themes, largest text | Photos of the three cards and the result: light, dark, default and largest, both platforms. Gallery sheets in four themes. `contrast.mjs` |
+| Theme change while a part is hidden | On a simulator and an emulator: change the theme on the countdown, then look at the available card after midnight; change it on the available card, then finish. The same for the streak row and the tag |
 | Screen reader | Label and focus tests; a TalkBack pass that stays on the countdown for three minutes. VoiceOver, and a zone change on an iPhone, go in the owner's checklist |
 | L10N-09 | `duration.test.ts`; "7 hr, 42 min" photographed on both platforms |
 
