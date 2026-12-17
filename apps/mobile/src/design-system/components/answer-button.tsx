@@ -1,12 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
-import Animated, {
-  FadeIn,
-  Keyframe,
-  ReduceMotion,
-  useReducedMotion,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles, type UnistylesThemes } from 'react-native-unistyles';
 
 import { useChromeSize, useLargeText } from '../use-large-text';
@@ -42,18 +37,12 @@ const before = { correct: 'locked', incorrect: 'locked', revealed: 'disabled' } 
 
 const isResult = (state: AnswerState): state is keyof typeof before => state in before;
 
-const pop = () =>
-  new Keyframe({
-    from: { opacity: 0, transform: [{ scale: 0.6 }] },
-    to: { opacity: 1, transform: [{ scale: 1 }] },
-  });
-
 /** The ring at the tile's end: empty, chosen, or the result's tick or cross. */
 function Mark({ state, ink, ground }: { state: AnswerState; ink: string; ground: string }) {
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const size = useChromeSize(24);
-  const fast = theme.motion.fast.ms;
+  const { damping, stiffness } = theme.motion.snappy;
   const result = isResult(state);
   const filled = state === 'correct' || state === 'incorrect';
   return (
@@ -61,9 +50,13 @@ function Mark({ state, ink, ground }: { state: AnswerState; ink: string; ground:
       key={state}
       entering={
         result
-          ? (reduceMotion ? FadeIn.duration(fast) : pop().duration(fast)).reduceMotion(
-              ReduceMotion.Never,
-            )
+          ? (reduceMotion
+              ? FadeIn.duration(theme.motion.fast.ms)
+              : ZoomIn.springify()
+                  .damping(damping)
+                  .stiffness(stiffness)
+                  .withInitialValues({ scale: 0.6 })
+            ).reduceMotion(ReduceMotion.Never)
           : undefined
       }
       style={styles.mark(size, ink, filled)}

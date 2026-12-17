@@ -33,7 +33,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('the session machine (§10.2, §10.4)', () => {
+describe('the session machine (PLAY-03)', () => {
   it('locks for 150 ms, reveals for 600 ms, then explains', () => {
     const actor = start();
     const state = () => actor.getSnapshot().value;

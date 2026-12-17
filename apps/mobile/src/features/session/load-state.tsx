@@ -6,8 +6,12 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState, Skeleton, useSlowLoad } from '../../design-system/components';
 import { useOnline } from '../../lib/api/online';
+import { LeaveHeader } from './leave-header';
 
-/** What stands in for a quiz with no data yet: the skeleton, then what went wrong (§9.2, EXP-05). */
+/**
+ * What stands in for a quiz with no data yet: the skeleton, then what went wrong (§9.2, EXP-05).
+ * `onClose` is given on the quiz's own screen, which has no other way out.
+ */
 export function LoadState({ query, onClose }: { query: UseQueryResult; onClose?: () => void }) {
   const online = useOnline();
   const [attempt, setAttempt] = useState(0);
@@ -19,13 +23,16 @@ export function LoadState({ query, onClose }: { query: UseQueryResult; onClose?:
   };
   if (loading && stage !== 'timedOut') {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={styles.root}
-        contentContainerStyle={styles.content}
-      >
-        <Skeleton shape="card" slow={stage} onRetry={retry} />
-      </ScrollView>
+      <>
+        {onClose && <LeaveHeader onLeave={onClose} />}
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          style={styles.root}
+          contentContainerStyle={styles.content}
+        >
+          <Skeleton shape={onClose ? 'quiz' : 'card'} slow={stage} onRetry={retry} />
+        </ScrollView>
+      </>
     );
   }
   return <LoadError offline={!online} onRetry={retry} onClose={onClose} />;

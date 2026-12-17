@@ -19,7 +19,7 @@ export interface QuestionRenderer {
   answerText: (item: SessionQuestion) => string;
 }
 
-// shortcut: partial until FE-04 draws every type; then `satisfies Record<QuestionType, QuestionRenderer>`.
+// shortcut: partial until every type is drawn; then `satisfies Record<QuestionType, QuestionRenderer>`.
 const renderers: Partial<Record<QuestionType, QuestionRenderer>> = { single_choice: singleChoice };
 
 export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];

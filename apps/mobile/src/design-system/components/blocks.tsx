@@ -40,8 +40,14 @@ const mayBreak = String.fromCodePoint(0x200b);
 export const wordsOf = (blocks: readonly Block[], renderings: Renderings) =>
   blocks.map((block) => wordsOfBlock(block, renderings)).join(' ');
 
+interface CodeListingProps {
+  block: Code;
+  renderings: Renderings;
+  outset: number;
+}
+
 /** A listing in the platform's monospace. Its colours are never the only sign of a token's role. */
-function CodeListing({ block, renderings }: { block: Code; renderings: Renderings }) {
+function CodeListing({ block, renderings, outset }: CodeListingProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const large = useLargeText();
@@ -58,7 +64,7 @@ function CodeListing({ block, renderings }: { block: Code; renderings: Rendering
   const listing = (
     <View>
       {lines.map((tokens, index) => (
-        <Text key={index} variant="code">
+        <Text key={index} variant="code" android_hyphenationFrequency="none">
           {tokens.map(({ text, kind }, at) => (
             <Text key={at} style={roles[kind]}>
               {/* At the accessibility sizes a line may break here, and not inside a token. */}
@@ -71,7 +77,7 @@ function CodeListing({ block, renderings }: { block: Code; renderings: Rendering
     </View>
   );
   return (
-    <View style={styles.code(large)}>
+    <View style={styles.code(large, outset)}>
       <Text
         variant="caption"
         color={theme.colors.textSecondary}
@@ -89,16 +95,18 @@ export interface BlocksProps {
   renderings: Renderings;
   color?: string;
   variant?: TextVariant;
+  /** The padding around the blocks, which code takes back at the accessibility text sizes (DS-03 8.5). */
+  outset?: number;
 }
 
 /**
  * Authored content (§11.3).
- * shortcut: text and code only; any other block, and a mark or a link, draws as its words, until FE-04.
+ * shortcut: text and code only; any other block, and a mark or a link, draws as its words, until a quiz shows one.
  */
-export function Blocks({ blocks, renderings, color, variant }: BlocksProps) {
+export function Blocks({ blocks, renderings, color, variant, outset = 0 }: BlocksProps) {
   return blocks.map((block, index) =>
     block.type === 'code' ? (
-      <CodeListing key={index} block={block} renderings={renderings} />
+      <CodeListing key={index} block={block} renderings={renderings} outset={outset} />
     ) : (
       <Text key={index} variant={variant} color={color}>
         {wordsOfBlock(block, renderings)}
@@ -108,11 +116,12 @@ export function Blocks({ blocks, renderings, color, variant }: BlocksProps) {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  code: (large: boolean) => ({
+  code: (large: boolean, outset: number) => ({
+    marginHorizontal: large ? -outset : 0,
     gap: theme.space.xs,
     paddingVertical: theme.space.md,
     paddingHorizontal: large ? theme.space.md : theme.space.lg,
-    borderRadius: theme.radius.md,
+    borderRadius: large && outset ? 0 : theme.radius.md,
     backgroundColor: theme.colors.surfaceSunken,
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.borderStrong }),
   }),

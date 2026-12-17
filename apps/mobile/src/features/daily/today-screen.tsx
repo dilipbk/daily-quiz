@@ -13,7 +13,7 @@ import { OfflineNotice } from '../shell';
 const today = () => localDateOf(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 const onFocus = (onChange: () => void) => focusManager.subscribe(onChange);
 
-/** shortcut: a heading and a button where the Global Daily's card goes (FE-02c). */
+/** shortcut: a heading and a button where the Global Daily's card goes, until it is built. */
 export function TodayScreen() {
   const { t } = useTranslation();
   const router = useRouter();

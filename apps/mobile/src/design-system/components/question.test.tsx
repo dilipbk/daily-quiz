@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Block } from '@repo/content-blocks';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { openBrowserAsync } from 'expo-web-browser';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
 import '../../lib/i18n';
@@ -55,6 +56,32 @@ describe('AnswerButton (A11Y-01, A11Y-05, A11Y-07)', () => {
     await answer('locked', onPress);
     await fireEvent.press(screen.getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('size and motion', () => {
+  it('an answer is at least 80 pt high on iPhone and 88 dp on Android (A11Y-07)', async () => {
+    await render(
+      <AnswerButton label="Jupiter" state="idle" onPress={jest.fn()}>
+        <Text>Jupiter</Text>
+      </AnswerButton>,
+    );
+    const minHeight = Platform.OS === 'android' ? 88 : 80;
+    expect(screen.getByRole('button').children[0]).toHaveStyle({ minHeight });
+  });
+
+  it('the explanation rises into place, and only fades under Reduce Motion (A11Y-04)', async () => {
+    const panel = (
+      <ExplanationPanel correct answer="Jupiter" blocks={[]} renderings={none} sources={[]} />
+    );
+    // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
+    const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
+    await render(panel);
+    expect(entersWith(FadeInDown)).toBe(true);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await render(panel);
+    expect(entersWith(FadeIn)).toBe(true);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
   });
 });
 

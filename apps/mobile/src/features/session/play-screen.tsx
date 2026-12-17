@@ -1,4 +1,3 @@
-import type { DailySet } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -19,16 +18,18 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  return <Questions set={query.data} onLeave={onLeave} />;
-}
-
-function Questions({ set, onLeave }: { set: DailySet; onLeave: () => void }) {
-  // shortcut: skips the types with no renderer, until FE-04 draws the last of them.
+  const set = query.data;
+  // shortcut: skips the types with no renderer, until every type is drawn.
   const questions = set.questions.filter(rendererOf);
   if (questions.length === 0) {
     return (
       <View style={styles.safe}>
-        <LoadError onRetry={onLeave} />
+        <LoadError
+          onRetry={() => {
+            void query.refetch();
+          }}
+          onClose={onLeave}
+        />
       </View>
     );
   }

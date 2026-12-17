@@ -61,7 +61,12 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
           variant={text.length > 90 ? 'title3' : 'title2'}
         />
       </View>
-      <Blocks blocks={prompt.slice(1)} renderings={renderings} color={ink} />
+      <Blocks
+        blocks={prompt.slice(1)}
+        renderings={renderings}
+        color={ink}
+        outset={theme.space.xl}
+      />
     </Animated.View>
   );
 }

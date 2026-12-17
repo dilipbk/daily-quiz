@@ -1,9 +1,15 @@
 import type { SessionQuestion } from '@repo/contracts';
 import type { MvpTunables } from '@repo/quiz-engine';
 import { useMachine } from '@xstate/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import {
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -12,9 +18,10 @@ import { useLargeText } from '../../design-system/use-large-text';
 import { announce } from '../../lib/a11y/announce';
 import { domainOf, type Category } from '../../lib/domains';
 import { rendererOf } from '../../question-types';
+import { LeaveHeader } from './leave-header';
 import { sessionMachine, type GivenAnswer } from './session-machine';
 
-/** shortcut: the score alone, until the result screen (FE-02c). */
+/** shortcut: the score alone, until the result screen. */
 function End({ answers, onLeave }: { answers: readonly GivenAnswer[]; onLeave: () => void }) {
   const { t } = useTranslation();
   const correct = answers.filter(({ grade }) => grade.status === 'correct').length;
@@ -38,11 +45,14 @@ interface QuestionScreenProps {
 
 /**
  * A question and its answers, then its result and explanation (§9.2). The answers are pinned in
- * thumb reach; at the accessibility text sizes the page is one scroll (ADR 0115).
+ * thumb reach; at the accessibility text sizes (ADR 0115), or when they would leave the question
+ * too little room, the page is one scroll.
  */
 export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenProps) {
   const { t } = useTranslation();
-  const large = useLargeText();
+  const largeText = useLargeText();
+  const { height } = useWindowDimensions();
+  const [tallId, setTallId] = useState<string>();
   const reduceMotion = useReducedMotion();
   const scroll = useRef<ScrollViewInstance>(null);
   const [snapshot, send] = useMachine(sessionMachine, { input: { questions, tunables } });
@@ -52,6 +62,7 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
   const renderer = item && rendererOf(item);
   if (snapshot.matches('finished') || !renderer) return <End answers={answers} onLeave={onLeave} />;
 
+  const onePage = largeText || tallId === item.id;
   const given = answers[index];
   const explaining = snapshot.matches('explaining');
   const answerZone = (
@@ -69,14 +80,12 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
   };
   return (
     <View style={styles.root(domainOf(item.domain).category)}>
-      <View style={styles.header}>
-        <Button variant="tertiary" icon="x" iconOnly label={t('session.leave')} onPress={onLeave} />
-      </View>
+      <LeaveHeader onLeave={onLeave} />
       <ScrollView
         key={item.id}
         ref={scroll}
         testID="question-page"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, onePage && !explaining && styles.toTheEdge]}
       >
         <QuestionView
           at={index + 1}
@@ -91,10 +100,10 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
             answer={renderer.answerText(item)}
             {...item.explanation}
             onLayout={showResult}
-            style={!large && styles.low}
+            style={!onePage && styles.low}
           />
         )}
-        {large && !explaining && answerZone}
+        {onePage && !explaining && answerZone}
       </ScrollView>
       {explaining ? (
         <View style={styles.pinned}>
@@ -106,7 +115,17 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
           />
         </View>
       ) : (
-        !large && <View style={styles.pinned}>{answerZone}</View>
+        !onePage && (
+          <View
+            testID="pinned-answers"
+            style={styles.pinned}
+            onLayout={({ nativeEvent }) => {
+              if (nativeEvent.layout.height > height * 0.65) setTallId(item.id);
+            }}
+          >
+            {answerZone}
+          </View>
+        )
       )}
     </View>
   );
@@ -119,22 +138,20 @@ const styles = StyleSheet.create((theme, rt) => ({
     backgroundColor: theme.category[category].tint,
   }),
   end: { flex: 1, paddingTop: rt.insets.top, backgroundColor: theme.colors.bg },
-  header: {
-    flexDirection: 'row',
-    paddingVertical: theme.space.sm,
-    paddingHorizontal: theme.space.xs,
-  },
   content: {
     flexGrow: 1,
     gap: theme.space.md,
+    paddingTop: theme.space.sm,
     paddingHorizontal: theme.space.gutterPhone,
     paddingBottom: theme.space.lg,
   },
+  // Nothing is pinned below, so the last answer clears the system bar itself.
+  toTheEdge: { paddingBottom: rt.insets.bottom + theme.space.lg },
   // In the answers' place, in thumb reach.
   low: { marginTop: 'auto' },
   pinned: {
     paddingTop: theme.space.md,
     paddingHorizontal: theme.space.gutterPhone,
-    paddingBottom: rt.insets.bottom + theme.space.md,
+    paddingBottom: rt.insets.bottom + theme.space.lg,
   },
 }));

@@ -74,7 +74,7 @@ afterEach(async () => {
   storage.remove('flagOverrides');
 });
 
-describe('playing the Global Daily (§9.2, §10.2, PLAY-06)', () => {
+describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
   it('goes from Today through every question to the score, and back to Today', async () => {
     await openQuiz();
 
@@ -136,6 +136,17 @@ describe('playing the Global Daily (§9.2, §10.2, PLAY-06)', () => {
     expect(focused).toHaveBeenCalledTimes(3);
   });
 
+  it('scrolls answers too tall to pin with their question, until the next one (A11Y-03)', async () => {
+    const layout = { nativeEvent: { layout: { height: 1200 } } };
+    await openQuiz();
+    await fireEvent(screen.getByTestId('pinned-answers'), 'layout', layout);
+    expect(screen.queryByTestId('pinned-answers')).toBeNull();
+    await tap('Pacific Ocean');
+    await wait(750);
+    await tap('Next question');
+    expect(screen.getByTestId('pinned-answers')).toBeTruthy();
+  });
+
   it('leaves from the question, back to Today', async () => {
     await openQuiz();
     await tap('Leave quiz');
@@ -156,7 +167,7 @@ describe('playing the Global Daily (§9.2, §10.2, PLAY-06)', () => {
   });
 });
 
-describe('when there is no quiz to show (§9.2, OFF-06)', () => {
+describe('when there is no quiz to show (OFF-06)', () => {
   it('a slow set shows the skeleton, then says so', async () => {
     setScenario('slowNetwork');
     await launch();
