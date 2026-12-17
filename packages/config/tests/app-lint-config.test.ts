@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Proves where the root config turns the app's rules on (ENG-09, ADR 0102). It reads the
 // repository's own eslint.config.js, so a glob that stops matching fails here, not in review.
@@ -34,6 +34,11 @@ describe('who may import the fake server: ADR 0122', () => {
     return result?.messages.filter(({ ruleId }) => rules.includes(ruleId ?? '')).length;
   };
   const app = 'apps/mobile/src/features/dev/dev-screen.tsx';
+
+  // The first lint loads every plugin and the types: 8 s on GitHub's runner, past a test's limit.
+  beforeAll(async () => {
+    await refusals(app, '');
+  }, 60_000);
 
   it.each([
     "import { scenarios } from '@repo/contracts/fake';",
