@@ -2,8 +2,8 @@ import { questionSetSchema } from '@repo/contracts';
 import { questionSetFixture } from '@repo/contracts/fixtures';
 import { describe, expect, it } from 'vitest';
 import { defaultConfigValues } from '../src/config/values.ts';
-import type { StoredQuestion } from '../src/content/index.ts';
-import { questionSetOf, standardLimitOf } from '../src/content/snapshot.ts';
+import type { QuestionPins, StoredQuestion } from '../src/content/index.ts';
+import { pinnedSetOf, pinsOf, questionSetOf, standardLimitOf } from '../src/content/snapshot.ts';
 
 // BE-05, ADR 0024 S3: a set freezes each question's multiplier and Standard limit, and its rules.
 
@@ -64,5 +64,29 @@ describe("spec §10.3: a question's Standard limit, for its card and for play", 
     expect(renderings.media).not.toEqual([]);
     const explained = { ...plain, explanation: { ...plain.explanation, renderings } };
     expect(standardLimitOf(explained, timing)).toBe(20_000);
+  });
+});
+
+describe('ADR 0124: the pins of a set', () => {
+  const published = rows.map((row) => row.stored);
+
+  it('rebuild the same set from the published versions, in play order whatever theirs', () => {
+    const stored = JSON.parse(JSON.stringify(pinsOf(questionSetFixture))) as QuestionPins;
+    expect(pinnedSetOf(stored, [...published].reverse())).toEqual(questionSetFixture);
+  });
+
+  it("hold nothing of a question's content", () => {
+    expect(pinsOf(questionSetFixture).questions[0]).toEqual({
+      id: 'q-largest-ocean',
+      version: 1,
+      difficultyMultiplier: 0.8,
+      standardLimitMs: 20_000,
+    });
+  });
+
+  it('are refused when a version they name is missing', () => {
+    expect(() => pinnedSetOf(pinsOf(questionSetFixture), published.slice(1))).toThrow(
+      'q-largest-ocean',
+    );
   });
 });

@@ -46,3 +46,41 @@ export function questionSetOf(rows: readonly SnapshotRow[], tunables: Tunables):
     questions: rows.map((row) => sessionQuestionOf(row, tunables)),
   };
 }
+
+/**
+ * What a session stores of its set (ADR 0124): the rules and each question's version with its two
+ * frozen values. The rest is in that version's publication, which never changes.
+ */
+export interface QuestionPins {
+  readonly rules: QuestionSet['rules'];
+  readonly questions: readonly Pick<
+    SessionQuestion,
+    'id' | 'version' | 'difficultyMultiplier' | 'standardLimitMs'
+  >[];
+}
+
+export const pinsOf = ({ rules, questions }: QuestionSet): QuestionPins => ({
+  rules,
+  questions: questions.map(({ id, version, difficultyMultiplier, standardLimitMs }) => ({
+    id,
+    version,
+    difficultyMultiplier,
+    standardLimitMs,
+  })),
+});
+
+/** The set that was pinned, from the publications its pins name, in any order. */
+export function pinnedSetOf(
+  { rules, questions }: QuestionPins,
+  published: readonly StoredQuestion[],
+): QuestionSet {
+  const held = new Map(published.map((stored) => [stored.id, stored]));
+  return {
+    rules,
+    questions: questions.map((pin) => {
+      const stored = held.get(pin.id);
+      if (stored === undefined) throw new Error(`No publication of the question "${pin.id}".`);
+      return { ...stored, ...pin };
+    }),
+  };
+}

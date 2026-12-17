@@ -11,11 +11,11 @@ import { parseLocalDate } from '@repo/game-rules';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import {
+  liveQuizSet,
   memoryMediaStore,
   publishCollection,
   publishQuestion,
   publishQuiz,
-  quizQuestionIds,
   retireItem,
 } from '../src/content/index.ts';
 import { createDb } from '../src/db/client.ts';
@@ -385,6 +385,10 @@ describe('done-when: a cursor stays stable while content is published', () => {
 });
 
 describe('ADR 0114: a quiz is served only while none of its questions is retired', () => {
+  /** The questions a new session of the quiz plays, in order. */
+  const playedBy = async (id: string) =>
+    (await liveQuizSet(createDb(db.pool), id))?.set.questions.map((question) => question.id);
+
   it('leaves the list, the detail and a collection, and returns without the question', async () => {
     const topic = 'human-body';
     await question('q-body-wrong');
@@ -396,7 +400,7 @@ describe('ADR 0114: a quiz is served only while none of its questions is retired
       list: (await walk(`/quizzes?topic=${topic}`, 50)).ids,
       detail: (await get('/quizzes/body')).status,
       collection: (await walk('/collections/bodies', 50)).ids,
-      questions: await quizQuestionIds(createDb(db.pool), 'body'),
+      questions: await playedBy('body'),
     });
     expect(await shown()).toEqual({
       list: ['body-other', 'body'],
@@ -429,7 +433,8 @@ describe('ADR 0114: a quiz is served only while none of its questions is retired
     expect((await walk('/quizzes?topic=life-science', 50)).items).toMatchObject([
       { id: 'life', version: 1 },
     ]);
-    expect(await quizQuestionIds(createDb(db.pool), 'life')).toEqual(['q-corrected']);
+    const played = await liveQuizSet(createDb(db.pool), 'life');
+    expect(played?.set.questions).toMatchObject([{ id: 'q-corrected', version: 2 }]);
   });
 });
 

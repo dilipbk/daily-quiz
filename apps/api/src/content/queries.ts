@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Executor, Tx } from '../db/client.ts';
 import {
   contentItems,
@@ -248,6 +248,27 @@ export async function findPublication(
       ),
     );
   return row?.published;
+}
+
+/** The questions published at exactly these versions, retired or not, in no order. */
+export async function pinnedQuestions(
+  executor: Executor,
+  pins: readonly { readonly id: string; readonly version: number }[],
+): Promise<unknown[]> {
+  const rows = await executor
+    .select({ published: contentPublications.published })
+    .from(contentPublications)
+    .where(
+      and(
+        eq(contentPublications.kind, 'question'),
+        or(
+          ...pins.map(({ id, version }) =>
+            and(eq(contentPublications.id, id), eq(contentPublications.version, version)),
+          ),
+        ),
+      ),
+    );
+  return rows.map((row) => row.published);
 }
 
 /**
