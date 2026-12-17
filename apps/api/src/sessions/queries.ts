@@ -4,8 +4,9 @@ import { completions, sessions } from './tables.ts';
 
 const dailyRow = {
   id: sessions.id,
-  date: sessions.localDate,
-  contentVersion: sessions.contentVersion,
+  // Never null for a daily: the table's check holds it.
+  date: sql<string>`${sessions.localDate}`,
+  contentVersion: sql<string>`${sessions.contentVersion}`,
   createdAt: sessions.createdAt,
   expiresAt: sessions.expiresAt,
 };
@@ -73,6 +74,7 @@ export async function findSession(executor: Executor, playerId: string, sessionI
       mode: sessions.mode,
       date: sessions.localDate,
       contentVersion: sessions.contentVersion,
+      questionPins: sessions.questionPins,
       createdAt: sessions.createdAt,
       completion: settledRow,
     })
@@ -81,6 +83,8 @@ export async function findSession(executor: Executor, playerId: string, sessionI
     .where(and(eq(sessions.playerId, playerId), eq(sessions.id, sessionId)));
   return row;
 }
+
+export type SessionRow = NonNullable<Awaited<ReturnType<typeof findSession>>>;
 
 /** The player's completions that a new one would collide with: of this session, or under this key. */
 export function findSettled(

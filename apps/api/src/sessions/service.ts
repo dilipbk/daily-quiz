@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
 import { sessionItemsOf } from '@repo/contracts';
-import type { Completion, CompletionResult, CreateSession, Session } from '@repo/contracts';
+import type {
+  Completion,
+  CompletionResult,
+  CreateSession,
+  QuestionSet,
+  Session,
+} from '@repo/contracts';
 import {
   dailyExpiresAt,
   isDailyOpen,
@@ -10,7 +16,7 @@ import {
   sessionXp,
 } from '@repo/game-rules';
 import { evaluateSession, mvpRegistry } from '@repo/quiz-engine';
-import { dailyBody, liveDaily } from '../content/index.ts';
+import { dailyBody, liveDaily, pinnedSet } from '../content/index.ts';
 import { inTransaction, type Db } from '../db/client.ts';
 import { ApiError } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
@@ -99,6 +105,20 @@ function storable<T>(value: T): T {
   ) as T;
 }
 
+/** The snapshot a session is graded against: a daily's body, or a quiz's pinned questions. */
+async function setOf(
+  db: Db,
+  { date, contentVersion, questionPins }: queries.SessionRow,
+): Promise<QuestionSet> {
+  if (questionPins !== null) return pinnedSet(db, questionPins);
+  const body =
+    date === null || contentVersion === null
+      ? undefined
+      : await dailyBody(db, date, contentVersion);
+  if (body === undefined) throw new Error('The body of a session could not be read.');
+  return body;
+}
+
 export interface CompletionRequest {
   readonly playerId: string;
   readonly sessionId: string;
@@ -136,13 +156,12 @@ export async function completeSession(
   if (before) return before;
 
   const { source, mode, date } = session;
-  const daily = await dailyBody(db, date, session.contentVersion);
-  if (daily === undefined) throw new Error('The body of a session could not be read.');
+  const set = await setOf(db, session);
   const placeOf = ({ questionId }: Completion['answers'][number]) =>
-    daily.questions.findIndex(({ id }) => id === questionId);
+    set.questions.findIndex(({ id }) => id === questionId);
   // Not as sent: the combo pays for right answers in a row, so a client could choose its score.
   const answers = [...completion.answers].sort((a, b) => placeOf(a) - placeOf(b));
-  const built = sessionItemsOf(daily, {
+  const built = sessionItemsOf(set, {
     answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode, entry.timed) })),
   });
   if (!built.ok) {
@@ -150,7 +169,7 @@ export async function completeSession(
       detail: `The answers do not fit the session: ${built.reason}.`,
     });
   }
-  const { tunables, scoring } = daily.rules;
+  const { tunables, scoring } = set.rules;
   const evaluation = evaluateSession(mvpRegistry, built.items, tunables, scoring);
   const { correctCount, questionCount, totalPoints } = evaluation.score;
 
@@ -169,7 +188,8 @@ export async function completeSession(
     qualifies: isQualifyingSession({ source, mode, questionCount }),
   };
 
-  const percentile = await percentileOf(db, date, totalPoints, false);
+  // Only a Global Daily has a date, and a rank (DLY-06).
+  const percentile = date === null ? null : await percentileOf(db, date, totalPoints, false);
 
   return inTransaction(db, async (tx) => {
     if (!(await lockPlayer(tx, playerId))) throw new ApiError('not_found');
