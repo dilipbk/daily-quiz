@@ -20,6 +20,8 @@ require('node:process').env.EXPO_PUBLIC_API_URL = 'http://localhost:8787';
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  // A broken watchman made Jest print no results and exit 0. Crawl with node instead.
+  watchman: false,
   // Mocks first, then the same theme registration the app's entry file runs.
   setupFiles: [
     'react-native-unistyles/mocks',

@@ -262,4 +262,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 
 | ADR | Decision |
 |---|---|
-| 0122 | Proposed: the API client sends once and TanStack Query retries; a device credential is saved before it is used and never replaced on a failed read or a refusal; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |
+| 0122 | The API client sends once and TanStack Query retries; a device credential is saved before it is used, never replaced on a failed read or a refusal, and moves to a new iPhone; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |
