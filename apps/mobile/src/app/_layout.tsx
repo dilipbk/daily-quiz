@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/react-native';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
-import { addNetworkStateListener } from 'expo-network';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
@@ -12,8 +11,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
-import { useOfflineAnnouncement } from '../features/shell';
-import { api } from '../lib/api';
+import { useGuest, useOfflineAnnouncement } from '../features/shell';
 import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -24,15 +22,13 @@ export { ErrorBoundary } from '../lib/errors/error-boundary';
 
 initReporter(env.sentryDsn, env.appEnv);
 
-// A failure waits for the next trigger: a change of connection, a return to the app, or a player's query.
-const ensureGuest = () => void api.ensureGuest().catch(() => undefined);
-
 function RootLayout() {
   const { t } = useTranslation();
   const { theme, rt } = useUnistyles();
   const fontsLoaded = useAppFonts();
   useThemeSync();
   useOfflineAnnouncement();
+  useGuest();
 
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
@@ -45,19 +41,6 @@ function RootLayout() {
       focusManager.setFocused(state === 'active');
       if (state !== 'active') return;
       refresh();
-      ensureGuest();
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-
-  // Offline too: the first launch makes its device credential, and a connection its guest (ONB-02).
-  // Every change of connection counts: out of airplane mode, Android connects before it has a route.
-  useEffect(() => {
-    ensureGuest();
-    const subscription = addNetworkStateListener(({ isConnected }) => {
-      if (isConnected !== false) ensureGuest();
     });
     return () => {
       subscription.remove();

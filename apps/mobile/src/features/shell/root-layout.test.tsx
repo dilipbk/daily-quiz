@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { focusManager, onlineManager } from '@tanstack/react-query';
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout from '../../app/_layout';
@@ -13,6 +13,7 @@ import type { Transport } from '../../lib/api/http-transport';
 import { api } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { OfflineNotice } from './offline-notice';
+import { PlaceholderScreen } from './placeholder-screen';
 
 const mockSecrets = new Map<string, string>();
 const mockAnswer = jest.fn<Transport>();
@@ -42,13 +43,24 @@ jest.mock('../../lib/api/http-transport', () => ({
 
 const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const onPress = jest.fn();
-let appState: (state: AppStateStatus) => void = () => undefined;
+const appListeners: ((state: AppStateStatus) => void)[] = [];
+const appState = (state: AppStateStatus) => {
+  for (const listener of appListeners) listener(state);
+};
 
 const strip = { name: /^Offline/ };
 const guestCalls = () =>
   mockAnswer.mock.calls.filter(([{ endpoint }]) => endpoint.id === 'auth.guest').length;
 /** What the device says of its connection. `reaches` is whether a request gets an answer. */
 let reaches = true;
+/** Answers the guest call in the fake server's place. */
+let guestAnswer: Transport | undefined;
+const hang: Transport = ({ signal }) =>
+  new Promise((_, reject) => {
+    signal.addEventListener('abort', () => {
+      reject(new Error('Aborted'));
+    });
+  });
 const connection = (isConnected: boolean, reachable = isConnected) =>
   act(async () => {
     reaches = reachable;
@@ -83,12 +95,15 @@ beforeEach(() => {
   mockAnswer.mockReset();
   const server = fakeTransport();
   reaches = true;
-  mockAnswer.mockImplementation((request) =>
-    reaches ? server(request) : Promise.reject(new TypeError('offline')),
-  );
+  guestAnswer = undefined;
+  mockAnswer.mockImplementation((request) => {
+    if (guestAnswer && request.endpoint.id === 'auth.guest') return guestAnswer(request);
+    return reaches ? server(request) : Promise.reject(new TypeError('offline'));
+  });
   announced.mockClear();
+  appListeners.length = 0;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
-    appState = listener;
+    appListeners.push(listener);
     return { remove: () => undefined };
   });
 });
@@ -133,6 +148,62 @@ describe('the guest at launch (ONB-02)', () => {
     expect(mockSecrets.get('auth-session')).toContain('player-0001');
     expect(mockSecrets.get('device-credential')).toBe(credential);
   });
+
+  it('ONB-02: a connection during a guest call that then fails makes the guest', async () => {
+    guestAnswer = hang;
+    await launch();
+    await connection(true);
+    guestAnswer = undefined;
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
+    expect(guestCalls()).toBe(2);
+    expect(mockSecrets.get('auth-session')).toContain('player-0001');
+  });
+
+  it('ONB-02: many connections during one guest call that fails ask once more, not once each', async () => {
+    guestAnswer = hang;
+    await launch();
+    for (let n = 0; n < 5; n++) await connection(true);
+    expect(guestCalls()).toBe(1);
+    await act(() => jest.advanceTimersByTimeAsync(120_000));
+    expect(guestCalls()).toBe(2);
+  });
+
+  it('SEC-06: a limited guest call is not sent again before its Retry-After has passed', async () => {
+    guestAnswer = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return { status: 429, retryAfterSeconds: 600 };
+    };
+    await launch();
+    // The first arrives during the call, the others after its answer.
+    await connection(true);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    for (let n = 0; n < 19; n++) await connection(true);
+    // Nor does a change of the device's clock end the wait.
+    jest.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    await connection(true);
+    expect(guestCalls()).toBe(1);
+
+    await act(() => jest.advanceTimersByTimeAsync(600_000));
+    expect(guestCalls()).toBe(1);
+    guestAnswer = undefined;
+    await connection(true);
+    expect(guestCalls()).toBe(2);
+    expect(mockSecrets.get('auth-session')).toContain('player-0001');
+  });
+
+  it('ONB-02: a return to the app asks for the guest that the launch did not get', async () => {
+    reaches = false;
+    await launch();
+    expect(guestCalls()).toBe(1);
+    reaches = true;
+    appState('background');
+    await settle();
+    expect(guestCalls()).toBe(1);
+    appState('active');
+    await settle();
+    expect(guestCalls()).toBe(2);
+    expect(mockSecrets.get('auth-session')).toContain('player-0001');
+  });
 });
 
 describe('the offline strip (OFF-06, DS-03 13.5)', () => {
@@ -156,5 +227,11 @@ describe('the offline strip (OFF-06, DS-03 13.5)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Play' }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(announced).toHaveBeenCalledTimes(1);
+  });
+
+  it('OFF-06: a placeholder screen shows the strip', async () => {
+    onlineManager.setOnline(false);
+    await render(<PlaceholderScreen />);
+    expect(screen.getByLabelText(strip.name)).toBeOnTheScreen();
   });
 });

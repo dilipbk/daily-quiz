@@ -46,7 +46,7 @@ FE-05a builds decisions 1 to 7 and the fake server's functions. FE-05b builds de
 **Offline (FE-05b)**
 
 11. Offline means the device reports `isConnected === false`, and nothing else.
-12. The app asks for its guest after the first frame, at each change of connection and at each return to the app. One try on reconnection is not enough: out of airplane mode, Android reports a connection about 3 s before a request can succeed.
+12. The app asks for its guest after the first frame, at each change of connection and at each return to the app. One try on reconnection is not enough: out of airplane mode, Android reports a connection about 3 s before a request can succeed. If one of these comes during a call that then fails, the app asks once more. After a failure with `Retry-After` it ignores them all until that time has passed, though a player's query can still send the guest call.
 
 ## Alternatives considered
 
