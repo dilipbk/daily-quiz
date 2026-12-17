@@ -6,6 +6,7 @@ import type { ErrorCode, Problem } from '@repo/contracts';
 import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ApiEnv } from '../app.ts';
+import { databaseTimeoutOf } from '../db/errors.ts';
 import type { ErrorReporter } from '../observability/reporter.ts';
 
 export type ProblemExtras = Pick<Problem, 'detail' | 'issues' | 'retryAfterSeconds'>;
@@ -56,16 +57,25 @@ const codeOfStatus: Readonly<Partial<Record<number, ErrorCode>>> = {
   413: 'payload_too_large',
 };
 
+/** Long enough for a lock or a burst to pass. */
+const SLOW_DATABASE_RETRY_SECONDS = 5;
+
 /** The problem an error answers with on purpose, or `undefined` when the error is unexpected. */
 function deliberateProblem(
   error: Error,
 ): { readonly code: ErrorCode; readonly extras: ProblemExtras } | undefined {
   if (error instanceof ApiError) return { code: error.code, extras: error.extras };
+  if (databaseTimeoutOf(error) !== undefined) {
+    return {
+      code: 'service_unavailable',
+      extras: { retryAfterSeconds: SLOW_DATABASE_RETRY_SECONDS },
+    };
+  }
   const code = error instanceof HTTPException ? codeOfStatus[error.status] : undefined;
   return code === undefined ? undefined : { code, extras: {} };
 }
 
-/** Neither an `ApiError` nor an `HTTPException` whose status has a code: a fault, not an answer. */
+/** Not an `ApiError`, a database timeout or an `HTTPException` whose status has a code: a fault. */
 export function isUnexpected(error: Error): boolean {
   return deliberateProblem(error) === undefined;
 }

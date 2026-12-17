@@ -1,11 +1,12 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import { Pool } from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '../src/app.ts';
 import { createDb, inTransaction } from '../src/db/client.ts';
 import { createPools } from '../src/db/pool.ts';
 import { checkApplicationRole } from '../src/db/role-check.ts';
 import { createPostgresStore } from '../src/rate-limit/postgres-store.ts';
-import { recordingLogger } from './support.ts';
+import { recordingLogger, recordingReporter, testDeps } from './support.ts';
 
 // A connection that goes silent after connecting holds a query until TCP gives up, unless the
 // client bounds it (ADR 0094 decision 4, D1 of the BE-02 review). No Docker: a server that
@@ -27,22 +28,21 @@ interface SilentServer {
 
 const servers: SilentServer[] = [];
 
-/**
- * A server that finishes each connection's start-up, then answers `answers` statements in turn
- * (each with its own reply) and then nothing at all.
- */
-async function silentPostgres(answers: readonly Buffer[] = []): Promise<SilentServer> {
+/** A server that answers what it is sent with `answers` in turn, then nothing at all. */
+async function silentPostgres(
+  answers: readonly Buffer[] = [STARTUP_ANSWER],
+): Promise<SilentServer> {
   const sockets = new Set<Socket>();
   const server: Server = createServer((socket) => {
     sockets.add(socket);
     socket.on('close', () => sockets.delete(socket));
     socket.on('error', () => undefined);
-    const replies = [STARTUP_ANSWER, ...answers];
+    const replies = [...answers];
     socket.on('data', () => {
       const reply = replies.shift();
       if (reply !== undefined) socket.write(reply);
     });
-    // Everything after the start-up is read and never answered; a Terminate closes our side.
+    // The rest is read and never answered; a Terminate closes our side.
     socket.on('end', () => socket.end());
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -122,8 +122,8 @@ describe('a database that goes silent after the connection is made', () => {
 
   // A short client timeout of the test's own: the main pool's is above its 5 s statement_timeout.
   it.each([
-    ['its BEGIN', []],
-    ['a statement in it', [BEGIN_ANSWER]],
+    ['its BEGIN', [STARTUP_ANSWER]],
+    ['a statement in it', [STARTUP_ANSWER, BEGIN_ANSWER]],
   ])(
     'a transaction gets no answer to %s: it rejects, and its connection is closed, not kept',
     async (_, answers) => {
@@ -138,6 +138,34 @@ describe('a database that goes silent after the connection is made', () => {
         await vi.waitFor(() => {
           expect(pool.totalCount).toBe(0);
         });
+      } finally {
+        await within(pool.end(), 1_000);
+      }
+    },
+  );
+
+  it.each([
+    ['a new connection', 'connection_timeout', [], { connectionTimeoutMillis: 100 }],
+    ['a statement', 'statement_timeout', [STARTUP_ANSWER], { query_timeout: 100 }],
+  ])(
+    'a request that gets no answer to %s answers 503, unreported (BE-24)',
+    async (_, timeout, answers, limit) => {
+      const server = await silentPostgres(answers);
+      const pool = new Pool({ connectionString: server.url, ...limit });
+      const logger = recordingLogger();
+      const reporter = recordingReporter();
+      const app = buildApp(testDeps({ logger, reporter }), {}, {});
+      app.get('/run', async (c) => {
+        await createDb(pool).execute('SELECT 1');
+        return c.body(null, 204);
+      });
+      try {
+        const response = await app.request('/run');
+
+        expect(response.status).toBe(503);
+        expect(response.headers.get('retry-after')).toBe('5');
+        expect(reporter.reported).toEqual([]);
+        expect(logger.logged).toMatchObject([{ level: 'warn', fields: { timeout } }]);
       } finally {
         await within(pool.end(), 1_000);
       }
