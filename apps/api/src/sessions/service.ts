@@ -216,7 +216,7 @@ export async function completeSession(
   // Not as sent: the combo pays for right answers in a row, so a client could choose its score.
   const answers = [...completion.answers].sort((a, b) => placeOf(a) - placeOf(b));
   const built = sessionItemsOf(set, {
-    answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode, entry.timed) })),
+    answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode) })),
   });
   if (!built.ok) {
     throw new ApiError('invalid_request', {

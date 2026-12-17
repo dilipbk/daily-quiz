@@ -281,3 +281,69 @@ describe('spec §11.2: a question corrected or retired after the start', () => {
     expect((await complete(early, held)).evaluation.score.correctCount).toBe(2);
   });
 });
+
+describe('completing a quiz (PLAY-02, XP-01, STK-01)', () => {
+  /** Plays the quiz to the end with every answer right. */
+  const finish = async (player: Guest, mode: PlayMode, quizId = 'eight', timed?: boolean) => {
+    const session = await start(player, mode, quizId);
+    return complete(player, session, perfect(session, timed));
+  };
+
+  // Eight easy questions: 8 x 80 for the answers, 250 for the combo, and 8 x 20 for the speed of
+  // an answer at half the 20 s limit (spec §10.5). XP: 10 + 2 x 8 + 10 for a perfect play.
+  it('Standard earns a speed bonus and Relaxed none, for the same XP and streak day (D13)', async () => {
+    const standard = await finish(await guest(), 'standard');
+    expect(standard).toMatchObject({
+      evaluation: { score: { totalPoints: 1050, correctCount: 8 } },
+      xpEarned: 36,
+      percentile: null,
+      progress: { streak: { current: 1 } },
+    });
+    expect(await finish(await guest(), 'relaxed')).toMatchObject({
+      evaluation: { score: { totalPoints: 890, correctCount: 8 } },
+      xpEarned: 36,
+      percentile: null,
+      progress: { streak: { current: 1 } },
+    });
+  });
+
+  it('a Relaxed play sent as timed still earns no speed bonus', async () => {
+    const result = await finish(await guest(), 'relaxed', 'eight', true);
+    expect(result.evaluation.score.totalPoints).toBe(890);
+  });
+
+  it('BE-13b done-when: a Practice replay earns half the XP and no streak day', async () => {
+    const player = await finisher();
+    // The next day, so a streak day from the replay would make the streak 2.
+    clock.ms = NOW + DAY;
+    expect(await finish(player, 'practice')).toMatchObject({
+      xpEarned: 18,
+      percentile: null,
+      progress: { streak: { current: 1 } },
+    });
+  });
+
+  it('ADR 0116: a replay is timed like Standard, whatever the device says', async () => {
+    const result = await finish(await finisher(), 'practice', 'eight', false);
+    expect(result.evaluation.score.totalPoints).toBe(1050);
+  });
+
+  it('STK-01: a quiz of four questions earns XP and no streak day', async () => {
+    expect(await finish(await guest(), 'standard', 'four')).toMatchObject({
+      xpEarned: 28,
+      progress: { streak: { current: 0 } },
+    });
+  });
+
+  it('a completion sent twice is credited once, and a retry gets the same result', async () => {
+    const player = await guest();
+    const session = await start(player, 'standard');
+    const results = await inParallel(10, () => complete(player, session));
+    expect(new Set(results.map((result) => JSON.stringify(result))).size).toBe(1);
+    const { rows } = await db.pool.query<{ xp: number }>(
+      'SELECT xp_total AS xp FROM player_progress WHERE player_id = $1',
+      [player.playerId],
+    );
+    expect(rows).toEqual([{ xp: 36 }]);
+  });
+});
