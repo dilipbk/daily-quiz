@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `FE-05` (issue #66) |
 | **Requirements** | ONB-02, OFF-06, OFF-07, SEC-02, SEC-06, §19.6; roadmap §3.1, §7; ADRs 0038, 0041, 0042, 0073, 0106 |

@@ -125,8 +125,8 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | OFF-01 | Dailies prefetched | BE-05, BE-18, FE-07, FE-12 | todo |
 | OFF-03 | Outbox with idempotency keys | FE-07, BE-06 | todo |
 | OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | todo |
-| OFF-06 | Offline indicator never blocks | FE-05b | todo |
-| OFF-07 | Query cache persisted and restored | FE-05b | todo |
+| OFF-06 | Offline indicator never blocks | FE-05b | built |
+| OFF-07 | Query cache persisted and restored | FE-05b | built |
 | SEC-01 | No secrets in the bundle | FND-04, QA-08 | todo |
 | SEC-02 | Revocable session and device secret in SecureStore (roadmap A3) | BE-03, FE-05a, FE-05b, FE-22 | todo |
 | SEC-03 | Integrity tiers enforced | BE-06, QA-08 | todo |
