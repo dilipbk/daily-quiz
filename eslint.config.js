@@ -102,6 +102,13 @@ const dataMapValues = [
   },
 ];
 
+/** The fake server: one import from the app's own code would ship it to players (ADR 0122). */
+const fakeServer = {
+  regex: String.raw`^(?:@repo/contracts/fake|\.\.?/(?:.*/)?mocks)(?:/|$)`,
+  message:
+    'Only src/mocks and tests import the fake server. src/lib/api loads it behind __DEV__ (ADR 0122).',
+};
+
 /** A regular expression's source as an esquery regex literal, whose end is the next bare `/`. */
 const selectorRegex = (source) => `/${source.replaceAll('/', String.raw`\/`)}/i`;
 
@@ -269,6 +276,11 @@ export default defineConfig(
       'repo/i18n-only-text': 'error',
       'repo/no-motion-in-stylesheet': 'error',
     },
+  },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['apps/mobile/src/mocks/**', '**/*.{test,suite}.*'],
+    rules: restrictImports([fakeServer]),
   },
   {
     // The admin console's copy goes through i18n too (L10N-01). How it is styled is CMS-01's

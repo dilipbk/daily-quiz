@@ -38,7 +38,26 @@
     "runChecks": "Run the checks",
     "checksSummary": "{passed, number} of {total, plural, one {# check} other {# checks}} passed",
     "checkResult": "{label}: {status, select, pass {pass} other {fail}}. {detail}",
-    "gallery": "Gallery"
+    "gallery": "Gallery",
+    "dataSource": "Data source",
+    "realApi": "Real API",
+    "scenarios": {
+      "newPlayer": "New player",
+      "hundredDayStreak": "100-day streak",
+      "frozenStreak": "Frozen streak",
+      "offline": "Offline",
+      "slowNetwork": "Slow network",
+      "serverErrors": "Server errors",
+      "forcedUpdate": "Forced update",
+      "rateLimited": "Rate limited",
+      "sessionExpired": "Session expired"
+    },
+    "identity": "Identity",
+    "player": "Player: {playerId}",
+    "noPlayer": "No player yet",
+    "forgetSession": "Forget the auth session",
+    "forgetGuest": "Forget the device credential",
+    "clearCache": "Clear the query cache"
   },
   "skeleton": {
     "label": "Loading",
@@ -55,6 +74,7 @@
   },
   "offlineBanner": {
     "title": "Offline",
-    "label": "Offline. {detail}"
+    "label": "Offline. {detail}",
+    "detail": "Your answers are saved on this device."
   }
 }

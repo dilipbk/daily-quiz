@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
+  Keyframe,
   ReduceMotion,
-  StretchInY,
-  StretchOutY,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { announce } from '../../lib/a11y/announce';
 import { useLargeText } from '../use-large-text';
 import { Icon } from './icon';
 import { Text } from './text';
@@ -23,7 +22,17 @@ export interface OfflineBannerProps {
   preview?: 'focused';
 }
 
-/** A strip under the header that pushes the content down. Not a control, and not dismissable. */
+const folded = { opacity: 0, transform: [{ scaleY: 0 }] };
+const open = { opacity: 1, transform: [{ scaleY: 1 }] };
+// Not StretchInY: it sets no opacity, and on Android Reanimated 4.7.1 can then leave the strip at
+// the opacity 0 it mounts with.
+const between = (from: typeof open, to: typeof open) =>
+  new Keyframe({ from, to: { ...to, easing: Easing.inOut(Easing.quad) } });
+
+/**
+ * A strip under the header that pushes the content down. Not a control, and not dismissable.
+ * The root layout announces it, since more than one screen can show it.
+ */
 export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -31,12 +40,12 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
   const large = useLargeText();
   const [hasFocus, setHasFocus] = useState(false);
   const label = t('offlineBanner.label', { detail });
-  useEffect(() => {
-    if (visible) announce(label);
-  }, [visible, label]);
+
+  // Read while hidden too: Unistyles follows only the values a render has read, and a theme can
+  // change before the strip shows.
+  const ink = theme.colors.textPrimary;
 
   if (!visible) return null;
-  const ink = theme.colors.textPrimary;
   const fast = theme.motion.fast.ms;
   const base = theme.motion.base.ms;
   return (
@@ -51,12 +60,14 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
       onBlur={() => {
         setHasFocus(false);
       }}
-      entering={(reduceMotion ? FadeIn.duration(fast) : StretchInY.duration(base)).reduceMotion(
-        ReduceMotion.Never,
-      )}
-      exiting={(reduceMotion ? FadeOut.duration(fast) : StretchOutY.duration(base)).reduceMotion(
-        ReduceMotion.Never,
-      )}
+      entering={(reduceMotion
+        ? FadeIn.duration(fast)
+        : between(folded, open).duration(base)
+      ).reduceMotion(ReduceMotion.Never)}
+      exiting={(reduceMotion
+        ? FadeOut.duration(fast)
+        : between(open, folded).duration(base)
+      ).reduceMotion(ReduceMotion.Never)}
       style={[styles.strip, (hasFocus || preview === 'focused') && styles.focused]}
     >
       <Icon name="offline" color={ink} />

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +11,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
+import { useGuest, useOfflineAnnouncement } from '../features/shell';
 import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -26,6 +27,8 @@ function RootLayout() {
   const { theme, rt } = useUnistyles();
   const fontsLoaded = useAppFonts();
   useThemeSync();
+  useOfflineAnnouncement();
+  useGuest();
 
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
@@ -35,7 +38,9 @@ function RootLayout() {
     };
     refresh();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
+      focusManager.setFocused(state === 'active');
+      if (state !== 'active') return;
+      refresh();
     });
     return () => {
       subscription.remove();

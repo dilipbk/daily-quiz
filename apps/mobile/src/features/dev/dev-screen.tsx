@@ -7,6 +7,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useMMKVString } from 'react-native-mmkv';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { api, scenarios, setScenario } from '../../lib/api';
+import { cacheStore, clearPlayerData, clearQueries } from '../../lib/api/query-client';
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
@@ -60,6 +62,9 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+/** Signs in again after a change of identity or data source, so the menu shows who plays. */
+const signIn = () => api.ensureGuest().catch(() => undefined);
+
 const flagNames = Object.keys(flagDefaults) as FlagName[];
 
 /** The developer menu. Never reachable in production: see the route's layout. */
@@ -69,6 +74,8 @@ export function DevScreen() {
   const [theme, setTheme] = useMMKVString('theme', storage);
   const [language, setLanguage] = useMMKVString('language', storage);
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
+  const [scenario] = useMMKVString('scenario', storage);
+  const [playerId] = useMMKVString('playerId', cacheStore);
   const [results, setResults] = useState<CheckResult[]>();
   const [broken, setBroken] = useState(false);
   if (broken) throw new Error('Thrown from the developer menu');
@@ -131,6 +138,47 @@ export function DevScreen() {
             ]}
           />
         ))}
+
+      {__DEV__ && (
+        <>
+          <Choice
+            title={t('dev.dataSource')}
+            value={scenario}
+            onChange={(value) => {
+              setScenario(value);
+              void signIn();
+            }}
+            options={[
+              { value: undefined, label: t('dev.realApi') },
+              ...scenarios.map((name) => ({ value: name, label: t(`dev.scenarios.${name}`) })),
+            ]}
+          />
+          <View style={styles.section}>
+            <Text accessibilityRole="header" style={styles.heading}>
+              {t('dev.identity')}
+            </Text>
+            <Text selectable style={styles.detail}>
+              {playerId === undefined ? t('dev.noPlayer') : t('dev.player', { playerId })}
+            </Text>
+            <View style={styles.options}>
+              <Action
+                label={t('dev.forgetSession')}
+                onPress={() => void api.forget({ guest: false }).then(signIn, () => undefined)}
+              />
+              <Action
+                label={t('dev.forgetGuest')}
+                onPress={() =>
+                  void api
+                    .forget({ guest: true })
+                    .then(clearPlayerData)
+                    .then(signIn, () => undefined)
+                }
+              />
+              <Action label={t('dev.clearCache')} onPress={clearQueries} />
+            </View>
+          </View>
+        </>
+      )}
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.heading}>

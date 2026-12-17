@@ -35,6 +35,7 @@ interface ClientConfig {
   readonly transport: Transport;
   /** Without one, as on the web, only public endpoints can be called. */
   readonly secrets?: SecretStore | undefined;
+  readonly onPlayer?: (playerId: string) => void;
 }
 
 type Sent = Omit<TransportRequest, 'endpoint' | 'signal'>;
@@ -43,7 +44,7 @@ type Sent = Omit<TransportRequest, 'endpoint' | 'signal'>;
  * The API client (ADR 0041): it sends each request once and parses the answer with the endpoint's
  * schema. Retries belong to TanStack Query (ADR 0122).
  */
-export function createClient({ transport, secrets }: ClientConfig) {
+export function createClient({ transport, secrets, onPlayer }: ClientConfig) {
   /** `undefined` is a 304. */
   async function send(
     endpoint: Endpoint,
@@ -95,10 +96,14 @@ export function createClient({ transport, secrets }: ClientConfig) {
 
   const authSession =
     secrets &&
-    createAuthSession(secrets, async (body) => {
-      const answer = await send(endpoints.authGuest, { body }, {});
-      return answer?.body as GuestResponse;
-    });
+    createAuthSession(
+      secrets,
+      async (body) => {
+        const answer = await send(endpoints.authGuest, { body }, {});
+        return answer?.body as GuestResponse;
+      },
+      onPlayer,
+    );
 
   function requireAuthSession() {
     if (!authSession) throw new ApiError('unauthenticated', 'unauthenticated');
@@ -139,6 +144,11 @@ export function createClient({ transport, secrets }: ClientConfig) {
     async ensureGuest(): Promise<{ playerId: string }> {
       const { playerId } = await requireAuthSession().get();
       return { playerId };
+    },
+
+    /** The next call renews the session of the same guest, or with `guest` makes a new one. */
+    async forget(what: { guest: boolean }): Promise<void> {
+      await requireAuthSession().forget(what);
     },
 
     async call<E extends Endpoint>(

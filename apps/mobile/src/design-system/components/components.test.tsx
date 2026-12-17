@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import * as Haptics from 'expo-haptics';
 import { createRef } from 'react';
 import { AccessibilityInfo, StyleSheet, type HostInstance } from 'react-native';
-import { FadeIn, FadeInDown, StretchInY, useReducedMotion } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import {
   Button,
@@ -447,27 +447,39 @@ describe('Toast (DS-03 13.4)', () => {
 });
 
 describe('OfflineBanner (DS-03 13.5)', () => {
-  it('is one stop with the whole sentence, announced once when it appears', async () => {
+  it('is one stop with the whole sentence, and leaves the announcement to the root', async () => {
     const detail = 'Your answers are saved on this device.';
     const view = await render(<OfflineBanner visible={false} detail={detail} />);
-    expect(announced).not.toHaveBeenCalled();
-    await view.rerender(<OfflineBanner visible detail={detail} />);
+    expect(screen.queryByLabelText(/Offline/)).toBeNull();
     await view.rerender(<OfflineBanner visible detail={detail} />);
     expect(screen.getByLabelText(`Offline. ${detail}`)).toBeOnTheScreen();
-    expect(announced).toHaveBeenCalledTimes(1);
+    expect(announced).not.toHaveBeenCalled();
+  });
+
+  it('sets its opacity in every frame of its entry, so a lost first frame cannot hide it', async () => {
+    await render(<OfflineBanner visible detail="Saved." />);
+    const { frames } = screen.root?.props.entering as { frames: Record<string, object> };
+    expect(Object.values(frames)).toEqual([
+      expect.objectContaining({ opacity: 0 }),
+      expect.objectContaining({ opacity: 1 }),
+    ]);
   });
 });
 
 it.each([
   ['Toast', <Toast key="t" message="Saved" icon="check" onDismiss={jest.fn()} />, FadeInDown],
-  ['OfflineBanner', <OfflineBanner key="o" visible detail="Saved." />, StretchInY],
-] as const)('%s enters with a fade alone under Reduce Motion (A11Y-04)', async (_, part, moves) => {
-  // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
-  const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
-  const view = await render(part);
-  expect(entersWith(moves)).toBe(true);
-  await view.unmount();
-  jest.mocked(useReducedMotion).mockReturnValue(true);
-  await render(part);
-  expect(entersWith(FadeIn)).toBe(true);
-});
+  ['OfflineBanner', <OfflineBanner key="o" visible detail="Saved." />, undefined],
+] as const)(
+  '%s enters with a fade alone under Reduce Motion only (A11Y-04)',
+  async (_, part, moves) => {
+    // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
+    const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
+    const view = await render(part);
+    expect(entersWith(FadeIn)).toBe(false);
+    if (moves) expect(entersWith(moves)).toBe(true);
+    await view.unmount();
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    await render(part);
+    expect(entersWith(FadeIn)).toBe(true);
+  },
+);
