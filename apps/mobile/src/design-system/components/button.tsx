@@ -20,6 +20,8 @@ export interface ButtonProps {
   icon?: IconName;
   /** Draws the icon alone; `label` is still what the screen reader says. */
   iconOnly?: boolean;
+  /** How large an icon drawn alone is, before it grows with the text. */
+  iconSize?: number;
   /** A tertiary sits on the start edge inside a card or a list. */
   align?: 'center' | 'start';
   loading?: boolean;
@@ -66,7 +68,7 @@ export function Button(props: ButtonProps) {
   const { label, onPress, variant = 'primary', size = 'L', icon, iconOnly, loading } = props;
   const { theme } = useUnistyles();
   const large = useLargeText();
-  const loneIconSize = useChromeSize(20);
+  const loneIconSize = useChromeSize(props.iconSize ?? 20);
   const { bg, fg } = inksFor(theme, props);
   const tertiary = variant === 'tertiary';
 

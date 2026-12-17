@@ -19,6 +19,7 @@ function start() {
     input: { questions: choices, tunables: rules.tunables },
   });
   actor.start();
+  wait(250);
   return actor;
 }
 const wait = (ms: number) => {
@@ -37,7 +38,7 @@ describe('the session machine (PLAY-03)', () => {
   it('locks for 150 ms, reveals for 600 ms, then explains', () => {
     const actor = start();
     const state = () => actor.getSnapshot().value;
-    expect(state()).toBe('presenting');
+    expect(state()).toEqual({ presenting: 'open' });
     actor.send(pick('c'));
     expect(state()).toBe('locked');
     wait(149);
@@ -75,6 +76,7 @@ describe('the session machine (PLAY-03)', () => {
     wait(601);
     expect(correct).toHaveBeenCalledTimes(1);
     actor.send({ type: 'NEXT' });
+    wait(250);
     actor.send(pick('a'));
     wait(750);
     expect(wrong).toHaveBeenCalledTimes(1);
@@ -84,7 +86,11 @@ describe('the session machine (PLAY-03)', () => {
   it('moves on once for a double Next, and finishes after the last question', () => {
     const actor = start();
     for (const [index, optionId] of ['c', 'a', 'd'].entries()) {
-      expect(actor.getSnapshot()).toMatchObject({ value: 'presenting', context: { index } });
+      wait(250);
+      expect(actor.getSnapshot()).toMatchObject({
+        value: { presenting: 'open' },
+        context: { index },
+      });
       actor.send(pick(optionId));
       wait(750);
       actor.send({ type: 'NEXT' });

@@ -34,7 +34,8 @@ export const sessionMachine = setup({
     context: {} as SessionContext,
     events: {} as { type: 'SUBMIT'; answer: Answer } | { type: 'NEXT' },
   },
-  delays: { lock: 150, reveal: 600 },
+  // `arrive`: a double tap on Next question ends on an answer of the question that replaced it.
+  delays: { arrive: 250, lock: 150, reveal: 600 },
   guards: {
     isLast: ({ context }) => context.index === context.questions.length - 1,
   },
@@ -44,22 +45,29 @@ export const sessionMachine = setup({
     },
   },
 }).createMachine({
+  id: 'session',
   initial: 'presenting',
   context: ({ input }) => ({ ...input, index: 0, answers: [] }),
   states: {
     presenting: {
-      on: {
-        SUBMIT: {
-          target: 'locked',
-          actions: assign(({ context, event: { answer } }) => {
-            const item = context.questions[context.index];
-            if (!item) return {};
-            const grade = gradeAnswer(mvpRegistry, item.question, answer, {
-              locale: item.locale,
-              tunables: context.tunables,
-            });
-            return { answers: [...context.answers, { questionId: item.id, answer, grade }] };
-          }),
+      initial: 'arriving',
+      states: {
+        arriving: { after: { arrive: 'open' } },
+        open: {
+          on: {
+            SUBMIT: {
+              target: '#session.locked',
+              actions: assign(({ context, event: { answer } }) => {
+                const item = context.questions[context.index];
+                if (!item) return {};
+                const grade = gradeAnswer(mvpRegistry, item.question, answer, {
+                  locale: item.locale,
+                  tunables: context.tunables,
+                });
+                return { answers: [...context.answers, { questionId: item.id, answer, grade }] };
+              }),
+            },
+          },
         },
       },
     },

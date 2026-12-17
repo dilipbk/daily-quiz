@@ -26,26 +26,36 @@ export interface ExplanationPanelProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** A row of its own, so it is a full target (A11Y-07). The contract lets only https through. */
-function SourceLink({ words, url }: { words: string; url: string }) {
+/**
+ * A row of its own, so it is a full target (A11Y-07). The contract lets only https through. One
+ * that stands `alone`, under no "Sources" heading, says what it is.
+ */
+function SourceLink({ name, url, alone }: { name: string; url: string; alone?: boolean }) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const iconSize = useChromeSize(16);
-  const ink = theme.colors.textPrimary;
   return (
     <Tappable
       role="link"
-      label={words}
+      label={alone ? t('explanation.source', { name }) : name}
       hint={t('explanation.opensInBrowser')}
-      ink={ink}
+      ink={theme.colors.textPrimary}
       onPress={() => {
         openBrowserAsync(url).catch(reportError);
       }}
       style={styles.source}
     >
-      <Icon name="link" color={ink} size={iconSize} />
-      <Text variant="footnote" weight={600} style={styles.sourceWords}>
-        {words}
+      <Icon name="link" color={theme.colors.textSecondary} size={iconSize} />
+      <Text
+        variant="footnote"
+        weight={600}
+        color={theme.colors.textSecondary}
+        style={styles.sourceWords}
+      >
+        {alone && `${t('explanation.sourceWord')} `}
+        <Text color={theme.colors.textPrimary} style={styles.sourceName}>
+          {name}
+        </Text>
       </Text>
     </Tappable>
   );
@@ -92,14 +102,14 @@ export function ExplanationPanel({
       </View>
       <Blocks blocks={blocks} renderings={renderings} />
       {only ? (
-        <SourceLink words={t('explanation.source', { name: only.title })} url={only.url} />
+        <SourceLink name={only.title} url={only.url} alone />
       ) : (
         <View style={styles.sources}>
           <Text variant="footnote" weight={700} color={theme.colors.textSecondary}>
             {t('explanation.sources')}
           </Text>
           {sources.map(({ title, url }) => (
-            <SourceLink key={url} words={title} url={url} />
+            <SourceLink key={url} name={title} url={url} />
           ))}
         </View>
       )}
@@ -125,5 +135,6 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: theme.size.targetBranded,
     borderRadius: theme.radius.sm,
   },
-  sourceWords: { flexShrink: 1, textDecorationLine: 'underline' },
+  sourceWords: { flexShrink: 1 },
+  sourceName: { textDecorationLine: 'underline' },
 }));

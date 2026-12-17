@@ -119,6 +119,14 @@ explaining --NEXT--> presenting (next question) or finished
 
 Two gaps are safe only because the flag is off in production: leaving loses the answers, with no "Leave quiz?" question (nothing is saved, so the board's "Your answers are saved" would be false), and nothing is sent to the API. **The flag stays off until FE-03, FE-04 and FE-07 are in.**
 
+**Departures from the boards, accepted by the PM on 2026-12-17.** For the designer:
+
+| Drawn | Built | Effect |
+|---|---|---|
+| DS-04, question boards: the four answers are a group named "Answers" | No group name | Only a screen reader could tell, and the question is read just before |
+| DS-04 8.8, locked: the chosen answer "changes at once (opacity, fast)" | It fills at once, with no fade | None a player would notice; the board says both |
+| DS-03 8.3 and 14.1: the question and explanation cards arrive in `base` (250 ms) on the `gentle` spring | A timed rise of 250 ms | That spring takes about 440 ms to settle, past the 300 ms of §15.2 |
+
 ## 5. The gallery
 
 Each component keeps an entry, because ADR 0043's reason holds: an incorrect answer in high contrast is slow to reach by playing. It is kept light:
@@ -143,7 +151,7 @@ Each step is its own commit.
 
 | Test | Proves |
 |---|---|
-| `session-machine.test.ts` (fake timers) | The order and times of §10.4; a double tap and a double Next do nothing; right, wrong, last question; one haptic per reveal |
+| `session-machine.test.ts` (fake timers) | The order and times of §10.4; a double tap and a double Next do nothing; no answer in a question's first 250 ms; right, wrong, last question; one haptic per reveal |
 | `play-screen.test.tsx`, on the fake server | Today to the end and back: all three questions, the result words, the score. Loading; server errors, then Try again; offline; an unknown id |
 | the same file, accessibility | Role, label and state of each answer before and after; focus on the question, then on the result; nothing pinned at font scale 3.2 |
 | `answer-button.test.tsx` | The label in every state; a word and an icon with every result; disabled after the reveal; minimum height |

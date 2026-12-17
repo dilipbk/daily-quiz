@@ -3,7 +3,7 @@ import type { Block } from '@repo/content-blocks';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { openBrowserAsync } from 'expo-web-browser';
 import { Platform, StyleSheet } from 'react-native';
-import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
 import '../../lib/i18n';
@@ -68,6 +68,24 @@ describe('size and motion', () => {
     );
     const minHeight = Platform.OS === 'android' ? 88 : 80;
     expect(screen.getByRole('button').children[0]).toHaveStyle({ minHeight });
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])('with Reduce Motion %s, the mark of a result grows: %s (A11Y-04)', async (reduced, grows) => {
+    jest.mocked(useReducedMotion).mockReturnValue(reduced);
+    await render(
+      <AnswerButton label="Jupiter" state="correct" onPress={jest.fn()}>
+        <Text>Jupiter</Text>
+      </AnswerButton>,
+    );
+    const entering = screen.container
+      .queryAll(({ props }) => props.entering !== undefined)
+      .map(({ props }) => props.entering as unknown);
+    expect(entering).toHaveLength(2);
+    expect(entering.includes(ZoomIn)).toBe(grows);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
   });
 
   it('the explanation rises into place, and only fades under Reduce Motion (A11Y-04)', async () => {

@@ -35,7 +35,8 @@ export function TodayScreen() {
         icon="play"
         label={t('today.play')}
         onPress={() => {
-          router.push(`/play/${session.id}`);
+          // Not `push`: a double tap would open two.
+          router.navigate(`/play/${session.id}`);
         }}
       />
     </ScrollView>

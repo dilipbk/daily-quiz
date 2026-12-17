@@ -60,8 +60,8 @@ function StateLayout({
   );
 }
 
-/** Nothing here yet, and one action that fills the gap. */
-export function EmptyState(props: StateProps) {
+/** Nothing here yet, and one action that fills the gap. `titleRef` is for a screen that lands on it. */
+export function EmptyState(props: StateProps & { titleRef?: Ref<HostInstance> }) {
   return <StateLayout {...props} pose="idle" />;
 }
 

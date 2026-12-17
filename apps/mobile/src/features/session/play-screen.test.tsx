@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { onlineManager } from '@tanstack/react-query';
+import { endpoints } from '@repo/contracts';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
+import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import PlayRoute from '../../app/play/[sessionId]';
-import { setScenario } from '../../lib/api';
+import { api, setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
@@ -36,9 +38,14 @@ const tap = (name: string | RegExp) => fireEvent.press(button(name));
 /** The words the screen reader was last sent to. */
 const landedOn = () => {
   const [element] = focused.mock.calls.at(-1) ?? [];
-  return (element as unknown as { props: { accessibilityLabel?: string } } | undefined)?.props
-    .accessibilityLabel;
+  const props = (element as unknown as { props: Record<string, unknown> } | undefined)?.props;
+  return props?.accessibilityLabel ?? props?.children;
 };
+/** What the app asks an endpoint for, from here on. A change of scenario replaces the client. */
+function requestsTo(endpoint: unknown) {
+  const call = jest.spyOn(api, 'call');
+  return () => call.mock.calls.filter(([to]) => to === endpoint).map(([, request]) => request);
+}
 
 async function launch(initialUrl = '/') {
   await renderRouter(
@@ -68,6 +75,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => {
     onlineManager.setOnline(true);
+    focusManager.setFocused(undefined);
   });
   queryClient.clear();
   setScenario(undefined);
@@ -96,12 +104,15 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(750);
     expect(screen.getByRole('header', { name: 'Incorrect. The answer is 5.' })).toBeTruthy();
     await tap('Next question');
+    await wait(300);
 
     await tap('Tungsten');
     await wait(750);
     await tap('See results');
-    expect(screen.getByText('2 of 3 correct')).toBeTruthy();
-    expect(announced).toHaveBeenCalledWith('2 of 3 correct');
+    expect(screen.getByRole('header', { name: '2 of 3 correct' })).toBeTruthy();
+    await wait(250);
+    expect(landedOn()).toBe('2 of 3 correct');
+    expect(announced).not.toHaveBeenCalled();
     expect(correct).toHaveBeenCalledTimes(2);
     expect(wrong).toHaveBeenCalledTimes(1);
 
@@ -145,6 +156,99 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(750);
     await tap('Next question');
     expect(screen.getByTestId('pinned-answers')).toBeTruthy();
+  });
+
+  it('keeps the layout a question arrived with while its result shows', async () => {
+    const layout = { nativeEvent: { layout: { height: 1200 } } };
+    await openQuiz();
+    await tap('Atlantic Ocean');
+    await wait(150);
+    await fireEvent(screen.getByTestId('pinned-answers'), 'layout', layout);
+    expect(screen.getByTestId('pinned-answers')).toBeTruthy();
+  });
+
+  it('a double tap on Next question does not answer the next one (PLAY-03)', async () => {
+    await openQuiz();
+    await tap('Pacific Ocean');
+    await wait(750);
+    await tap('Next question');
+    // The last answer lies where the button was.
+    await tap('hello');
+    await wait(249);
+    await tap('hello');
+    await wait(1000);
+    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
+    expect(button('hello')).toBeEnabled();
+    expect(wrong).not.toHaveBeenCalled();
+  });
+
+  it('takes an answer 250 ms after its question arrives', async () => {
+    await openQuiz();
+    await tap('Pacific Ocean');
+    await wait(750);
+    await tap('Next question');
+    await wait(250);
+    await tap('hello');
+    expect(screen.getByRole('button', { name: 'hello', selected: true })).toBeTruthy();
+  });
+
+  it('a double tap on Play opens one quiz', async () => {
+    await launch();
+    const play = button("Play today's quiz");
+    await fireEvent.press(play);
+    await wait(60);
+    await fireEvent.press(play);
+    await wait(300);
+    expect(screen).toHavePathname('/play/session-0001');
+    await act(() => {
+      router.back();
+    });
+    expect(screen).toHavePathname('/');
+  });
+
+  it('keeps its place when the cache is dropped, as for a new player', async () => {
+    await openQuiz();
+    await tap('Pacific Ocean');
+    await wait(750);
+    await tap('Next question');
+    // Changing the scenario drops the cache, and the answer to a new request takes 7 s.
+    await act(() => {
+      setScenario('slowNetwork');
+    });
+    await wait(1000);
+    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
+    // Anything that draws the screen again must not look the session up again.
+    await act(() => {
+      router.setParams({ again: '1' });
+    });
+    await wait(20_000);
+    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
+  });
+
+  it("asks for the new day's session when the app returns after midnight", async () => {
+    const requests = requestsTo(endpoints.createSession);
+    await launch();
+    await act(() => {
+      focusManager.setFocused(false);
+    });
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    jest.setSystemTime(tomorrow);
+    await act(() => {
+      focusManager.setFocused(true);
+    });
+    await wait(20);
+    // Swedish writes a date the ISO way.
+    const date = tomorrow.toLocaleDateString('sv');
+    expect(requests().at(-1)).toMatchObject({ body: { date } });
+  });
+
+  it("plays the questions of its session's date, whatever today is", async () => {
+    const requests = requestsTo(endpoints.getGlobalDailySet);
+    await openQuiz();
+    expect(requests()).toEqual([
+      { params: { date: '2026-11-21', contentVersion: expect.any(String) } },
+    ]);
   });
 
   it('leaves from the question, back to Today', async () => {
@@ -222,6 +326,7 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('an id this device never asked for has a way out', async () => {
     await launch('/play/session-9999');
     expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     await tap('Close');
     expect(screen).toHavePathname('/');
   });

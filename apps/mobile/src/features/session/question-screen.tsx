@@ -1,7 +1,7 @@
 import type { SessionQuestion } from '@repo/contracts';
 import type { MvpTunables } from '@repo/quiz-engine';
 import { useMachine } from '@xstate/react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ScrollView,
@@ -15,7 +15,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { Button, EmptyState, ExplanationPanel, QuestionView } from '../../design-system/components';
 import { useLargeText } from '../../design-system/use-large-text';
-import { announce } from '../../lib/a11y/announce';
+import { useLanding } from '../../lib/a11y/use-landing';
 import { domainOf, type Category } from '../../lib/domains';
 import { rendererOf } from '../../question-types';
 import { LeaveHeader } from './leave-header';
@@ -26,12 +26,13 @@ function End({ answers, onLeave }: { answers: readonly GivenAnswer[]; onLeave: (
   const { t } = useTranslation();
   const correct = answers.filter(({ grade }) => grade.status === 'correct').length;
   const score = t('session.score', { correct, total: answers.length });
-  useEffect(() => {
-    announce(score);
-  }, [score]);
   return (
     <View style={styles.end}>
-      <EmptyState title={score} action={{ label: t('session.backToToday'), onPress: onLeave }} />
+      <EmptyState
+        title={score}
+        titleRef={useLanding(score)}
+        action={{ label: t('session.backToToday'), onPress: onLeave }}
+      />
     </View>
   );
 }
@@ -120,7 +121,9 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
             testID="pinned-answers"
             style={styles.pinned}
             onLayout={({ nativeEvent }) => {
-              if (nativeEvent.layout.height > height * 0.65) setTallId(item.id);
+              // Only as it arrives: the words of a result make the tiles taller.
+              const tall = nativeEvent.layout.height > height * 0.65;
+              if (tall && snapshot.matches('presenting')) setTallId(item.id);
             }}
           >
             {answerZone}

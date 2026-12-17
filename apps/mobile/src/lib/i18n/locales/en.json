@@ -111,6 +111,7 @@
     "incorrect": "Incorrect. The answer is {answer}.",
     "answerIs": "The answer is {answer}.",
     "source": "Source: {name}",
+    "sourceWord": "Source:",
     "sources": "Sources",
     "opensInBrowser": "Opens in the in-app browser"
   },

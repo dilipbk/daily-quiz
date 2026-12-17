@@ -9,7 +9,14 @@ export function LeaveHeader({ onLeave }: { onLeave: () => void }) {
   const { t } = useTranslation();
   return (
     <View style={styles.header}>
-      <Button variant="tertiary" icon="x" iconOnly label={t('session.leave')} onPress={onLeave} />
+      <Button
+        variant="tertiary"
+        icon="x"
+        iconOnly
+        iconSize={24}
+        label={t('session.leave')}
+        onPress={onLeave}
+      />
     </View>
   );
 }
