@@ -4,6 +4,7 @@ import type { Completion, CompletionResult, PlayMode, Session } from '@repo/cont
 import { Client } from 'pg';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
+import { liveQuizSet } from '../src/content/index.ts';
 import { createDb } from '../src/db/client.ts';
 import type { Pool } from '../src/db/pool.ts';
 import { createAuth } from '../src/identity/index.ts';
@@ -190,6 +191,7 @@ describe('PLAY-02: starting a quiz', () => {
     const next = await start(player, 'relaxed');
     expect(next).toMatchObject({ mode: 'relaxed', status: 'open' });
     expect(next.id).not.toBe(left.id);
+    expect((await start(player, 'standard')).id).toBe(next.id);
 
     expect((await complete(player, left)).xpEarned).toBe(36);
     expect(await start(player, 'relaxed')).toMatchObject({ id: left.id, status: 'completed' });
@@ -293,6 +295,22 @@ describe('spec §11.2: a question corrected or retired after the start', () => {
     expect(await start(early, 'standard', 'corrected')).toEqual(held);
     // Graded against version 1, whose key said true.
     expect((await complete(early, held)).evaluation.score.correctCount).toBe(2);
+  });
+
+  it('a question retired between the two reads of a start leaves no quiz to play', async () => {
+    await question('q-raced');
+    await quiz('raced', { topic: 'physics', questions: ['q-raced', 'q-1'] });
+    const pool = db.createPool();
+    const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
+    let reads = 0;
+    pool.query = (async (...args: unknown[]) => {
+      reads += 1;
+      if (reads === 2) await retire('question', 'q-raced');
+      return query(...args);
+    }) as typeof pool.query;
+
+    expect(await liveQuizSet(createDb(pool), 'raced')).toBeUndefined();
+    expect(reads).toBe(2);
   });
 
   it('a retired quiz keeps its sessions and starts no more', async () => {

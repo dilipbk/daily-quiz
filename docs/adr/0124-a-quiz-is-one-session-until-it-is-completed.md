@@ -55,6 +55,7 @@ A *first play* is a session in Standard or Relaxed.
 
 - A first play that expired and the one that replaced it can both be completed, each for full XP: one more per quiz in 30 days at most. The same happens when the late completion arrives while the replacement is being made. Accepted, as ADR 0121 accepts late days.
 - A tampered app can fill missed days more easily than ADR 0121 says. It could do so only with a daily it fetched while that daily was open; now it can also open several quizzes of five or more questions and complete each with a time on a different later day. It still gains nothing but its own streak and the XP those quizzes earn anyway.
+- Practice XP has no ceiling: twenty replays of a five-question quiz earned 300 XP in review. PLAY-02 allows it.
 - A player who left a quiz on one device starts it from question 1 on another: the server holds no answers before completion.
 - The app must send its outbox before it asks for Practice, and treat `quiz_not_completed` as a reason to do so.
 - A second device learns that a quiz is completed only when the player taps it: no endpoint reads a player's quiz states yet.
