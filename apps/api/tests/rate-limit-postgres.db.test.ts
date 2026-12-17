@@ -3,6 +3,7 @@ import { Client } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createPools } from '../src/db/pool.ts';
+import type { Pools } from '../src/db/pool.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import type { Logger } from '../src/observability/log.ts';
 import {
@@ -58,6 +59,21 @@ async function connect(url: string): Promise<Client> {
   const client = new Client({ connectionString: url });
   await client.connect();
   return client;
+}
+
+/**
+ * The API's own pools, with both of the limiter's connections open: opening one can take longer
+ * than the limiter's 200 ms on a busy machine, and these tests are about what happens after.
+ */
+async function openedPools(): Promise<Pools> {
+  const pools = createPools(db.appUrl, silentLogger);
+  const { options } = pools.limiter;
+  const { connectionTimeoutMillis } = options;
+  options.connectionTimeoutMillis = 20_000;
+  const clients = await Promise.all([pools.limiter.connect(), pools.limiter.connect()]);
+  options.connectionTimeoutMillis = connectionTimeoutMillis;
+  for (const client of clients) client.release();
+  return pools;
 }
 
 async function asOwner(sql: string, params: unknown[] = []): Promise<void> {
@@ -393,7 +409,7 @@ describe('the Postgres store shared by many processes', () => {
   it('a failing sweep is logged once without a message and the next hit still counts', async () => {
     await asOwner('TRUNCATE rate_limit_windows');
     // The API's own limiter pool: its 200 ms statement timeout ends the blocked sweep.
-    const pools = createPools(db.appUrl, silentLogger);
+    const pools = await openedPools();
     const logger = recordingLogger();
     const store = storeOn(pools.limiter, { logger });
     const late = LATER + 150_000;
@@ -427,7 +443,7 @@ describe('the Postgres store shared by many processes', () => {
 
   it('a logger that throws while a sweep fails leaves no unhandled rejection', async () => {
     await asOwner('TRUNCATE rate_limit_windows');
-    const pools = createPools(db.appUrl, silentLogger);
+    const pools = await openedPools();
     const throwing: Logger = {
       info: () => undefined,
       warn: () => {
@@ -470,7 +486,7 @@ describe('the Postgres store shared by many processes', () => {
   });
 
   it("a hit that waits past the pool's timeout rejects", async () => {
-    const pools = createPools(db.appUrl, silentLogger);
+    const pools = await openedPools();
     const store = storeOn(pools.limiter);
     // Both of the limiter's connections, taken.
     const held = [await pools.limiter.connect(), await pools.limiter.connect()];
@@ -487,7 +503,7 @@ describe('the Postgres store shared by many processes', () => {
 
   it('a flood on the real limiter pool is bounded', async () => {
     // The API's own limiter pool, 2 connections and 200 ms: most of a flood times out waiting.
-    const pools = createPools(db.appUrl, silentLogger);
+    const pools = await openedPools();
     try {
       const app = createApp({
         commit: 'abc1234',

@@ -13,7 +13,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 |---|---|---|---|
 | DLY-01 | One Global Daily per date, 8 questions, ≥ 5 domains, easy to hard | BE-05, CT-04 | todo |
 | DLY-02 | Unlocks at local midnight; same set everywhere | BE-05, FE-06 | todo |
-| DLY-03 | One scored attempt; practice replay with no XP | FE-06, FE-15 | todo |
+| DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-06, FE-15 | todo |
 | DLY-04 | Today card: available, in progress, completed, next unlock | FE-06 | todo |
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
@@ -102,7 +102,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
 | A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | todo |
-| A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23 | todo |
 | A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
 | A11Y-09 | Alternatives to drag | FE-04 | todo |
@@ -128,7 +128,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | OFF-06 | Offline indicator never blocks | FE-05b | todo |
 | OFF-07 | Query cache persisted and restored | FE-05b | todo |
 | SEC-01 | No secrets in the bundle | FND-04, QA-08 | todo |
-| SEC-02 | Revocable session and device secret in SecureStore (roadmap A3) | BE-03, FE-05a, FE-05b | todo |
+| SEC-02 | Revocable session and device secret in SecureStore (roadmap A3) | BE-03, FE-05a, FE-05b, FE-22 | todo |
 | SEC-03 | Integrity tiers enforced | BE-06, QA-08 | todo |
 | SEC-05 | Plausibility checks on Tier B | BE-06 | built |
 | SEC-06 | 429 and `Retry-After` handled | FE-05a | built |
