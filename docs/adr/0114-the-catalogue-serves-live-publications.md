@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-13 |
 | **Ticket** | `BE-13` (issue #81) |
+| **Amended** | 2026-12-17, BE-13b (pull request 191, ADR 0124): `liveQuizSet` replaces `quizQuestionIds`, which decision 1 names. The serving rule is unchanged. |
 | **Requirements** | EXP-02, EXP-05, L10N-06; spec §11.2, §19.2, §19.3; roadmap §7 (Data, queries and concurrency; Caching); ADRs 0023, 0085, 0088, 0091, 0108, 0111; `docs/plans/BE-13.md` D1 to D9 |
 
 > Amends ADR 0108: a third kind, `collection` (its decision 2); a quiz publication holds a card; the module gains `catalogue.ts` (its decision 11); and its open consequence, what a quiz serves when a question it pins is corrected or retired, is closed by decision 1 here.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-17 |
 | **Ticket** | `BE-13b` (issue #164) |
 | **Requirements** | PLAY-02, STK-01, XP-01; spec §6.4, §10.1, §10.3, §10.5, §10.6, §11.2, D13; roadmap §4.3, §7; ADRs 0004, 0024, 0084, 0093, 0114, 0115, 0116, 0119, 0121; `docs/plans/BE-13b.md` |
