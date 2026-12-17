@@ -1,6 +1,9 @@
+/// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { createRef } from 'react';
 import { AccessibilityInfo, StyleSheet, type HostInstance } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -72,6 +75,18 @@ describe('Text (A11Y-03)', () => {
       </Text>,
     );
     expect(styleOf(screen.getByText('Label')).fontFamily).toBe('Inter-Bold');
+  });
+
+  it('asks only for font files the app bundles', async () => {
+    await render(
+      <Text variant="footnote" weight={600}>
+        Label
+      </Text>,
+    );
+    const { fontFamily } = styleOf(screen.getByText('Label'));
+    expect(existsSync(join(__dirname, `../../../assets/fonts/${String(fontFamily)}.ttf`))).toBe(
+      true,
+    );
   });
 
   it('hands its ref the native text, which a screen reader can be sent to', async () => {

@@ -59,13 +59,12 @@ export function Text({
 const styles = StyleSheet.create((theme) => ({
   text: (variant: TextVariant, weight?: number) => {
     const token = theme.type[variant];
-    return {
-      ...token,
-      // One font file per weight, so a weight is a family name.
-      fontFamily: weight
-        ? token.fontFamily.replace(/-\w+$/, `-${weightNames[weight] ?? ''}`)
-        : token.fontFamily,
-    };
+    if (!weight) return token;
+    // shortcut: no Inter-SemiBold is bundled, so Inter's 600 is its Bold, until the file is added.
+    const file = token.fontFamily.startsWith('Inter') && weight === 600 ? 700 : weight;
+    // One font file per weight, so a weight is a family name.
+    const fontFamily = token.fontFamily.replace(/-\w+$/, `-${weightNames[file] ?? ''}`);
+    return { ...token, fontFamily };
   },
   ink: { color: theme.colors.textPrimary },
 }));

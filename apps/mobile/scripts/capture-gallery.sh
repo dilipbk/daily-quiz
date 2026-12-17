@@ -7,7 +7,7 @@
 set -euo pipefail
 
 platform=$1 device=$2 out=$3
-pages="button:34:7:2 skeleton:6:2:1 empty-state:3:1:1 error-state:3:1:1 toast:8:3:1 offline-banner:3:3:2 parts:17:9:4"
+pages="button:34:7:2 skeleton:7:2:1 empty-state:3:1:1 error-state:3:1:1 toast:8:3:1 offline-banner:3:3:2 parts:17:9:4 question-view:3:3:1 code:2:2:1 answer-button:9:6:3 explanation-panel:3:2:1"
 themes="light dark hcLight hcDark"
 mkdir -p "$out"
 

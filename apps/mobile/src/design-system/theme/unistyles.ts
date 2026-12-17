@@ -1,11 +1,16 @@
 import { themes } from '@repo/design-tokens';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { storage } from '../../lib/storage';
 import { themeFor } from './theme-for';
 
 type AppThemes = typeof themes;
+
+// The tokens name Android's platform monospace; the iPhone's is Menlo.
+if (Platform.OS === 'ios') {
+  for (const theme of Object.values(themes)) theme.type.code.fontFamily = 'Menlo';
+}
 
 declare module 'react-native-unistyles' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Unistyles reads its theme types from this merged interface

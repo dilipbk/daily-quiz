@@ -1,10 +1,10 @@
-import { type Ref, useEffect, useRef } from 'react';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type HostInstance, ScrollView } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { focusOn } from '../../lib/a11y/focus-on';
+import { useLanding } from '../../lib/a11y/use-landing';
 import { Button } from './button';
 import { Mascot, type MascotPose } from './mascot';
 import { Text } from './text';
@@ -60,8 +60,8 @@ function StateLayout({
   );
 }
 
-/** Nothing here yet, and one action that fills the gap. */
-export function EmptyState(props: StateProps) {
+/** Nothing here yet, and one action that fills the gap. `titleRef` is for a screen that lands on it. */
+export function EmptyState(props: StateProps & { titleRef?: Ref<HostInstance> }) {
   return <StateLayout {...props} pose="idle" />;
 }
 
@@ -69,20 +69,9 @@ export function EmptyState(props: StateProps) {
 export function ErrorState(props: StateProps & { onClose?: () => void }) {
   const { title, body } = props;
   const { t } = useTranslation();
-  const { theme } = useUnistyles();
-  const fadeMs = theme.motion.base.ms;
-  const titleRef = useRef<HostInstance>(null);
   // Landing on the title is the announcement: a second, spoken one would say the title twice.
   const spoken = body === undefined ? title : t('errorState.label', { title, body });
-  useEffect(() => {
-    // VoiceOver skips a view at zero opacity, so this waits for the fade.
-    const timer = setTimeout(() => {
-      focusOn(titleRef.current);
-    }, fadeMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [spoken, fadeMs]);
+  const titleRef = useLanding(spoken);
   return <StateLayout {...props} pose="sad" titleRef={titleRef} titleLabel={spoken} />;
 }
 

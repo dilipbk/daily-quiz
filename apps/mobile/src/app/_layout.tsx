@@ -20,6 +20,9 @@ import { initReporter } from '../lib/reporter';
 
 export { ErrorBoundary } from '../lib/errors/error-boundary';
 
+// A quiz opened by a link has Today behind it.
+export const unstable_settings = { anchor: '(tabs)' };
+
 initReporter(env.sentryDsn, env.appEnv);
 
 function RootLayout() {
@@ -71,6 +74,14 @@ function RootLayout() {
         >
           <Stack>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="play/[sessionId]"
+              options={{
+                presentation: 'fullScreenModal',
+                headerShown: false,
+                gestureEnabled: false,
+              }}
+            />
             <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
           </Stack>
           <StatusBar style={dark ? 'light' : 'dark'} />

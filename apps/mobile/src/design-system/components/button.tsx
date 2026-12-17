@@ -3,7 +3,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles, type UnistylesThemes } from 'react-native-unistyles';
 
 import { breathe, turn } from '../motion';
-import { useLargeText } from '../use-large-text';
+import { useChromeSize, useLargeText } from '../use-large-text';
 import { Icon, type IconName } from './icon';
 import { Tappable, type TappablePreview } from './tappable';
 import { Text } from './text';
@@ -20,6 +20,8 @@ export interface ButtonProps {
   icon?: IconName;
   /** Draws the icon alone; `label` is still what the screen reader says. */
   iconOnly?: boolean;
+  /** How large an icon drawn alone is, before it grows with the text. */
+  iconSize?: number;
   /** A tertiary sits on the start edge inside a card or a list. */
   align?: 'center' | 'start';
   loading?: boolean;
@@ -66,6 +68,7 @@ export function Button(props: ButtonProps) {
   const { label, onPress, variant = 'primary', size = 'L', icon, iconOnly, loading } = props;
   const { theme } = useUnistyles();
   const large = useLargeText();
+  const loneIconSize = useChromeSize(props.iconSize ?? 20);
   const { bg, fg } = inksFor(theme, props);
   const tertiary = variant === 'tertiary';
 
@@ -93,7 +96,9 @@ export function Button(props: ButtonProps) {
       ]}
     >
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && (iconOnly === true || !large) && <Icon name={icon} color={fg} />}
+        {icon && (iconOnly === true || !large) && (
+          <Icon name={icon} color={fg} size={iconOnly ? loneIconSize : 20} />
+        )}
         {!iconOnly && (
           <Text
             variant="headline"

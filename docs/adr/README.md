@@ -65,6 +65,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0120 | FE-02a (in use) |
 | 0121 | BE-06 (in use) |
 | 0122 | FE-05 (in use) |
+| 0123 | FE-02b |
 | 0124 | BE-13b (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
@@ -265,6 +266,11 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0122 | The API client sends once and TanStack Query retries; a device credential is saved before it is used, never replaced on a failed read or a refusal, and moves to a new iPhone; the query cache is dropped by a new bundle or a new player; the fake server loads in development builds only |
 
+## Screens first (FE-02b)
+
+| ADR | Decision |
+|---|---|
+| 0123 | A frontend ticket ends in a screen, and a component is built with the first screen that shows it, only in the states that screen reaches; its gallery entry grows with it (it amends ADR 0043) |
 ## Quiz sessions (BE-13b)
 
 | ADR | Decision |

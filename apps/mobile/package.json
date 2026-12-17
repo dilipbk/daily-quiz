@@ -22,6 +22,7 @@
     "@formatjs/intl-locale": "^5.4.3",
     "@formatjs/intl-pluralrules": "^7.0.4",
     "@react-native-google-signin/google-signin": "17.0.0",
+    "@repo/content-blocks": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/design-tokens": "workspace:*",
     "@repo/game-rules": "workspace:*",

@@ -1,7 +1,8 @@
 import { themes } from '@repo/design-tokens';
+import { FadeIn, FadeInDown, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 
 // Plain objects: Reanimated never sees an animation or a transition kept in a Unistyles style.
-const { motion } = themes.light; // the same in every theme
+const { motion, space } = themes.light; // the same in every theme
 
 /** Press feedback: the scale eases in and out. */
 export const press = {
@@ -32,3 +33,12 @@ export const pulse = {
   animationDirection: 'alternate',
   animationIterationCount: 'infinite',
 } as const;
+
+/** New content fades and rises into place; with Reduce Motion it only fades (DS-03 8.3, 14.1). */
+export function useArrival() {
+  const reduceMotion = useReducedMotion();
+  const entering = reduceMotion
+    ? FadeIn.duration(motion.fast.ms)
+    : FadeInDown.duration(motion.base.ms).withInitialValues({ translateY: space.sm });
+  return entering.reduceMotion(ReduceMotion.Never);
+}

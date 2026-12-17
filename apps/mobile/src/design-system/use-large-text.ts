@@ -4,3 +4,8 @@ import { useWindowDimensions } from 'react-native';
 export function useLargeText() {
   return useWindowDimensions().fontScale >= 1.5;
 }
+
+/** A mark's size beside text: it grows with the text as chrome does, up to 1.6 times (A11Y-03). */
+export function useChromeSize(size: number) {
+  return size * Math.min(useWindowDimensions().fontScale, 1.6);
+}
