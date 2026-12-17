@@ -23,11 +23,19 @@ import { progressSchema } from './progress.ts';
 // Starting a session
 
 /**
- * What to play. For a daily this is get-or-create, unique on player, date and source, so two
- * devices get one session, and it needs no `Idempotency-Key`. It accepts every date that is today
- * or tomorrow somewhere on Earth, which is how a daily is prefetched (DLY-07); any other date
- * answers `daily_not_available`, as a date with no daily does (ADR 0119). A challenge's session
- * comes from accepting the challenge (BE-15).
+ * What to play. It is get-or-create, so two devices get one session, and it needs no
+ * `Idempotency-Key`.
+ *
+ * A daily is unique on player, date and source. Every date that is today or tomorrow somewhere on
+ * Earth is accepted, which is how a daily is prefetched (DLY-07); any other date answers
+ * `daily_not_available`, as a date with no daily does (ADR 0119).
+ *
+ * A quiz has one open session per player (ADR 0124). One that is open is returned in the mode it
+ * began in, whatever mode is asked. Once the quiz is completed, `standard` and `relaxed` return
+ * that completed session and `practice` starts a replay; before that, `practice` answers
+ * `quiz_not_completed`, which a completion still in the outbox can cause.
+ *
+ * A challenge's session comes from accepting the challenge (BE-15).
  */
 export const createSessionSchema = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('global_daily'), date: localDateSchema }),
@@ -87,7 +95,7 @@ const sessionShape = {
   /**
    * After this the session can no longer be started or resumed. For a daily it is the moment its
    * date has ended everywhere, 12:00Z on the next day (ADR 0119); the app also stops at the end
-   * of the date where the player is.
+   * of the date where the player is. For a quiz it is 30 days after the session was made (ADR 0124).
    */
   expiresAt: isoTimestampSchema,
   serverTime: isoTimestampSchema,
@@ -260,14 +268,14 @@ export const createSession = defineEndpoint({
   method: 'POST',
   path: '/sessions',
   access: 'player',
-  summary: "Start a session, or get the player's existing session for a daily.",
+  summary: "Start a session, or get the player's existing session of the daily or quiz.",
   params: null,
   query: null,
   body: createSessionSchema,
   idempotencyKey: false,
   caching: 'none',
   success: { status: 200, body: sessionSchema },
-  errors: ['daily_not_available', 'not_found'],
+  errors: ['daily_not_available', 'not_found', 'quiz_not_completed'],
 });
 
 /**

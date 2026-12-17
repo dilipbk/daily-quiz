@@ -10,6 +10,7 @@ import {
   sessionSchema,
 } from '../src/areas/sessions.ts';
 import type { Completion } from '../src/areas/sessions.ts';
+import { errorCatalog } from '../src/errors.ts';
 import { globalDailySetFixture } from '../src/fixtures/dailies.ts';
 import {
   completedGlobalDailySessionFixture,
@@ -59,6 +60,11 @@ describe('POST /sessions', () => {
     expect(accepts(createSessionSchema, { ...createGlobalDailyFixture, playerId: 'p2' })).toBe(
       false,
     );
+  });
+
+  it('ADR 0124: Practice of a quiz not completed yet has a refusal of its own', () => {
+    expect(createSession.errors).toContain('quiz_not_completed');
+    expect(errorCatalog.quiz_not_completed.status).toBe(409);
   });
 
   it('a daily session holds a content version and no questions', () => {

@@ -108,7 +108,7 @@ describe('the generated OpenAPI document', () => {
   it('every problem fixture validates against the Problem schema', () => {
     const problems = fixtures.filter((fixture) => fixture.name.startsWith('problem/'));
 
-    expect(problems).toHaveLength(18);
+    expect(problems).toHaveLength(19);
     for (const { name, value } of problems) {
       expect(validateAgainst('#/components/schemas/Problem', value), name).toBeNull();
     }
