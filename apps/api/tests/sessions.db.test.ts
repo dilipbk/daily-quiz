@@ -252,17 +252,10 @@ describe('POST /sessions for a Global Daily (ADR 0119)', () => {
     expect((await create({}, TODAY)).status).toBe(401);
   });
 
-  it('answers daily_not_available for a Daily 5 and not_found for a quiz, until BE-18 and BE-13b', async () => {
+  it('answers daily_not_available for a Daily 5, until BE-18', async () => {
     const bearer = await player();
     const daily5 = await send('POST', '/sessions', { source: 'daily_5', date: TODAY }, bearer);
-    const quiz = await send(
-      'POST',
-      '/sessions',
-      { source: 'quiz', quizId: 'example-science-warm-up', mode: 'standard' },
-      bearer,
-    );
     expect((await problemIn(daily5)).code).toBe('daily_not_available');
-    expect((await problemIn(quiz)).code).toBe('not_found');
   });
 });
 

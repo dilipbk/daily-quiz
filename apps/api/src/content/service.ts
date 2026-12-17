@@ -29,7 +29,8 @@ import * as z from 'zod';
 import { cardOf, decodeCursor, difficulties, encodeCursor } from './catalogue.ts';
 import type { QuizCard } from './catalogue.ts';
 import type { MediaStore } from './media-store.ts';
-import { questionSetOf } from './snapshot.ts';
+import { pinnedSetOf, questionSetOf, standardLimitOf } from './snapshot.ts';
+import type { QuestionPins } from './snapshot.ts';
 import type { ContentFolder } from '@repo/content-tools/node';
 import {
   dailySetSchema,
@@ -38,7 +39,7 @@ import {
   sessionQuestionSchema,
   unrenderedBlocks,
 } from '@repo/contracts';
-import type { DailySet, ImageAsset, Renderings } from '@repo/contracts';
+import type { DailySet, ImageAsset, QuestionSet, Renderings } from '@repo/contracts';
 import { contentKindSchema } from '@repo/contracts/admin';
 import type { ContentVersion, Rejection, ReviewQueue } from '@repo/contracts/admin';
 import { maxPageSize } from '@repo/contracts';
@@ -204,6 +205,13 @@ const quizPinsSchema = z.looseObject({
   questionRefs: z.array(z.object({ id: z.string(), version: z.int() })),
 });
 const storedQuiz = (published: unknown) => quizPinsSchema.parse(published) as unknown as StoredQuiz;
+
+/** The config's values, which are constants until a store holds them (ADR 0088). */
+const tunables = {
+  scoring: specScoringConfig,
+  timing: specTimingConfig,
+  questionTypes: specMvpTunables,
+};
 
 const authorSchema = z.looseObject({ person: z.string().optional() }).optional();
 type Author = z.infer<typeof authorSchema>;
@@ -439,18 +447,16 @@ export async function publishQuiz(
       `The quiz "${input.id}" can't be published: ${z.prettifyError(rows.error)}`,
     );
   }
-  // The timing values are the config's, which are constants until a store holds them (ADR 0088).
   const card = cardOf(
     rows.data.map(({ published, difficulty, regionTags }) => {
-      const { question, renderings } = published as StoredQuestion;
+      const stored = published as StoredQuestion;
       return {
-        type: question.type,
-        hasMediaOrMath: renderings.math.length + renderings.media.length > 0,
+        type: stored.question.type,
+        limitMs: standardLimitOf(stored, tunables.timing),
         difficulty,
         regionTags: regionTags ?? [],
       };
     }),
-    specTimingConfig,
   );
   const questionRefs = rows.data.map(({ id, version }) => ({ id, version }));
   const quiz: StoredQuiz = { ...shown, version: input.version, questionRefs, card };
@@ -536,13 +542,8 @@ export async function publishDaily(
   if (broken !== '') {
     throw new ContentRefusal(`The daily "${input.id}" can't be published.\n${broken}`);
   }
-  // The config's values, which are constants until a store holds them (ADR 0088).
   const set = dailySetSchema.safeParse({
-    ...questionSetOf(rows, {
-      scoring: specScoringConfig,
-      timing: specTimingConfig,
-      questionTypes: specMvpTunables,
-    }),
+    ...questionSetOf(rows, tunables),
     date,
     contentVersion: randomBytes(16).toString('base64url'),
   });
@@ -832,9 +833,36 @@ export const liveQuestion = async (db: Db, id: string) =>
 export const liveQuiz = async (db: Db, id: string) =>
   (await queries.livePage(db, 'quiz', { id }, 1))[0]?.published as StoredQuiz | undefined;
 
-/** The questions a new session of the quiz plays, in order, each at its live version (ADR 0114). */
-export const quizQuestionIds = async (db: Db, id: string) =>
-  (await liveQuiz(db, id))?.questionRefs.map((ref) => ref.id);
+/**
+ * What a new session of the quiz plays: each question at its live version, in play order (ADR
+ * 0114). Nothing once the quiz or one of its questions is retired.
+ */
+export async function liveQuizSet(
+  db: Db,
+  quizId: string,
+): Promise<{ version: number; set: QuestionSet } | undefined> {
+  const quiz = await liveQuiz(db, quizId);
+  if (quiz === undefined) return undefined;
+  const ids = quiz.questionRefs.map((ref) => ref.id);
+  const live = new Map(
+    (await queries.livePublications(db, 'question', ids)).map((row) => [row.id, row]),
+  );
+  const rows = ids.flatMap((id) => live.get(id) ?? []);
+  // One was retired after the quiz was read.
+  if (rows.length < ids.length) return undefined;
+  const set = questionSetOf(
+    rows.map((row) => ({
+      stored: row.published as StoredQuestion,
+      difficulty: cardRowSchema.parse(row).difficulty,
+    })),
+    tunables,
+  );
+  return { version: quiz.version, set };
+}
+
+/** The set a session pinned, whatever has been corrected or retired since (spec §11.2). */
+export const pinnedSet = async (db: Db, pins: QuestionPins): Promise<QuestionSet> =>
+  pinnedSetOf(pins, (await queries.pinnedQuestions(db, pins.questions)) as StoredQuestion[]);
 
 /** The content version a new session of the date is given. Nothing once the daily is retired. */
 export const liveDaily = (db: Db, date: string) => queries.liveDailyVersion(db, date);

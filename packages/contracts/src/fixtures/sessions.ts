@@ -233,7 +233,7 @@ export const quizSessionFixture: Session = {
   quizId: warmUpQuizFixture.id,
   quizVersion: warmUpQuizFixture.version,
   createdAt: '2026-11-21T12:25:11.092Z',
-  expiresAt: '2026-11-28T12:25:11.092Z',
+  expiresAt: '2026-12-21T12:25:11.092Z',
   serverTime: '2026-11-21T12:25:11.092Z',
   result: null,
   // The quiz's two science questions.

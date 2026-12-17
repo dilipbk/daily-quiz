@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { GuestResponse, Session } from '@repo/contracts';
+import type { GuestResponse, PlayMode, Session } from '@repo/contracts';
 import { completionFixture, globalDailySetFixture } from '@repo/contracts/fixtures';
 import { eq } from 'drizzle-orm';
 import { Client } from 'pg';
@@ -18,6 +18,7 @@ import { createPostgresStore } from '../src/rate-limit/postgres-store.ts';
 import type { PostgresStore } from '../src/rate-limit/postgres-store.ts';
 import type { RateLimitStore } from '../src/rate-limit/store.ts';
 import { handlersOf } from '../src/routes.ts';
+import { publisher } from './publisher.ts';
 import { NOW } from './support.ts';
 import {
   countQueries,
@@ -183,6 +184,16 @@ const EXISTING_SESSION_BUDGET = 4;
 const REPLAYED_COMPLETION_BUDGET = 4;
 /** A completed session fetched again: the same lookup, and the percentile's count. */
 const COMPLETED_SESSION_BUDGET = 5;
+
+/** ADR 0124. A quiz: the limit, Better Auth's two, then the lookup, the two live reads, the insert. */
+const NEW_QUIZ_SESSION_BUDGET = 7;
+/** One the player holds: the lookup, then the questions it pinned. */
+const HELD_QUIZ_SESSION_BUDGET = 5;
+/** Practice of a quiz that is not completed: the lookup only. */
+const REFUSED_PRACTICE_BUDGET = 4;
+/** As a daily's, without the percentile's count; a replay also writes no streak day. */
+const QUIZ_COMPLETION_BUDGET = 14;
+const REPLAY_COMPLETION_BUDGET = 13;
 
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
@@ -558,6 +569,67 @@ describe('the budget of every request', () => {
       params: ['00000000-0000-7000-8000-000000054321', 'global_daily', date],
     });
     expectIndexUsed(plan, 'sessions_player_source_date_key');
+  });
+
+  it('a quiz session keeps its budgets, and its lookup uses its key on 100,000 quiz sessions', async () => {
+    await seedPlayers(createDb(db.pool), SEEDED);
+    const content = publisher(db);
+    await content.addStaff();
+    const ids = ['budget-1', 'budget-2', 'budget-3', 'budget-4', 'budget-5'];
+    for (const id of ids) await content.question(id);
+    await content.quiz('budget-quiz', { topic: 'physics', questions: ids });
+    const owner = new Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query(`
+        INSERT INTO sessions (player_id, source, mode, quiz_id, quiz_version, question_pins, expires_at)
+          SELECT id, 'quiz', 'standard', 'budget-quiz', 1, '{}', now() FROM players;
+        ANALYZE sessions;`);
+    } finally {
+      await owner.end();
+    }
+    const send = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x38)));
+    const pair = { deviceId: randomUUID(), deviceSecret: randomBytes(32).toString('base64url') };
+    const { session } = (await (
+      await send('/auth/guest', {}, 'POST', pair)
+    ).json()) as GuestResponse;
+    const bearer = { Authorization: `Bearer ${session.token}` };
+    const create = (mode: PlayMode) => () =>
+      send('/sessions', bearer, 'POST', { source: 'quiz', quizId: 'budget-quiz', mode });
+    const complete = async (created: Response) => {
+      const { id } = (await created.json()) as Session;
+      const keyed = { ...bearer, 'Idempotency-Key': randomUUID() };
+      return () =>
+        send(`/sessions/${id}/complete`, keyed, 'POST', {
+          ...completionFixture,
+          answers: ids.map((questionId) => ({
+            questionId,
+            answer: { type: 'true_false', response: { value: true } },
+            elapsedMs: 5_000,
+            timed: true,
+            pausedMs: 0,
+          })),
+        });
+    };
+
+    const refused = await expectExactQueries(db, REFUSED_PRACTICE_BUDGET, create('practice'));
+    expect(refused.status).toBe(409);
+    const { result: first, queries } = await countQueries(db, create('standard'));
+    expect(queries.statements).toHaveLength(NEW_QUIZ_SESSION_BUDGET);
+    expect(first.status).toBe(200);
+    const held = await expectExactQueries(db, HELD_QUIZ_SESSION_BUDGET, create('standard'));
+    expect(held.status).toBe(200);
+    const done = await expectExactQueries(db, QUIZ_COMPLETION_BUDGET, await complete(first));
+    expect(done.status).toBe(200);
+    const replay = await expectExactQueries(db, NEW_QUIZ_SESSION_BUDGET, create('practice'));
+    const replayed = await expectExactQueries(db, REPLAY_COMPLETION_BUDGET, await complete(replay));
+    expect(replayed.status).toBe(200);
+
+    const plan = await explainOf(db, {
+      sql: queries.statements.find((text) => text.includes('distinct on')) ?? '',
+      params: ['00000000-0000-7000-8000-000000054321', 'budget-quiz'],
+    });
+    expectIndexUsed(plan, 'sessions_player_id_quiz_id_attempt_key');
   });
 
   it('negative control: a second statement in getConfig breaks its budget', async () => {

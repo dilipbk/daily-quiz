@@ -55,7 +55,7 @@ describe('signalsOf (SEC-05)', () => {
   it("timed_mismatch: an answer's timed disagrees with the session's mode", () => {
     expect(signals(firstAnswer({ timed: false }))).toEqual(['timed_mismatch']);
     expect(signals({}, 'relaxed')).toContain('timed_mismatch');
-    expect(signals(firstAnswer({ timed: false }), 'practice')).toEqual([]);
+    expect(signals(firstAnswer({ timed: false }), 'practice')).toEqual(['timed_mismatch']);
   });
 
   it('unanswered_untimed: no answer in a play with no timer', () => {

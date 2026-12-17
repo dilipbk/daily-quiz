@@ -1,5 +1,5 @@
 // The content module's public surface (ADR 0091): the admin console's routes (ADR 0111) and the
-// catalogue's (ADR 0114), and the Global Daily's body (ADR 0119).
+// catalogue's (ADR 0114), the Global Daily's body (ADR 0119) and a quiz's set (ADR 0124).
 export {
   catalogueHandlers,
   contentHandlers,
@@ -8,6 +8,7 @@ export {
 } from './handlers.ts';
 export { memoryMediaStore, r2MediaStore } from './media-store.ts';
 export type { MediaStore, R2Settings } from './media-store.ts';
+export { pinsOf, type QuestionPins } from './snapshot.ts';
 export { ContentRefusal } from './refusal.ts';
 export {
   approveVersion,
@@ -17,13 +18,14 @@ export {
   liveDaily,
   liveQuestion,
   liveQuiz,
+  liveQuizSet,
+  pinnedSet,
   publishCollection,
   publishDaily,
   publishQuestion,
   publishQuiz,
   publishedQuestion,
   publishedQuiz,
-  quizQuestionIds,
   rejectVersion,
   retireItem,
   reviewQueue,

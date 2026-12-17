@@ -23,11 +23,19 @@ import { progressSchema } from './progress.ts';
 // Starting a session
 
 /**
- * What to play. For a daily this is get-or-create, unique on player, date and source, so two
- * devices get one session, and it needs no `Idempotency-Key`. It accepts every date that is today
- * or tomorrow somewhere on Earth, which is how a daily is prefetched (DLY-07); any other date
- * answers `daily_not_available`, as a date with no daily does (ADR 0119). A challenge's session
- * comes from accepting the challenge (BE-15).
+ * What to play. It is get-or-create, so two devices get one session, and it needs no
+ * `Idempotency-Key`.
+ *
+ * A daily is unique on player, date and source. Every date that is today or tomorrow somewhere on
+ * Earth is accepted, which is how a daily is prefetched (DLY-07); any other date answers
+ * `daily_not_available`, as a date with no daily does (ADR 0119).
+ *
+ * A quiz is first played in `standard` or `relaxed`, and either one returns the open session of the
+ * other, in the mode it began in (ADR 0124). Once the quiz is completed, both return that completed
+ * session, and `practice` returns the open replay or starts one. Before that, `practice` answers
+ * `quiz_not_completed`, which a completion still in the outbox can cause.
+ *
+ * A challenge's session comes from accepting the challenge (BE-15).
  */
 export const createSessionSchema = z.discriminatedUnion('source', [
   z.strictObject({ source: z.literal('global_daily'), date: localDateSchema }),
@@ -87,7 +95,7 @@ const sessionShape = {
   /**
    * After this the session can no longer be started or resumed. For a daily it is the moment its
    * date has ended everywhere, 12:00Z on the next day (ADR 0119); the app also stops at the end
-   * of the date where the player is.
+   * of the date where the player is. For a quiz it is 30 days after the session was made (ADR 0124).
    */
   expiresAt: isoTimestampSchema,
   serverTime: isoTimestampSchema,
@@ -151,9 +159,10 @@ const answerEntrySchema = z.strictObject({
   elapsedMs: z.int().min(0).max(maxQuestionMs),
   /**
    * Whether the answer is scored against the question's Standard limit (D13, ADR 0084). `true` in
-   * a timed play mode whatever the player's timer setting (A11Y-08), Untimed included: a correct
-   * answer gets the speed bonus for the time left on that limit, and none after it. `false` in a
-   * play mode with no timer, which is Relaxed (PLAY-02) today: no limit, and so no speed bonus.
+   * a timed play mode, Standard or Practice (ADR 0124), whatever the player's timer setting
+   * (A11Y-08), Untimed included: a correct answer gets the speed bonus for the time left on that
+   * limit, and none after it. `false` in a play mode with no timer, which is Relaxed (PLAY-02)
+   * today: no limit, and so no speed bonus.
    */
   timed: z.boolean(),
   /** Whole milliseconds the question spent paused, for the plausibility check (spec §10.3). */
@@ -260,14 +269,14 @@ export const createSession = defineEndpoint({
   method: 'POST',
   path: '/sessions',
   access: 'player',
-  summary: "Start a session, or get the player's existing session for a daily.",
+  summary: "Start a session, or get the player's existing session of the daily or quiz.",
   params: null,
   query: null,
   body: createSessionSchema,
   idempotencyKey: false,
   caching: 'none',
   success: { status: 200, body: sessionSchema },
-  errors: ['daily_not_available', 'not_found'],
+  errors: ['daily_not_available', 'not_found', 'quiz_not_completed'],
 });
 
 /**

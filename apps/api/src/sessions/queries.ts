@@ -1,11 +1,14 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
+import type { PlayMode } from '@repo/contracts';
+import type { QuestionPins } from '../content/index.ts';
 import type { Executor } from '../db/client.ts';
 import { completions, sessions } from './tables.ts';
 
 const dailyRow = {
   id: sessions.id,
-  date: sessions.localDate,
-  contentVersion: sessions.contentVersion,
+  // Never null for a daily: the table's check holds it.
+  date: sql<string>`${sessions.localDate}`,
+  contentVersion: sql<string>`${sessions.contentVersion}`,
   createdAt: sessions.createdAt,
   expiresAt: sessions.expiresAt,
 };
@@ -55,6 +58,63 @@ export async function insertDailySession(
   return inserted;
 }
 
+const quizRow = {
+  id: sessions.id,
+  mode: sessions.mode,
+  // Never null for a quiz: the table's check holds them.
+  quizId: sql<string>`${sessions.quizId}`,
+  quizVersion: sql<number>`${sessions.quizVersion}`,
+  questionPins: sql<QuestionPins>`${sessions.questionPins}`,
+  createdAt: sessions.createdAt,
+  expiresAt: sessions.expiresAt,
+};
+
+export type QuizSessionRow = Awaited<ReturnType<typeof findQuizSessions>>[number];
+
+/**
+ * The player's sessions of a quiz that can decide what a request gets: of the first plays and of
+ * the Practice sessions, the newest completed one and the newest that is not.
+ */
+export function findQuizSessions(executor: Executor, playerId: string, quizId: string) {
+  const isPractice = sql`${sessions.mode} = 'practice'`;
+  const isCompleted = sql`${completions.sessionId} IS NOT NULL`;
+  return executor
+    .selectDistinctOn([isPractice, isCompleted], {
+      ...quizRow,
+      lastAttempt: sql<number>`max(${sessions.attempt}) OVER ()`,
+      completion: { result: completions.result },
+    })
+    .from(sessions)
+    .leftJoin(completions, eq(completions.sessionId, sessions.id))
+    .where(and(eq(sessions.playerId, playerId), eq(sessions.quizId, quizId)))
+    .orderBy(isPractice, isCompleted, desc(sessions.attempt));
+}
+
+/** The new session, or nothing when another request took the attempt. */
+export async function insertQuizSession(
+  executor: Executor,
+  row: {
+    playerId: string;
+    mode: PlayMode;
+    attempt: number;
+    quizId: string;
+    quizVersion: number;
+    questionPins: QuestionPins;
+    createdAt: Date;
+    expiresAt: Date;
+  },
+) {
+  const [inserted] = await executor
+    .insert(sessions)
+    .values({ ...row, source: 'quiz' })
+    .onConflictDoNothing({
+      target: [sessions.playerId, sessions.quizId, sessions.attempt],
+      where: sql`quiz_id IS NOT NULL`,
+    })
+    .returning(quizRow);
+  return inserted;
+}
+
 const settledRow = {
   sessionId: completions.sessionId,
   idempotencyKey: completions.idempotencyKey,
@@ -73,6 +133,7 @@ export async function findSession(executor: Executor, playerId: string, sessionI
       mode: sessions.mode,
       date: sessions.localDate,
       contentVersion: sessions.contentVersion,
+      questionPins: sessions.questionPins,
       createdAt: sessions.createdAt,
       completion: settledRow,
     })
@@ -81,6 +142,8 @@ export async function findSession(executor: Executor, playerId: string, sessionI
     .where(and(eq(sessions.playerId, playerId), eq(sessions.id, sessionId)));
   return row;
 }
+
+export type SessionRow = NonNullable<Awaited<ReturnType<typeof findSession>>>;
 
 /** The player's completions that a new one would collide with: of this session, or under this key. */
 export function findSettled(

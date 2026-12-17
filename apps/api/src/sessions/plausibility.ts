@@ -19,10 +19,8 @@ const FASTEST_ANSWER_MS = 200;
 /** How far outside the session's creation and the arrival a claimed instant is still believed. */
 const CLOCK_TOLERANCE_MS = 5 * 60_000;
 
-/** Whether an answer is scored against the limit: the mode says so, not the device (ADR 0084). */
-export function isTimed(mode: PlayMode, sent: boolean): boolean {
-  return mode === 'practice' ? sent : mode === 'standard';
-}
+/** Whether answers are scored against the limit: the mode says so, not the device (ADR 0124). */
+export const isTimed = (mode: PlayMode): boolean => mode !== 'relaxed';
 
 /**
  * The instant the day is credited from: the device's, held between the session's creation and the
@@ -67,10 +65,8 @@ export function signalsOf({
   const { answers, startedAt, completedAt, timeZone, utcOffsetMinutes } = completion;
   const known = isValidTimeZone(timeZone);
   const fired: Record<Signal, boolean> = {
-    timed_mismatch: answers.some((entry) => entry.timed !== isTimed(mode, entry.timed)),
-    unanswered_untimed: answers.some(
-      (entry) => entry.answer === null && !isTimed(mode, entry.timed),
-    ),
+    timed_mismatch: answers.some((entry) => entry.timed !== isTimed(mode)),
+    unanswered_untimed: !isTimed(mode) && answers.some((entry) => entry.answer === null),
     too_fast: answers.some(
       (entry, i) => grades[i]?.status === 'correct' && entry.elapsedMs < FASTEST_ANSWER_MS,
     ),
