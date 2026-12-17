@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 1.9 |
-| **Date** | 2026-12-15 |
-| **Status** | Version 1.9 (2026-12-15) writes in FE-01's route names: Explore, Compete and Profile open at `/explore`, `/compete` and `/profile`, and feature flags and kill switches come from `GET /config`; Appendix D lists every change. Version 1.8 (2026-12-15) writes in the rulings on DS-07 (ADR 0117): the first person to accept a challenge takes it, points decide it and equal points is a draw, a first launch from a challenge link starts with the age screen, Report on a player and Block (player) live in the challenge screens' menus until profiles exist, profile visibility is V1, and the MVP has three notification channels; Appendix D lists every change. Version 1.7 (2026-12-15) writes in the rulings on DS-06 (ADR 0116): quiz detail shows neither creator nor rating at MVP, and there is no language filter while there is one content language; Appendix D lists every change. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Version** | 1.10 |
+| **Date** | 2026-12-18 |
+| **Status** | Version 1.10 (2026-12-18) writes in the owner's rulings of 2026-12-17: a finished daily is replayed on the device only (ADR 0125), and an unfinished quiz can be resumed for 30 days (ADR 0124); Appendix D lists every change. Version 1.9 (2026-12-15) writes in FE-01's route names: Explore, Compete and Profile open at `/explore`, `/compete` and `/profile`, and feature flags and kill switches come from `GET /config`; Appendix D lists every change. Version 1.8 (2026-12-15) writes in the rulings on DS-07 (ADR 0117): the first person to accept a challenge takes it, points decide it and equal points is a draw, a first launch from a challenge link starts with the age screen, Report on a player and Block (player) live in the challenge screens' menus until profiles exist, profile visibility is V1, and the MVP has three notification channels; Appendix D lists every change. Version 1.7 (2026-12-15) writes in the rulings on DS-06 (ADR 0116): quiz detail shows neither creator nor rating at MVP, and there is no language filter while there is one content language; Appendix D lists every change. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -185,7 +185,7 @@ These are tie-breakers, in priority order.
 |---|---|---|
 | DLY-01 | One Global Daily set per calendar date: 8 questions *(tunable)*, identical for every user, spanning ≥ 5 domains, ordered easy → hard (3 easy / 3 medium / 2 hard *(tunable)*). | MVP |
 | DLY-02 | Unlocks at 00:00 in the user's local time zone. The set for date D is the same everywhere. | MVP |
-| DLY-03 | One scored attempt per day. After completion, it may be replayed in practice mode with no XP. | MVP |
+| DLY-03 | One scored attempt per day. After completion, the daily may be replayed in Practice with no XP, as often as the player likes, until the end of its date. A replay starts from the end of Review answers (RES-03) and stays on the device: the server holds no session, completion or result for it, and its result is gone once the results close. The Daily 5 follows the same rule (ADR 0125). | MVP |
 | DLY-04 | The Today card has four states: **available**; **in progress** (the answers so far and **Continue**, until the end of the daily's date; §10.6); **completed** (score, result grid, friends' results from V1); **next unlock** (countdown). | MVP |
 | DLY-05 | Completion produces a spoiler-free share card: a branded **image** (score, result grid, category colors) and a **text** version (symbol grid plus link). | MVP |
 | DLY-06 | After completion, show the global percentile (MVP) and friends' scores (V1). There is no global Daily leaderboard. | MVP / V1 |
@@ -318,12 +318,12 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | PLAY-01 | Quiz detail shows title, cover, domain/topic, question count, estimated duration, difficulty and question types. Primary action: **Play**. Secondary: **Challenge a friend**. Creator and rating move to V1, with creator tools (CRT); "rating" means how players rate a quiz, not its difficulty, and V1 decides whether to show it (ADR 0116). | MVP / V1 |
-| PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none, DLY-03). | MVP |
+| PLAY-02 | Play modes: **Standard** (timed, the default; at accessibility text sizes the timer setting defaults to Untimed, which hides the clock and keeps the scoring of D13, §9.2, ADR 0115), **Relaxed** (untimed, no speed bonus, full XP) and **Practice** (a replay of a completed quiz: half XP, rounded down *(tunable)*; a replayed daily earns none and stays on the device, DLY-03). | MVP |
 | PLAY-03 | Sessions follow §10: state machine, timing, interruption handling and scoring. | MVP |
 | PLAY-04 | Lifelines (50/50, skip, +10 s) work in casual modes only. They are disabled in dailies, challenges and live events. | V1 |
 | PLAY-05 | A question can be reported from its explanation step (wrong answer, unclear, offensive, other). | MVP |
 | PLAY-06 | Every question has an explanation: why the answer is right, plus source link(s). | MVP |
-| PLAY-07 | Leaving mid-quiz asks for confirmation. Progress is kept for resuming in every session except Tier A (§10.1): the Global Daily until the end of its date, a challenge until its `expiresAt` (CHL-03), any other session as §10.6 says. | MVP |
+| PLAY-07 | Leaving mid-quiz asks for confirmation. Progress is kept for resuming in every session except Tier A (§10.1) and a replayed daily, which ends when the player leaves it (DLY-03): the Global Daily until the end of its date, a challenge until its `expiresAt` (CHL-03), any other session as §10.6 says. | MVP |
 
 ### 7.4 Question types (`QT`)
 
@@ -357,8 +357,8 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 | ID | Requirement | Phase |
 |---|---|---|
 | RES-01 | The results sequence runs in this order: 1. celebration (scaled to performance; reduced under Reduce Motion) 2. score and accuracy 3. XP bar fill 4. streak update 5. league change (V1) 6. badges earned 7. actions. | MVP |
-| RES-02 | Actions: **Next quiz** (primary, to keep momentum), Review answers, Share, Challenge a friend. The first quiz of onboarding is the one exception: its only primary action continues onboarding: to the primer, or to step 7 where the primer is skipped (ONB-01). | MVP |
-| RES-03 | The review shows every question with the user's answer, the correct answer, the explanation, sources and a Report option. | MVP |
+| RES-02 | Actions: **Next quiz** (primary, to keep momentum), Review answers, Share, Challenge a friend. The first quiz of onboarding is an exception: its only primary action continues onboarding: to the primer, or to step 7 where the primer is skipped (ONB-01). A replayed daily offers Next quiz and Review answers only: the scored attempt is the one to share (DLY-03). | MVP |
+| RES-03 | The review shows every question with the user's answer, the correct answer, the explanation, sources and a Report option. The review of a daily ends with **Play again for practice** until the end of the daily's date (DLY-03). | MVP |
 | RES-04 | The store review prompt appears only after positive moments (7-day streak, perfect score) and respects platform limits. | V1 |
 | RES-05 | If results are waiting to sync, show a subtle pending indicator, on the results and on Today's daily card (OFF-03). Never block the user. | MVP |
 
@@ -630,15 +630,16 @@ As specified in EXP-01 to EXP-06. The category grid uses each category's color a
 
 | Source | Grading | Tier | Playable offline |
 |---|---|---|---|
-| Standard or Relaxed quiz, Practice | On device; the server re-grades | B | Yes |
+| Standard or Relaxed quiz, Practice of a quiz | On device; the server re-grades | B | Yes |
 | Global Daily, Daily 5 | On device; the server re-grades | B | Yes (prefetched) |
+| Replayed daily (Practice, DLY-03) | On device only; nothing is sent | B | Yes |
 | Async challenge | On device; the server re-grades | B | Play offline, send when online |
 | Live event (V2), real-time 1v1 (V3) | **Server** | **A** | No |
 
 - **Tier A:** answer keys are **never** sent to the device before an answer is submitted. The server controls timing, and each answer is submitted individually.
 - **Tier B:**
   - Answer keys are on the device. Every source but the Global Daily carries its questions, keys included, in the session. A Global Daily session holds a content version instead, and the app fetches the body every player of that date shares (§19.3). This shape is v0, and BE-05 finalises it (ADR 0024, S1).
-  - On completion the server re-grades every answer with the shared engine against the session's question snapshot. Its result is authoritative; the app's is optimistic (roadmap §4.3 for the re-grade, §7 for the rest).
+  - On completion the server re-grades every answer, except a replayed daily's, with the shared engine against the session's question snapshot. Its result is authoritative; the app's is optimistic (roadmap §4.3 for the re-grade, §7 for the rest).
   - The server also checks plausibility: answer-time distributions, impossible speeds, suspicious perfect-score patterns.
   - Offline XP is capped per day until the server validates it (XP-04).
 - **V2:** device attestation (Apple App Attest or Google Play Integrity) is required for Tier A submissions.
@@ -698,8 +699,8 @@ These events apply in every state:
 ### 10.6 Persistence and recovery
 
 - While a session can be resumed, each state transition saves a snapshot of it to MMKV, keyed by `sessionId` (ADRs 0037 and 0040). Results delete it.
-- **Resuming** applies to non-Tier-A sessions only. An unfinished session can be resumed until the end of its date (for a daily) or its `expiresAt`, whichever comes first. The Global Daily offers it on Today as **Continue** (DLY-04); there's no launch prompt. A restored session opens on the pause overlay, and the time since its last save counts as pause time (§10.3).
-- **Completed sessions** go through the outbox (§16, ADR 0040). A completion is written there before its first send, so one finished offline, or cut off mid-send, syncs later under the same `Idempotency-Key`.
+- **Resuming** applies to non-Tier-A sessions only, and not to a replayed daily, which saves no snapshot (DLY-03). An unfinished session can be resumed until the end of its date (for a daily) or its `expiresAt`, whichever comes first. A quiz session expires 30 days after it is made (ADR 0124). The Global Daily offers it on Today as **Continue** (DLY-04); there's no launch prompt. A restored session opens on the pause overlay, and the time since its last save counts as pause time (§10.3).
+- **Completed sessions**, except a replayed daily, go through the outbox (§16, ADR 0040). A completion is written there before its first send, so one finished offline, or cut off mid-send, syncs later under the same `Idempotency-Key`.
 
 ### 10.7 Preloading
 
@@ -933,7 +934,7 @@ Final values are tuned in P0.
 | ID | Requirement | Phase |
 |---|---|---|
 | A11Y-01 | Every interactive element has an accessible role, label and state. Custom components expose `selected`, `disabled`, and the correct/incorrect result. | MVP |
-| A11Y-02 | When the question changes, screen-reader focus moves to the question text. The answer result is announced, for example "Correct. Paris." | MVP |
+| A11Y-02 | When the question changes, screen-reader focus moves to the question text. The answer result is spoken once, when focus moves to the heading of the explanation, for example "Correct. Paris." | MVP |
 | A11Y-03 | Layouts reflow without clipping up to the largest accessibility text sizes (at least 200%). | MVP |
 | A11Y-04 | Reduce Motion is respected (§12.5). The timer still shows remaining time as text. | MVP |
 | A11Y-05 | Color is never the only signal (§12.2). Palettes are checked for color-blindness. | MVP |
@@ -1021,7 +1022,7 @@ Breaching a budget blocks the release.
 |---|---|---|
 | OFF-01 | Today's and tomorrow's Global Daily and Daily 5 are prefetched while the device is online, at a randomized time within a window (§15.4), each kept as its session. | MVP |
 | OFF-02 | Downloadable topic packs for offline play (a Premium perk). | V1 |
-| OFF-03 | Completed sessions go into an **outbox** on the device (MMKV, ADR 0040) with idempotency keys. They sync on launch, on reconnect and on return to the foreground, with backoff. | MVP |
+| OFF-03 | Completed sessions, except a replayed daily (DLY-03), go into an **outbox** on the device (MMKV, ADR 0040) with idempotency keys. They sync on launch, on reconnect and on return to the foreground, with backoff. | MVP |
 | OFF-04 | The streak is credited from the completion timestamp, checked against the last known server time offset. The server validates plausibility. | MVP |
 | OFF-05 | Tier A modes are unavailable offline, and the UI says so clearly. | V2 |
 | OFF-06 | The offline indicator never blocks the user. | MVP |
@@ -1519,6 +1520,16 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.10
+
+Version 1.10 (2026-12-18, with ticket FE-02b) writes in the owner's rulings of 2026-12-17 on BE-25 and BE-13b, and the PM's ruling of that day on DS-04's open point 1. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's ruling, 2026-12-17 (ADR 0125) | A finished daily is replayed on the device only, from the end of its review, until the end of its date; nothing is saved or sent, and leaving ends it. The Daily 5 follows the same rule | DLY-03, PLAY-02, PLAY-07, RES-02, RES-03, OFF-03, §10.1, §10.6 |
+| Owner's ruling, 2026-12-17 (ADR 0124) | An unfinished quiz can be resumed for 30 days. DS-06 board 11.2's "open until you finish" goes; the card says "3 of 8 answered" | §10.6 |
+| PM's ruling, 2026-12-17 (FE-02b) | The result is spoken once, for every question type, by the focus move to the explanation's heading, as DS-03 14.1 and DS-04 board 12 say. DS-04 boards 8 to 11 announced it at the reveal | A11Y-02 |
 
 ### Version 1.9
 
