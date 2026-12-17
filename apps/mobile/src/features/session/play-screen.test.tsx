@@ -189,6 +189,18 @@ describe('when there is no quiz to show (OFF-06)', () => {
     expect(button("Play today's quiz")).toBeTruthy();
   });
 
+  it('slow questions can be left while they load', async () => {
+    await launch();
+    const session = queryClient.getQueriesData({ queryKey: ['session'] });
+    setScenario('slowNetwork');
+    for (const [key, data] of session) queryClient.setQueryData(key, data);
+    await tap("Play today's quiz");
+    await wait(20);
+    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    await tap('Leave quiz');
+    expect(screen).toHavePathname('/');
+  });
+
   it('the questions fail on their own: the play screen says so and closes', async () => {
     await launch();
     const session = queryClient.getQueriesData({ queryKey: ['session'] });
