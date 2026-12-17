@@ -57,7 +57,7 @@ It counts 3 questions, not 8, until FE-04 draws the other types.
 
 **Time.** The session machine gives each answer its `elapsedMs`, the field the completion already has and FE-03 needs.
 
-**Durations (ADR 0126).** They are messages in `en.json`: "{hours} hr, {minutes} min" to see and "7 hours, 42 minutes" to hear. `Intl` still writes the numbers and picks the plurals, and I ran both forms through our message library. The polyfill FE-02 named is built on the same two missing parts, so it would bring two more polyfills with it. A language added in V1 translates these like any other text. The old probe `probeDurationFormat`, which always fails, is removed, so the Hermes checks pass again.
+**Durations (ADR 0126).** They are messages in `en.json`: "{hours} hr, {minutes} min" to see and "7 hours, 42 minutes" to hear. `Intl` still writes the numbers and picks the plurals, and I ran both forms through our message library. The polyfill FE-02 named uses the same unit and list formatting (ECMA-402), so it would need polyfills for those too. A language added in V1 translates these like any other text. The old probe `probeDurationFormat`, which always fails, is removed, so the Hermes checks pass again.
 
 ```
 packages/game-rules/src/        local-date.ts (nextDateAt) · streak.ts (optimisticStreak)
@@ -158,7 +158,7 @@ Each step is its own commit.
 5. **"About N minutes"** has no rule. Recommended: 15 seconds a question, rounded, at least 1. That gives the boards' 2 minutes for 8.
 6. **When is the mascot calm instead of cheering?** The ruling says "a low score" with no number. Recommended: under half right. The UI designer can change it.
 
-None of these stops steps 1 to 5: each is one line to change.
+None of these stops steps 1 to 5: each is a small change.
 
 ## 11. Proposed tickets
 
