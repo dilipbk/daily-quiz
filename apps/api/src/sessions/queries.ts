@@ -1,4 +1,6 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
+import type { PlayMode } from '@repo/contracts';
+import type { QuestionPins } from '../content/index.ts';
 import type { Executor } from '../db/client.ts';
 import { completions, sessions } from './tables.ts';
 
@@ -53,6 +55,64 @@ export async function insertDailySession(
     })
     .onConflictDoNothing({ target: [sessions.playerId, sessions.source, sessions.localDate] })
     .returning(dailyRow);
+  return inserted;
+}
+
+const quizRow = {
+  id: sessions.id,
+  mode: sessions.mode,
+  attempt: sessions.attempt,
+  // Never null for a quiz: the table's check holds them.
+  quizId: sql<string>`${sessions.quizId}`,
+  quizVersion: sql<number>`${sessions.quizVersion}`,
+  questionPins: sql<QuestionPins>`${sessions.questionPins}`,
+  createdAt: sessions.createdAt,
+  expiresAt: sessions.expiresAt,
+};
+
+export type QuizSessionRow = Awaited<ReturnType<typeof findQuizSessions>>[number];
+
+/**
+ * The two of the player's sessions of a quiz that decide what a request gets: the play in Standard
+ * or Relaxed, a completed one before any other, and the newest replay in Practice.
+ */
+export function findQuizSessions(executor: Executor, playerId: string, quizId: string) {
+  const isReplay = sql`${sessions.mode} = 'practice'`;
+  const isCompletedPlay = sql`${sessions.mode} <> 'practice' AND ${completions.sessionId} IS NOT NULL`;
+  return executor
+    .selectDistinctOn([isReplay], {
+      ...quizRow,
+      lastAttempt: sql<number>`max(${sessions.attempt}) OVER ()`,
+      completion: { result: completions.result },
+    })
+    .from(sessions)
+    .leftJoin(completions, eq(completions.sessionId, sessions.id))
+    .where(and(eq(sessions.playerId, playerId), eq(sessions.quizId, quizId)))
+    .orderBy(isReplay, desc(isCompletedPlay), desc(sessions.attempt));
+}
+
+/** The new session, or nothing when another request took the attempt. */
+export async function insertQuizSession(
+  executor: Executor,
+  row: {
+    playerId: string;
+    mode: PlayMode;
+    attempt: number;
+    quizId: string;
+    quizVersion: number;
+    questionPins: QuestionPins;
+    createdAt: Date;
+    expiresAt: Date;
+  },
+) {
+  const [inserted] = await executor
+    .insert(sessions)
+    .values({ ...row, source: 'quiz' })
+    .onConflictDoNothing({
+      target: [sessions.playerId, sessions.quizId, sessions.attempt],
+      where: sql`quiz_id IS NOT NULL`,
+    })
+    .returning(quizRow);
   return inserted;
 }
 
