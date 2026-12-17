@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { sessionItemsOf } from '@repo/contracts';
-import type { Completion, CompletionResult, CreateSession, Session } from '@repo/contracts';
+import type {
+  Completion,
+  CompletionResult,
+  CreateSession,
+  PlayMode,
+  QuestionSet,
+  Session,
+} from '@repo/contracts';
 import {
   dailyExpiresAt,
   isDailyOpen,
@@ -10,7 +17,7 @@ import {
   sessionXp,
 } from '@repo/game-rules';
 import { evaluateSession, mvpRegistry } from '@repo/quiz-engine';
-import { dailyBody, liveDaily } from '../content/index.ts';
+import { dailyBody, liveDaily, liveQuizSet, pinnedSet, pinsOf } from '../content/index.ts';
 import { inTransaction, type Db } from '../db/client.ts';
 import { ApiError } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
@@ -18,10 +25,11 @@ import { lockPlayer } from '../players/index.ts';
 import { appendCredit, progressOf } from '../progress/index.ts';
 import { creditedInstant, isRanked, isTimed, signalsOf } from './plausibility.ts';
 import * as queries from './queries.ts';
+import { sessionToPlay } from './quiz-attempts.ts';
 
 /**
- * The player's session of a Global Daily, made on the first call (ADR 0119). No transaction and
- * no player lock: each step is one statement, and the unique key decides a race.
+ * The player's session of a Global Daily or a quiz, made on the first call (ADR 0119, ADR 0124).
+ * No transaction and no player lock: each step is one statement, and a unique key decides a race.
  */
 export async function createSession(
   db: Db,
@@ -29,9 +37,9 @@ export async function createSession(
   input: CreateSession,
   nowMs: number,
 ): Promise<Session> {
-  // shortcut: no Daily 5 and no quiz session yet; BE-18 and BE-13b add them.
+  // shortcut: no Daily 5 yet; BE-18 adds it.
   if (input.source === 'daily_5') throw new ApiError('daily_not_available');
-  if (input.source === 'quiz') throw new ApiError('not_found');
+  if (input.source === 'quiz') return createQuizSession(db, playerId, input, nowMs);
   const date = parseLocalDate(input.date);
   // The same answer as for a date with no daily, so a far-off daily can't be probed for.
   if (!isDailyOpen(date, nowMs)) throw new ApiError('daily_not_available');
@@ -54,6 +62,58 @@ export async function createSession(
   if (row === undefined) throw new Error('A session that conflicted could not be read.');
   return sessionOf(db, row, nowMs);
 }
+
+const QUIZ_SESSION_LIFE_MS = 30 * 86_400_000;
+
+async function createQuizSession(
+  db: Db,
+  playerId: string,
+  asked: { quizId: string; mode: PlayMode },
+  nowMs: number,
+): Promise<Session> {
+  const { quizId, mode } = asked;
+  const found = sessionToPlay(await queries.findQuizSessions(db, playerId, quizId), mode, nowMs);
+  if ('refused' in found) throw new ApiError(found.refused);
+  if ('held' in found) {
+    const { questionPins, completion } = found.held;
+    const set = await pinnedSet(db, questionPins);
+    return quizSessionOf(found.held, set, completion?.result ?? null, nowMs);
+  }
+  const live = await liveQuizSet(db, quizId);
+  if (live === undefined) throw new ApiError('not_found');
+  const made = await queries.insertQuizSession(db, {
+    playerId,
+    mode,
+    attempt: found.attempt,
+    quizId,
+    quizVersion: live.version,
+    questionPins: pinsOf(live.set),
+    createdAt: new Date(nowMs),
+    expiresAt: new Date(nowMs + QUIZ_SESSION_LIFE_MS),
+  });
+  // Another request took the attempt. Its row is committed by now, so it decides this one.
+  if (made === undefined) return createQuizSession(db, playerId, asked, nowMs);
+  return quizSessionOf(made, live.set, null, nowMs);
+}
+
+const quizSessionOf = (
+  row: Omit<queries.QuizSessionRow, 'lastAttempt' | 'completion'>,
+  set: QuestionSet,
+  result: CompletionResult | null,
+  nowMs: number,
+): Session => ({
+  id: row.id,
+  source: 'quiz',
+  mode: row.mode,
+  status: result === null ? 'open' : 'completed',
+  quizId: row.quizId,
+  quizVersion: row.quizVersion,
+  set,
+  createdAt: row.createdAt.toISOString(),
+  expiresAt: row.expiresAt.toISOString(),
+  serverTime: new Date(nowMs).toISOString(),
+  result,
+});
 
 /** The fewest other players a percentile is shown for. */
 const MIN_RANKED_OTHERS = 20;
@@ -99,6 +159,20 @@ function storable<T>(value: T): T {
   ) as T;
 }
 
+/** The snapshot a session is graded against: a daily's body, or a quiz's pinned questions. */
+async function setOf(
+  db: Db,
+  { date, contentVersion, questionPins }: queries.SessionRow,
+): Promise<QuestionSet> {
+  if (questionPins !== null) return pinnedSet(db, questionPins);
+  const body =
+    date === null || contentVersion === null
+      ? undefined
+      : await dailyBody(db, date, contentVersion);
+  if (body === undefined) throw new Error('The body of a session could not be read.');
+  return body;
+}
+
 export interface CompletionRequest {
   readonly playerId: string;
   readonly sessionId: string;
@@ -136,21 +210,20 @@ export async function completeSession(
   if (before) return before;
 
   const { source, mode, date } = session;
-  const daily = await dailyBody(db, date, session.contentVersion);
-  if (daily === undefined) throw new Error('The body of a session could not be read.');
+  const set = await setOf(db, session);
   const placeOf = ({ questionId }: Completion['answers'][number]) =>
-    daily.questions.findIndex(({ id }) => id === questionId);
+    set.questions.findIndex(({ id }) => id === questionId);
   // Not as sent: the combo pays for right answers in a row, so a client could choose its score.
   const answers = [...completion.answers].sort((a, b) => placeOf(a) - placeOf(b));
-  const built = sessionItemsOf(daily, {
-    answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode, entry.timed) })),
+  const built = sessionItemsOf(set, {
+    answers: answers.map((entry) => ({ ...entry, timed: isTimed(mode) })),
   });
   if (!built.ok) {
     throw new ApiError('invalid_request', {
       detail: `The answers do not fit the session: ${built.reason}.`,
     });
   }
-  const { tunables, scoring } = daily.rules;
+  const { tunables, scoring } = set.rules;
   const evaluation = evaluateSession(mvpRegistry, built.items, tunables, scoring);
   const { correctCount, questionCount, totalPoints } = evaluation.score;
 
@@ -169,7 +242,8 @@ export async function completeSession(
     qualifies: isQualifyingSession({ source, mode, questionCount }),
   };
 
-  const percentile = await percentileOf(db, date, totalPoints, false);
+  // Only a Global Daily has a date, and a rank (DLY-06).
+  const percentile = date === null ? null : await percentileOf(db, date, totalPoints, false);
 
   return inTransaction(db, async (tx) => {
     if (!(await lockPlayer(tx, playerId))) throw new ApiError('not_found');

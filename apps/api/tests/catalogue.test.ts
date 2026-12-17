@@ -1,4 +1,3 @@
-import { specTimingConfig } from '@repo/quiz-engine';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { cardOf, decodeCursor, encodeCursor, tagOf } from '../src/content/catalogue.ts';
@@ -7,7 +6,7 @@ import { cardOf, decodeCursor, encodeCursor, tagOf } from '../src/content/catalo
 
 const question = (parts: Partial<Parameters<typeof cardOf>[0][number]> = {}) => ({
   type: 'single_choice',
-  hasMediaOrMath: false,
+  limitMs: 20_000,
   difficulty: 'medium' as const,
   regionTags: [],
   ...parts,
@@ -15,26 +14,18 @@ const question = (parts: Partial<Parameters<typeof cardOf>[0][number]> = {}) => 
 
 describe('ADR 0114: a quiz card', () => {
   it('counts its questions and sums their Standard limits (spec §10.3)', () => {
-    const card = cardOf(
-      [
-        question(), // 20 s
-        question({ type: 'type_answer' }), // 30 s
-        question({ type: 'ordering', hasMediaOrMath: true }), // 30 s + 10 s
-      ],
-      specTimingConfig,
-    );
+    const card = cardOf([question(), question({ limitMs: 30_000 }), question({ limitMs: 40_000 })]);
     expect(card.questionCount).toBe(3);
     expect(card.estimatedSeconds).toBe(90);
   });
 
   it('names each question type once, in play order', () => {
     const types = ['true_false', 'single_choice', 'true_false', 'ordering'];
-    expect(
-      cardOf(
-        types.map((type) => question({ type })),
-        specTimingConfig,
-      ).questionTypes,
-    ).toEqual(['true_false', 'single_choice', 'ordering']);
+    expect(cardOf(types.map((type) => question({ type }))).questionTypes).toEqual([
+      'true_false',
+      'single_choice',
+      'ordering',
+    ]);
   });
 
   it.each([
@@ -44,18 +35,16 @@ describe('ADR 0114: a quiz card', () => {
     [['medium', 'hard'], 'hard'], // 2.5
     [['hard'], 'hard'],
   ] as const)('the difficulty of %j is %s', (difficulties, expected) => {
-    const card = cardOf(
-      difficulties.map((difficulty) => question({ difficulty })),
-      specTimingConfig,
-    );
+    const card = cardOf(difficulties.map((difficulty) => question({ difficulty })));
     expect(card.difficulty).toBe(expected);
   });
 
   it("holds its questions' region tags once each, sorted (L10N-06)", () => {
-    const card = cardOf(
-      [question({ regionTags: ['NO', 'GB'] }), question(), question({ regionTags: ['GB'] })],
-      specTimingConfig,
-    );
+    const card = cardOf([
+      question({ regionTags: ['NO', 'GB'] }),
+      question(),
+      question({ regionTags: ['GB'] }),
+    ]);
     expect(card.regionTags).toEqual(['GB', 'NO']);
   });
 });

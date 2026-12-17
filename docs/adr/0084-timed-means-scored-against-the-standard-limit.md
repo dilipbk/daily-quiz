@@ -5,7 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-01, accepted 2026-12-02 |
 | **Ticket** | `ENG-04` follow-up (Untimed is scored against the Standard limit) |
-| **Amended** | 2026-12-16, BE-06 (pull request 178, ADR 0121): the open point is settled. An `answer: null` in a play with no timer is graded as unanswered, not refused. |
+| **Amended** | 2026-12-16, BE-06 (pull request 178, ADR 0121): the open point is settled. An `answer: null` in a play with no timer is graded as unanswered, not refused. 2026-12-17, BE-13b (pull request 191, ADR 0124): Practice is timed like Standard (ADR 0116, decision 4), so it always sends `timed: true`. |
 | **Requirements** | A11Y-08, PLAY-02, D13; spec §10.3, §10.5; supersedes ADR 0021's R10 for the Untimed setting |
 
 ## Context

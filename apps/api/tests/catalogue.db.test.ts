@@ -7,105 +7,20 @@ import {
   topicSchema,
 } from '@repo/contracts';
 import type { CollectionQuizPage, QuizPage } from '@repo/contracts';
-import { parseLocalDate } from '@repo/game-rules';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
-import {
-  memoryMediaStore,
-  publishCollection,
-  publishQuestion,
-  publishQuiz,
-  quizQuestionIds,
-  retireItem,
-} from '../src/content/index.ts';
+import { liveQuizSet, publishQuiz } from '../src/content/index.ts';
 import { createDb } from '../src/db/client.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { silentLogger } from '../src/observability/log.ts';
 import { useTestDatabase } from './db/harness.ts';
+import { paragraph, publisher, reviewer, today } from './publisher.ts';
 import { NOW } from './support.ts';
 
 // BE-13, ADR 0114: the catalogue through the real app. Each scenario keeps to a topic or a
 // collection of its own, so what one publishes is not in another's list.
 const db = useTestDatabase();
-const today = parseLocalDate('2026-12-13');
-const reviewer = 'example-reviewer';
-const admin = () => createDb(db.staffPool);
-const deps = () => ({
-  db: admin(),
-  media: memoryMediaStore(),
-  mediaBaseUrl: 'https://media.example.com',
-});
-
-const paragraph = (text: string) => ({ type: 'paragraph', children: [{ type: 'text', text }] });
-
-async function addVersion(kind: string, id: string, version: number, file: unknown, at?: string) {
-  await db.pool.query(
-    `INSERT INTO content_items (kind, id, created_at) VALUES ($1, $2, coalesce($3, now()))
-       ON CONFLICT DO NOTHING`,
-    [kind, id, at ?? null],
-  );
-  await db.pool.query(
-    `INSERT INTO content_versions (kind, id, version, file, file_hash)
-       VALUES ($1, $2, $3, $4::text::jsonb, md5($4::text))`,
-    [kind, id, version, JSON.stringify(file)],
-  );
-}
-
-/** A true-or-false question, published. */
-async function question(id: string, parts: Record<string, unknown> = {}, version = 1) {
-  await addVersion('question', id, version, {
-    id,
-    locale: 'en',
-    domain: 'science',
-    difficulty: 'medium',
-    drafter: { person: 'example-drafter' },
-    factCheck: { checker: { person: 'example-checker' } },
-    prompt: [paragraph('Is it so?')],
-    question: { type: 'true_false', payload: {}, key: { value: true } },
-    explanation: [paragraph('It is.')],
-    sources: [{ title: 'A source', url: 'https://example.com/a' }],
-    ...parts,
-  });
-  await publishQuestion(deps(), { id, version, reviewer, today });
-}
-
-interface QuizParts {
-  readonly topic: string;
-  readonly questions?: readonly string[];
-  readonly title?: string;
-  readonly version?: number;
-  /** When the item was first imported: what a list is ordered by. */
-  readonly at?: string;
-}
-
-/** A quiz of the questions named, published. */
-async function quiz(id: string, parts: QuizParts) {
-  const { topic, questions = ['q-plain'], title = `Quiz ${id}`, version = 1, at } = parts;
-  await addVersion(
-    'quiz',
-    id,
-    version,
-    {
-      id,
-      locale: 'en',
-      title,
-      domain: 'science',
-      topic,
-      drafter: { person: 'example-drafter' },
-      questions,
-    },
-    at,
-  );
-  await publishQuiz(deps(), { id, version, reviewer, today });
-}
-
-async function collection(slug: string, quizzes: readonly string[], version = 1) {
-  await addVersion('collection', slug, version, { slug, title: `Collection ${slug}`, quizzes });
-  await publishCollection(deps(), { id: slug, version, reviewer, today });
-}
-
-const retire = (kind: 'question' | 'quiz' | 'collection', id: string) =>
-  retireItem(admin(), kind, id, 'example-admin');
+const { addStaff, deps, addVersion, question, quiz, collection, retire } = publisher(db);
 
 function api() {
   const drizzle = createDb(db.pool);
@@ -145,9 +60,7 @@ async function walk(path: string, limit: number, between?: () => Promise<void>) 
 }
 
 beforeAll(async () => {
-  await db.staffPool.query(
-    `INSERT INTO staff (handle, role) VALUES ('example-reviewer', 'reviewer'), ('example-admin', 'admin')`,
-  );
+  await addStaff();
   await question('q-plain');
 });
 
@@ -385,6 +298,10 @@ describe('done-when: a cursor stays stable while content is published', () => {
 });
 
 describe('ADR 0114: a quiz is served only while none of its questions is retired', () => {
+  /** The questions a new session of the quiz plays, in order. */
+  const playedBy = async (id: string) =>
+    (await liveQuizSet(createDb(db.pool), id))?.set.questions.map((question) => question.id);
+
   it('leaves the list, the detail and a collection, and returns without the question', async () => {
     const topic = 'human-body';
     await question('q-body-wrong');
@@ -396,7 +313,7 @@ describe('ADR 0114: a quiz is served only while none of its questions is retired
       list: (await walk(`/quizzes?topic=${topic}`, 50)).ids,
       detail: (await get('/quizzes/body')).status,
       collection: (await walk('/collections/bodies', 50)).ids,
-      questions: await quizQuestionIds(createDb(db.pool), 'body'),
+      questions: await playedBy('body'),
     });
     expect(await shown()).toEqual({
       list: ['body-other', 'body'],
@@ -429,7 +346,8 @@ describe('ADR 0114: a quiz is served only while none of its questions is retired
     expect((await walk('/quizzes?topic=life-science', 50)).items).toMatchObject([
       { id: 'life', version: 1 },
     ]);
-    expect(await quizQuestionIds(createDb(db.pool), 'life')).toEqual(['q-corrected']);
+    const played = await liveQuizSet(createDb(db.pool), 'life');
+    expect(played?.set.questions).toMatchObject([{ id: 'q-corrected', version: 2 }]);
   });
 });
 

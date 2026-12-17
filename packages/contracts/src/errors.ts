@@ -25,6 +25,7 @@ export const errorCatalog = {
     status: 409,
     title: 'The person who drafted or checked a file cannot review it.',
   },
+  quiz_not_completed: { status: 409, title: 'Practice needs a completed play of this quiz.' },
   session_expired: { status: 410, title: 'The session has expired.' },
   payload_too_large: { status: 413, title: 'The request body is too large.' },
   idempotency_key_reused: {

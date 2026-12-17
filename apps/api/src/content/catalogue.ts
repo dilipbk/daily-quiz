@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import { mvpRegistry, standardLimitMs } from '@repo/quiz-engine';
-import type { TimingConfig } from '@repo/quiz-engine';
 import { taxonomy } from '@repo/content-tools';
 import type { Difficulty } from '@repo/content-tools';
 import type {
@@ -28,7 +26,8 @@ export const difficulties = ['easy', 'medium', 'hard'] as const satisfies readon
 /** What a quiz's card is computed from: one entry for each question, in play order. */
 export interface CardQuestion {
   readonly type: string;
-  readonly hasMediaOrMath: boolean;
+  /** Its Standard limit (`standardLimitOf`). */
+  readonly limitMs: number;
   readonly difficulty: Difficulty;
   readonly regionTags: readonly string[];
 }
@@ -42,19 +41,14 @@ export interface QuizCard {
   readonly regionTags: readonly string[];
 }
 
-export function cardOf(questions: readonly CardQuestion[], timing: TimingConfig): QuizCard {
-  const limitMs = (question: CardQuestion): number => {
-    const timeClass = mvpRegistry.get(question.type)?.timeClass;
-    if (timeClass === undefined) throw new Error(`No question type "${question.type}".`);
-    return standardLimitMs(timeClass, question.hasMediaOrMath, timing);
-  };
+export function cardOf(questions: readonly CardQuestion[]): QuizCard {
   const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
   // Math.round sends a half up, to the harder.
   const mean =
     sum(questions.map(({ difficulty }) => difficulties.indexOf(difficulty))) / questions.length;
   return {
     questionCount: questions.length,
-    estimatedSeconds: Math.round(sum(questions.map(limitMs)) / 1000),
+    estimatedSeconds: Math.round(sum(questions.map(({ limitMs }) => limitMs)) / 1000),
     difficulty: difficulties[Math.round(mean)] ?? 'medium',
     questionTypes: [...new Set(questions.map(({ type }) => type))],
     regionTags: [...new Set(questions.flatMap(({ regionTags }) => regionTags))].sort(),

@@ -10,8 +10,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { QuestionPins } from '../content/index.ts';
 import type { DataMap } from '../db/data-map.ts';
 import { players } from '../players/tables.ts';
 
@@ -27,15 +29,25 @@ export const sessions = pgTable(
     playerId: uuid('player_id')
       .notNull()
       .references(() => players.id),
-    source: text('source', { enum: ['global_daily'] }).notNull(),
+    source: text('source', { enum: ['global_daily', 'quiz'] }).notNull(),
     mode: text('mode', { enum: ['standard', 'relaxed', 'practice'] }).notNull(),
-    localDate: date('local_date').notNull(),
-    contentVersion: text('content_version').notNull(),
+    /** A daily's date and the version of its body; null for a quiz. */
+    localDate: date('local_date'),
+    contentVersion: text('content_version'),
+    /** Counts a player's sessions of one quiz, from 1 (ADR 0124). */
+    attempt: integer('attempt').notNull().default(1),
+    /** A quiz's own columns; null for a daily. */
+    quizId: text('quiz_id'),
+    quizVersion: integer('quiz_version'),
+    questionPins: jsonb('question_pins').$type<QuestionPins>(),
     createdAt: at('created_at').notNull().defaultNow(),
     expiresAt: at('expires_at').notNull(),
   },
   (table) => [
     unique('sessions_player_source_date_key').on(table.playerId, table.source, table.localDate),
+    uniqueIndex('sessions_player_id_quiz_id_attempt_key')
+      .on(table.playerId, table.quizId, table.attempt)
+      .where(sql`quiz_id IS NOT NULL`),
   ],
 );
 
@@ -83,6 +95,14 @@ export const dataMapEntries: DataMap = {
       mode: 'none',
       local_date: 'none',
       content_version: 'none',
+      attempt: 'none',
+      quiz_id: 'none',
+      quiz_version: 'none',
+      question_pins: {
+        class: 'none',
+        reviewed:
+          'The question versions a quiz session plays and what they are scored with (ADR 0124). No player data.',
+      },
       created_at: 'none',
       expires_at: 'none',
     },
