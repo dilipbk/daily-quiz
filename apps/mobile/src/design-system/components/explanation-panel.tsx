@@ -2,7 +2,7 @@ import type { Block } from '@repo/content-blocks';
 import type { Renderings, SessionQuestion } from '@repo/contracts';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
-import { type LayoutChangeEvent, View } from 'react-native';
+import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -23,6 +23,7 @@ export interface ExplanationPanelProps {
   renderings: Renderings;
   sources: SessionQuestion['explanation']['sources'];
   onLayout?: (event: LayoutChangeEvent) => void;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** A row of its own, so it is a full target (A11Y-07). The contract lets only https through. */
@@ -61,6 +62,7 @@ export function ExplanationPanel({
   renderings,
   sources,
   onLayout,
+  style,
 }: ExplanationPanelProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -72,8 +74,14 @@ export function ExplanationPanel({
   const label = t(`explanation.${result}`, { answer });
   const headingRef = useLanding(label);
   return (
-    <Animated.View entering={entering} onLayout={onLayout} style={styles.card}>
-      <View ref={headingRef} accessible accessibilityRole="header" accessibilityLabel={label}>
+    <Animated.View entering={entering} onLayout={onLayout} style={[styles.card, style]}>
+      <View
+        ref={headingRef}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={label}
+        style={styles.heading}
+      >
         <View style={styles.result}>
           <Icon name={correct ? 'check' : 'x'} color={ink} size={iconSize} strokeWidth={3} />
           <Text variant="headline" weight={700} color={ink}>
@@ -107,6 +115,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceRaised,
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.border }),
   },
+  heading: { gap: theme.space.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   sources: { gap: theme.space.sm, paddingTop: theme.space.sm },
   source: {

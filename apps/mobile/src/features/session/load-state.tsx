@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState, Skeleton, useSlowLoad } from '../../design-system/components';
@@ -19,9 +19,13 @@ export function LoadState({ query, onClose }: { query: UseQueryResult; onClose?:
   };
   if (loading && stage !== 'timedOut') {
     return (
-      <View style={styles.root}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.root}
+        contentContainerStyle={styles.content}
+      >
         <Skeleton shape="card" slow={stage} onRetry={retry} />
-      </View>
+      </ScrollView>
     );
   }
   return <LoadError offline={!online} onRetry={retry} onClose={onClose} />;
@@ -46,5 +50,6 @@ export function LoadError({ offline, onRetry, onClose }: LoadErrorProps) {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  root: { flex: 1, padding: theme.space.gutterPhone, backgroundColor: theme.colors.bg },
+  root: { flex: 1, backgroundColor: theme.colors.bg },
+  content: { padding: theme.space.gutterPhone },
 }));

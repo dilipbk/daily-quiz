@@ -91,6 +91,7 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
             answer={renderer.answerText(item)}
             {...item.explanation}
             onLayout={showResult}
+            style={!large && styles.low}
           />
         )}
         {large && !explaining && answerZone}
@@ -124,10 +125,13 @@ const styles = StyleSheet.create((theme, rt) => ({
     paddingHorizontal: theme.space.xs,
   },
   content: {
+    flexGrow: 1,
     gap: theme.space.md,
     paddingHorizontal: theme.space.gutterPhone,
     paddingBottom: theme.space.lg,
   },
+  // In the answers' place, in thumb reach.
+  low: { marginTop: 'auto' },
   pinned: {
     paddingTop: theme.space.md,
     paddingHorizontal: theme.space.gutterPhone,

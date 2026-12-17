@@ -83,7 +83,7 @@
   },
   "session": {
     "leave": "Leave quiz",
-    "counter": "Question {at, number} of {total, number} · {domain}",
+    "counter": "Question {at, number} of {total, number}\u00a0· {domain}",
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
