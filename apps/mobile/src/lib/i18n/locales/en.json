@@ -76,5 +76,57 @@
     "title": "Offline",
     "label": "Offline. {detail}",
     "detail": "Your answers are saved on this device."
+  },
+  "today": {
+    "title": "Today's quiz",
+    "play": "Play today's quiz"
+  },
+  "session": {
+    "leave": "Leave quiz",
+    "counter": "Question {at, number} of {total, number} · {domain}",
+    "question": "Question {at, number} of {total, number}. {domain}. {text}",
+    "next": "Next question",
+    "seeResults": "See results",
+    "score": "{correct, number} of {total, number} correct",
+    "backToToday": "Back to Today",
+    "error": {
+      "title": "We couldn't load this quiz",
+      "body": "Check your connection and try again.",
+      "offlineTitle": "This quiz needs a connection",
+      "offlineBody": "It isn't saved on this phone yet. Connect to the internet and try again."
+    }
+  },
+  "answer": {
+    "correct": "Correct",
+    "incorrect": "Incorrect",
+    "revealed": "Correct answer",
+    "labels": {
+      "correct": "Correct, your answer. {answer}.",
+      "incorrect": "Incorrect, your answer. {answer}.",
+      "revealed": "Correct answer. {answer}."
+    }
+  },
+  "explanation": {
+    "correct": "Correct. {answer}.",
+    "incorrect": "Incorrect. The answer is {answer}.",
+    "answerIs": "The answer is {answer}.",
+    "source": "Source: {name}",
+    "sources": "Sources",
+    "opensInBrowser": "Opens in the in-app browser"
+  },
+  "code": { "label": "Code, {language}" },
+  "domains": {
+    "science": "Science",
+    "math-logic": "Math & Logic",
+    "technology": "Technology",
+    "food-cooking": "Food & Cooking",
+    "history": "History",
+    "geography": "Geography",
+    "arts-literature": "Arts & Literature",
+    "words-language": "Words & Language",
+    "nature-animals": "Nature & Animals",
+    "sports": "Sports",
+    "entertainment": "Entertainment",
+    "other": "General"
   }
 }

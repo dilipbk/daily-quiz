@@ -11,6 +11,20 @@ const paths = {
     'M3 3l18 18M5 12.5a10 10 0 0 1 4-2.6M19 12.5a10 10 0 0 0-5.5-3M8.5 16a5 5 0 0 1 7 0M12 19.5v.1',
   reload: 'M19 12a7 7 0 1 1-2.5-5.4M19 4v4h-4',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  // The domains' marks; math, technology and entertainment are from `EXTRA` in ds-06/g-explore.mjs.
+  flask: 'M9 3h6M10 3v6l-4.6 8.2A2 2 0 0 0 7.2 20h9.6a2 2 0 0 0 1.8-2.8L14 9V3M7.8 14.5h8.4',
+  sums: 'M5 7h6M8 4v6M14 7h5M5 14l5 5M10 14l-5 5M14 16h5M14 19h5',
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  pot: 'M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM3 10h18M9 6c0-1.5 1.5-1.5 1.5-3M13.5 6c0-1.5 1.5-1.5 1.5-3',
+  column: 'M5 20h14M6 8h12M8 8v12M12 8v12M16 8v12M12 3l7 5H5z',
+  globe:
+    'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17',
+  palette:
+    'M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 2.5-3.5A8.5 8.5 0 0 0 12 3.5zM8 11v.1M11 7.5v.1M15.5 8.5v.1',
+  letters: 'M4 18l4-11 4 11M5.5 14.5h5M15 18v-7M15 14.5a3 3 0 1 1 6 0V18',
+  leaf: 'M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8',
+  ball: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM5 7.5c4 2 4 7 0 9M19 7.5c-4 2-4 7 0 9',
+  film: 'M4 6h16v12H4zM8 6v12M16 6v12M4 10h4M4 14h4M16 10h4M16 14h4',
   // Three quarters of a ring: the loading mark.
   spinner: 'M12 3.5a8.5 8.5 0 1 0 8.5 8.5',
 };
@@ -22,10 +36,12 @@ export function Icon({
   name,
   color,
   size = 20,
+  strokeWidth = 2.4,
 }: {
   name: IconName;
   color: string;
   size?: number | `${number}%`;
+  strokeWidth?: number;
 }) {
   return (
     <Svg
@@ -34,7 +50,7 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={2.4}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       accessibilityElementsHidden

@@ -37,7 +37,7 @@ export const weightNames: Record<number, string> = {
 };
 
 function fontFamily(family: string, weight: number): string {
-  // shortcut: Android's name for the platform monospace; iOS needs Menlo. Fix with the first code block.
+  // Android's name for the platform monospace. The app sets the iPhone's.
   if (family === 'mono') return 'monospace';
   const name = tokens.type.family[family as 'display' | 'text'].name;
   return `${name}-${weightNames[weight] ?? 'Regular'}`;

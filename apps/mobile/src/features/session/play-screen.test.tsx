@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { onlineManager } from '@tanstack/react-query';
+import { act, fireEvent } from '@testing-library/react-native';
+
+// Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
+import RootLayout, { unstable_settings } from '../../app/_layout';
+import { renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
+
+import TodayRoute from '../../app/(tabs)/(today)/index';
+import PlayRoute from '../../app/play/[sessionId]';
+import { setScenario } from '../../lib/api';
+import { queryClient } from '../../lib/api/query-client';
+import { haptics } from '../../lib/haptics';
+import { storage } from '../../lib/storage';
+import { setFontScale } from '../../set-font-scale';
+
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: () => new Promise(() => undefined),
+}));
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: () => Promise.resolve(null),
+  setItemAsync: () => Promise.resolve(),
+  deleteItemAsync: () => Promise.resolve(),
+}));
+
+const focused = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+const correct = jest.spyOn(haptics, 'correct').mockImplementation(() => undefined);
+const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
+
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const tap = (name: string | RegExp) => fireEvent.press(button(name));
+/** The words the screen reader was last sent to. */
+const landedOn = () => {
+  const [element] = focused.mock.calls.at(-1) ?? [];
+  return (element as unknown as { props: { accessibilityLabel?: string } } | undefined)?.props
+    .accessibilityLabel;
+};
+
+async function launch(initialUrl = '/') {
+  await renderRouter(
+    {
+      _layout: { unstable_settings, default: () => <RootLayout /> },
+      '(tabs)/index': () => <TodayRoute />,
+      'play/[sessionId]': () => <PlayRoute />,
+      dev: () => null,
+    },
+    { initialUrl },
+  );
+  await wait(20);
+}
+
+async function openQuiz() {
+  await launch();
+  await tap("Play today's quiz");
+  await wait(300);
+}
+
+beforeEach(() => {
+  setFontScale(1);
+  storage.set('flagOverrides', JSON.stringify({ globalDaily: true }));
+  setScenario('newPlayer');
+  jest.clearAllMocks();
+});
+afterEach(async () => {
+  await act(() => {
+    onlineManager.setOnline(true);
+  });
+  queryClient.clear();
+  setScenario(undefined);
+  storage.remove('flagOverrides');
+});
+
+describe('playing the Global Daily (§9.2, §10.2, PLAY-06)', () => {
+  it('goes from Today through every question to the score, and back to Today', async () => {
+    await openQuiz();
+
+    expect(
+      screen.getByRole('header', {
+        name: 'Question 1 of 3. Geography. Which is the largest ocean on Earth?',
+      }),
+    ).toBeTruthy();
+    await tap('Pacific Ocean');
+    await wait(750);
+    expect(screen.getByRole('header', { name: 'Correct. Pacific Ocean.' })).toBeTruthy();
+    expect(screen.getByText(/165 million square kilometres/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Source: Pacific Ocean' })).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
+    expect(screen.getByRole('header', { name: /^Question 2 of 3\. Technology\./ })).toBeTruthy();
+    await tap('4');
+    await wait(750);
+    expect(screen.getByRole('header', { name: 'Incorrect. The answer is 5.' })).toBeTruthy();
+    await tap('Next question');
+
+    await tap('Tungsten');
+    await wait(750);
+    await tap('See results');
+    expect(screen.getByText('2 of 3 correct')).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith('2 of 3 correct');
+    expect(correct).toHaveBeenCalledTimes(2);
+    expect(wrong).toHaveBeenCalledTimes(1);
+
+    await tap('Back to Today');
+    expect(screen).toHavePathname('/');
+    expect(button("Play today's quiz")).toBeTruthy();
+  });
+
+  it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {
+    await openQuiz();
+    await tap('Atlantic Ocean');
+    expect(screen.getByRole('button', { name: 'Atlantic Ocean', selected: true })).toBeTruthy();
+    expect(screen.getAllByRole('button', { disabled: true })).toHaveLength(4);
+    await tap('Pacific Ocean');
+    await wait(150);
+    expect(button('Incorrect, your answer. Atlantic Ocean.')).toBeTruthy();
+    expect(button('Correct answer. Pacific Ocean.')).toBeTruthy();
+    expect(screen.getByText('Incorrect')).toBeTruthy();
+    expect(screen.getByText('Correct answer')).toBeTruthy();
+  });
+
+  it('sends the screen reader to each question, then once to its result (A11Y-02)', async () => {
+    await openQuiz();
+    expect(landedOn()).toMatch(/^Question 1 of 3\./);
+    await tap('Pacific Ocean');
+    await wait(1000);
+    expect(landedOn()).toBe('Correct. Pacific Ocean.');
+    expect(announced).not.toHaveBeenCalled();
+    await tap('Next question');
+    await wait(250);
+    expect(landedOn()).toMatch(/^Question 2 of 3\./);
+    expect(focused).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves from the question, back to Today', async () => {
+    await openQuiz();
+    await tap('Leave quiz');
+    expect(screen).toHavePathname('/');
+  });
+
+  it.each([
+    [1, false],
+    [3.2, true],
+  ])('at font scale %s the answers scroll with the question: %s (ADR 0115)', async (scale, one) => {
+    setFontScale(scale);
+    await openQuiz();
+    const page = screen.getByTestId('question-page');
+    expect(JSON.stringify(page.toJSON()).includes('Pacific Ocean')).toBe(one);
+    await tap('Pacific Ocean');
+    await wait(750);
+    expect(JSON.stringify(page.toJSON())).not.toContain('Next question');
+  });
+});
+
+describe('when there is no quiz to show (§9.2, OFF-06)', () => {
+  it('a slow set shows the skeleton, then says so', async () => {
+    setScenario('slowNetwork');
+    await launch();
+    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    await wait(6000);
+    expect(screen.getByRole('progressbar', { name: 'Still loading' })).toBeTruthy();
+    // The guest first, then the session: 7 s each.
+    await wait(9000);
+    expect(button("Play today's quiz")).toBeTruthy();
+  });
+
+  it('a server error offers Try again, which works once the server does', async () => {
+    setScenario('serverErrors');
+    await launch();
+    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    setScenario('newPlayer');
+    await tap('Try again');
+    await wait(20);
+    expect(button("Play today's quiz")).toBeTruthy();
+  });
+
+  it('the questions fail on their own: the play screen says so and closes', async () => {
+    await launch();
+    const session = queryClient.getQueriesData({ queryKey: ['session'] });
+    setScenario('serverErrors');
+    for (const [key, data] of session) queryClient.setQueryData(key, data);
+    await tap("Play today's quiz");
+    await wait(20);
+    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    await tap('Close');
+    expect(screen).toHavePathname('/');
+  });
+
+  it('offline says what is needed', async () => {
+    onlineManager.setOnline(false);
+    await launch();
+    expect(screen.getByText('This quiz needs a connection')).toBeTruthy();
+  });
+
+  it('an id this device never asked for has a way out', async () => {
+    await launch('/play/session-9999');
+    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    await tap('Close');
+    expect(screen).toHavePathname('/');
+  });
+});
+
+describe('the globalDaily flag (roadmap §7)', () => {
+  it('off, Today is the placeholder and a link to a quiz goes there', async () => {
+    storage.remove('flagOverrides');
+    await launch('/play/session-0001');
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText('This screen is on its way.')).toBeTruthy();
+  });
+});

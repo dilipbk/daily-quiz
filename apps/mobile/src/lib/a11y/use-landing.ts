@@ -1,0 +1,20 @@
+import { themes } from '@repo/design-tokens';
+import { useEffect, useRef } from 'react';
+import type { HostInstance } from 'react-native';
+
+import { focusOn } from './focus-on';
+
+/** A ref for a heading that the screen reader lands on as it appears, and again when `words` change. */
+export function useLanding(words: string) {
+  const ref = useRef<HostInstance>(null);
+  useEffect(() => {
+    // VoiceOver skips a view at zero opacity, so this waits for the fade.
+    const timer = setTimeout(() => {
+      focusOn(ref.current);
+    }, themes.light.motion.base.ms);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [words]);
+  return ref;
+}

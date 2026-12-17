@@ -1,0 +1,188 @@
+import type { PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  Keyframe,
+  ReduceMotion,
+  useReducedMotion,
+} from 'react-native-reanimated';
+import { StyleSheet, useUnistyles, type UnistylesThemes } from 'react-native-unistyles';
+
+import { useChromeSize, useLargeText } from '../use-large-text';
+import { Icon } from './icon';
+import { Tappable, type TappablePreview } from './tappable';
+import { Text } from './text';
+
+/** `revealed` is the right answer when another was chosen; `disabled` is every answer left over. */
+export type AnswerState = 'idle' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
+
+export interface AnswerButtonProps {
+  /** The answer in words, for the screen reader. */
+  label: string;
+  state: AnswerState;
+  onPress: () => void;
+  preview?: TappablePreview;
+}
+
+type Theme = UnistylesThemes['light'];
+
+const inksFor = ({ colors }: Theme, state: AnswerState) =>
+  ({
+    idle: { bg: colors.surfaceRaised, fg: colors.textPrimary, mark: colors.borderStrong },
+    locked: { bg: colors.brand, fg: colors.brandContrast, mark: colors.brandContrast },
+    correct: { bg: colors.successFill, fg: colors.successOnFill, mark: colors.successOnFill },
+    incorrect: { bg: colors.errorFill, fg: colors.errorOnFill, mark: colors.errorOnFill },
+    revealed: { bg: colors.successTint, fg: colors.textPrimary, mark: colors.success },
+    disabled: { bg: colors.surfaceSunken, fg: colors.textSecondary, mark: colors.borderStrong },
+  })[state];
+
+/** What a result lies over while it fades in: the state the tile was in before it. */
+const before = { correct: 'locked', incorrect: 'locked', revealed: 'disabled' } as const;
+
+const isResult = (state: AnswerState): state is keyof typeof before => state in before;
+
+const pop = () =>
+  new Keyframe({
+    from: { opacity: 0, transform: [{ scale: 0.6 }] },
+    to: { opacity: 1, transform: [{ scale: 1 }] },
+  });
+
+/** The ring at the tile's end: empty, chosen, or the result's tick or cross. */
+function Mark({ state, ink, ground }: { state: AnswerState; ink: string; ground: string }) {
+  const { theme } = useUnistyles();
+  const reduceMotion = useReducedMotion();
+  const size = useChromeSize(24);
+  const fast = theme.motion.fast.ms;
+  const result = isResult(state);
+  const filled = state === 'correct' || state === 'incorrect';
+  return (
+    <Animated.View
+      key={state}
+      entering={
+        result
+          ? (reduceMotion ? FadeIn.duration(fast) : pop().duration(fast)).reduceMotion(
+              ReduceMotion.Never,
+            )
+          : undefined
+      }
+      style={styles.mark(size, ink, filled)}
+    >
+      {state === 'locked' && <View style={styles.dot(ink)} />}
+      {result && (
+        <Icon
+          name={state === 'incorrect' ? 'x' : 'check'}
+          color={filled ? ground : ink}
+          size={size * 0.6}
+          strokeWidth={3.2}
+        />
+      )}
+    </Animated.View>
+  );
+}
+
+/** One answer to choose, and then its result: in words, with a mark, and in colour (A11Y-05). */
+export function AnswerButton({
+  label,
+  state,
+  onPress,
+  preview,
+  children,
+}: PropsWithChildren<AnswerButtonProps>) {
+  const { t } = useTranslation();
+  const { theme } = useUnistyles();
+  const large = useLargeText();
+  const { bg, fg, mark } = inksFor(theme, state);
+  const result = isResult(state);
+  return (
+    <Tappable
+      label={result ? t(`answer.labels.${state}`, { answer: label }) : label}
+      onPress={onPress}
+      ink={fg}
+      disabled={state !== 'idle'}
+      selected={state === 'locked' || state === 'correct' || state === 'incorrect' || undefined}
+      preview={preview}
+      style={styles.tile(result ? inksFor(theme, before[state]).bg : bg)}
+    >
+      {/* The edge is drawn over the tile, so a thicker one never moves the words. */}
+      <Animated.View
+        key={result ? state : 'plain'}
+        entering={
+          result
+            ? FadeIn.duration(theme.motion.fast.ms).reduceMotion(ReduceMotion.Never)
+            : undefined
+        }
+        style={[styles.ground(bg), styles.edge(state)]}
+      />
+      <View style={[styles.content, large && styles.stacked]}>
+        {large && <Mark state={state} ink={mark} ground={bg} />}
+        <View style={!large && styles.words}>
+          {result && (
+            <Text variant="footnote" weight={600} color={fg}>
+              {t(`answer.${state}`)}
+            </Text>
+          )}
+          {children}
+        </View>
+        {!large && <Mark state={state} ink={mark} ground={bg} />}
+      </View>
+    </Tappable>
+  );
+}
+
+/** The ink for what the tile holds. */
+export function useAnswerInk(state: AnswerState) {
+  const { theme } = useUnistyles();
+  return inksFor(theme, state).fg;
+}
+
+const styles = StyleSheet.create((theme) => ({
+  tile: (backgroundColor: string) => ({
+    minHeight: Platform.select({
+      android: theme.size.answerSessionAndroid,
+      default: theme.size.answerSessionIphone,
+    }),
+    justifyContent: 'center',
+    borderRadius: theme.radius.lg,
+    boxShadow: theme.shadow.float,
+    backgroundColor,
+  }),
+  ground: (backgroundColor: string) => ({
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: theme.radius.lg,
+    backgroundColor,
+  }),
+  edge: (state: AnswerState) => {
+    if (state === 'revealed') return { borderWidth: 3, borderColor: theme.colors.success };
+    if (state === 'disabled')
+      return { borderWidth: 2, borderStyle: 'dashed', borderColor: theme.colors.borderStrong };
+    if (state === 'idle' && theme.highContrast)
+      return { borderWidth: 2, borderColor: theme.colors.border };
+    return {};
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space.md,
+    paddingVertical: theme.space.md,
+    paddingHorizontal: theme.space.lg,
+  },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: theme.space.sm },
+  words: { flex: 1 },
+  mark: (size: number, ink: string, filled: boolean) => ({
+    width: size,
+    height: size,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.radius.pill,
+    borderWidth: 2,
+    borderColor: ink,
+    backgroundColor: filled ? ink : undefined,
+  }),
+  dot: (ink: string) => ({
+    width: '50%',
+    height: '50%',
+    borderRadius: theme.radius.pill,
+    backgroundColor: ink,
+  }),
+}));
