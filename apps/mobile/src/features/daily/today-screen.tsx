@@ -1,12 +1,15 @@
+import { themes } from '@repo/design-tokens';
 import { optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, ScrollView } from 'react-native';
+import { AppState, type HostInstance, ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { DailyCard, Text } from '../../design-system/components';
+import { announce } from '../../lib/a11y/announce';
+import { focusOn } from '../../lib/a11y/focus-on';
 import {
   globalDailySessionQuery,
   globalDailySetQuery,
@@ -51,6 +54,24 @@ function Available({ session }: { session: GlobalDailySession }) {
   );
 }
 
+/** A ref the screen reader lands on each time Today comes into view while `active`. */
+function useLandingOnFocus(active: boolean) {
+  const ref = useRef<HostInstance>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return;
+      // VoiceOver skips a view at zero opacity, so this waits for the screen's fade.
+      const timer = setTimeout(() => {
+        focusOn(ref.current);
+      }, themes.light.motion.base.ms);
+      return () => {
+        clearTimeout(timer);
+      };
+    }, [active]),
+  );
+  return ref;
+}
+
 function Finished({
   daily,
   fresh,
@@ -63,9 +84,16 @@ function Finished({
   const router = useRouter();
   const { data } = useQuery(progressQuery());
   const streak = data && optimisticStreak(data.streak, daily.creditedDate);
+  const headingRef = useLandingOnFocus(fresh);
   if (fresh)
     return (
-      <DailyCard state="completed" domain={daily.domain} marks={daily.marks} streak={streak} />
+      <DailyCard
+        state="completed"
+        domain={daily.domain}
+        marks={daily.marks}
+        streak={streak}
+        headingRef={headingRef}
+      />
     );
   return (
     <DailyCard
@@ -97,6 +125,13 @@ export function TodayScreen() {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
   }, [shownId, seen]);
   useLeave(leave);
+  // Said once when the date turns with Today open: the card changes in place (DLY-04).
+  const openedOn = useRef(date);
+  useEffect(() => {
+    if (date === openedOn.current) return;
+    openedOn.current = date;
+    announce(t('today.daily.ready'));
+  }, [date, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />

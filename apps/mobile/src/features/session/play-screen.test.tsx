@@ -124,6 +124,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(screen).toHavePathname('/');
     expect(screen.getByText('2 of 3 correct')).toBeTruthy();
     expect(screen.getByText('Done for today')).toBeTruthy();
+    await wait(250);
+    expect(landedOn()).toBe('2 of 3 correct');
 
     // Leaving Today turns the result into the countdown.
     await act(() => {

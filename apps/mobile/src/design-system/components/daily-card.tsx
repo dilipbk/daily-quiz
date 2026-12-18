@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { type HostInstance, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -146,10 +146,12 @@ function Completed({
   domain,
   marks,
   streak,
+  headingRef,
 }: {
   domain: string;
   marks: readonly boolean[];
   streak?: number;
+  headingRef?: Ref<HostInstance>;
 }) {
   const { t } = useTranslation();
   const { category } = domainOf(domain);
@@ -160,7 +162,13 @@ function Completed({
       category={category}
       lead={
         <>
-          <Text variant="display" accessibilityRole="header" color={onFill} style={styles.figures}>
+          <Text
+            ref={headingRef}
+            variant="display"
+            accessibilityRole="header"
+            color={onFill}
+            style={styles.figures}
+          >
             {t('today.daily.done.score', {
               correct: marks.filter(Boolean).length,
               total: marks.length,
@@ -251,7 +259,14 @@ function Unlock(props: {
 
 export type DailyCardProps =
   | { state: 'available'; domains: readonly string[]; onPlay: () => void }
-  | { state: 'completed'; domain: string; marks: readonly boolean[]; streak?: number }
+  | {
+      state: 'completed';
+      domain: string;
+      marks: readonly boolean[];
+      streak?: number;
+      /** The score, for the screen reader to land on. */
+      headingRef?: Ref<HostInstance>;
+    }
   | {
       state: 'unlock';
       domain: string;

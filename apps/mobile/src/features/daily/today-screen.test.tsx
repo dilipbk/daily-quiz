@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { focusManager } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
@@ -24,6 +25,7 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: () => Promise.resolve(),
 }));
 
+const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 /** Today at a local time, with that date's daily finished in an earlier visit. */
@@ -62,6 +64,7 @@ async function openAt(time: Date, finished = true) {
 }
 
 beforeEach(() => {
+  jest.clearAllMocks();
   storage.set('flagOverrides', JSON.stringify({ globalDaily: true }));
   setScenario('newPlayer');
 });
@@ -93,12 +96,15 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.getByText('1 min')).toBeTruthy();
     await wait(30_000);
     expect(screen.getByText('Less than 1 min')).toBeTruthy();
+    expect(announced).not.toHaveBeenCalled();
     await wait(60_000);
     // The new date's session, then its set.
     await wait(20);
     await wait(20);
     expect(screen.queryByText('Less than 1 min')).toBeNull();
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    await wait(60_000);
+    expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
   });
 });
 

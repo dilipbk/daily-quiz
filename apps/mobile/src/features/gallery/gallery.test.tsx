@@ -10,7 +10,7 @@ import { useLargeText } from '../../design-system/use-large-text';
 import { setFontScale } from '../../set-font-scale';
 import { entries, galleryMarker } from '.';
 
-// Spec §12.9's FE-02 list, as far as FE-02a and FE-02b build it.
+// Spec §12.9's FE-02 list, as far as FE-02a, FE-02b and FE-02c build it.
 const built = [
   'button',
   'skeleton',
@@ -21,6 +21,10 @@ const built = [
   'question-view',
   'answer-button',
   'explanation-panel',
+  'daily-card',
+  'result-summary',
+  'streak-flame',
+  'status-tag',
 ];
 
 const cases = Object.entries(entries).flatMap(([name, entry]) =>

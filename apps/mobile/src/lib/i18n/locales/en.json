@@ -81,6 +81,7 @@
     "date": "{date, date, ::EEEEMMMMd}",
     "daily": {
       "title": "Today's quiz",
+      "ready": "Today's quiz is ready.",
       "play": "Play today's quiz",
       "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
       "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
