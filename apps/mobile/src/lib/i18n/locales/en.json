@@ -186,6 +186,7 @@
   "blocks": {
     "quote": "Quote. {text}",
     "number": "{n, number}.",
+    "items": "List, {count, plural, one {# item} other {# items}}.",
     "bullet": "•",
     "swipeOrZoom": "Swipe to see the rest. Opens it larger, to zoom"
   },

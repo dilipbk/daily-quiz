@@ -21,7 +21,9 @@ const hasLink = (inlines: Inlines) => inlines.some(({ type }) => type === 'link'
 /** Links that can open stay links; the rest are their words. An answer opens none: a tap answers. */
 const drawn = (inlines: Inlines, interactive: boolean): Inlines =>
   inlines.flatMap((inline) =>
-    inline.type === 'link' && (!interactive || !isHttpsUrl(inline.href)) ? inline.children : [inline],
+    inline.type === 'link' && (!interactive || !isHttpsUrl(inline.href))
+      ? inline.children
+      : [inline],
   );
 
 const textOf = (inlines: Inlines): string =>
@@ -201,27 +203,40 @@ function List({
   color,
   variant,
   interactive,
-}: { block: Extract<Block, { type: 'list' }>; interactive: boolean } & Omit<InlineProps, 'inlines'>) {
+}: { block: Extract<Block, { type: 'list' }>; interactive: boolean } & Omit<
+  InlineProps,
+  'inlines'
+>) {
   const { t } = useTranslation();
   return (
     <View role="list" style={styles.lines}>
       {block.items.map((item, index) => {
         const children = drawn(item.children, interactive);
+        const number = t('blocks.number', { n: index + 1 });
+        // React Native's list role says no count on iOS, so the first item says it (DS-03 8.5).
+        const said = [
+          index === 0 && t('blocks.items', { count: block.items.length }),
+          block.ordered && number,
+        ]
+          .filter(Boolean)
+          .join(' ');
         return (
-        <View
-          key={index}
-          role="listitem"
-          accessible={!hasLink(children)}
-          accessibilityLabel={hasLink(children) ? undefined : textOf(children)}
-          style={styles.item}
-        >
-          <Text variant={variant} color={color}>
-            {block.ordered ? t('blocks.number', { n: index + 1 }) : t('blocks.bullet')}
-          </Text>
-          <View style={styles.itemWords}>
-            <InlineContent inlines={children} color={color} variant={variant} />
+          <View
+            key={index}
+            role="listitem"
+            accessible={!hasLink(children)}
+            accessibilityLabel={
+              hasLink(children) ? undefined : `${said} ${textOf(children)}`.trim()
+            }
+            style={styles.item}
+          >
+            <Text variant={variant} color={color} accessibilityLabel={said || undefined}>
+              {block.ordered ? number : t('blocks.bullet')}
+            </Text>
+            <View style={styles.itemWords}>
+              <InlineContent inlines={children} color={color} variant={variant} />
+            </View>
           </View>
-        </View>
         );
       })}
     </View>

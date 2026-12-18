@@ -388,25 +388,47 @@ describe('Blocks (§11.3)', () => {
     expect(screen.getAllByRole('link', { name: 'the map' })).toHaveLength(2);
   });
 
-  it('reads a list as a list of its items', async () => {
+  it.each([
+    [true, ['List, 2 items. 1. One', '2. Two']],
+    [false, ['List, 2 items. One', 'Two']],
+  ])(
+    'reads a list (ordered: %s) with its count, and each item with its number',
+    async (ordered, labels) => {
+      await render(
+        <Blocks
+          blocks={[
+            {
+              type: 'list',
+              ordered,
+              items: [{ children: [text('One')] }, { children: [text('Two')] }],
+            },
+          ]}
+          renderings={none}
+        />,
+      );
+      // React Native's list role says no count on iOS, so the first item says it (DS-03 8.5).
+      expect(screen.container.queryAll(({ props }) => props.role === 'list')).toHaveLength(1);
+      expect(
+        screen.getAllByRole('listitem').map((item) => item.props.accessibilityLabel as string),
+      ).toEqual(labels);
+    },
+  );
+
+  it('says the count and number of an item holding a link on its marker', async () => {
     await render(
       <Blocks
         blocks={[
           {
             type: 'list',
             ordered: true,
-            items: [{ children: [text('One')] }, { children: [text('Two')] }],
+            items: [{ children: [link('https://example.org', 'A map')] }],
           },
         ]}
         renderings={none}
       />,
     );
-    // A list is a container, not a stop, so only its role is asserted.
-    expect(screen.container.queryAll(({ props }) => props.role === 'list')).toHaveLength(1);
-    expect(
-      screen.getAllByRole('listitem').map((item) => item.props.accessibilityLabel as string),
-    ).toEqual(['One', 'Two']);
-    expect(screen.getByText('1.')).toBeTruthy();
+    expect(screen.getByLabelText('List, 1 item. 1.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'A map' })).toBeTruthy();
   });
 
   it.each<[Block, string]>([
@@ -559,10 +581,14 @@ describe('Blocks (§11.3)', () => {
             (StyleSheet.flatten(props.style as object) as { marginHorizontal?: number } | undefined)
               ?.marginHorizontal === -24,
         );
-      await render(<Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />);
+      await render(
+        <Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />,
+      );
       expect(edges()).toHaveLength(0);
       setFontScale(2);
-      await render(<Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />);
+      await render(
+        <Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />,
+      );
       expect(edges()).toHaveLength(1);
     });
 
