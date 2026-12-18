@@ -66,6 +66,7 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
         renderings={renderings}
         color={ink}
         outset={theme.space.xl}
+        paper={category}
       />
     </Animated.View>
   );

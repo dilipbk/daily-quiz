@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
+import type { Category } from '../../lib/domains';
 import { reportError } from '../../lib/reporter';
 import { CodeListing } from './code-listing';
 import { Formula } from './math';
+import { PictureBlock } from './picture';
 import { Tappable } from './tappable';
 import { Text, type TextVariant } from './text';
 
@@ -184,13 +186,22 @@ export interface BlocksProps {
   variant?: TextVariant;
   /** The padding around the blocks, which code takes back at the accessibility text sizes (DS-03 8.5). */
   outset?: number;
+  /** The category paper the blocks lie on, if any. */
+  paper?: Category;
 }
 
 /**
  * Authored content (§11.3), drawn from its blocks and never from markup (SEC-08).
- * shortcut: pictures and audio draw as their words, until FE-04a draws them.
+ * Audio draws as its transcript: no audio block reaches a device before V1 (DS-03 8.5).
  */
-export function Blocks({ blocks, renderings, color, variant = 'body', outset = 0 }: BlocksProps) {
+export function Blocks({
+  blocks,
+  renderings,
+  color,
+  variant = 'body',
+  outset = 0,
+  paper,
+}: BlocksProps) {
   return blocks.map((block, index) => {
     switch (block.type) {
       case 'code':
@@ -211,7 +222,17 @@ export function Blocks({ blocks, renderings, color, variant = 'body', outset = 0
             renderings={renderings}
             color={color}
             variant={variant}
-            onPaper={outset > 0}
+            onPaper={paper !== undefined}
+          />
+        );
+      case 'image':
+        return (
+          <PictureBlock
+            key={index}
+            block={block}
+            renderings={renderings}
+            paper={paper}
+            color={color}
           />
         );
       default:

@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Block, Inline } from '@repo/content-blocks';
 import { themes } from '@repo/design-tokens';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
 import { Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
@@ -296,6 +296,84 @@ describe('Blocks (§11.3)', () => {
     expect(screen.getByText('x:')).toBeTruthy();
     expect(first.props.accessibilityLabel).toBe('if x:');
     expect(screen.getByLabelText('  go()')).toBeTruthy();
+  });
+
+  describe('pictures', () => {
+    const block = {
+      type: 'image' as const,
+      assetId: 'nile',
+      alt: 'A long river crossing a desert',
+    };
+    const asset = {
+      assetId: 'nile',
+      kind: 'image' as const,
+      width: 1200,
+      height: 520,
+      placeholder: null,
+      sources: [
+        { url: 'https://media.example.org/nile.avif', format: 'avif', width: 960, bytes: 1 },
+      ],
+    };
+    const picture = (media = [asset]) =>
+      render(<Blocks blocks={[block]} renderings={{ ...none, media }} />);
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('says it is loading, then shows "Still loading" after 2 s, keeping its box', async () => {
+      await picture();
+      expect(screen.getByLabelText('A long river crossing a desert Loading.')).toBeTruthy();
+      expect(screen.queryByText('Still loading')).toBeNull();
+      await act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(screen.getByText('Still loading')).toBeTruthy();
+    });
+
+    it('is read by its alt text once it arrives, and nothing is announced', async () => {
+      await picture();
+      await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+      await act(() => {
+        jest.advanceTimersByTime(6000);
+      });
+      expect(screen.getByRole('image', { name: 'A long river crossing a desert' })).toBeTruthy();
+      expect(screen.queryByText('Still loading')).toBeNull();
+    });
+
+    it.each([
+      [
+        'fails',
+        async () => fireEvent(screen.getByTestId('picture-nile'), 'error', { nativeEvent: {} }),
+      ],
+      [
+        'is still loading at 5 s',
+        async () =>
+          act(() => {
+            jest.advanceTimersByTime(5000);
+          }),
+      ],
+    ])(
+      'shows its alt text and Reload picture when it %s, and Reload tries again',
+      async (_, fail) => {
+        await picture();
+        await fail();
+        const failed = "We couldn't load the picture. It shows: A long river crossing a desert";
+        expect(screen.getByLabelText(failed)).toBeTruthy();
+        await fireEvent.press(screen.getByRole('button', { name: 'Reload picture' }));
+        expect(screen.getByLabelText('A long river crossing a desert Loading.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Reload picture' })).toBeNull();
+      },
+    );
+
+    it('shows a picture missing from the renderings as failed', async () => {
+      await picture([]);
+      expect(screen.getByText('A long river crossing a desert')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Reload picture' })).toBeTruthy();
+    });
   });
 
   describe('maths', () => {

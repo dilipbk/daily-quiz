@@ -1,0 +1,182 @@
+import type { ImageBlock } from '@repo/content-blocks';
+import { assetOf, type Renderings } from '@repo/contracts';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+
+import { Button, type ButtonProps } from './button';
+import { Text } from './text';
+
+export type PictureStatus = 'loading' | 'slow' | 'loaded' | 'failed';
+
+/** "Still loading" at 2 s; past 5 s a picture counts as failed (DS-04 ruling 7). */
+const slowAfter = 2000;
+const failAfter = 5000;
+
+/**
+ * Where a picture stands. Count `attempt` up to load it again. A picture that arrives after the
+ * ceiling still shows.
+ */
+export function usePictureStatus(assetFound: boolean, attempt: number) {
+  const [status, setStatus] = useState<PictureStatus>(assetFound ? 'loading' : 'failed');
+  useEffect(() => {
+    if (!assetFound) return;
+    setStatus('loading');
+    const slow = setTimeout(() => {
+      setStatus((now) => (now === 'loading' ? 'slow' : now));
+    }, slowAfter);
+    const failed = setTimeout(() => {
+      setStatus((now) => (now === 'slow' ? 'failed' : now));
+    }, failAfter);
+    return () => {
+      clearTimeout(slow);
+      clearTimeout(failed);
+    };
+  }, [assetFound, attempt]);
+  return [status, setStatus] as const;
+}
+
+export interface PictureProps {
+  block: ImageBlock;
+  renderings: Renderings;
+  status: PictureStatus;
+  onStatus: (status: 'loaded' | 'failed') => void;
+  attempt: number;
+  /** Width over height of the box; the picture's own shape when left out. */
+  aspectRatio?: number;
+  /** The ink of the words drawn in the box. */
+  color?: string;
+}
+
+/**
+ * A published picture in a box of its own shape, sized before it loads so nothing moves when it
+ * lands. Slow says so; failed shows the alt text, which is never cut (DS-03 8.2, 8.3).
+ */
+export function Picture({
+  block,
+  renderings,
+  status,
+  onStatus,
+  attempt,
+  aspectRatio,
+  color,
+}: PictureProps) {
+  const { t } = useTranslation();
+  const { theme } = useUnistyles();
+  const reduceMotion = useReducedMotion();
+  const asset = assetOf(block.assetId, renderings);
+  const image = asset?.kind === 'image' ? asset : undefined;
+  const ratio = aspectRatio ?? (image ? image.width / image.height : 4 / 3);
+  const ink = color ?? theme.colors.textSecondary;
+  const [width, setWidth] = useState(0);
+  return (
+    <View
+      onLayout={({ nativeEvent }) => {
+        setWidth(nativeEvent.layout.width);
+      }}
+      style={styles.box(ratio, status === 'failed' ? width / ratio : undefined)}
+    >
+      {image && status !== 'failed' && (
+        <Image
+          key={attempt}
+          testID={`picture-${block.assetId}`}
+          source={image.sources.map(({ url, width }) => ({
+            uri: url,
+            width,
+            height: Math.round((width * image.height) / image.width),
+          }))}
+          placeholder={image.placeholder && { [image.placeholder.kind]: image.placeholder.hash }}
+          contentFit="cover"
+          transition={reduceMotion ? 0 : theme.motion.fast.ms}
+          accessible={false}
+          style={StyleSheet.absoluteFill}
+          onLoad={() => {
+            onStatus('loaded');
+          }}
+          onError={() => {
+            onStatus('failed');
+          }}
+        />
+      )}
+      {status === 'slow' && (
+        <Text variant="caption" weight={700} color={ink}>
+          {t('picture.slow')}
+        </Text>
+      )}
+      {status === 'failed' && (
+        <Text variant="footnote" color={ink}>
+          {block.alt}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  block: { gap: theme.space.sm, alignItems: 'flex-start' },
+  // Failed keeps at least the picture's height, and grows if its alt text needs more.
+  box: (aspectRatio: number, failedHeight?: number) => ({
+    ...(failedHeight === undefined ? { aspectRatio } : { minHeight: failedHeight }),
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: theme.space.md,
+    overflow: 'hidden',
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surfaceSunken,
+  }),
+}));
+
+export interface PictureBlockProps {
+  block: ImageBlock;
+  renderings: Renderings;
+  /** On a category paper, Reload picture takes the paper's ink. */
+  paper?: ButtonProps['paper'];
+  color?: string;
+}
+
+/** An image block: the picture, read by its alt text, and Reload picture when it failed. */
+export function PictureBlock({ block, renderings, paper, color }: PictureBlockProps) {
+  const { t } = useTranslation();
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = usePictureStatus(
+    assetOf(block.assetId, renderings) !== undefined,
+    attempt,
+  );
+  const label = {
+    loading: t('picture.loading', { alt: block.alt }),
+    slow: t('picture.loading', { alt: block.alt }),
+    loaded: block.alt,
+    failed: t('picture.failed', { alt: block.alt }),
+  }[status];
+  return (
+    <View style={styles.block}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label}>
+        <Picture
+          block={block}
+          renderings={renderings}
+          status={status}
+          onStatus={setStatus}
+          attempt={attempt}
+          color={color}
+        />
+      </View>
+      {status === 'failed' && (
+        <Button
+          label={t('picture.reload')}
+          variant="tertiary"
+          size="S"
+          icon="reload"
+          align="start"
+          paper={paper}
+          onPress={() => {
+            setAttempt((n) => n + 1);
+          }}
+        />
+      )}
+    </View>
+  );
+}
