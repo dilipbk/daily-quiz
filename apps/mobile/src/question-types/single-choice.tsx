@@ -10,19 +10,13 @@ import {
   type AnswerState,
 } from '../design-system/components';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
+import { stateOf } from './choice';
 
 function choiceOf({ question }: SessionQuestion) {
   if (question.type !== 'single_choice') throw new Error(`Not a single_choice: ${question.type}`);
   return question;
 }
 type Option = ReturnType<typeof choiceOf>['payload']['options'][number];
-
-function stateOf(id: string, chosen: string | undefined, right: string, revealed: boolean) {
-  if (chosen === undefined) return 'idle';
-  if (!revealed) return id === chosen ? 'locked' : 'disabled';
-  if (id === right) return id === chosen ? 'correct' : 'revealed';
-  return id === chosen ? 'incorrect' : 'disabled';
-}
 
 interface ChoiceProps {
   option: Option;

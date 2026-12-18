@@ -10,6 +10,7 @@ export { DailyCard, type DailyCardProps } from './daily-card';
 export { ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';
 export { Icon, type IconName } from './icon';
 export { Mascot, type MascotPose } from './mascot';
+export { Picture, PictureBlock, usePictureStatus, type PictureStatus } from './picture';
 export { OfflineBanner, type OfflineBannerProps } from './offline-banner';
 export { QuestionView, type QuestionViewProps } from './question-view';
 export { ResultMarks } from './result-marks';

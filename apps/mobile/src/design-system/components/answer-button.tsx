@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, useReducedMotion, ZoomIn } from 'react-native-reanimated';
@@ -18,6 +18,8 @@ export interface AnswerButtonProps {
   state: AnswerState;
   onPress: () => void;
   preview?: TappablePreview;
+  /** A picture answer: drawn above the words, and framed by the tile's ink when locked (DS-03 8.2). */
+  picture?: ReactNode;
 }
 
 type Theme = UnistylesThemes['light'];
@@ -80,6 +82,7 @@ export function AnswerButton({
   state,
   onPress,
   preview,
+  picture,
   children,
 }: PropsWithChildren<AnswerButtonProps>) {
   const { t } = useTranslation();
@@ -107,6 +110,7 @@ export function AnswerButton({
         }
         style={[styles.ground(bg), styles.edge(state)]}
       />
+      {picture && <View style={styles.picture}>{picture}</View>}
       <View style={[styles.content, large && styles.stacked]}>
         {large && <Mark state={state} ink={mark} ground={bg} />}
         <View style={!large && styles.words}>
@@ -161,6 +165,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingStart: theme.space.lg + theme.space.xs,
     paddingEnd: theme.space.lg,
   },
+  picture: { padding: theme.space.sm, paddingBottom: 0 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: theme.space.sm },
   words: { flex: 1 },
   mark: (size: number, ink: string, filled: boolean) => ({

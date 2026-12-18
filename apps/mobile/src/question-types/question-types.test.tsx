@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type { SessionQuestion } from '@repo/contracts';
+import { questionFixtures } from '@repo/contracts/fixtures';
+import type { Answer } from '@repo/quiz-engine';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import type { QuestionRenderer } from '.';
+import { imageChoice } from './image-choice';
+import { trueFalse } from './true-false';
+import '../lib/i18n';
+import { setFontScale } from '../set-font-scale';
+
+const fixture = (type: string) => {
+  const item = questionFixtures.find(({ question }) => question.type === type);
+  if (!item) throw new Error(`No fixture of ${type}`);
+  return item;
+};
+
+async function play(item: SessionQuestion, given?: Answer, revealed = false) {
+  // shortcut: until the renderer map holds these types; then `rendererOf`.
+  const renderer = (
+    { true_false: trueFalse, image_choice: imageChoice } as Record<string, QuestionRenderer>
+  )[item.question.type];
+  if (!renderer) throw new Error(`No renderer for ${item.question.type}`);
+  const onSubmit = jest.fn<(answer: Answer) => void>();
+  const view = await render(
+    <renderer.Answers item={item} given={given} revealed={revealed} onSubmit={onSubmit} />,
+  );
+  return { renderer, onSubmit, view };
+}
+
+beforeEach(() => {
+  setFontScale(1);
+});
+
+describe('true_false (QT-05)', () => {
+  const item = fixture('true_false');
+
+  it('offers True and False, and a tap answers', async () => {
+    const { onSubmit } = await play(item);
+    await fireEvent.press(await screen.findByRole('button', { name: 'False' }));
+    expect(onSubmit).toHaveBeenCalledWith({ type: 'true_false', response: { value: false } });
+  });
+
+  it('names the result on the tiles after the reveal, and the right answer in words', async () => {
+    const { renderer } = await play(item, { type: 'true_false', response: { value: false } }, true);
+    expect(
+      await screen.findByRole('button', { name: 'Incorrect, your answer. False.' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Correct answer. True.' })).toBeTruthy();
+    expect(renderer.answerText(item)).toBe('True');
+  });
+});
+
+describe('image_choice (QT-05, A11Y-10)', () => {
+  const item = fixture('image_choice');
+  const tiles = () =>
+    screen.getAllByRole('button').map((tile) => tile.props.accessibilityLabel as string);
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('labels each picture by its place, says it is loading, then reads its alt text', async () => {
+    await play(item);
+    expect(tiles()).toEqual([
+      'Picture 1, picture loading',
+      'Picture 2, picture loading',
+      'Picture 3, picture loading',
+      'Picture 4, picture loading',
+    ]);
+    await fireEvent(screen.getByTestId('picture-animal-shark'), 'load', { nativeEvent: {} });
+    expect(tiles()[0]).toBe('Picture 1. A grey shark swimming over a reef');
+  });
+
+  it('can be answered while a picture is still loading, and the tap answers', async () => {
+    const { onSubmit } = await play(item);
+    await fireEvent.press(screen.getByRole('button', { name: 'Picture 2, picture loading' }));
+    expect(onSubmit).toHaveBeenCalledWith({ type: 'image_choice', response: { optionId: 'b' } });
+  });
+
+  it('shows the alt text of a picture that failed, and one Reload pictures for all', async () => {
+    await play(item);
+    await fireEvent(screen.getByTestId('picture-animal-shark'), 'error', { nativeEvent: {} });
+    await fireEvent(screen.getByTestId('picture-animal-penguin'), 'error', { nativeEvent: {} });
+    expect(tiles()[0]).toBe('Picture 1. Picture not loaded. A grey shark swimming over a reef');
+    expect(screen.getAllByRole('button', { name: 'Reload pictures' })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload pictures' }));
+    expect(tiles()[0]).toBe('Picture 1, picture loading');
+    expect(screen.queryByRole('button', { name: 'Reload pictures' })).toBeNull();
+  });
+
+  it('counts a picture still loading at 5 s as failed', async () => {
+    await play(item);
+    await act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(tiles()[1]).toBe('Picture 2. Picture not loaded. A dolphin leaping out of the sea');
+  });
+
+  it('names the result after the reveal, and gives the explanation the right picture', async () => {
+    const { renderer } = await play(
+      item,
+      { type: 'image_choice', response: { optionId: 'a' } },
+      true,
+    );
+    await fireEvent(screen.getByTestId('picture-animal-dolphin'), 'load', { nativeEvent: {} });
+    expect(
+      screen.getByRole('button', {
+        name: 'Correct answer. Picture 2. A dolphin leaping out of the sea.',
+      }),
+    ).toBeTruthy();
+    expect(renderer.answerText(item)).toBe('Picture 2');
+    expect(renderer.answerPicture?.(item)?.assetId).toBe('animal-dolphin');
+  });
+
+  it('lays the pictures two to a row, and one to a row at the largest text', async () => {
+    const rows = () => screen.getAllByTestId('picture-row').length;
+    await play(item);
+    expect(rows()).toBe(2);
+    setFontScale(2);
+    await play(item);
+    expect(rows()).toBe(4);
+  });
+});

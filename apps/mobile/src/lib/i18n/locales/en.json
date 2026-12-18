@@ -115,6 +115,14 @@
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
+    "answer": { "true": "True", "false": "False" },
+    "image": {
+      "optionLabel": "Picture {n, number}",
+      "tile": "{label}. {alt}",
+      "tileLoading": "{label}, picture loading",
+      "tileFailed": "{label}. Picture not loaded. {alt}",
+      "reload": "Reload pictures"
+    },
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",
