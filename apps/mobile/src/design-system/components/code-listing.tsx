@@ -62,8 +62,11 @@ function Tokens({ tokens }: { tokens: readonly Token[] }) {
  * hangs and starts with ↪, so it can't be read as the language's own indent. Read as one line.
  */
 function WrappedLine({ tokens, index }: { tokens: readonly Token[]; index: number }) {
-  const [rows, setRows] = useState<Token[][]>();
-  const indent = useWindowDimensions().fontScale * hangWidth;
+  const { fontScale } = useWindowDimensions();
+  // Measured again when the text size changes.
+  const [measured, setMeasured] = useState<{ fontScale: number; rows: Token[][] }>();
+  const rows = measured?.fontScale === fontScale ? measured.rows : undefined;
+  const indent = fontScale * hangWidth;
   const words = tokens.map(({ text }) => text).join('');
   const spaced = tokens.map((token, at) => ({
     ...token,
@@ -94,12 +97,13 @@ function WrappedLine({ tokens, index }: { tokens: readonly Token[]; index: numbe
             android_hyphenationFrequency="none"
             onTextLayout={({ nativeEvent }) => {
               if (nativeEvent.lines.length > 1) {
-                setRows(
-                  cut(
+                setMeasured({
+                  fontScale,
+                  rows: cut(
                     spaced,
                     nativeEvent.lines.map((line) => line.text.length),
                   ),
-                );
+                });
               }
             }}
           >
@@ -152,7 +156,7 @@ export function CodeListing({ block, renderings, outset }: CodeListingProps) {
   );
 }
 
-// Its own component, so it takes the current theme when it appears (FE-24).
+// Its own component, so it takes the current theme when it appears.
 function Continued() {
   const { t } = useTranslation();
   return (

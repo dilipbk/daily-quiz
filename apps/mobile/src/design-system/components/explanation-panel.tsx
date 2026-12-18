@@ -10,6 +10,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLanding } from '../../lib/a11y/use-landing';
 import { reportError } from '../../lib/reporter';
 import { useArrival } from '../motion';
+import { useScreenReader } from '../../lib/a11y/use-screen-reader';
 import { useChromeSize, useLargeText } from '../use-large-text';
 import { Blocks } from './blocks';
 import { Button } from './button';
@@ -71,12 +72,16 @@ function Explanation({ blocks, renderings }: Pick<ExplanationPanelProps, 'blocks
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const large = useLargeText();
+  const screenReader = useScreenReader();
   const [overflows, setOverflows] = useState(false);
   const [open, setOpen] = useState(false);
   const [first, ...rest] = blocks;
   // Only plain text clamps: the clamp never cuts a block or a link.
   const clampable =
-    !large && first?.type === 'paragraph' && first.children.every(({ type }) => type === 'text');
+    !large &&
+    !screenReader &&
+    first?.type === 'paragraph' &&
+    first.children.every(({ type }) => type === 'text');
   const more = clampable && (overflows || rest.length > 0);
   if (!clampable || (open && more)) {
     return (

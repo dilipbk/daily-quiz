@@ -88,6 +88,15 @@ describe('image_choice (QT-05, A11Y-10)', () => {
     expect(screen.queryByRole('button', { name: 'Reload pictures' })).toBeNull();
   });
 
+  it('reloads only the pictures that failed', async () => {
+    await play(item);
+    await fireEvent(screen.getByTestId('picture-animal-shark'), 'load', { nativeEvent: {} });
+    await fireEvent(screen.getByTestId('picture-animal-penguin'), 'error', { nativeEvent: {} });
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload pictures' }));
+    expect(tiles()[0]).toBe('Picture 1. A grey shark swimming over a reef');
+    expect(tiles()[2]).toBe('Picture 3, picture loading');
+  });
+
   it('counts a picture still loading at 5 s as failed', async () => {
     await play(item);
     await act(() => {

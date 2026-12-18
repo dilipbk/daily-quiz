@@ -49,7 +49,7 @@ export function ScrollRow({ ink, contentWidth, children }: PropsWithChildren<Scr
   );
 }
 
-// Its own component, so it takes the current theme when it appears (FE-24).
+// Its own component, so it takes the current theme when it appears.
 function Indicator({
   ink,
   share,

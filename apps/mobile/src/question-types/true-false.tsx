@@ -13,7 +13,7 @@ function keyOf({ question }: SessionQuestion) {
   return question.key;
 }
 
-const words = (value: boolean) => i18n.t(value ? 'session.answer.true' : 'session.answer.false');
+const wordsKey = (value: boolean) => (value ? 'session.answer.true' : 'session.answer.false');
 
 function Choice({
   value,
@@ -25,7 +25,7 @@ function Choice({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const label = t(value ? 'session.answer.true' : 'session.answer.false');
+  const label = t(wordsKey(value));
   return (
     <AnswerButton label={label} state={state} onPress={onPress}>
       <Text variant="headline" color={useAnswerInk(state)}>
@@ -57,7 +57,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
 
 export const trueFalse: QuestionRenderer = {
   Answers,
-  answerText: (item) => words(keyOf(item).value),
+  answerText: (item) => i18n.t(wordsKey(keyOf(item).value)),
 };
 
 const styles = StyleSheet.create((theme) => ({ list: { gap: theme.space.md } }));

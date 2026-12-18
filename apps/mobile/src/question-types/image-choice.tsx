@@ -25,7 +25,7 @@ function choiceOf({ question }: SessionQuestion) {
   return question;
 }
 
-// The schema holds no noun for the pictures, so they are counted (ruling on FE-04 plan question 1).
+// The schema holds no noun for the pictures, so they are counted.
 const labelOf = (place: number) => i18n.t('session.image.optionLabel', { n: place });
 
 interface TileProps {
@@ -85,7 +85,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const large = useLargeText();
   const { payload, key } = choiceOf(item);
   const chosen = given?.type === 'image_choice' ? given.response.optionId : undefined;
-  const [attempt, setAttempt] = useState(0);
+  const [attempts, setAttempts] = useState<Partial<Record<string, number>>>({});
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const perRow = large ? 1 : 2;
   const rows = Array.from({ length: Math.ceil(payload.options.length / perRow) }, (_, row) =>
@@ -102,7 +102,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
               place={payload.options.indexOf(option) + 1}
               item={item}
               state={stateOf(option.id, chosen, key.correctOptionId, revealed)}
-              attempt={attempt}
+              attempt={attempts[option.id] ?? 0}
               onStatus={(status) => {
                 setFailed((now) => {
                   if ((status === 'failed') === now.has(option.id)) return now;
@@ -127,7 +127,10 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
           icon="reload"
           align="start"
           onPress={() => {
-            setAttempt((n) => n + 1);
+            setAttempts((now) => ({
+              ...now,
+              ...Object.fromEntries(Array.from(failed, (id) => [id, (now[id] ?? 0) + 1])),
+            }));
           }}
         />
       )}

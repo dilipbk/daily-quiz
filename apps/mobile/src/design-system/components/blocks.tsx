@@ -15,6 +15,9 @@ import { Text, type TextProps, type TextVariant } from './text';
 
 type Inlines = readonly Inline[];
 
+// Read as one stop, unless that would swallow a link's own stop.
+const hasLink = (inlines: Inlines) => inlines.some(({ type }) => type === 'link');
+
 const textOf = (inlines: Inlines): string =>
   inlines
     .map((inline) => (inline.type === 'text' ? inline.text : textOf(inline.children)))
@@ -182,8 +185,10 @@ function Quote({ inlines, color, variant }: InlineProps) {
   const { theme } = useUnistyles();
   return (
     <View
-      accessible
-      accessibilityLabel={t('blocks.quote', { text: textOf(inlines) })}
+      accessible={!hasLink(inlines)}
+      accessibilityLabel={
+        hasLink(inlines) ? undefined : t('blocks.quote', { text: textOf(inlines) })
+      }
       style={styles.quote(color ?? theme.colors.textPrimary)}
     >
       <InlineContent inlines={inlines} color={color} variant={variant} />
@@ -203,8 +208,8 @@ function List({
         <View
           key={index}
           role="listitem"
-          accessible
-          accessibilityLabel={textOf(children)}
+          accessible={!hasLink(children)}
+          accessibilityLabel={hasLink(children) ? undefined : textOf(children)}
           style={styles.item}
         >
           <Text variant={variant} color={color}>
@@ -294,15 +299,6 @@ export function Blocks({
 }
 
 const styles = StyleSheet.create((theme) => ({
-  code: (large: boolean, outset: number) => ({
-    marginHorizontal: large ? -outset : 0,
-    gap: theme.space.xs,
-    paddingVertical: theme.space.md,
-    paddingHorizontal: large ? theme.space.md : theme.space.lg,
-    borderRadius: large && outset ? 0 : theme.radius.md,
-    backgroundColor: theme.colors.surfaceSunken,
-    ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.borderStrong }),
-  }),
   italic: { fontStyle: 'italic' },
   inlineCode: {
     fontFamily: theme.type.code.fontFamily,

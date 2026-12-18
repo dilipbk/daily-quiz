@@ -3,7 +3,7 @@ import type { Block, ImageBlock, Inline } from '@repo/content-blocks';
 import { themes } from '@repo/design-tokens';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
-import { Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
@@ -198,6 +198,13 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
   });
 
+  it('opens whole while a screen reader runs, so Read more is visual only', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValueOnce(true);
+    await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
+    expect(await screen.findByLabelText('Quote. Eppur si muove')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+  });
+
   it('shows the right picture beside the answer, and its heading names it', async () => {
     await panel([], { type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' });
     expect(
@@ -310,6 +317,25 @@ describe('Blocks (§11.3)', () => {
       <Blocks blocks={[{ type: 'quote', children: [text('To be')] }]} renderings={none} />,
     );
     expect(screen.getByLabelText('Quote. To be')).toBeTruthy();
+  });
+
+  it('keeps a link in a quote or a list item its own stop (SEC-08)', async () => {
+    const withLink = [text('See '), link('https://example.org/a', 'the map')];
+    await render(
+      <Blocks
+        blocks={[
+          { type: 'quote', children: withLink },
+          { type: 'list', ordered: false, items: [{ children: withLink }] },
+        ]}
+        renderings={none}
+      />,
+    );
+    const merged = screen.container.queryAll(
+      ({ props }) => props.accessible === true && props.accessibilityLabel === 'See the map',
+    );
+    expect(merged).toHaveLength(0);
+    expect(screen.queryByLabelText('Quote. See the map')).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'the map' })).toHaveLength(2);
   });
 
   it('reads a list as a list of its items', async () => {

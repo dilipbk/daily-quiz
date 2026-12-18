@@ -14,13 +14,13 @@ import { ZoomView } from './zoom-view';
 
 export type PictureStatus = 'loading' | 'slow' | 'loaded' | 'failed';
 
-/** "Still loading" at 2 s; past 5 s a picture counts as failed (DS-04 ruling 7). */
+/** "Still loading" at 2 s; past 5 s a picture counts as failed */
 const slowAfter = 2000;
 const failAfter = 5000;
 
 /**
- * Where a picture stands. Count `attempt` up to load it again. A picture that arrives after the
- * ceiling still shows.
+ * Where a picture stands. Count `attempt` up to load it again; a failed picture is only tried
+ * again that way.
  */
 export function usePictureStatus(assetFound: boolean, attempt: number) {
   const [status, setStatus] = useState<PictureStatus>(assetFound ? 'loading' : 'failed');
@@ -112,7 +112,7 @@ export function Picture({
   );
 }
 
-// Its own component, so it takes the current theme when it appears (FE-24).
+// Its own component, so it takes the current theme when it appears.
 function SlowChip() {
   const { t } = useTranslation();
   return (
