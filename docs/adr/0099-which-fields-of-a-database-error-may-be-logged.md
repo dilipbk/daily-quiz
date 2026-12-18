@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-10 |
 | **Ticket** | `BE-02` |
+| **Amended** | 2026-12-18, BE-24 (issue #182): `databaseTimeoutOf`, beside `dbErrorFields`, compares an error's message with five fixed texts to tell a timeout from a fault, because the allowed fields can't: a statement timeout and any other cancel are both `57014` from one routine, and a lock timeout and `NOWAIT` are both `55P03`. The message is compared, never logged, reported or shown. A text that changes, or a server that answers in another language, makes the timeout a `500` again. |
 | **Requirements** | Roadmap §7 (Security and privacy); CS-26, CS-27; ADRs 0054, 0064, 0066, 0087, 0092 |
 
 ## Context

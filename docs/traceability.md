@@ -123,7 +123,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
 | OFF-01 | Dailies prefetched | BE-05, BE-18, FE-07, FE-12 | todo |
-| OFF-03 | Outbox with idempotency keys | FE-07, BE-06 | todo |
+| OFF-03 | Outbox with idempotency keys | FE-07, BE-06, BE-24 | todo |
 | OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | todo |
 | OFF-06 | Offline indicator never blocks | FE-05b | built |
 | OFF-07 | Query cache persisted and restored | FE-05b | built |
