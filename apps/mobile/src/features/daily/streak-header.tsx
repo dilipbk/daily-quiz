@@ -11,7 +11,7 @@ import { useLocalDay } from './use-local-day';
 
 function FrozenTag() {
   const { t } = useTranslation();
-  return <StatusTag label={t('today.streak.frozenTag')} />;
+  return <StatusTag icon="snow" label={t('today.streak.frozenTag')} />;
 }
 
 /**
