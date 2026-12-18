@@ -21,7 +21,7 @@ export function StatusTag({ label, icon }: { label: string; icon?: IconName }) {
 
 const styles = StyleSheet.create((theme) => ({
   tag: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.space.xs,
