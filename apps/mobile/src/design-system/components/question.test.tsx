@@ -7,7 +7,15 @@ import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
-import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
+import {
+  AnswerButton,
+  Blocks,
+  ExplanationPanel,
+  QuestionView,
+  Text,
+  wordsOf,
+  type AnswerState,
+} from '.';
 import '../../lib/i18n';
 import { reportError } from '../../lib/reporter';
 import { setFontScale } from '../../set-font-scale';
@@ -211,6 +219,46 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     await panel([], { type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' });
     expect(
       screen.getByRole('header', { name: 'Correct. Picture 2. A dolphin leaping' }),
+    ).toBeTruthy();
+  });
+});
+
+describe('QuestionView (A11Y-02, DS-03 8.5)', () => {
+  const view = (prompt: Block[]) =>
+    render(<QuestionView at={1} total={8} domain="geography" prompt={prompt} renderings={none} />);
+  const inHeading = () => {
+    const heading = within(screen.getByRole('header'));
+    return [...heading.queryAllByRole('link'), ...heading.queryAllByRole('image')];
+  };
+
+  it('reads the counter, the domain and the first paragraph as one heading', async () => {
+    await view([{ type: 'paragraph', children: [text('Which river is longest?')] }]);
+    expect(
+      screen.getByRole('header', {
+        name: 'Question 1 of 8. Geography. Which river is longest?',
+      }),
+    ).toBeTruthy();
+  });
+
+  it.each<[string, Block]>([
+    [
+      'a paragraph with a link',
+      {
+        type: 'paragraph',
+        children: [
+          text('Which river is on '),
+          { type: 'link', href: 'https://example.org', children: [text('this map')] },
+        ],
+      },
+    ],
+    ['a picture', { type: 'image', assetId: 'nile', alt: 'A river' }],
+  ])('draws %s first after the heading, where it stays a stop of its own', async (_, first) => {
+    await view([first]);
+    expect(screen.getByRole('header', { name: 'Question 1 of 8. Geography.' })).toBeTruthy();
+    expect(inHeading()).toHaveLength(0);
+    expect(
+      screen.queryByRole('link', { name: 'this map' }) ??
+        screen.getByRole('button', { name: 'Reload picture' }),
     ).toBeTruthy();
   });
 });

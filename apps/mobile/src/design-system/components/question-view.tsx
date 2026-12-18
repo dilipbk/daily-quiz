@@ -33,10 +33,23 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
   const entering = useArrival();
   const { category, icon, nameKey } = domainOf(domain);
   const ink = theme.category[category].onFill;
-  const question = prompt.slice(0, 1);
-  const text = wordsOf(question, renderings);
+  const [first] = prompt;
+  // An accessible heading hides what is inside it, so it holds words only: no link, maths or picture.
+  const wordsOnly =
+    first?.type === 'paragraph' && first.children.every(({ type }) => type === 'text');
+  const text = wordsOnly ? wordsOf([first], renderings) : '';
   const counter = { at, total, domain: t(nameKey) };
-  const label = t('session.question', { ...counter, text });
+  const label = t('session.question', { ...counter, text }).trim();
+  const lead = (
+    <Blocks
+      blocks={prompt.slice(0, 1)}
+      renderings={renderings}
+      color={ink}
+      variant={wordsOf(prompt.slice(0, 1), renderings).length > 90 ? 'title3' : 'title2'}
+      outset={theme.space.xl}
+      paper={category}
+    />
+  );
   const headingRef = useLanding(label);
   const iconSize = useChromeSize(16);
   return (
@@ -54,13 +67,9 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
             {t('session.counter', counter)}
           </Text>
         </View>
-        <Blocks
-          blocks={question}
-          renderings={renderings}
-          color={ink}
-          variant={text.length > 90 ? 'title3' : 'title2'}
-        />
+        {wordsOnly && lead}
       </View>
+      {!wordsOnly && lead}
       <Blocks
         blocks={prompt.slice(1)}
         renderings={renderings}
