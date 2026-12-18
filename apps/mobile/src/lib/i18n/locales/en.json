@@ -139,7 +139,9 @@
     "source": "Source: {name}",
     "sourceWord": "Source:",
     "sources": "Sources",
-    "opensInBrowser": "Opens in the in-app browser"
+    "opensInBrowser": "Opens in the in-app browser",
+    "readMore": "Read more",
+    "showLess": "Show less"
   },
   "code": { "label": "Code, {language}", "continued": "↪" },
   "results": {

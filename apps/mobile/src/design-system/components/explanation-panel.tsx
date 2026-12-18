@@ -1,17 +1,20 @@
-import type { Block } from '@repo/content-blocks';
-import type { Renderings, SessionQuestion } from '@repo/contracts';
+import type { Block, ImageBlock } from '@repo/content-blocks';
+import { assetOf, type Renderings, type SessionQuestion } from '@repo/contracts';
 import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useLanding } from '../../lib/a11y/use-landing';
 import { reportError } from '../../lib/reporter';
 import { useArrival } from '../motion';
-import { useChromeSize } from '../use-large-text';
+import { useChromeSize, useLargeText } from '../use-large-text';
 import { Blocks } from './blocks';
+import { Button } from './button';
 import { Icon } from './icon';
+import { Picture, usePictureStatus } from './picture';
 import { Tappable } from './tappable';
 import { Text } from './text';
 
@@ -19,6 +22,8 @@ export interface ExplanationPanelProps {
   correct: boolean;
   /** The right answer in words. */
   answer: string;
+  /** The right picture, beside the answer: its words alone don't say which it was (DS-04 29). */
+  picture?: ImageBlock;
   blocks: readonly Block[];
   renderings: Renderings;
   sources: SessionQuestion['explanation']['sources'];
@@ -61,6 +66,97 @@ function SourceLink({ name, url, alone }: { name: string; url: string; alone?: b
   );
 }
 
+/** Two lines and Read more at the default sizes; all of it at the accessibility sizes (DS-03 14.1). */
+function Explanation({ blocks, renderings }: Pick<ExplanationPanelProps, 'blocks' | 'renderings'>) {
+  const { theme } = useUnistyles();
+  const reduceMotion = useReducedMotion();
+  const large = useLargeText();
+  const [overflows, setOverflows] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [first, ...rest] = blocks;
+  // Only plain text clamps: the clamp never cuts a block or a link.
+  const clampable =
+    !large && first?.type === 'paragraph' && first.children.every(({ type }) => type === 'text');
+  const more = clampable && (overflows || rest.length > 0);
+  if (!clampable || (open && more)) {
+    return (
+      <>
+        {/* The added text fades in; the card's height changes at once (DS-03 14.1). */}
+        <Animated.View
+          entering={more && !reduceMotion ? FadeIn.duration(theme.motion.fast.ms) : undefined}
+          style={styles.blocks}
+        >
+          <Blocks blocks={blocks} renderings={renderings} />
+        </Animated.View>
+        {more && (
+          <MoreButton
+            open
+            onPress={() => {
+              setOpen(false);
+            }}
+          />
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      <Blocks
+        blocks={[first]}
+        renderings={renderings}
+        clamp={
+          more
+            ? { numberOfLines: 2 }
+            : {
+                onTextLayout: ({ nativeEvent }) => {
+                  if (nativeEvent.lines.length > 2) setOverflows(true);
+                },
+              }
+        }
+      />
+      {more && (
+        <MoreButton
+          open={false}
+          onPress={() => {
+            setOpen(true);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function MoreButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      label={t(open ? 'explanation.showLess' : 'explanation.readMore')}
+      variant="tertiary"
+      align="start"
+      expanded={open}
+      onPress={onPress}
+    />
+  );
+}
+
+/** The right picture, small; left out when it didn't load, as the heading names it anyway. */
+function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: Renderings }) {
+  const [status, setStatus] = usePictureStatus(assetOf(block.assetId, renderings) !== undefined, 0);
+  if (status === 'failed') return null;
+  return (
+    <View style={styles.picture}>
+      <Picture
+        block={block}
+        renderings={renderings}
+        status={status}
+        onStatus={setStatus}
+        attempt={0}
+        aspectRatio={4 / 3}
+      />
+    </View>
+  );
+}
+
 /**
  * The result, why it is so, and what that rests on (PLAY-06). The screen reader lands on the
  * heading, which is the one time it says the result (DS-03 14.1).
@@ -68,6 +164,7 @@ function SourceLink({ name, url, alone }: { name: string; url: string; alone?: b
 export function ExplanationPanel({
   correct,
   answer,
+  picture,
   blocks,
   renderings,
   sources,
@@ -81,7 +178,8 @@ export function ExplanationPanel({
   const result = correct ? 'correct' : 'incorrect';
   const ink = correct ? theme.colors.success : theme.colors.error;
   const [only] = sources.length === 1 ? sources : [];
-  const label = t(`explanation.${result}`, { answer });
+  const said = t(`explanation.${result}`, { answer });
+  const label = picture ? `${said} ${picture.alt}` : said;
   const headingRef = useLanding(label);
   return (
     <Animated.View entering={entering} onLayout={onLayout} style={[styles.card, style]}>
@@ -98,9 +196,14 @@ export function ExplanationPanel({
             {t(`answer.${result}`)}
           </Text>
         </View>
-        <Text variant="headline">{correct ? answer : t('explanation.answerIs', { answer })}</Text>
+        <View style={styles.answer}>
+          {picture && <AnswerPicture block={picture} renderings={renderings} />}
+          <Text variant="headline" style={styles.answerWords}>
+            {correct ? answer : t('explanation.answerIs', { answer })}
+          </Text>
+        </View>
       </View>
-      <Blocks blocks={blocks} renderings={renderings} />
+      <Explanation blocks={blocks} renderings={renderings} />
       {only ? (
         <SourceLink name={only.title} url={only.url} alone />
       ) : (
@@ -127,6 +230,10 @@ const styles = StyleSheet.create((theme) => ({
   },
   heading: { gap: theme.space.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  answerWords: { flexShrink: 1 },
+  blocks: { gap: theme.space.sm },
+  picture: { width: 96 },
   sources: { gap: theme.space.sm, paddingTop: theme.space.sm },
   source: {
     flexDirection: 'row',

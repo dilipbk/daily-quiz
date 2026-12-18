@@ -11,7 +11,7 @@ import { CodeListing } from './code-listing';
 import { Formula } from './math';
 import { PictureBlock } from './picture';
 import { Tappable } from './tappable';
-import { Text, type TextVariant } from './text';
+import { Text, type TextProps, type TextVariant } from './text';
 
 type Inlines = readonly Inline[];
 
@@ -60,6 +60,8 @@ interface InlineProps {
   inlines: Inlines;
   color?: string;
   variant: TextVariant;
+  /** A clamp for text with no link; the screen reader still reads it whole. */
+  clamp?: Pick<TextProps, 'numberOfLines' | 'onTextLayout'>;
 }
 
 function Span({ span: { text, marks = [] }, variant }: { span: TextSpan; variant: TextVariant }) {
@@ -113,7 +115,7 @@ function LinkLine({ href, words, color }: { href: string; words: string; color?:
 }
 
 /** Text spans in place; each link breaks out onto its own line. */
-function InlineContent({ inlines, color, variant }: InlineProps) {
+function InlineContent({ inlines, color, variant, clamp }: InlineProps) {
   const runs: (TextSpan[] | Extract<Inline, { type: 'link' }>)[] = [];
   for (const inline of inlines) {
     const last = runs.at(-1);
@@ -123,7 +125,13 @@ function InlineContent({ inlines, color, variant }: InlineProps) {
   }
   const lines = runs.map((run, index) =>
     Array.isArray(run) ? (
-      <Text key={index} variant={variant} color={color}>
+      <Text
+        key={index}
+        variant={variant}
+        color={color}
+        accessibilityLabel={clamp?.numberOfLines ? textOf(run) : undefined}
+        {...clamp}
+      >
         {run.map((span, at) => (
           <Span key={at} span={span} variant={variant} />
         ))}
@@ -188,6 +196,7 @@ export interface BlocksProps {
   outset?: number;
   /** The category paper the blocks lie on, if any. */
   paper?: Category;
+  clamp?: InlineProps['clamp'];
 }
 
 /**
@@ -201,6 +210,7 @@ export function Blocks({
   variant = 'body',
   outset = 0,
   paper,
+  clamp,
 }: BlocksProps) {
   return blocks.map((block, index) => {
     switch (block.type) {
@@ -208,7 +218,13 @@ export function Blocks({
         return <CodeListing key={index} block={block} renderings={renderings} outset={outset} />;
       case 'paragraph':
         return (
-          <InlineContent key={index} inlines={block.children} color={color} variant={variant} />
+          <InlineContent
+            key={index}
+            inlines={block.children}
+            color={color}
+            variant={variant}
+            clamp={clamp}
+          />
         );
       case 'quote':
         return <Quote key={index} inlines={block.children} color={color} variant={variant} />;

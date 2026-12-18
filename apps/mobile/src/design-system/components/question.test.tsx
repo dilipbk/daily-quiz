@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { Block, Inline } from '@repo/content-blocks';
+import type { Block, ImageBlock, Inline } from '@repo/content-blocks';
 import { themes } from '@repo/design-tokens';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
@@ -141,6 +141,68 @@ describe('ExplanationPanel (PLAY-06, SEC-08)', () => {
     expect(
       screen.getAllByRole('link').map((link) => link.props.accessibilityLabel as string),
     ).toEqual(['Pacific Ocean', 'Oceans']);
+  });
+});
+
+describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
+  const why = 'Jupiter spins once in under ten hours, faster than any other planet we know of.';
+  const panel = (blocks: Block[], picture?: ImageBlock) =>
+    render(
+      <ExplanationPanel
+        correct
+        answer="Picture 2"
+        blocks={blocks}
+        renderings={none}
+        sources={[]}
+        picture={picture}
+      />,
+    );
+  const paragraph = (words: string): Block => ({ type: 'paragraph', children: [text(words)] });
+  const layOut = (lineCount: number) =>
+    fireEvent(screen.getByText(why), 'textLayout', {
+      nativeEvent: { lines: Array.from({ length: lineCount }, () => ({ text: 'line' })) },
+    });
+
+  it('has no Read more when the text fits in two lines and holds no other block', async () => {
+    await panel([paragraph(why)]);
+    await layOut(2);
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+  });
+
+  it('clamps a longer text to two lines, which the screen reader still reads whole', async () => {
+    await panel([paragraph(why)]);
+    await layOut(3);
+    expect(screen.getByLabelText(why).props.numberOfLines).toBe(2);
+    const more = screen.getByRole('button', { name: 'Read more' });
+    expect(more.props.accessibilityState).toMatchObject({ expanded: false });
+    await fireEvent.press(more);
+    expect(screen.container.queryAll(({ props }) => props.numberOfLines === 2)).toHaveLength(0);
+    expect(
+      screen.getByRole('button', { name: 'Show less' }).props.accessibilityState,
+    ).toMatchObject({
+      expanded: true,
+    });
+  });
+
+  it('ends before a block it would cut, and shows it on Read more', async () => {
+    await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
+    expect(screen.queryByLabelText('Quote. Eppur si muove')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Read more' }));
+    expect(screen.getByLabelText('Quote. Eppur si muove')).toBeTruthy();
+  });
+
+  it('opens whole at the accessibility text sizes, with no Read more', async () => {
+    setFontScale(2);
+    await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
+    expect(screen.getByLabelText('Quote. Eppur si muove')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+  });
+
+  it('shows the right picture beside the answer, and its heading names it', async () => {
+    await panel([], { type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' });
+    expect(
+      screen.getByRole('header', { name: 'Correct. Picture 2. A dolphin leaping' }),
+    ).toBeTruthy();
   });
 });
 
@@ -340,7 +402,9 @@ describe('Blocks (§11.3)', () => {
       await act(() => {
         jest.advanceTimersByTime(6000);
       });
-      expect(screen.getByRole('imagebutton', { name: 'A long river crossing a desert' })).toBeTruthy();
+      expect(
+        screen.getByRole('imagebutton', { name: 'A long river crossing a desert' }),
+      ).toBeTruthy();
       expect(screen.queryByText('Still loading')).toBeNull();
     });
 

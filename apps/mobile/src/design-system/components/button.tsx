@@ -30,6 +30,8 @@ export interface ButtonProps {
   reason?: string;
   /** On a paper in this category's colour, the paper's own inks turned inside out. */
   paper?: keyof Theme['category'];
+  /** For a button that shows or hides more, such as Read more. */
+  expanded?: boolean;
   preview?: TappablePreview;
 }
 
@@ -86,6 +88,7 @@ export function Button(props: ButtonProps) {
       hug={iconOnly === true || (tertiary && props.align === 'start')}
       disabled={props.disabled}
       busy={loading}
+      expanded={props.expanded}
       // S is 36 high; the slop brings its target to 48.
       hitSlop={size === 'S' ? { top: 6, bottom: 6 } : undefined}
       preview={props.preview}
