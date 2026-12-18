@@ -26,7 +26,14 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View, ScrollView, createAnimatedComponent: <T>(component: T) => component },
     useReducedMotion: jest.fn(() => false),
-    useSharedValue: <T>(value: T) => ({ value }),
+    useSharedValue: <T>(value: T) => {
+      const shared = { value, get: () => shared.value, set: (next: T) => (shared.value = next) };
+      return shared;
+    },
+    withSpring: <T>(value: T) => value,
+    useComposedEventHandler: () => undefined,
+    useEvent: () => undefined,
+    isSharedValue: () => false,
     useAnimatedStyle: (style: () => object) => style(),
     useAnimatedScrollHandler: () => undefined,
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },

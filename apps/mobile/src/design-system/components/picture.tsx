@@ -1,5 +1,5 @@
 import type { ImageBlock } from '@repo/content-blocks';
-import { assetOf, type Renderings } from '@repo/contracts';
+import { assetOf, type ImageAsset, type Renderings } from '@repo/contracts';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Button, type ButtonProps } from './button';
+import { Tappable } from './tappable';
 import { Text } from './text';
+import { ZoomView } from './zoom-view';
 
 export type PictureStatus = 'loading' | 'slow' | 'loaded' | 'failed';
 
@@ -38,6 +40,14 @@ export function usePictureStatus(assetFound: boolean, attempt: number) {
   }, [assetFound, attempt]);
   return [status, setStatus] as const;
 }
+
+/** Every file of a picture with its size, so expo-image picks the one that fits its box. */
+const sourcesOf = (image: ImageAsset) =>
+  image.sources.map(({ url, width }) => ({
+    uri: url,
+    width,
+    height: Math.round((width * image.height) / image.width),
+  }));
 
 export interface PictureProps {
   block: ImageBlock;
@@ -83,11 +93,7 @@ export function Picture({
         <Image
           key={attempt}
           testID={`picture-${block.assetId}`}
-          source={image.sources.map(({ url, width }) => ({
-            uri: url,
-            width,
-            height: Math.round((width * image.height) / image.width),
-          }))}
+          source={sourcesOf(image)}
           placeholder={image.placeholder && { [image.placeholder.kind]: image.placeholder.hash }}
           contentFit="cover"
           transition={reduceMotion ? 0 : theme.motion.fast.ms}
@@ -117,6 +123,7 @@ export function Picture({
 
 const styles = StyleSheet.create((theme) => ({
   block: { gap: theme.space.sm, alignItems: 'flex-start' },
+  opener: { alignSelf: 'stretch', borderRadius: theme.radius.md },
   // Failed keeps at least the picture's height, and grows if its alt text needs more.
   box: (aspectRatio: number, failedHeight?: number) => ({
     ...(failedHeight === undefined ? { aspectRatio } : { minHeight: failedHeight }),
@@ -141,7 +148,9 @@ export interface PictureBlockProps {
 /** An image block: the picture, read by its alt text, and Reload picture when it failed. */
 export function PictureBlock({ block, renderings, paper, color }: PictureBlockProps) {
   const { t } = useTranslation();
+  const { theme } = useUnistyles();
   const [attempt, setAttempt] = useState(0);
+  const [zooming, setZooming] = useState(false);
   const [status, setStatus] = usePictureStatus(
     assetOf(block.assetId, renderings) !== undefined,
     attempt,
@@ -152,18 +161,52 @@ export function PictureBlock({ block, renderings, paper, color }: PictureBlockPr
     loaded: block.alt,
     failed: t('picture.failed', { alt: block.alt }),
   }[status];
+  const asset = assetOf(block.assetId, renderings);
+  const picture = (
+    <Picture
+      block={block}
+      renderings={renderings}
+      status={status}
+      onStatus={setStatus}
+      attempt={attempt}
+      color={color}
+    />
+  );
   return (
     <View style={styles.block}>
-      <View accessible accessibilityRole="image" accessibilityLabel={label}>
-        <Picture
-          block={block}
-          renderings={renderings}
-          status={status}
-          onStatus={setStatus}
-          attempt={attempt}
-          color={color}
-        />
-      </View>
+      {status === 'loaded' && asset?.kind === 'image' ? (
+        <Tappable
+          role="imagebutton"
+          label={block.alt}
+          hint={t('zoom.hint')}
+          ink={color ?? theme.colors.textPrimary}
+          ring={color}
+          style={styles.opener}
+          onPress={() => {
+            setZooming(true);
+          }}
+        >
+          {picture}
+          {zooming && (
+            <ZoomView
+              label={block.alt}
+              onClose={() => {
+                setZooming(false);
+              }}
+            >
+              <Image
+                source={sourcesOf(asset)}
+                contentFit="contain"
+                style={{ width: '100%', aspectRatio: asset.width / asset.height }}
+              />
+            </ZoomView>
+          )}
+        </Tappable>
+      ) : (
+        <View accessible accessibilityRole="image" accessibilityLabel={label} style={styles.opener}>
+          {picture}
+        </View>
+      )}
       {status === 'failed' && (
         <Button
           label={t('picture.reload')}

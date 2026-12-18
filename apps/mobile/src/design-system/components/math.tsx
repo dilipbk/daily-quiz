@@ -7,7 +7,9 @@ import { SvgXml } from 'react-native-svg';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { ScrollRow } from './scroll-row';
+import { Tappable } from './tappable';
 import { Text, type TextVariant } from './text';
+import { ZoomView } from './zoom-view';
 
 /** MathJax measures in ex; Inter's x-height is about 0.55 of its size, so a formula sits with the text. */
 const emPerEx = 0.55;
@@ -30,6 +32,7 @@ export function Formula({ block, renderings, color, variant, onPaper }: MathProp
   const { theme } = useUnistyles();
   const { fontScale } = useWindowDimensions();
   const [room, setRoom] = useState<number>();
+  const [zooming, setZooming] = useState(false);
   const rendering = mathRenderingOf(block, renderings);
   const ink = color ?? theme.colors.textPrimary;
   if (!rendering) {
@@ -42,16 +45,40 @@ export function Formula({ block, renderings, color, variant, onPaper }: MathProp
   const ex = theme.type[variant].fontSize * fontScale * emPerEx;
   const width = rendering.widthEx * ex;
   const wide = room !== undefined && width > room;
+  const label = rendering.speech ?? block.latex;
   const picture = (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={rendering.speech ?? block.latex}
-      accessibilityHint={wide ? t('blocks.swipe') : undefined}
-      style={{ width, height: rendering.heightEx * ex }}
+    <Tappable
+      role="imagebutton"
+      label={label}
+      hint={wide ? `${t('blocks.swipe')}. ${t('zoom.hint')}` : t('zoom.hint')}
+      ink={ink}
+      ring={color}
+      hug
+      onPress={() => {
+        setZooming(true);
+      }}
     >
-      <SvgXml xml={rendering.svg} width="100%" height="100%" color={ink} />
-    </View>
+      <View testID="formula" style={{ width, height: rendering.heightEx * ex }}>
+        <SvgXml xml={rendering.svg} width="100%" height="100%" color={ink} />
+      </View>
+      {zooming && (
+        <ZoomView
+          label={label}
+          onClose={() => {
+            setZooming(false);
+          }}
+        >
+          <View style={{ width: '100%', aspectRatio: rendering.widthEx / rendering.heightEx }}>
+            <SvgXml
+              xml={rendering.svg}
+              width="100%"
+              height="100%"
+              color={theme.colors.textPrimary}
+            />
+          </View>
+        </ZoomView>
+      )}
+    </Tappable>
   );
   return (
     <View

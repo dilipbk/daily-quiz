@@ -340,7 +340,7 @@ describe('Blocks (§11.3)', () => {
       await act(() => {
         jest.advanceTimersByTime(6000);
       });
-      expect(screen.getByRole('image', { name: 'A long river crossing a desert' })).toBeTruthy();
+      expect(screen.getByRole('imagebutton', { name: 'A long river crossing a desert' })).toBeTruthy();
       expect(screen.queryByText('Still loading')).toBeNull();
     });
 
@@ -369,6 +369,18 @@ describe('Blocks (§11.3)', () => {
       },
     );
 
+    it('opens in the zoom view once it has arrived, and closes again', async () => {
+      await picture();
+      expect(screen.queryByRole('imagebutton')).toBeNull();
+      await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+      const opener = screen.getByRole('imagebutton', { name: 'A long river crossing a desert' });
+      expect(opener.props.accessibilityHint).toBe('Opens it larger, to zoom');
+      await fireEvent.press(opener);
+      expect(screen.getByTestId('zoom-view')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByTestId('zoom-view')).toBeNull();
+    });
+
     it('shows a picture missing from the renderings as failed', async () => {
       await picture([]);
       expect(screen.getByText('A long river crossing a desert')).toBeTruthy();
@@ -394,26 +406,36 @@ describe('Blocks (§11.3)', () => {
 
     it('is a picture read by its spoken form, or by its LaTeX', async () => {
       await formula(12, '2 x plus 6 equals 20');
-      expect(screen.getByRole('image', { name: '2 x plus 6 equals 20' })).toBeTruthy();
+      expect(screen.getByRole('imagebutton', { name: '2 x plus 6 equals 20' })).toBeTruthy();
       await formula(12);
-      expect(screen.getByRole('image', { name: latex })).toBeTruthy();
+      expect(screen.getByRole('imagebutton', { name: latex })).toBeTruthy();
     });
 
     it('scrolls sideways, and says so, only when it is wider than its row', async () => {
       await formula(12, 'x');
       await fit(320);
-      expect(screen.getByRole('image').props.accessibilityHint).toBeUndefined();
+      expect(screen.getByRole('imagebutton').props.accessibilityHint).toBe(
+        'Opens it larger, to zoom',
+      );
       expect(screen.queryByTestId('scroll-indicator')).toBeNull();
       await formula(200, 'x');
       await fit(320);
-      expect(screen.getByRole('image').props.accessibilityHint).toBe('Swipe to see the rest');
+      expect(screen.getByRole('imagebutton').props.accessibilityHint).toBe(
+        'Swipe to see the rest. Opens it larger, to zoom',
+      );
       expect(screen.getByTestId('scroll-indicator')).toBeTruthy();
+    });
+
+    it('opens in the zoom view', async () => {
+      await formula(12, 'x');
+      await fireEvent.press(screen.getByRole('imagebutton', { name: 'x' }));
+      expect(screen.getByTestId('zoom-view')).toBeTruthy();
     });
 
     it('grows with the text size (A11Y-03)', async () => {
       const width = async () => {
         await formula(12, 'x');
-        return StyleSheet.flatten(screen.getByRole('image').props.style as object) as {
+        return StyleSheet.flatten(screen.getByTestId('formula').props.style as object) as {
           width: number;
         };
       };

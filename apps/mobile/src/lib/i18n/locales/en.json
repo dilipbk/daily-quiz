@@ -172,6 +172,7 @@
     "failed": "We couldn't load the picture. It shows: {alt}",
     "reload": "Reload picture"
   },
+  "zoom": { "hint": "Opens it larger, to zoom", "close": "Close" },
   "blocks": {
     "quote": "Quote. {text}",
     "number": "{n, number}.",

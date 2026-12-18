@@ -15,7 +15,7 @@ export interface TappableProps {
   ink: string;
   /** The focus ring, where the theme's own would vanish into the ground. */
   ring?: string;
-  role?: 'button' | 'link';
+  role?: 'button' | 'link' | 'imagebutton';
   hint?: string;
   haptic?: HapticName;
   disabled?: boolean;
