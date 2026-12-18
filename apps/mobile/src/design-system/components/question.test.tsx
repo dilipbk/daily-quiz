@@ -277,6 +277,74 @@ describe('Blocks (§11.3)', () => {
     expect(wordsOf([block], none)).toBe(words);
   });
 
+  it('scrolls a long listing sideways with an indicator at the default size', async () => {
+    await render(<Blocks blocks={[code]} renderings={none} />);
+    expect(screen.getByTestId('scroll-row')).toBeTruthy();
+  });
+
+  it('wraps a listing at the largest text, marking each continuation and reading each line once', async () => {
+    setFontScale(2);
+    await render(<Blocks blocks={[code]} renderings={{ ...none, code: [{ ...code, lines }] }} />);
+    expect(screen.queryByTestId('scroll-row')).toBeNull();
+    const first = screen.getByLabelText('if x:');
+    // The platform wrapped the first line after its keyword.
+    await fireEvent(screen.getByTestId('code-line-0'), 'textLayout', {
+      nativeEvent: { lines: [{ text: 'if' }, { text: '\u200b x:' }] },
+    });
+    expect(screen.getByText('↪')).toBeTruthy();
+    expect(screen.getByText('if')).toBeTruthy();
+    expect(screen.getByText('x:')).toBeTruthy();
+    expect(first.props.accessibilityLabel).toBe('if x:');
+    expect(screen.getByLabelText('  go()')).toBeTruthy();
+  });
+
+  describe('maths', () => {
+    const latex = '2x + 6 = 20';
+    const rendering = (widthEx: number, speech?: string) => ({
+      ...none,
+      math: [{ latex, svg: '<svg viewBox="0 0 10 10"></svg>', widthEx, heightEx: 2, speech }],
+    });
+    const formula = (widthEx: number, speech?: string) =>
+      render(<Blocks blocks={[{ type: 'math', latex }]} renderings={rendering(widthEx, speech)} />);
+    // What the platform does: lays out the row, then the scroll view the row may hold.
+    const fit = async (width: number) => {
+      const layout = { nativeEvent: { layout: { width, height: 40, x: 0, y: 0 } } };
+      await fireEvent(screen.getByTestId('math-row'), 'layout', layout);
+      const scroller = screen.queryByTestId('scroll-row');
+      if (scroller) await fireEvent(scroller, 'layout', layout);
+    };
+
+    it('is a picture read by its spoken form, or by its LaTeX', async () => {
+      await formula(12, '2 x plus 6 equals 20');
+      expect(screen.getByRole('image', { name: '2 x plus 6 equals 20' })).toBeTruthy();
+      await formula(12);
+      expect(screen.getByRole('image', { name: latex })).toBeTruthy();
+    });
+
+    it('scrolls sideways, and says so, only when it is wider than its row', async () => {
+      await formula(12, 'x');
+      await fit(320);
+      expect(screen.getByRole('image').props.accessibilityHint).toBeUndefined();
+      expect(screen.queryByTestId('scroll-indicator')).toBeNull();
+      await formula(200, 'x');
+      await fit(320);
+      expect(screen.getByRole('image').props.accessibilityHint).toBe('Swipe to see the rest');
+      expect(screen.getByTestId('scroll-indicator')).toBeTruthy();
+    });
+
+    it('grows with the text size (A11Y-03)', async () => {
+      const width = async () => {
+        await formula(12, 'x');
+        return StyleSheet.flatten(screen.getByRole('image').props.style as object) as {
+          width: number;
+        };
+      };
+      const small = (await width()).width;
+      setFontScale(2);
+      expect((await width()).width).toBeCloseTo(small * 2);
+    });
+  });
+
   it('reads maths by its spoken form', () => {
     const math = { latex: 'x^2', svg: '<svg/>', widthEx: 1, heightEx: 1, speech: 'x squared' };
     expect(wordsOf([{ type: 'math', latex: 'x^2' }], { ...none, math: [math] })).toBe('x squared');

@@ -1,16 +1,16 @@
 import { isHttpsUrl, type Block, type Inline, type TextSpan } from '@repo/content-blocks';
-import { codeRenderingOf, mathRenderingOf, type Renderings } from '@repo/contracts';
+import { mathRenderingOf, type Renderings } from '@repo/contracts';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { reportError } from '../../lib/reporter';
-import { useLargeText } from '../use-large-text';
+import { CodeListing } from './code-listing';
+import { Formula } from './math';
 import { Tappable } from './tappable';
 import { Text, type TextVariant } from './text';
 
-type Code = Extract<Block, { type: 'code' }>;
 type Inlines = readonly Inline[];
 
 const textOf = (inlines: Inlines): string =>
@@ -36,62 +36,9 @@ function wordsOfBlock(block: Block, renderings: Renderings): string {
   }
 }
 
-/** A zero-width space. */
-const mayBreak = String.fromCodePoint(0x200b);
-
 /** Content as plain words: what a label says. */
 export const wordsOf = (blocks: readonly Block[], renderings: Renderings) =>
   blocks.map((block) => wordsOfBlock(block, renderings)).join(' ');
-
-interface CodeListingProps {
-  block: Code;
-  renderings: Renderings;
-  outset: number;
-}
-
-/** A listing in the platform's monospace. Its colours are never the only sign of a token's role. */
-function CodeListing({ block, renderings, outset }: CodeListingProps) {
-  const { t } = useTranslation();
-  const { theme } = useUnistyles();
-  const large = useLargeText();
-  const language = block.language.charAt(0).toUpperCase() + block.language.slice(1);
-  const lines =
-    codeRenderingOf(block, renderings)?.lines ??
-    block.source.split('\n').map((text) => [{ text, kind: 'plain' }]);
-  const roles: Partial<Record<string, object>> = {
-    keyword: styles.keyword,
-    string: styles.string,
-    number: styles.number,
-    comment: styles.comment,
-  };
-  const listing = (
-    <View>
-      {lines.map((tokens, index) => (
-        <Text key={index} variant="code" android_hyphenationFrequency="none">
-          {tokens.map(({ text, kind }, at) => (
-            <Text key={at} style={roles[kind]}>
-              {/* At the accessibility sizes a line may break here, and not inside a token. */}
-              {large && at > 0 && mayBreak}
-              {text}
-            </Text>
-          ))}
-        </Text>
-      ))}
-    </View>
-  );
-  return (
-    <View style={styles.code(large, outset)}>
-      <Text
-        variant="caption"
-        color={theme.colors.textSecondary}
-        accessibilityLabel={t('code.label', { language })}
-      >
-        {language}
-      </Text>
-      {large ? listing : <ScrollView horizontal>{listing}</ScrollView>}
-    </View>
-  );
-}
 
 /** Each character and the one made for it as a script. */
 const scriptTable = (plain: string, script: string) => {
@@ -241,7 +188,7 @@ export interface BlocksProps {
 
 /**
  * Authored content (§11.3), drawn from its blocks and never from markup (SEC-08).
- * shortcut: maths, pictures and audio draw as their words, until FE-04a draws them.
+ * shortcut: pictures and audio draw as their words, until FE-04a draws them.
  */
 export function Blocks({ blocks, renderings, color, variant = 'body', outset = 0 }: BlocksProps) {
   return blocks.map((block, index) => {
@@ -256,6 +203,17 @@ export function Blocks({ blocks, renderings, color, variant = 'body', outset = 0
         return <Quote key={index} inlines={block.children} color={color} variant={variant} />;
       case 'list':
         return <List key={index} block={block} color={color} variant={variant} />;
+      case 'math':
+        return (
+          <Formula
+            key={index}
+            block={block}
+            renderings={renderings}
+            color={color}
+            variant={variant}
+            onPaper={outset > 0}
+          />
+        );
       default:
         return (
           <Text key={index} variant={variant} color={color}>
@@ -276,11 +234,6 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceSunken,
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.borderStrong }),
   }),
-  // eslint-disable-next-line repo/tokens-only-styles -- the platform's monospace has no family per weight
-  keyword: { color: theme.colors.codeKeyword, fontWeight: 700 },
-  string: { color: theme.colors.codeString },
-  number: { color: theme.colors.codeNumber },
-  comment: { color: theme.colors.textSecondary, fontStyle: 'italic' },
   italic: { fontStyle: 'italic' },
   inlineCode: {
     fontFamily: theme.type.code.fontFamily,

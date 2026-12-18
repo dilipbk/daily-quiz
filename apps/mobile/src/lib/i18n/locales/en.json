@@ -141,7 +141,7 @@
     "sources": "Sources",
     "opensInBrowser": "Opens in the in-app browser"
   },
-  "code": { "label": "Code, {language}" },
+  "code": { "label": "Code, {language}", "continued": "↪" },
   "results": {
     "kindGlobalDaily": "Global Daily",
     "heading": "{kind}. {correct, number} of {total, number}. {accuracy, number, percent} correct.",
@@ -166,7 +166,12 @@
       "minutes": "{large, plural, =0 {} one {# minute, } other {# minutes, }}{small, plural, one {# second} other {# seconds}}"
     }
   },
-  "blocks": { "quote": "Quote. {text}", "number": "{n, number}.", "bullet": "•" },
+  "blocks": {
+    "quote": "Quote. {text}",
+    "number": "{n, number}.",
+    "bullet": "•",
+    "swipe": "Swipe to see the rest"
+  },
   "domains": {
     "science": "Science",
     "math-logic": "Math & Logic",
