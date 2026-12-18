@@ -3,7 +3,9 @@ import Svg, { Path } from 'react-native-svg';
 // From `IC` in docs/design/checks/ds-04/lib.mjs: 24-unit strokes, drawn alike on both platforms (ADR 0120).
 const paths = {
   x: 'M6 6l12 12M18 6L6 18',
+  snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  clock: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
   play: 'M8 5.5v13l10.5-6.5z',
   share: 'M12 15V4M8 7.5l4-4 4 4M6 11.5v7A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-7',
   alert: 'M12 4l9 15.5H3zM12 10v4.5M12 17.2v.1',

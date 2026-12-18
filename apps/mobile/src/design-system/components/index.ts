@@ -6,13 +6,18 @@ export {
 } from './answer-button';
 export { Blocks, wordsOf, type BlocksProps } from './blocks';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
+export { DailyCard, type DailyCardProps } from './daily-card';
 export { ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';
 export { Icon, type IconName } from './icon';
 export { Mascot, type MascotPose } from './mascot';
 export { OfflineBanner, type OfflineBannerProps } from './offline-banner';
 export { QuestionView, type QuestionViewProps } from './question-view';
+export { ResultMarks } from './result-marks';
+export { cheerFrom, ResultSummary, type ResultSummaryProps } from './result-summary';
 export { Skeleton, useSlowLoad, type SkeletonProps, type SlowStage } from './skeleton';
 export { EmptyState, ErrorState } from './state-layout';
 export { Tappable, type TappablePreview, type TappableProps } from './tappable';
+export { StatusTag } from './status-tag';
+export { StreakFlame, type StreakState } from './streak-flame';
 export { Text, type TextProps, type TextVariant } from './text';
 export { Toast, toastLifetime, type ToastProps } from './toast';

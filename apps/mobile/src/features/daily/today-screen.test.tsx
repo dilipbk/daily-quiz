@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { focusManager } from '@tanstack/react-query';
+import { act } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+
+// Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
+import RootLayout, { unstable_settings } from '../../app/_layout';
+import { router, Slot } from 'expo-router';
+import { renderRouter, screen } from 'expo-router/testing-library';
+
+import TodayLayout from '../../app/(tabs)/(today)/_layout';
+import TodayRoute from '../../app/(tabs)/(today)/index';
+import { setScenario } from '../../lib/api';
+import { queryClient } from '../../lib/api/query-client';
+import { storage } from '../../lib/storage';
+import { saveFinished } from '../session/finished';
+
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: () => new Promise(() => undefined),
+}));
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: () => Promise.resolve(null),
+  setItemAsync: () => Promise.resolve(),
+  deleteItemAsync: () => Promise.resolve(),
+}));
+
+let mockZone: string | undefined;
+jest.mock('../../lib/local-day', () => {
+  const actual = jest.requireActual<typeof import('../../lib/local-day')>('../../lib/local-day');
+  return { ...actual, deviceZone: () => mockZone ?? actual.deviceZone() };
+});
+
+const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+/** Today at a local time, with that date's daily finished in an earlier visit. */
+async function openAt(time: Date, finished = true) {
+  const date = time.toLocaleDateString('sv');
+  if (finished)
+    saveFinished(
+      {
+        sessionId: `session-${date}`,
+        date,
+        creditedDate: date,
+        domain: 'geography',
+        marks: [true, false, true],
+        elapsedMs: 41_000,
+      },
+      time.getTime(),
+    );
+  await renderRouter(
+    {
+      _layout: { unstable_settings, default: () => <RootLayout /> },
+      '(tabs)/_layout': () => <Slot />,
+      '(tabs)/(today)/_layout': TodayLayout,
+      '(tabs)/(today)/index': () => <TodayRoute />,
+      dev: () => null,
+    },
+    { initialUrl: '/' },
+  );
+  // After the router's fake timers start, which set the clock to now.
+  jest.setSystemTime(time);
+  // A return to the app works the date out again.
+  await act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await wait(20);
+  await wait(20);
+  // Setting the clock after the first render can turn the date once.
+  announced.mockClear();
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  storage.set('flagOverrides', JSON.stringify({ globalDaily: true }));
+  setScenario('newPlayer');
+});
+afterEach(async () => {
+  mockZone = undefined;
+  await act(() => {
+    focusManager.setFocused(undefined);
+  });
+  queryClient.clear();
+  setScenario(undefined);
+  storage.remove('flagOverrides');
+});
+
+describe('Today after the daily (DLY-04)', () => {
+  it('opens on the countdown after a fresh start, read as one item', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.queryByText('Done for today')).toBeNull();
+    expect(screen.getByText('7 hr, 42 min')).toBeTruthy();
+    expect(screen.getByText('Today: 2 of 3 correct · 1 day in a row')).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        'Next quiz in 7 hours, 42 minutes. Today: 2 of 3 correct. 1 day in a row.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: "See today's result" })).toBeTruthy();
+  });
+
+  it('counts down each minute, says less than a minute, then offers the new day at midnight', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 58, 30));
+    expect(screen.getByText('1 min')).toBeTruthy();
+    await wait(30_000);
+    expect(screen.getByText('Less than 1 min')).toBeTruthy();
+    expect(announced).not.toHaveBeenCalled();
+    await wait(60_000);
+    // The new date's session, then its set.
+    await wait(20);
+    await wait(20);
+    expect(screen.queryByText('Less than 1 min')).toBeNull();
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    await wait(60_000);
+    expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
+  });
+
+  it('offline, shows the countdown, and leaves out the streak it cannot load', async () => {
+    setScenario('offline');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByText('7 hr, 42 min')).toBeTruthy();
+    expect(screen.getByText('Today: 2 of 3 correct')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Streak/)).toBeNull();
+  });
+
+  it('offers the next daily when a flight east moves the date on', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    mockZone = 'Pacific/Kiritimati';
+    await act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+  });
+
+  it('says nothing when the date turns while another screen covers Today', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    await act(() => {
+      router.push('/dev');
+    });
+    await wait(60_000);
+    await act(() => {
+      router.back();
+    });
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    expect(announced).not.toHaveBeenCalled();
+  });
+});
+
+describe('the streak in the header (STK-02, DS-03 12.1)', () => {
+  it('counts today once the daily is finished, and says it is played', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByRole('image', { name: 'Streak: 1 day. Played today.' })).toBeTruthy();
+  });
+
+  it('says a frozen streak in words, before today is played', async () => {
+    setScenario('frozenStreak');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('image', { name: 'Streak: 12 days. Streak freeze used.' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Frozen')).toBeTruthy();
+  });
+});

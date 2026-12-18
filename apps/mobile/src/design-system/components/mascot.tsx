@@ -46,8 +46,20 @@ function Face({ pose, body, eyes }: { pose: MascotPose; body: string; eyes: stri
 }
 
 /** Decorative and static at MVP (DS-03 13.8), so the screen reader skips it. */
-export function Mascot({ pose = 'idle', size = 96 }: { pose?: MascotPose; size?: number }) {
+export function Mascot({
+  pose = 'idle',
+  size = 96,
+  body,
+  eyes,
+}: {
+  pose?: MascotPose;
+  size?: number;
+  /** The brand's colours unless given, such as ink on a paper. */
+  body?: string;
+  eyes?: string;
+}) {
   const { colors } = useUnistyles().theme;
+  const bodyColor = body ?? colors.brand;
   return (
     <Svg
       width={size}
@@ -56,15 +68,9 @@ export function Mascot({ pose = 'idle', size = 96 }: { pose?: MascotPose; size?:
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Path
-        d={arms[pose]}
-        fill="none"
-        stroke={colors.brand}
-        strokeWidth={11}
-        strokeLinecap="round"
-      />
-      <Path d="M18 92C18 20 102 20 102 92Z" fill={colors.brand} />
-      <Face pose={pose} body={colors.brand} eyes={colors.brandContrast} />
+      <Path d={arms[pose]} fill="none" stroke={bodyColor} strokeWidth={11} strokeLinecap="round" />
+      <Path d="M18 92C18 20 102 20 102 92Z" fill={bodyColor} />
+      <Face pose={pose} body={bodyColor} eyes={eyes ?? colors.brandContrast} />
     </Svg>
   );
 }

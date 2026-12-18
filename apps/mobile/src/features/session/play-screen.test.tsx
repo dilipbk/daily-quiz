@@ -57,6 +57,8 @@ async function launch(initialUrl = '/') {
     },
     { initialUrl },
   );
+  // The session, then its set: an answer that lands as one `act` ends waits for the next.
+  await wait(20);
   await wait(20);
 }
 
@@ -83,7 +85,7 @@ afterEach(async () => {
 });
 
 describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
-  it('goes from Today through every question to the score, and back to Today', async () => {
+  it('goes from Today through every question to the result, and back to Today (DLY-04)', async () => {
     await openQuiz();
 
     expect(
@@ -109,16 +111,50 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Tungsten');
     await wait(750);
     await tap('See results');
-    expect(screen.getByRole('header', { name: '2 of 3 correct' })).toBeTruthy();
+    const score = 'Global Daily. 2 of 3. 67% correct.';
+    expect(screen.getByRole('header', { name: score })).toBeTruthy();
     await wait(250);
-    expect(landedOn()).toBe('2 of 3 correct');
+    expect(landedOn()).toBe(score);
+    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
     expect(correct).toHaveBeenCalledTimes(2);
     expect(wrong).toHaveBeenCalledTimes(1);
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
-    expect(button("Play today's quiz")).toBeTruthy();
+    expect(screen.getByText('2 of 3 correct')).toBeTruthy();
+    expect(screen.getByText('Done for today')).toBeTruthy();
+    await wait(250);
+    expect(landedOn()).toBe('2 of 3 correct');
+
+    // Leaving Today turns the result into the countdown.
+    await act(() => {
+      router.navigate('/dev');
+    });
+    await act(() => {
+      router.back();
+    });
+    expect(screen.queryByText('Done for today')).toBeNull();
+    expect(screen.getByText('Next quiz in')).toBeTruthy();
+    await tap("See today's result");
+    expect(screen.getByRole('header', { name: score })).toBeTruthy();
+  });
+
+  it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
+    await openQuiz();
+    for (const answer of ['Pacific Ocean', '5', 'Tungsten']) {
+      await tap(answer);
+      await wait(750);
+      await tap(answer === 'Tungsten' ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    await tap('Back to Today');
+    await act(() => {
+      router.navigate(`/play/session-${new Date().toLocaleDateString('sv')}`);
+    });
+    expect(
+      screen.getByRole('header', { name: 'Global Daily. 3 of 3. 100% correct.' }),
+    ).toBeTruthy();
   });
 
   it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {
@@ -199,7 +235,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(60);
     await fireEvent.press(play);
     await wait(300);
-    expect(screen).toHavePathname('/play/session-0001');
+    expect(screen).toHavePathname(`/play/session-${new Date().toLocaleDateString('sv')}`);
     await act(() => {
       router.back();
     });
@@ -243,12 +279,11 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(requests().at(-1)).toMatchObject({ body: { date } });
   });
 
-  it("plays the questions of its session's date, whatever today is", async () => {
+  it("plays the questions of its session's date", async () => {
     const requests = requestsTo(endpoints.getGlobalDailySet);
     await openQuiz();
-    expect(requests()).toEqual([
-      { params: { date: '2026-11-21', contentVersion: expect.any(String) } },
-    ]);
+    const date = new Date().toLocaleDateString('sv');
+    expect(requests()).toEqual([{ params: { date, contentVersion: expect.any(String) } }]);
   });
 
   it('leaves from the question, back to Today', async () => {
@@ -278,9 +313,11 @@ describe('when there is no quiz to show (OFF-06)', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
     await wait(6000);
     expect(screen.getByRole('progressbar', { name: 'Still loading' })).toBeTruthy();
-    // The guest first, then the session: 7 s each.
-    await wait(9000);
-    expect(button("Play today's quiz")).toBeTruthy();
+    // The guest, the session, then its set: 7 s each.
+    await wait(14_000);
+    expect(
+      await screen.findByRole('button', { name: "Play today's quiz" }, { timeout: 7000 }),
+    ).toBeTruthy();
   });
 
   it('a server error offers Try again, which works once the server does', async () => {

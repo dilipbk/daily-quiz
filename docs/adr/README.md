@@ -68,6 +68,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0123 | FE-02b (in use) |
 | 0124 | BE-13b (in use) |
 | 0125 | BE-25 (in use) |
+| 0126 | FE-02c (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -284,3 +285,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0125 | A finished daily is replayed on the device only, from the end of its review until the end of its date; nothing is saved or sent, and leaving ends it |
+
+## Today and the result (FE-02c)
+
+| ADR | Decision |
+|---|---|
+| 0126 | A duration is written by an ICU message per form, with `Intl` writing the numbers and plurals, because Hermes on iOS lacks `Intl.DurationFormat` and writes unit numbers wrongly |

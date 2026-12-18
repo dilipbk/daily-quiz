@@ -7,6 +7,7 @@ import {
   isValidTimeZone,
   localDateOf,
   localDateOrOffset,
+  nextDateAt,
   parseLocalDate,
 } from '../src/local-date.ts';
 import { allZones, dateByOffset, offsetChanges2026 } from './support/zones.ts';
@@ -214,5 +215,46 @@ describe('localDateOrOffset (ADR 0005)', () => {
 
   it('an unknown zone west of Greenwich is still on the day before', () => {
     expect(localDateOrOffset(instant, 'Mars/Olympus', -720)).toBe('2026-06-14');
+  });
+});
+
+describe('nextDateAt (DLY-02, DLY-04)', () => {
+  it.each([
+    ['Asia/Kathmandu', '2026-01-01T12:00:00Z', '2026-01-01T18:15:00Z'],
+    ['Pacific/Kiritimati', '2026-06-15T09:00:00Z', '2026-06-15T10:00:00Z'],
+    ['America/Los_Angeles', '2026-03-07T20:00:00Z', '2026-03-08T08:00:00Z'],
+    // A 23-hour day, then a 25-hour one.
+    ['America/Los_Angeles', '2026-03-08T12:00:00Z', '2026-03-09T07:00:00Z'],
+    ['America/Los_Angeles', '2026-11-01T12:00:00Z', '2026-11-02T08:00:00Z'],
+    // Cuba's clocks jump from 23:59 to 01:00: the new date starts with no midnight.
+    ['America/Havana', '2026-03-07T12:00:00Z', '2026-03-08T05:00:00Z'],
+  ])('in %s, from %s, the next date starts at %s', (zone, from, expected) => {
+    expect(new Date(nextDateAt(at(from), zone)).toISOString()).toBe(
+      new Date(at(expected)).toISOString(),
+    );
+  });
+
+  it('a minute before midnight, the next date is a minute away', () => {
+    expect(nextDateAt(at('2026-03-08T07:59:00Z'), 'America/Los_Angeles')).toBe(
+      at('2026-03-08T08:00:00Z'),
+    );
+    expect(nextDateAt(at('2026-03-08T07:59:59.999Z'), 'America/Los_Angeles')).toBe(
+      at('2026-03-08T08:00:00Z'),
+    );
+  });
+
+  it('is the first minute of the next date, in any zone', () => {
+    fc.assert(
+      fc.property(zone, instant, (zone, from) => {
+        const next = nextDateAt(from, zone);
+        const today = localDateOf(from, zone);
+        expect(localDateOf(next, zone)).toBe(addDays(today, 1));
+        expect(localDateOf(next - 60_000, zone)).toBe(today);
+      }),
+    );
+  });
+
+  it('refuses a zone the runtime does not know', () => {
+    expect(() => nextDateAt(at('2026-01-01T00:00:00Z'), 'Mars/Olympus_Mons')).toThrow(RangeError);
   });
 });

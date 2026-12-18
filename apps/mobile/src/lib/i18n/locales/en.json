@@ -78,8 +78,36 @@
     "detail": "Your answers are saved on this device."
   },
   "today": {
-    "title": "Today's quiz",
-    "play": "Play today's quiz"
+    "date": "{date, date, ::EEEEMMMMd}",
+    "daily": {
+      "title": "Today's quiz",
+      "ready": "Today's quiz is ready.",
+      "play": "Play today's quiz",
+      "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
+      "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
+      "done": {
+        "score": "{correct, number} of {total, number} correct",
+        "sub": "Done for today",
+        "streak": "{count, plural, one {# day in a row} other {# days in a row}}"
+      },
+      "unlock": {
+        "lead": "Next quiz in",
+        "lastMinute": "Less than 1 min",
+        "lastMinuteSpoken": "less than 1 minute",
+        "today": "Today: {score} · {streak}",
+        "todayScore": "Today: {score}",
+        "spoken": "Next quiz in {duration}. Today: {score}. {streak}.",
+        "spokenScore": "Next quiz in {duration}. Today: {score}.",
+        "seeResult": "See today's result"
+      }
+    },
+    "streak": {
+      "count": "{count, number}",
+      "lit": "Streak: {count, plural, one {# day} other {# days}}. Played today.",
+      "inactive": "Streak: {count, plural, one {# day} other {# days}}. Not played yet today.",
+      "frozen": "Streak: {count, plural, one {# day} other {# days}}. Streak freeze used.",
+      "frozenTag": "Frozen"
+    }
   },
   "session": {
     "leave": "Leave quiz",
@@ -87,8 +115,6 @@
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
-    "score": "{correct, number} of {total, number} correct",
-    "backToToday": "Back to Today",
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",
@@ -116,6 +142,30 @@
     "opensInBrowser": "Opens in the in-app browser"
   },
   "code": { "label": "Code, {language}" },
+  "results": {
+    "kindGlobalDaily": "Global Daily",
+    "heading": "{kind}. {correct, number} of {total, number}. {accuracy, number, percent} correct.",
+    "score": "{correct, number} of {total, number}",
+    "accuracy": "{accuracy, number, percent} correct",
+    "marks": "Results: {list}",
+    "correct": "correct",
+    "incorrect": "incorrect",
+    "row": "{label}, {value}",
+    "time": "Time",
+    "streak": "Streak",
+    "streakValue": "{count, plural, one {# day} other {# days}}",
+    "backToToday": "Back to Today"
+  },
+  "duration": {
+    "shown": {
+      "hours": "{large, plural, =0 {} other {{large, number} hr, }}{small, number} min",
+      "minutes": "{large, plural, =0 {} other {{large, number} min, }}{small, number} sec"
+    },
+    "spoken": {
+      "hours": "{large, plural, =0 {} one {# hour, } other {# hours, }}{small, plural, one {# minute} other {# minutes}}",
+      "minutes": "{large, plural, =0 {} one {# minute, } other {# minutes, }}{small, plural, one {# second} other {# seconds}}"
+    }
+  },
   "domains": {
     "science": "Science",
     "math-logic": "Math & Logic",

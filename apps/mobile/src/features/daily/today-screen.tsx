@@ -1,26 +1,146 @@
-import { localDateOf } from '@repo/game-rules';
-import { focusManager, useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+import { themes } from '@repo/design-tokens';
+import { optimisticStreak } from '@repo/game-rules';
+import { useQuery } from '@tanstack/react-query';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { AppState, type HostInstance, ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { Button, Text } from '../../design-system/components';
-import { globalDailySessionQuery, LoadState } from '../session';
+import { DailyCard, Text } from '../../design-system/components';
+import { announce } from '../../lib/a11y/announce';
+import { focusOn } from '../../lib/a11y/focus-on';
+import {
+  globalDailySessionQuery,
+  globalDailySetQuery,
+  LoadState,
+  playable,
+  progressQuery,
+  useFinished,
+  type FinishedDaily,
+  type GlobalDailySession,
+} from '../session';
 import { OfflineNotice } from '../shell';
+import { useLocalDay } from './use-local-day';
 
-const today = () => localDateOf(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
-const onFocus = (onChange: () => void) => focusManager.subscribe(onChange);
+/** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
+function useLeave(onLeave: () => void) {
+  useFocusEffect(
+    useCallback(() => {
+      const app = AppState.addEventListener('change', (state) => {
+        if (state === 'background') onLeave();
+      });
+      return () => {
+        app.remove();
+        onLeave();
+      };
+    }, [onLeave]),
+  );
+}
 
-/** shortcut: a heading and a button where the Global Daily's card goes, until it is built. */
+function Available({ session }: { session: GlobalDailySession }) {
+  const router = useRouter();
+  const query = useQuery(globalDailySetQuery(session));
+  if (!query.data) return <LoadState query={query} />;
+  return (
+    <DailyCard
+      state="available"
+      domains={playable(query.data).map(({ domain }) => domain)}
+      onPlay={() => {
+        // Not `push`: a double tap would open two.
+        router.navigate(`/play/${session.id}`);
+      }}
+    />
+  );
+}
+
+/** A ref the screen reader lands on each time Today comes into view while `active`. */
+function useLandingOnFocus(active: boolean) {
+  const ref = useRef<HostInstance>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return;
+      // VoiceOver skips a view at zero opacity, so this waits for the screen's fade.
+      const timer = setTimeout(() => {
+        focusOn(ref.current);
+      }, themes.light.motion.base.ms);
+      return () => {
+        clearTimeout(timer);
+      };
+    }, [active]),
+  );
+  return ref;
+}
+
+function Finished({
+  daily,
+  fresh,
+  minutesLeft,
+}: {
+  daily: FinishedDaily;
+  fresh: boolean;
+  minutesLeft: number;
+}) {
+  const router = useRouter();
+  const { data } = useQuery(progressQuery());
+  const streak = data && optimisticStreak(data.streak, daily.creditedDate);
+  const headingRef = useLandingOnFocus(fresh);
+  if (fresh)
+    return (
+      <DailyCard
+        state="completed"
+        domain={daily.domain}
+        marks={daily.marks}
+        streak={streak}
+        headingRef={headingRef}
+      />
+    );
+  return (
+    <DailyCard
+      state="unlock"
+      domain={daily.domain}
+      marks={daily.marks}
+      streak={streak}
+      minutesLeft={minutesLeft}
+      onSeeResult={() => {
+        router.navigate(`/play/${daily.sessionId}`);
+      }}
+    />
+  );
+}
+
+/**
+ * Today (§9.1): the date, then the Global Daily's card. A result shows as completed in the visit
+ * that finished it, and as the countdown from the next visit, or after a fresh start.
+ */
 export function TodayScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
-  // The date can change while the app is away.
-  const query = useQuery(globalDailySessionQuery(useSyncExternalStore(onFocus, today, today)));
-  const session = query.data;
-  if (!session) return <LoadState query={query} />;
+  const { date, minutesLeft } = useLocalDay();
+  const finished = useFinished();
+  // The results already seen: those kept at the start, and each one Today has since been left on.
+  const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
+  const daily = finished.find((kept) => kept.date === date);
+  const shownId = daily?.sessionId;
+  const leave = useCallback(() => {
+    if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
+  }, [shownId, seen]);
+  useLeave(leave);
+  // Said once when the date turns with Today open: the card changes in place (DLY-04).
+  const openedOn = useRef(date);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (date === openedOn.current) return;
+    openedOn.current = date;
+    if (focused) announce(t('today.daily.ready'));
+  }, [date, focused, t]);
+  const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const card = daily ? (
+    <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
+  ) : query.data ? (
+    <Available session={query.data} />
+  ) : (
+    <LoadState query={query} />
+  );
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -28,17 +148,8 @@ export function TodayScreen() {
       contentContainerStyle={styles.content}
     >
       <OfflineNotice />
-      <Text variant="title1" accessibilityRole="header">
-        {t('today.title')}
-      </Text>
-      <Button
-        icon="play"
-        label={t('today.play')}
-        onPress={() => {
-          // Not `push`: a double tap would open two.
-          router.navigate(`/play/${session.id}`);
-        }}
-      />
+      <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
+      {card}
     </ScrollView>
   );
 }

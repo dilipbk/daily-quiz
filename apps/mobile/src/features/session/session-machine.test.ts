@@ -64,6 +64,7 @@ describe('the session machine (PLAY-03)', () => {
         questionId: 'q-largest-ocean',
         answer: { type: 'single_choice', response: { optionId: 'c' } },
         grade: expect.objectContaining({ status: 'correct' }),
+        elapsedMs: 250,
       },
     ]);
   });
@@ -102,6 +103,20 @@ describe('the session machine (PLAY-03)', () => {
       'correct',
       'incorrect',
       'correct',
+    ]);
+  });
+
+  it('times each answer from its question to the tap, the explanation left out', () => {
+    const actor = start();
+    wait(1750);
+    actor.send(pick('c'));
+    wait(750);
+    wait(30_000);
+    actor.send({ type: 'NEXT' });
+    wait(5000);
+    actor.send(pick('b'));
+    expect(actor.getSnapshot().context.answers.map(({ elapsedMs }) => elapsedMs)).toEqual([
+      2000, 5000,
     ]);
   });
 });

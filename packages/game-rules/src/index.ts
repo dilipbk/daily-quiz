@@ -8,6 +8,7 @@ export {
   isValidTimeZone,
   localDateOf,
   localDateOrOffset,
+  nextDateAt,
   parseLocalDate,
   type LocalDate,
 } from './local-date.ts';
@@ -17,6 +18,7 @@ export {
   deriveStreak,
   isQualifyingSession,
   nextMilestone,
+  optimisticStreak,
   streakFromCompletions,
   type Completion,
   type MilestoneHit,

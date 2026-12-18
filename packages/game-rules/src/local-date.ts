@@ -96,6 +96,25 @@ function fromEpochDay(epochDay: number): LocalDate {
   return new Date(epochDay * DAY_MS).toISOString().slice(0, 10) as LocalDate;
 }
 
+/**
+ * The first minute at which the date in `timeZone` is later than at `instantMs`: local midnight,
+ * or the first minute after it when the clocks jump over it. A day can last 23 or 25 hours.
+ */
+export function nextDateAt(instantMs: number, timeZone: string): number {
+  const today = localDateOf(instantMs, timeZone);
+  const minuteMs = 60_000;
+  const from = Math.floor(instantMs / minuteMs) * minuteMs;
+  // In minutes after `from`: the date at `low` is today's, and at `high` it is later.
+  let low = 0;
+  let high = 2 * 24 * 60;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (localDateOf(from + middle * minuteMs, timeZone) > today) high = middle;
+    else low = middle;
+  }
+  return from + high * minuteMs;
+}
+
 /** Reads a `YYYY-MM-DD` string, refusing anything that is not a real calendar date. */
 export function parseLocalDate(value: string): LocalDate {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {

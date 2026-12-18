@@ -1,0 +1,312 @@
+import type { ReactNode, Ref } from 'react';
+import { useTranslation } from 'react-i18next';
+import { type HostInstance, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+
+import { formatDuration } from '../../lib/i18n/duration';
+import { domainOf, type Category } from '../../lib/domains';
+import { useChromeSize, useLargeText } from '../use-large-text';
+import { Button } from './button';
+import { Icon, type IconName } from './icon';
+import { Mascot } from './mascot';
+import { ResultMarks } from './result-marks';
+import { StreakFlame } from './streak-flame';
+import { Text } from './text';
+
+/** A daily's minutes: 15 seconds a question, rounded, at least one. */
+const minutesFor = (questions: number) => Math.max(1, Math.round(questions / 4));
+
+function useInk(category: Category) {
+  return useUnistyles().theme.category[category];
+}
+
+function Line({
+  category,
+  icon,
+  children,
+}: {
+  category: Category;
+  icon?: ReactNode;
+  children: string;
+}) {
+  const { onFill } = useInk(category);
+  return (
+    <View style={styles.line}>
+      {icon}
+      <Text variant="callout" color={onFill} style={styles.lineWords}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function LineIcon({ category, name }: { category: Category; name: IconName }) {
+  return <Icon name={name} color={useInk(category).onFill} size={useChromeSize(20)} />;
+}
+
+/** The fan of the day's papers behind the mascot. */
+function Fan({ domains, edge }: { domains: readonly string[]; edge: string }) {
+  const { theme } = useUnistyles();
+  const step = 70 / (domains.length - 1 || 1);
+  return (
+    <Svg width={112} height={48} viewBox="0 0 150 64" style={styles.fan}>
+      {domains.map((domain, at) => (
+        <Path
+          key={at}
+          d="M68 6h14a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H68a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z"
+          fill={theme.category[domainOf(domain).category].fill}
+          stroke={edge}
+          strokeWidth={1.5}
+          transform={`rotate(${String(-35 + at * step)} 75 96)`}
+        />
+      ))}
+    </Svg>
+  );
+}
+
+/** The paper, with the lead words, the action, the rest and the art; at the largest text the action follows the lead. */
+function Paper(props: {
+  category: Category;
+  compact?: boolean;
+  lead: ReactNode;
+  rest?: ReactNode;
+  action?: ReactNode;
+  art: (size?: number) => ReactNode;
+  label?: string;
+}) {
+  const { category, compact = false, lead, rest, action, art, label } = props;
+  const largeText = useLargeText();
+  const words = (
+    <View accessible={label !== undefined} accessibilityLabel={label} style={styles.words}>
+      {lead}
+      {!largeText && rest}
+    </View>
+  );
+  return (
+    <View style={styles.paper(category, compact)}>
+      {largeText ? (
+        <>
+          {words}
+          {action}
+          {rest && <View style={styles.words}>{rest}</View>}
+          <View style={styles.largeArt}>{art(96)}</View>
+        </>
+      ) : (
+        <>
+          <View style={styles.top}>
+            {words}
+            {art()}
+          </View>
+          {action}
+        </>
+      )}
+    </View>
+  );
+}
+
+function Available({ domains, onPlay }: { domains: readonly string[]; onPlay: () => void }) {
+  const { t } = useTranslation();
+  const [first = ''] = domains;
+  const { category, icon, nameKey } = domainOf(first);
+  const { fill, onFill } = useInk(category);
+  const others = new Set(domains).size - 1;
+  return (
+    <Paper
+      category={category}
+      lead={
+        <>
+          <Line category={category} icon={<LineIcon category={category} name={icon} />}>
+            {t('today.daily.subject', { domain: t(nameKey), count: others })}
+          </Line>
+          <Text variant="title1" accessibilityRole="header" color={onFill}>
+            {t('today.daily.title')}
+          </Text>
+        </>
+      }
+      rest={
+        <Line category={category}>
+          {t('today.daily.meta', { count: domains.length, minutes: minutesFor(domains.length) })}
+        </Line>
+      }
+      action={
+        <Button icon="play" paper={category} label={t('today.daily.play')} onPress={onPlay} />
+      }
+      art={(size = 81) => (
+        <View style={styles.art}>
+          <Mascot size={size} body={onFill} eyes={fill} />
+          {size < 96 && <Fan domains={domains} edge={onFill} />}
+        </View>
+      )}
+    />
+  );
+}
+
+function Completed({
+  domain,
+  marks,
+  streak,
+  headingRef,
+}: {
+  domain: string;
+  marks: readonly boolean[];
+  streak?: number;
+  headingRef?: Ref<HostInstance>;
+}) {
+  const { t } = useTranslation();
+  const { category } = domainOf(domain);
+  const { fill, onFill } = useInk(category);
+  const flameSize = useChromeSize(20);
+  return (
+    <Paper
+      category={category}
+      lead={
+        <>
+          <Text
+            ref={headingRef}
+            variant="display"
+            accessibilityRole="header"
+            color={onFill}
+            style={styles.figures}
+          >
+            {t('today.daily.done.score', {
+              correct: marks.filter(Boolean).length,
+              total: marks.length,
+            })}
+          </Text>
+          <Text variant="callout" weight={600} color={onFill}>
+            {t('today.daily.done.sub')}
+          </Text>
+        </>
+      }
+      rest={
+        <>
+          <ResultMarks marks={marks} size={24} ink={onFill} ground={fill} />
+          {streak !== undefined && (
+            <Line category={category} icon={<StreakFlame size={flameSize} color={onFill} />}>
+              {t('today.daily.done.streak', { count: streak })}
+            </Line>
+          )}
+        </>
+      }
+      art={(size) => (size ? <Mascot size={size} body={onFill} eyes={fill} /> : null)}
+    />
+  );
+}
+
+function Unlock(props: {
+  domain: string;
+  marks: readonly boolean[];
+  streak?: number;
+  minutesLeft: number;
+  onSeeResult: () => void;
+}) {
+  const { domain, marks, streak, minutesLeft, onSeeResult } = props;
+  const { t } = useTranslation();
+  const { category } = domainOf(domain);
+  const { fill, onFill } = useInk(category);
+  const ms = minutesLeft * 60_000;
+  const shown =
+    minutesLeft === 0 ? t('today.daily.unlock.lastMinute') : formatDuration(ms, 'hours');
+  const spoken =
+    minutesLeft === 0
+      ? t('today.daily.unlock.lastMinuteSpoken')
+      : formatDuration(ms, 'hours', 'spoken');
+  const score = t('today.daily.done.score', {
+    correct: marks.filter(Boolean).length,
+    total: marks.length,
+  });
+  const days = streak === undefined ? undefined : t('today.daily.done.streak', { count: streak });
+  return (
+    <Paper
+      category={category}
+      compact
+      label={
+        days === undefined
+          ? t('today.daily.unlock.spokenScore', { duration: spoken, score })
+          : t('today.daily.unlock.spoken', { duration: spoken, score, streak: days })
+      }
+      lead={
+        <>
+          <Text variant="callout" weight={600} color={onFill}>
+            {t('today.daily.unlock.lead')}
+          </Text>
+          <Text variant="title1" color={onFill} style={styles.figures}>
+            {shown}
+          </Text>
+        </>
+      }
+      rest={
+        <Line category={category}>
+          {days === undefined
+            ? t('today.daily.unlock.todayScore', { score })
+            : t('today.daily.unlock.today', { score, streak: days })}
+        </Line>
+      }
+      action={
+        <Button
+          variant="tertiary"
+          align="start"
+          paper={category}
+          label={t('today.daily.unlock.seeResult')}
+          onPress={onSeeResult}
+        />
+      }
+      art={(size = 56) => <Mascot size={size} body={onFill} eyes={fill} pose="sleeping" />}
+    />
+  );
+}
+
+export type DailyCardProps =
+  | { state: 'available'; domains: readonly string[]; onPlay: () => void }
+  | {
+      state: 'completed';
+      domain: string;
+      marks: readonly boolean[];
+      streak?: number;
+      /** The score, for the screen reader to land on. */
+      headingRef?: Ref<HostInstance>;
+    }
+  | {
+      state: 'unlock';
+      domain: string;
+      marks: readonly boolean[];
+      streak?: number;
+      minutesLeft: number;
+      onSeeResult: () => void;
+    };
+
+/**
+ * Today's Global Daily on its paper (DS-03 10.1, DLY-04): available, completed in the visit that
+ * finished it, then the countdown to the next. Each state mounts afresh, so a theme change reaches it.
+ */
+export function DailyCard(props: DailyCardProps) {
+  switch (props.state) {
+    case 'available':
+      return <Available {...props} />;
+    case 'completed':
+      return <Completed {...props} />;
+    case 'unlock':
+      return <Unlock {...props} />;
+  }
+}
+
+const styles = StyleSheet.create((theme) => ({
+  paper: (category: Category, compact: boolean) => ({
+    gap: theme.space.lg,
+    padding: compact ? theme.space.lg : theme.space.xl,
+    ...(compact ? theme.cutPaper.card : theme.cutPaper.hero),
+    backgroundColor: theme.category[category].fill,
+    borderWidth: theme.highContrast ? 2 : 0,
+    borderColor: theme.colors.textPrimary,
+  }),
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.space.md },
+  words: { flex: 1, gap: theme.space.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  lineWords: { flexShrink: 1 },
+  figures: { fontVariant: ['tabular-nums'] },
+  art: { alignItems: 'center', width: 112 },
+  // The mascot stands in front of the fan.
+  fan: { marginTop: -theme.space['2xl'], overflow: 'visible' },
+  largeArt: { alignSelf: 'center' },
+}));

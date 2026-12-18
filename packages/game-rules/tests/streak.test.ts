@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { addDays, parseLocalDate, type LocalDate } from '../src/local-date.ts';
 import { DEFAULT_GAME_RULES, type GameRules } from '../src/rules.ts';
-import { deriveStreak, isQualifyingSession, nextMilestone } from '../src/streak.ts';
+import {
+  deriveStreak,
+  isQualifyingSession,
+  nextMilestone,
+  optimisticStreak,
+} from '../src/streak.ts';
 
 /** Day `n` of a test calendar whose day 1 is 2026-03-01. It crosses a month end and a US DST change. */
 const day = (n: number): LocalDate => addDays(parseLocalDate('2026-03-01'), n - 1);
@@ -365,5 +370,24 @@ describe('deriveStreak, for any history', () => {
         expect(deriveStreak([...reordered, ...dates], today, rules)).toEqual(expected);
       }),
     );
+  });
+});
+
+describe('optimisticStreak (STK-02)', () => {
+  it('adds the day of a completion the server has not counted yet', () => {
+    expect(optimisticStreak({ current: 12, lastCreditedDate: day(9) }, day(10))).toBe(13);
+  });
+
+  it('starts at 1 for a player with no streak', () => {
+    expect(optimisticStreak({ current: 0, lastCreditedDate: null }, day(10))).toBe(1);
+    expect(optimisticStreak({ current: 0, lastCreditedDate: day(3) }, day(10))).toBe(1);
+  });
+
+  it('adds nothing for a day the server has already counted', () => {
+    expect(optimisticStreak({ current: 13, lastCreditedDate: day(10) }, day(10))).toBe(13);
+  });
+
+  it('adds nothing when the server counts a later date, after a flight west', () => {
+    expect(optimisticStreak({ current: 13, lastCreditedDate: day(11) }, day(10))).toBe(13);
   });
 });
