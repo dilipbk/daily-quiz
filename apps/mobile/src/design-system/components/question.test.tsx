@@ -257,6 +257,17 @@ describe('Blocks (§11.3)', () => {
     expect(openBrowserAsync).toHaveBeenCalledWith('https://example.org/a');
   });
 
+  it('keeps the punctuation after a link on its line', async () => {
+    await render(
+      <Blocks
+        blocks={[paragraph(text('From '), link('https://example.org/a', 'the map'), text('.'))]}
+        renderings={none}
+      />,
+    );
+    const lines = screen.getByRole('link', { name: 'the map' }).parent?.parent;
+    expect(lines?.props.children).toHaveLength(2);
+  });
+
   it('draws a link that is not https as its words, which open nothing', async () => {
     await render(
       <Blocks blocks={[paragraph(link('http://example.org', 'old page'))]} renderings={none} />,

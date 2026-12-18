@@ -47,14 +47,22 @@ const riverBlock: ImageBlock = {
 const withRiver: Renderings = { ...none, media: [river] };
 
 const solveForX = globalDailySetFixture.questions.find(({ id }) => id === 'q-solve-for-x');
-const wideLatex =
-  'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} + \\sum_{n=1}^{\\infty} \\frac{1}{n^2}';
+// The fixture's formula repeated past the row, so the panel scrolls a true picture.
+const twos = 50;
+const wideLatex = '2'.repeat(twos);
 const wideMath: Renderings = {
   ...none,
-  math: (solveForX?.renderings.math ?? []).map((formula) => ({
-    ...formula,
+  math: (solveForX?.renderings.math ?? []).map(({ svg, heightEx }) => ({
     latex: wideLatex,
-    widthEx: 70,
+    svg: svg
+      .replace(/viewBox="[^"]*"/, `viewBox="0 -750 ${String(twos * 600)} 1000"`)
+      .replace(/<use[^>]*><\/use>/, (glyph) =>
+        Array.from({ length: twos }, (_, at) =>
+          glyph.replace('<use', `<use x="${String(at * 600)}"`),
+        ).join(''),
+      ),
+    widthEx: (twos * 600) / 442,
+    heightEx,
   })),
 };
 
@@ -143,17 +151,19 @@ export const blocksEntry: GalleryEntry = {
   ),
 };
 
+// The fixture's photos never load: their placeholder stays, as for a picture still on its way.
+const mammal = globalDailySetFixture.questions.find(({ id }) => id === 'q-which-is-a-mammal');
+const onItsWay = (status: PictureStatus) =>
+  status === 'loading' || status === 'slow'
+    ? {
+        block: { ...riverBlock, assetId: 'animal-dolphin' },
+        renderings: mammal?.renderings ?? none,
+      }
+    : { block: riverBlock, renderings: withRiver };
+
 /** Held in one state, as a picture that is still on its way can't be photographed. */
 function Held({ status }: { status: PictureStatus }) {
-  return (
-    <Picture
-      block={riverBlock}
-      renderings={withRiver}
-      status={status}
-      onStatus={noop}
-      attempt={0}
-    />
-  );
+  return <Picture {...onItsWay(status)} status={status} onStatus={noop} attempt={0} />;
 }
 
 export const pictureEntry: GalleryEntry = {
@@ -172,8 +182,7 @@ function PictureAnswer({ state, status }: { state: AnswerState; status: PictureS
         onPress={noop}
         picture={
           <Picture
-            block={riverBlock}
-            renderings={withRiver}
+            {...onItsWay(status)}
             status={status}
             onStatus={noop}
             attempt={0}

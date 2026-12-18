@@ -88,12 +88,24 @@ function Span({ span: { text, marks = [] }, variant }: { span: TextSpan; variant
 }
 
 /** One line of its own, and its own stop (DS-03 8.5). Only https opens (SEC-08). */
-function LinkLine({ href, words, color }: { href: string; words: string; color?: string }) {
+interface LinkLineProps {
+  href: string;
+  words: string;
+  color?: string;
+  variant: TextVariant;
+}
+
+function LinkLine({ href, words, color, variant }: LinkLineProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const ink = color ?? theme.colors.textPrimary;
   const slop = theme.space.md;
-  if (!isHttpsUrl(href)) return <Text color={color}>{words}</Text>;
+  if (!isHttpsUrl(href))
+    return (
+      <Text variant={variant} color={color}>
+        {words}
+      </Text>
+    );
   return (
     <Tappable
       role="link"
@@ -107,20 +119,28 @@ function LinkLine({ href, words, color }: { href: string; words: string; color?:
         openBrowserAsync(href).catch(reportError);
       }}
     >
-      <Text color={ink} style={styles.link}>
+      <Text variant={variant} color={ink} style={styles.link}>
         {words}
       </Text>
     </Tappable>
   );
 }
 
-/** Text spans in place; each link breaks out onto its own line. */
+interface LinkRun {
+  link: Extract<Inline, { type: 'link' }>;
+  after: TextSpan[];
+}
+
+const closing = /^[\p{Po}\p{Pe}\p{Pf}]+$/u;
+
+/** Text spans in place; each link breaks out onto its own line, keeping the punctuation after it. */
 function InlineContent({ inlines, color, variant, clamp }: InlineProps) {
-  const runs: (TextSpan[] | Extract<Inline, { type: 'link' }>)[] = [];
+  const runs: (TextSpan[] | LinkRun)[] = [];
   for (const inline of inlines) {
     const last = runs.at(-1);
-    if (inline.type === 'link') runs.push(inline);
+    if (inline.type === 'link') runs.push({ link: inline, after: [] });
     else if (Array.isArray(last)) last.push(inline);
+    else if (last?.after.length === 0 && closing.test(inline.text)) last.after.push(inline);
     else runs.push([inline]);
   }
   const lines = runs.map((run, index) =>
@@ -137,9 +157,21 @@ function InlineContent({ inlines, color, variant, clamp }: InlineProps) {
         ))}
       </Text>
     ) : (
-      <Text key={index} variant={variant}>
-        <LinkLine href={run.href} words={textOf(run.children)} color={color} />
-      </Text>
+      <View key={index} style={styles.linkLine}>
+        <LinkLine
+          href={run.link.href}
+          words={textOf(run.link.children)}
+          color={color}
+          variant={variant}
+        />
+        {run.after.length > 0 && (
+          <Text variant={variant} color={color}>
+            {run.after.map((span, at) => (
+              <Span key={at} span={span} variant={variant} />
+            ))}
+          </Text>
+        )}
+      </View>
     ),
   );
   return lines.length === 1 ? lines[0] : <View style={styles.lines}>{lines}</View>;
@@ -277,6 +309,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.textPrimary,
     backgroundColor: theme.colors.surfaceSunken,
   },
+  linkLine: { flexDirection: 'row', alignItems: 'baseline' },
   link: { textDecorationLine: 'underline' },
   lines: { gap: theme.space.sm },
   quote: (rule: string) => ({

@@ -57,8 +57,6 @@ export interface PictureProps {
   attempt: number;
   /** Width over height of the box; the picture's own shape when left out. */
   aspectRatio?: number;
-  /** The ink of the words drawn in the box. */
-  color?: string;
 }
 
 /**
@@ -72,7 +70,6 @@ export function Picture({
   onStatus,
   attempt,
   aspectRatio,
-  color,
 }: PictureProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -80,7 +77,6 @@ export function Picture({
   const asset = assetOf(block.assetId, renderings);
   const image = asset?.kind === 'image' ? asset : undefined;
   const ratio = aspectRatio ?? (image ? image.width / image.height : 4 / 3);
-  const ink = color ?? theme.colors.textSecondary;
   const [width, setWidth] = useState(0);
   return (
     <View
@@ -108,12 +104,14 @@ export function Picture({
         />
       )}
       {status === 'slow' && (
-        <Text variant="caption" weight={700} color={ink}>
-          {t('picture.slow')}
-        </Text>
+        <View style={styles.chip}>
+          <Text variant="caption" weight={700} color={theme.colors.textPrimary}>
+            {t('picture.slow')}
+          </Text>
+        </View>
       )}
       {status === 'failed' && (
-        <Text variant="footnote" color={ink}>
+        <Text variant="footnote" color={theme.colors.textSecondary}>
           {block.alt}
         </Text>
       )}
@@ -124,6 +122,13 @@ export function Picture({
 const styles = StyleSheet.create((theme) => ({
   block: { gap: theme.space.sm, alignItems: 'flex-start' },
   opener: { alignSelf: 'stretch', borderRadius: theme.radius.md },
+  // On a surface of its own: the placeholder under it can be any colour.
+  chip: {
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: theme.space.xs,
+    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.surfaceRaised,
+  },
   // Failed keeps at least the picture's height, and grows if its alt text needs more.
   box: (aspectRatio: number, failedHeight?: number) => ({
     ...(failedHeight === undefined ? { aspectRatio } : { minHeight: failedHeight }),
@@ -169,7 +174,6 @@ export function PictureBlock({ block, renderings, paper, color }: PictureBlockPr
       status={status}
       onStatus={setStatus}
       attempt={attempt}
-      color={color}
     />
   );
   return (
