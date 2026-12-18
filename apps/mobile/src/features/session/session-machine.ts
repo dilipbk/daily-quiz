@@ -14,6 +14,8 @@ export interface GivenAnswer {
   readonly questionId: string;
   readonly answer: Answer;
   readonly grade: Grade;
+  /** From the question's arrival to the tap, the explanation left out. */
+  readonly elapsedMs: number;
 }
 
 interface SessionInput {
@@ -25,6 +27,7 @@ interface SessionInput {
 interface SessionContext extends SessionInput {
   readonly index: number;
   readonly answers: readonly GivenAnswer[];
+  readonly shownAt: number;
 }
 
 /** One player's way through a set of questions (§10.2), in the rhythm of §10.4. */
@@ -47,9 +50,10 @@ export const sessionMachine = setup({
 }).createMachine({
   id: 'session',
   initial: 'presenting',
-  context: ({ input }) => ({ ...input, index: 0, answers: [] }),
+  context: ({ input }) => ({ ...input, index: 0, answers: [], shownAt: 0 }),
   states: {
     presenting: {
+      entry: assign({ shownAt: () => Date.now() }),
       initial: 'arriving',
       states: {
         arriving: { after: { arrive: 'open' } },
@@ -64,7 +68,10 @@ export const sessionMachine = setup({
                   locale: item.locale,
                   tunables: context.tunables,
                 });
-                return { answers: [...context.answers, { questionId: item.id, answer, grade }] };
+                const elapsedMs = Date.now() - context.shownAt;
+                return {
+                  answers: [...context.answers, { questionId: item.id, answer, grade, elapsedMs }],
+                };
               }),
             },
           },

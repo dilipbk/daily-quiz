@@ -22,6 +22,9 @@ export const queryClient = new QueryClient({
 /** The persisted `queries`, the `playerId` they belong to, and how many `clears` there were. */
 export const cacheStore = createStore('query-cache');
 
+/** The player's finished results, kept until they are sent. It survives a cleared cache. */
+export const resultStore = createStore('results');
+
 // The shape of an answer can change with the JavaScript bundle, so each bundle starts empty.
 const bundle = Updates.updateId ?? Application.nativeBuildVersion ?? '';
 const clears = () => cacheStore.getNumber('clears') ?? 0;
@@ -93,6 +96,7 @@ export function keepPlayer(playerId: string) {
   if (kept !== undefined) {
     reportError(new Error('The device plays as another player than the one it kept.'));
     clearQueries();
+    resultStore.clearAll();
   }
   cacheStore.set('playerId', playerId);
 }
@@ -100,5 +104,6 @@ export function keepPlayer(playerId: string) {
 /** For a change of player that someone asked for: sign-out, account deletion, another scenario. */
 export function clearPlayerData() {
   clearQueries();
+  resultStore.clearAll();
   cacheStore.remove('playerId');
 }

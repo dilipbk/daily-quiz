@@ -13,35 +13,20 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { Button, EmptyState, ExplanationPanel, QuestionView } from '../../design-system/components';
+import { Button, ExplanationPanel, QuestionView } from '../../design-system/components';
 import { useLargeText } from '../../design-system/use-large-text';
-import { useLanding } from '../../lib/a11y/use-landing';
 import { domainOf, type Category } from '../../lib/domains';
 import { rendererOf } from '../../question-types';
 import { LeaveHeader } from './leave-header';
 import { sessionMachine, type GivenAnswer } from './session-machine';
-
-/** shortcut: the score alone, until the result screen. */
-function End({ answers, onLeave }: { answers: readonly GivenAnswer[]; onLeave: () => void }) {
-  const { t } = useTranslation();
-  const correct = answers.filter(({ grade }) => grade.status === 'correct').length;
-  const score = t('session.score', { correct, total: answers.length });
-  return (
-    <View style={styles.end}>
-      <EmptyState
-        title={score}
-        titleRef={useLanding(score)}
-        action={{ label: t('session.backToToday'), onPress: onLeave }}
-      />
-    </View>
-  );
-}
 
 interface QuestionScreenProps {
   /** At least one, each of a type with a renderer. */
   questions: readonly SessionQuestion[];
   tunables: MvpTunables;
   onLeave: () => void;
+  /** At See results, with every answer. */
+  onFinish: (answers: readonly GivenAnswer[]) => void;
 }
 
 /**
@@ -49,7 +34,7 @@ interface QuestionScreenProps {
  * thumb reach; at the accessibility text sizes (ADR 0115), or when they would leave the question
  * too little room, the page is one scroll.
  */
-export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenProps) {
+export function QuestionScreen({ questions, tunables, onLeave, onFinish }: QuestionScreenProps) {
   const { t } = useTranslation();
   const largeText = useLargeText();
   const { height } = useWindowDimensions();
@@ -61,7 +46,7 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
 
   const item = questions[index];
   const renderer = item && rendererOf(item);
-  if (snapshot.matches('finished') || !renderer) return <End answers={answers} onLeave={onLeave} />;
+  if (!renderer) return null;
 
   const onePage = largeText || tallId === item.id;
   const given = answers[index];
@@ -108,12 +93,21 @@ export function QuestionScreen({ questions, tunables, onLeave }: QuestionScreenP
       </ScrollView>
       {explaining ? (
         <View style={styles.pinned}>
-          <Button
-            label={t(index === questions.length - 1 ? 'session.seeResults' : 'session.next')}
-            onPress={() => {
-              send({ type: 'NEXT' });
-            }}
-          />
+          {index === questions.length - 1 ? (
+            <Button
+              label={t('session.seeResults')}
+              onPress={() => {
+                onFinish(answers);
+              }}
+            />
+          ) : (
+            <Button
+              label={t('session.next')}
+              onPress={() => {
+                send({ type: 'NEXT' });
+              }}
+            />
+          )}
         </View>
       ) : (
         !onePage && (
@@ -140,7 +134,6 @@ const styles = StyleSheet.create((theme, rt) => ({
     paddingTop: rt.insets.top,
     backgroundColor: theme.category[category].tint,
   }),
-  end: { flex: 1, paddingTop: rt.insets.top, backgroundColor: theme.colors.bg },
   content: {
     flexGrow: 1,
     gap: theme.space.md,

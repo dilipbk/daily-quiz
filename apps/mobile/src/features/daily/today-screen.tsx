@@ -1,4 +1,3 @@
-import { localDateOf } from '@repo/game-rules';
 import { focusManager, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useSyncExternalStore } from 'react';
@@ -7,10 +6,10 @@ import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { Button, Text } from '../../design-system/components';
+import { deviceToday } from '../../lib/local-day';
 import { globalDailySessionQuery, LoadState } from '../session';
 import { OfflineNotice } from '../shell';
 
-const today = () => localDateOf(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 const onFocus = (onChange: () => void) => focusManager.subscribe(onChange);
 
 /** shortcut: a heading and a button where the Global Daily's card goes, until it is built. */
@@ -18,7 +17,9 @@ export function TodayScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   // The date can change while the app is away.
-  const query = useQuery(globalDailySessionQuery(useSyncExternalStore(onFocus, today, today)));
+  const query = useQuery(
+    globalDailySessionQuery(useSyncExternalStore(onFocus, deviceToday, deviceToday)),
+  );
   const session = query.data;
   if (!session) return <LoadState query={query} />;
   return (

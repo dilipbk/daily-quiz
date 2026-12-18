@@ -121,6 +121,21 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(button("Play today's quiz")).toBeTruthy();
   });
 
+  it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
+    await openQuiz();
+    for (const answer of ['Pacific Ocean', '5', 'Tungsten']) {
+      await tap(answer);
+      await wait(750);
+      await tap(answer === 'Tungsten' ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    await tap('Back to Today');
+    await act(() => {
+      router.navigate(`/play/session-${new Date().toLocaleDateString('sv')}`);
+    });
+    expect(screen.getByRole('header', { name: '3 of 3 correct' })).toBeTruthy();
+  });
+
   it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {
     await openQuiz();
     await tap('Atlantic Ocean');

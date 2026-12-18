@@ -6,10 +6,14 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
+import { deviceToday } from '../../lib/local-day';
 import { rendererOf } from '../../question-types';
+import { saveFinished, useFinished } from './finished';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
+import { ResultScreen } from './result-screen';
+import type { GivenAnswer } from './session-machine';
 
 function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
   const query = useQuery(globalDailySetQuery(session));
@@ -25,7 +29,8 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
   }
   // shortcut: skips the types with no renderer, until every type is drawn.
   const questions = set.questions.filter(rendererOf);
-  if (questions.length === 0) {
+  const [first] = questions;
+  if (!first) {
     return (
       <View style={styles.safe}>
         <LoadError
@@ -37,20 +42,40 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  return <QuestionScreen questions={questions} tunables={set.rules.tunables} onLeave={onLeave} />;
+  const finish = (answers: readonly GivenAnswer[]) => {
+    saveFinished({
+      sessionId: session.id,
+      date: session.date,
+      creditedDate: deviceToday(),
+      domain: first.domain,
+      marks: answers.map(({ grade }) => grade.status === 'correct'),
+      elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+    });
+  };
+  return (
+    <QuestionScreen
+      questions={questions}
+      tunables={set.rules.tunables}
+      onLeave={onLeave}
+      onFinish={finish}
+    />
+  );
 }
 
 /**
- * A quiz from its session: loading, what went wrong, then the questions (§9.2). The session is held
- * from the start. One this device doesn't have can't be asked for, so there is only a way out.
+ * A quiz from its session: loading, what went wrong, the questions (§9.2), then its result, which
+ * is all a finished session shows. The session is held from the start. One this device doesn't
+ * have can't be asked for, so there is only a way out.
  */
 export function PlayScreen({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { t } = useTranslation();
   const [session] = useState(() => cachedSession(sessionId));
+  const finished = useFinished(sessionId);
   const leave = () => {
     router.dismissTo('/');
   };
+  if (finished) return <ResultScreen daily={finished} onLeave={leave} />;
   if (session) return <Play session={session} onLeave={leave} />;
   return (
     <View style={styles.safe}>
