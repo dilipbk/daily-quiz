@@ -7,6 +7,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Button, Text } from '../../design-system/components';
 import { storage } from '../../lib/storage';
 import { buttonEntry } from './entries/button';
+import { answerPictureEntry, blocksEntry, pictureEntry, readMoreEntry } from './entries/content';
 import {
   dailyCardEntry,
   resultSummaryEntry,
@@ -42,6 +43,10 @@ export const entries: Record<string, GalleryEntry> = {
   'result-summary': resultSummaryEntry,
   'streak-flame': streakFlameEntry,
   'status-tag': statusTagEntry,
+  blocks: blocksEntry,
+  picture: pictureEntry,
+  'answer-picture': answerPictureEntry,
+  'read-more': readMoreEntry,
 };
 
 // Found in no production export: the README's gallery section says how to search for it.

@@ -115,6 +115,14 @@
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
+    "answer": { "true": "True", "false": "False" },
+    "image": {
+      "optionLabel": "Picture {n, number}",
+      "tile": "{label}. {alt}",
+      "tileLoading": "{label}, picture loading",
+      "tileFailed": "{label}. Picture not loaded. {alt}",
+      "reload": "Reload pictures"
+    },
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",
@@ -139,9 +147,11 @@
     "source": "Source: {name}",
     "sourceWord": "Source:",
     "sources": "Sources",
-    "opensInBrowser": "Opens in the in-app browser"
+    "opensInBrowser": "Opens in the in-app browser",
+    "readMore": "Read more",
+    "showLess": "Show less"
   },
-  "code": { "label": "Code, {language}" },
+  "code": { "label": "Code, {language}", "continued": "↪" },
   "results": {
     "kindGlobalDaily": "Global Daily",
     "heading": "{kind}. {correct, number} of {total, number}. {accuracy, number, percent} correct.",
@@ -165,6 +175,19 @@
       "hours": "{large, plural, =0 {} one {# hour, } other {# hours, }}{small, plural, one {# minute} other {# minutes}}",
       "minutes": "{large, plural, =0 {} one {# minute, } other {# minutes, }}{small, plural, one {# second} other {# seconds}}"
     }
+  },
+  "picture": {
+    "slow": "Still loading",
+    "loading": "{alt} Loading.",
+    "failed": "We couldn't load the picture. It shows: {alt}",
+    "reload": "Reload picture"
+  },
+  "zoom": { "hint": "Opens it larger, to zoom", "close": "Close" },
+  "blocks": {
+    "quote": "Quote. {text}",
+    "number": "{n, number}.",
+    "bullet": "•",
+    "swipe": "Swipe to see the rest"
   },
   "domains": {
     "science": "Science",

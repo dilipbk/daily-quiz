@@ -30,6 +30,7 @@ module.exports = {
   // Mocks first, then the same theme registration the app's entry file runs.
   setupFiles: [
     'react-native-unistyles/mocks',
+    'react-native-gesture-handler/jestSetup',
     './src/jest-setup.ts',
     './src/design-system/theme/unistyles.ts',
   ],
