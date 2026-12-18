@@ -109,9 +109,11 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Tungsten');
     await wait(750);
     await tap('See results');
-    expect(screen.getByRole('header', { name: '2 of 3 correct' })).toBeTruthy();
+    const score = 'Global Daily. 2 of 3. 67% correct.';
+    expect(screen.getByRole('header', { name: score })).toBeTruthy();
     await wait(250);
-    expect(landedOn()).toBe('2 of 3 correct');
+    expect(landedOn()).toBe(score);
+    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
     expect(correct).toHaveBeenCalledTimes(2);
     expect(wrong).toHaveBeenCalledTimes(1);
@@ -133,7 +135,9 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await act(() => {
       router.navigate(`/play/session-${new Date().toLocaleDateString('sv')}`);
     });
-    expect(screen.getByRole('header', { name: '3 of 3 correct' })).toBeTruthy();
+    expect(
+      screen.getByRole('header', { name: 'Global Daily. 3 of 3. 100% correct.' }),
+    ).toBeTruthy();
   });
 
   it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {

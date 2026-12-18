@@ -162,10 +162,11 @@ export function nextMilestone(
 /**
  * The streak once a completion credited to `creditedDate` counts, before the server has said so
  * (STK-02): the server's count, plus one when that date is later than the last one it counted.
+ * Dates are `YYYY-MM-DD`, as the contracts carry them, so they compare as strings.
  */
 export function optimisticStreak(
-  streak: { current: number; lastCreditedDate: LocalDate | null },
-  creditedDate: LocalDate,
+  streak: { current: number; lastCreditedDate: string | null },
+  creditedDate: string,
 ): number {
   const { current, lastCreditedDate } = streak;
   return lastCreditedDate !== null && lastCreditedDate >= creditedDate ? current : current + 1;

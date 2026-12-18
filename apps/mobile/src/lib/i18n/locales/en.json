@@ -87,8 +87,6 @@
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
-    "score": "{correct, number} of {total, number} correct",
-    "backToToday": "Back to Today",
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",
@@ -116,6 +114,20 @@
     "opensInBrowser": "Opens in the in-app browser"
   },
   "code": { "label": "Code, {language}" },
+  "results": {
+    "kindGlobalDaily": "Global Daily",
+    "heading": "{kind}. {correct, number} of {total, number}. {accuracy, number, percent} correct.",
+    "score": "{correct, number} of {total, number}",
+    "accuracy": "{accuracy, number, percent} correct",
+    "marks": "Results: {list}",
+    "correct": "correct",
+    "incorrect": "incorrect",
+    "row": "{label}, {value}",
+    "time": "Time",
+    "streak": "Streak",
+    "streakValue": "{count, plural, one {# day} other {# days}}",
+    "backToToday": "Back to Today"
+  },
   "duration": {
     "shown": {
       "hours": "{large, plural, =0 {} other {{large, number} hr, }}{small, number} min",

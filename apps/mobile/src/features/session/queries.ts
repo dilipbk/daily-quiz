@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { api } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
+import { deviceZone } from '../../lib/local-day';
 
 export type GlobalDailySession = Extract<Session, { source: 'global_daily' }>;
 
@@ -33,3 +34,20 @@ export const cachedSession = (sessionId: string) =>
     .getQueriesData<GlobalDailySession>({ queryKey: ['session'] })
     .map(([, session]) => session)
     .find((session) => session?.id === sessionId);
+
+/** The player's streak and XP, as the server last worked them out for the device's zone. */
+export const progressQuery = () =>
+  queryOptions({
+    queryKey: ['progress'],
+    queryFn: ({ signal }) =>
+      api.call(
+        endpoints.getProgress,
+        {
+          query: {
+            timeZone: deviceZone(),
+            utcOffsetMinutes: -new Date().getTimezoneOffset(),
+          },
+        },
+        { signal },
+      ),
+  });
