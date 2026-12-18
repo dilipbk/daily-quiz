@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { Block } from '@repo/content-blocks';
+import type { Block, Inline } from '@repo/content-blocks';
+import { themes } from '@repo/design-tokens';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { openBrowserAsync } from 'expo-web-browser';
+import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
 import { Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
@@ -10,7 +11,10 @@ import '../../lib/i18n';
 import { reportError } from '../../lib/reporter';
 import { setFontScale } from '../../set-font-scale';
 
-jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+jest.mock('expo-web-browser', () => ({
+  ...jest.requireActual<object>('expo-web-browser'),
+  openBrowserAsync: jest.fn(),
+}));
 jest.mock('../../lib/reporter', () => ({ reportError: jest.fn() }));
 
 const none = { media: [], math: [], code: [] };
@@ -166,18 +170,98 @@ describe('Blocks (§11.3)', () => {
     expect(screen.getByText('  go()')).toBeTruthy();
   });
 
+  const paragraph = (...children: Inline[]): Block => ({ type: 'paragraph', children });
+  const link = (href: string, words: string): Inline => ({
+    type: 'link',
+    href,
+    children: [text(words)],
+  });
+
+  it('puts a link on its own line, its own stop, opening in the in-app browser (SEC-08)', async () => {
+    await render(
+      <Blocks
+        blocks={[
+          paragraph(text('See '), link('https://example.org/a', 'the map'), text(' first.')),
+        ]}
+        renderings={none}
+      />,
+    );
+    jest.mocked(openBrowserAsync).mockResolvedValue({ type: WebBrowserResultType.DISMISS });
+    const stop = screen.getByRole('link', { name: 'the map' });
+    expect(stop.props.accessibilityHint).toBe('Opens in the in-app browser');
+    expect(screen.getByText('See')).toBeTruthy();
+    expect(screen.getByText('first.')).toBeTruthy();
+    await fireEvent.press(stop);
+    expect(openBrowserAsync).toHaveBeenCalledWith('https://example.org/a');
+  });
+
+  it('draws a link that is not https as its words, which open nothing', async () => {
+    await render(
+      <Blocks blocks={[paragraph(link('http://example.org', 'old page'))]} renderings={none} />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('old page')).toBeTruthy();
+  });
+
+  it('draws inline marks: bold, italic and code in place, scripts raised or lowered', async () => {
+    await render(
+      <Blocks
+        blocks={[
+          paragraph(
+            { type: 'text', text: 'Bold', marks: ['bold'] },
+            { type: 'text', text: 'Slant', marks: ['italic'] },
+            { type: 'text', text: 'len()', marks: ['code'] },
+            text('H'),
+            { type: 'text', text: '2', marks: ['subscript'] },
+            text('O, 10'),
+            { type: 'text', text: '8', marks: ['superscript'] },
+            { type: 'text', text: 'abc', marks: ['superscript'] },
+          ),
+        ]}
+        renderings={none}
+      />,
+    );
+    const flat = (words: string) =>
+      StyleSheet.flatten(screen.getByText(words).props.style as object) as Record<string, unknown>;
+    expect(flat('Bold').fontFamily).toMatch(/Bold$/);
+    expect(flat('Slant').fontStyle).toBe('italic');
+    expect(flat('len()').fontFamily).toBe(themes.light.type.code.fontFamily);
+    expect(screen.getByText('₂')).toBeTruthy();
+    expect(screen.getByText('⁸')).toBeTruthy();
+    // No raised form for every letter, so the span keeps its letters, smaller.
+    expect(flat('abc').fontSize).toBeLessThan(flat('Bold').fontSize as number);
+  });
+
+  it('reads a quote as a quote', async () => {
+    await render(
+      <Blocks blocks={[{ type: 'quote', children: [text('To be')] }]} renderings={none} />,
+    );
+    expect(screen.getByLabelText('Quote. To be')).toBeTruthy();
+  });
+
+  it('reads a list as a list of its items', async () => {
+    await render(
+      <Blocks
+        blocks={[
+          {
+            type: 'list',
+            ordered: true,
+            items: [{ children: [text('One')] }, { children: [text('Two')] }],
+          },
+        ]}
+        renderings={none}
+      />,
+    );
+    // A list is a container, not a stop, so only its role is asserted.
+    expect(screen.container.queryAll(({ props }) => props.role === 'list')).toHaveLength(1);
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.props.accessibilityLabel as string),
+    ).toEqual(['One', 'Two']);
+    expect(screen.getByText('1.')).toBeTruthy();
+  });
+
   it.each<[Block, string]>([
-    [{ type: 'quote', children: [text('To be')] }, 'To be'],
-    [
-      {
-        type: 'paragraph',
-        children: [
-          text('See '),
-          { type: 'link', href: 'https://example.org', children: [text('this')] },
-        ],
-      },
-      'See this',
-    ],
+    [paragraph(text('See '), link('https://example.org', 'this')), 'See this'],
     [
       {
         type: 'list',
@@ -189,9 +273,7 @@ describe('Blocks (§11.3)', () => {
     [{ type: 'math', latex: 'x^2' }, 'x^2'],
     [{ type: 'image', assetId: 'map', alt: 'A map of a river' }, 'A map of a river'],
     [{ type: 'audio', assetId: 'song', transcript: 'A bird sings' }, 'A bird sings'],
-  ])('says the words of a block it cannot draw yet: %j', async (block, words) => {
-    await render(<Blocks blocks={[block]} renderings={none} />);
-    expect(screen.getByText(words)).toBeTruthy();
+  ])('puts a block in words for a label: %j', (block, words) => {
     expect(wordsOf([block], none)).toBe(words);
   });
 

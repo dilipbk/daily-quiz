@@ -166,6 +166,7 @@
       "minutes": "{large, plural, =0 {} one {# minute, } other {# minutes, }}{small, plural, one {# second} other {# seconds}}"
     }
   },
+  "blocks": { "quote": "Quote. {text}", "number": "{n, number}.", "bullet": "•" },
   "domains": {
     "science": "Science",
     "math-logic": "Math & Logic",
