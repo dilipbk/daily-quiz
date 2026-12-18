@@ -12,7 +12,12 @@ const esmOnly = [
   'intl-messageformat',
   '@sentry',
 ];
-const babel = preset.transform['\\.[jt]sx?$'];
+const [babelJest, babelOptions] = preset.transform['\\.[jt]sx?$'];
+// Compiled by the React Compiler, as in the app: what it keeps between renders can be a fault.
+const babel = [
+  babelJest,
+  { ...babelOptions, caller: { ...babelOptions.caller, supportsReactCompiler: true } },
+];
 
 // What .env.local gives a real run (src/lib/env.ts).
 require('node:process').env.EXPO_PUBLIC_API_URL = 'http://localhost:8787';
@@ -28,7 +33,7 @@ module.exports = {
     './src/jest-setup.ts',
     './src/design-system/theme/unistyles.ts',
   ],
-  transform: { ...preset.transform, '\\.mjs$': babel },
+  transform: { ...preset.transform, '\\.[jt]sx?$': babel, '\\.mjs$': babel },
   transformIgnorePatterns: preset.transformIgnorePatterns.map((pattern) =>
     pattern.replace('(.pnpm|', `(.pnpm|${esmOnly.join('|')}|`),
   ),

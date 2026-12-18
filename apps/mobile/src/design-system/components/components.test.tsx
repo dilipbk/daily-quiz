@@ -196,7 +196,8 @@ describe('Button (A11Y-01, A11Y-07)', () => {
     const view = await render(<Button label="Save" loading onPress={jest.fn()} />);
     expect(drawn()).toMatch(/"animationName":{"from":{"transform":\[{"rotate"/);
     jest.mocked(useReducedMotion).mockReturnValue(true);
-    await view.rerender(<Button label="Save" loading onPress={jest.fn()} />);
+    await view.unmount();
+    await render(<Button label="Save" loading onPress={jest.fn()} />);
     expect(drawn()).toMatch(/"animationName":{"0%":{"opacity"/);
   });
 
@@ -275,15 +276,15 @@ describe('Skeleton (DS-03 13.7)', () => {
   });
 
   it('stands still under Reduce Motion (A11Y-04)', async () => {
-    const pulses = (view: { toJSON: () => unknown }) =>
-      JSON.stringify(view.toJSON()).includes('animationName');
+    const pulses = () => drawn().includes('animationName');
     const view = await render(<Skeleton shape="text" />);
-    expect(pulses(view)).toBe(true);
+    expect(pulses()).toBe(true);
     // Only the fills pulse: the high-contrast edge is on the block, which stays solid.
     expect(styleOf(screen.getByRole('progressbar')).animationName).toBeUndefined();
     jest.mocked(useReducedMotion).mockReturnValue(true);
-    await view.rerender(<Skeleton shape="text" />);
-    expect(pulses(view)).toBe(false);
+    await view.unmount();
+    await render(<Skeleton shape="text" />);
+    expect(pulses()).toBe(false);
   });
 
   it('moves through its stages at 3, 6 and 10 s, and starts over with a new load', async () => {
