@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react-native';
 
-import { clearPlayerData, clearQueries, keepPlayer } from '../../lib/api/query-client';
+import { clearPlayerData, clearQueries, keepPlayer, resultStore } from '../../lib/api/query-client';
 import { saveFinished, useFinished, type FinishedDaily } from './finished';
 
 const daily = (date: string, correct = 2): FinishedDaily => ({
@@ -55,6 +55,11 @@ describe('the finished daily, kept until FE-07 sends it (DLY-04)', () => {
     saveFinished(daily('2026-12-18'), noon('2026-12-18'));
     clearQueries();
     expect(await read('session-2026-12-18')).toBeDefined();
+  });
+
+  it('drops what an older version saved in another shape', async () => {
+    resultStore.set('dailies', JSON.stringify([{ sessionId: 'session-2026-12-18', score: 2 }]));
+    expect((await renderHook(useFinished)).result.current).toEqual([]);
   });
 
   it('goes with the player', async () => {

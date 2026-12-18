@@ -12,7 +12,7 @@ import { ResultMarks } from './result-marks';
 import { StreakFlame } from './streak-flame';
 import { Text } from './text';
 
-/** Under this share right, the mascot stays calm instead of cheering (DS-04 ruling 5). The UI designer's to tune. */
+/** Under this share right, the mascot stays calm instead of cheering. */
 export const cheerFrom = 0.5;
 
 function Row({
@@ -48,7 +48,7 @@ function Row({
   );
 }
 
-// Its own component, so a theme change while it is hidden reaches it when it shows (FE-24).
+// Its own component, so a theme change while it is hidden reaches it when it shows.
 function StreakRow({ count }: { count: number }) {
   const { t } = useTranslation();
   const days = t('results.streakValue', { count });

@@ -1,7 +1,7 @@
 import { themes } from '@repo/design-tokens';
 import { optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, type HostInstance, ScrollView } from 'react-native';
@@ -111,7 +111,7 @@ function Finished({
 
 /**
  * Today (§9.1): the date, then the Global Daily's card. A result shows as completed in the visit
- * that finished it, and as the countdown from the next visit, or after a fresh start (DS-04 ruling 1).
+ * that finished it, and as the countdown from the next visit, or after a fresh start.
  */
 export function TodayScreen() {
   const { t } = useTranslation();
@@ -127,11 +127,12 @@ export function TodayScreen() {
   useLeave(leave);
   // Said once when the date turns with Today open: the card changes in place (DLY-04).
   const openedOn = useRef(date);
+  const focused = useIsFocused();
   useEffect(() => {
     if (date === openedOn.current) return;
     openedOn.current = date;
-    announce(t('today.daily.ready'));
-  }, [date, t]);
+    if (focused) announce(t('today.daily.ready'));
+  }, [date, focused, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />

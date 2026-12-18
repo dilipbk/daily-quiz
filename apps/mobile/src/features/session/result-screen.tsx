@@ -8,7 +8,7 @@ import { Button, ResultSummary } from '../../design-system/components';
 import type { FinishedDaily } from './finished';
 import { progressQuery } from './queries';
 
-/** A finished daily's result, with one way out until FE-16 (§9.3). */
+/** A finished daily's result, with one way out (§9.3). */
 export function ResultScreen({ daily, onLeave }: { daily: FinishedDaily; onLeave: () => void }) {
   const { t } = useTranslation();
   const { data } = useQuery(progressQuery());

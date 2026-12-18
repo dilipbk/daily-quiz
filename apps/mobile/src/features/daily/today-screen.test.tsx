@@ -5,7 +5,7 @@ import { AccessibilityInfo } from 'react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
-import { Slot } from 'expo-router';
+import { router, Slot } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TodayLayout from '../../app/(tabs)/(today)/_layout';
@@ -49,6 +49,7 @@ async function openAt(time: Date, finished = true) {
       '(tabs)/_layout': () => <Slot />,
       '(tabs)/(today)/_layout': TodayLayout,
       '(tabs)/(today)/index': () => <TodayRoute />,
+      dev: () => null,
     },
     { initialUrl: '/' },
   );
@@ -61,6 +62,8 @@ async function openAt(time: Date, finished = true) {
   });
   await wait(20);
   await wait(20);
+  // Setting the clock after the first render can turn the date once.
+  announced.mockClear();
 }
 
 beforeEach(() => {
@@ -105,6 +108,21 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
     await wait(60_000);
     expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
+  });
+
+  it('says nothing when the date turns while another screen covers Today', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    await act(() => {
+      router.push('/dev');
+    });
+    await wait(60_000);
+    await act(() => {
+      router.back();
+    });
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    expect(announced).not.toHaveBeenCalled();
   });
 });
 

@@ -33,10 +33,10 @@ const snapshot = () => `${String(Math.floor(Date.now() / MINUTE_MS))} ${deviceZo
  * this changes once a minute at most. 0 minutes left is the last minute.
  */
 export function useLocalDay() {
-  const [minute = '0', zone = 'UTC'] = useSyncExternalStore(onMinute, snapshot, snapshot).split(
-    ' ',
-  );
-  const now = Number(minute) * MINUTE_MS;
+  const minuteAndZone = useSyncExternalStore(onMinute, snapshot, snapshot);
+  const space = minuteAndZone.indexOf(' ');
+  const now = Number(minuteAndZone.slice(0, space)) * MINUTE_MS;
+  const zone = minuteAndZone.slice(space + 1);
   return {
     date: localDateOf(now, zone),
     minutesLeft: (nextDateAt(now, zone) - now) / MINUTE_MS - 1,
