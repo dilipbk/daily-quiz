@@ -4,8 +4,10 @@ import { act } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
+import { Slot } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
+import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
@@ -25,23 +27,26 @@ jest.mock('expo-secure-store', () => ({
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 /** Today at a local time, with that date's daily finished in an earlier visit. */
-async function openAt(time: Date) {
+async function openAt(time: Date, finished = true) {
   const date = time.toLocaleDateString('sv');
-  saveFinished(
-    {
-      sessionId: `session-${date}`,
-      date,
-      creditedDate: date,
-      domain: 'geography',
-      marks: [true, false, true],
-      elapsedMs: 41_000,
-    },
-    time.getTime(),
-  );
+  if (finished)
+    saveFinished(
+      {
+        sessionId: `session-${date}`,
+        date,
+        creditedDate: date,
+        domain: 'geography',
+        marks: [true, false, true],
+        elapsedMs: 41_000,
+      },
+      time.getTime(),
+    );
   await renderRouter(
     {
       _layout: { unstable_settings, default: () => <RootLayout /> },
-      '(tabs)/index': () => <TodayRoute />,
+      '(tabs)/_layout': () => <Slot />,
+      '(tabs)/(today)/_layout': TodayLayout,
+      '(tabs)/(today)/index': () => <TodayRoute />,
     },
     { initialUrl: '/' },
   );
@@ -94,5 +99,21 @@ describe('Today after the daily (DLY-04)', () => {
     await wait(20);
     expect(screen.queryByText('Less than 1 min')).toBeNull();
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+  });
+});
+
+describe('the streak in the header (STK-02, DS-03 12.1)', () => {
+  it('counts today once the daily is finished, and says it is played', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByRole('image', { name: 'Streak: 1 day. Played today.' })).toBeTruthy();
+  });
+
+  it('says a frozen streak in words, before today is played', async () => {
+    setScenario('frozenStreak');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('image', { name: 'Streak: 12 days. Streak freeze used.' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Frozen')).toBeTruthy();
   });
 });

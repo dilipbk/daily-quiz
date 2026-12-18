@@ -17,6 +17,7 @@ export { cheerFrom, ResultSummary, type ResultSummaryProps } from './result-summ
 export { Skeleton, useSlowLoad, type SkeletonProps, type SlowStage } from './skeleton';
 export { EmptyState, ErrorState } from './state-layout';
 export { Tappable, type TappablePreview, type TappableProps } from './tappable';
-export { StreakFlame } from './streak-flame';
+export { StatusTag } from './status-tag';
+export { StreakFlame, type StreakState } from './streak-flame';
 export { Text, type TextProps, type TextVariant } from './text';
 export { Toast, toastLifetime, type ToastProps } from './toast';

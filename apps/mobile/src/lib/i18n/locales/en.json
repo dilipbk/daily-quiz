@@ -99,6 +99,13 @@
         "spokenScore": "Next quiz in {duration}. Today: {score}.",
         "seeResult": "See today's result"
       }
+    },
+    "streak": {
+      "count": "{count, number}",
+      "lit": "Streak: {count, plural, one {# day} other {# days}}. Played today.",
+      "inactive": "Streak: {count, plural, one {# day} other {# days}}. Not played yet today.",
+      "frozen": "Streak: {count, plural, one {# day} other {# days}}. Streak freeze used.",
+      "frozenTag": "Frozen"
     }
   },
   "session": {
