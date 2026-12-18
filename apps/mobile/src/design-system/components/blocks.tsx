@@ -71,7 +71,7 @@ interface InlineProps {
   inlines: Inlines;
   color?: string;
   variant: TextVariant;
-  /** A clamp for text with no link; the screen reader still reads it whole. */
+  /** A clamp for text with no link. */
   clamp?: Pick<TextProps, 'numberOfLines' | 'onTextLayout'>;
 }
 
@@ -150,13 +150,7 @@ function InlineContent({ inlines, color, variant, clamp }: InlineProps) {
   }
   const lines = runs.map((run, index) =>
     Array.isArray(run) ? (
-      <Text
-        key={index}
-        variant={variant}
-        color={color}
-        accessibilityLabel={clamp?.numberOfLines ? textOf(run) : undefined}
-        {...clamp}
-      >
+      <Text key={index} variant={variant} color={color} {...clamp}>
         {run.map((span, at) => (
           <Span key={at} span={span} variant={variant} />
         ))}

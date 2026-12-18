@@ -4,7 +4,7 @@ import { themes } from '@repo/design-tokens';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import {
@@ -182,11 +182,13 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
   it('clamps a longer text to two lines, which the screen reader still reads whole', async () => {
     await panel([paragraph(why)]);
     await layOut(3);
-    expect(screen.getByLabelText(why).props.numberOfLines).toBe(2);
+    const clamped = () => screen.container.queryAll(({ props }) => props.numberOfLines === 2);
+    expect(clamped()).toHaveLength(1);
+    expect(screen.getByLabelText(why)).toBeTruthy();
     const more = screen.getByRole('button', { name: 'Read more' });
     expect(more.props.accessibilityState).toMatchObject({ expanded: false });
     await fireEvent.press(more);
-    expect(screen.container.queryAll(({ props }) => props.numberOfLines === 2)).toHaveLength(0);
+    expect(clamped()).toHaveLength(0);
     expect(
       screen.getByRole('button', { name: 'Show less' }).props.accessibilityState,
     ).toMatchObject({
@@ -208,11 +210,23 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
   });
 
-  it('opens whole while a screen reader runs, so Read more is visual only', async () => {
-    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValueOnce(true);
+  it('reads the whole text while collapsed, then Read more, screen reader or not', async () => {
     await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
-    expect(await screen.findByLabelText('Quote. Eppur si muove')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+    expect(screen.getByLabelText(`${why} Eppur si muove`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Read more' })).toBeTruthy();
+  });
+
+  it('swaps the text at once under Reduce Motion', async () => {
+    const opened = async () => {
+      await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
+      await fireEvent.press(screen.getByRole('button', { name: 'Read more' }));
+      // The panel enters too; the added text is the second that does.
+      return screen.container.queryAll(({ props }) => props.entering !== undefined).length;
+    };
+    expect(await opened()).toBe(2);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    expect(await opened()).toBe(1);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
   });
 
   it('shows the right picture beside the answer, and its heading names it', async () => {

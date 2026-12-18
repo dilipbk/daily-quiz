@@ -10,9 +10,8 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLanding } from '../../lib/a11y/use-landing';
 import { reportError } from '../../lib/reporter';
 import { useArrival } from '../motion';
-import { useScreenReader } from '../../lib/a11y/use-screen-reader';
 import { useChromeSize, useLargeText } from '../use-large-text';
-import { Blocks } from './blocks';
+import { Blocks, wordsOf } from './blocks';
 import { Button } from './button';
 import { Icon } from './icon';
 import { Picture, usePictureStatus } from './picture';
@@ -72,16 +71,12 @@ function Explanation({ blocks, renderings }: Pick<ExplanationPanelProps, 'blocks
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const large = useLargeText();
-  const screenReader = useScreenReader();
   const [overflows, setOverflows] = useState(false);
   const [open, setOpen] = useState(false);
   const [first, ...rest] = blocks;
   // Only plain text clamps: the clamp never cuts a block or a link.
   const clampable =
-    !large &&
-    !screenReader &&
-    first?.type === 'paragraph' &&
-    first.children.every(({ type }) => type === 'text');
+    !large && first?.type === 'paragraph' && first.children.every(({ type }) => type === 'text');
   const more = clampable && (overflows || rest.length > 0);
   if (!clampable || (open && more)) {
     return (
@@ -106,19 +101,22 @@ function Explanation({ blocks, renderings }: Pick<ExplanationPanelProps, 'blocks
   }
   return (
     <>
-      <Blocks
-        blocks={[first]}
-        renderings={renderings}
-        clamp={
-          more
-            ? { numberOfLines: 2 }
-            : {
-                onTextLayout: ({ nativeEvent }) => {
-                  if (nativeEvent.lines.length > 2) setOverflows(true);
-                },
-              }
-        }
-      />
+      {/* The clamp is visual only: the whole text is read (DS-03 14.1). */}
+      <View accessible accessibilityLabel={wordsOf(blocks, renderings)}>
+        <Blocks
+          blocks={[first]}
+          renderings={renderings}
+          clamp={
+            more
+              ? { numberOfLines: 2 }
+              : {
+                  onTextLayout: ({ nativeEvent }) => {
+                    if (nativeEvent.lines.length > 2) setOverflows(true);
+                  },
+                }
+          }
+        />
+      </View>
       {more && (
         <MoreButton
           open={false}
