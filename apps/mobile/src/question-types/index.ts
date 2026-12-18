@@ -3,7 +3,9 @@ import type { Answer, QuestionType } from '@repo/quiz-engine';
 import type { ImageBlock } from '@repo/content-blocks';
 import type { ComponentType } from 'react';
 
+import { imageChoice } from './image-choice';
 import { singleChoice } from './single-choice';
+import { trueFalse } from './true-false';
 
 export interface AnswerZoneProps {
   item: SessionQuestion;
@@ -25,6 +27,8 @@ export interface QuestionRenderer {
 // shortcut: partial until every type is drawn; then `satisfies Record<QuestionType, QuestionRenderer>`.
 const renderers: Partial<Record<QuestionType, QuestionRenderer>> = {
   single_choice: singleChoice,
+  true_false: trueFalse,
+  image_choice: imageChoice,
 };
 
 export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];

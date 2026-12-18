@@ -84,6 +84,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
           <ExplanationPanel
             correct={given?.grade.status === 'correct'}
             answer={renderer.answerText(item)}
+            picture={renderer.answerPicture?.(item)}
             {...item.explanation}
             onLayout={showResult}
             style={!onePage && styles.low}

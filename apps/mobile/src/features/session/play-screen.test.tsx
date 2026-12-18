@@ -90,7 +90,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     expect(
       screen.getByRole('header', {
-        name: 'Question 1 of 3. Geography. Which is the largest ocean on Earth?',
+        name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
       }),
     ).toBeTruthy();
     await tap('Pacific Ocean');
@@ -101,7 +101,27 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Next question');
     await wait(300);
 
-    expect(screen.getByRole('header', { name: /^Question 2 of 3\. Technology\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 5\. Science\./ })).toBeTruthy();
+    await tap('True');
+    await wait(750);
+    expect(screen.getByRole('header', { name: 'Correct. True.' })).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
+    expect(
+      screen.getByRole('header', { name: /^Question 3 of 5\. Nature & Animals\./ }),
+    ).toBeTruthy();
+    await tap(/^Picture 1/);
+    await wait(750);
+    expect(
+      screen.getByRole('header', {
+        name: 'Incorrect. The answer is Picture 2. A dolphin leaping out of the sea',
+      }),
+    ).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
+    expect(screen.getByRole('header', { name: /^Question 4 of 5\. Technology\./ })).toBeTruthy();
     await tap('4');
     await wait(750);
     expect(screen.getByRole('header', { name: 'Incorrect. The answer is 5.' })).toBeTruthy();
@@ -111,14 +131,14 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Tungsten');
     await wait(750);
     await tap('See results');
-    const score = 'Global Daily. 2 of 3. 67% correct.';
+    const score = 'Global Daily. 3 of 5. 60% correct.';
     expect(screen.getByRole('header', { name: score })).toBeTruthy();
     await wait(250);
     expect(landedOn()).toBe(score);
     expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
-    expect(correct).toHaveBeenCalledTimes(2);
-    expect(wrong).toHaveBeenCalledTimes(1);
+    expect(correct).toHaveBeenCalledTimes(3);
+    expect(wrong).toHaveBeenCalledTimes(2);
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
@@ -172,14 +192,14 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('sends the screen reader to each question, then once to its result (A11Y-02)', async () => {
     await openQuiz();
-    expect(landedOn()).toMatch(/^Question 1 of 3\./);
+    expect(landedOn()).toMatch(/^Question 1 of 5\./);
     await tap('Pacific Ocean');
     await wait(1000);
     expect(landedOn()).toBe('Correct. Pacific Ocean.');
     expect(announced).not.toHaveBeenCalled();
     await tap('Next question');
     await wait(250);
-    expect(landedOn()).toMatch(/^Question 2 of 3\./);
+    expect(landedOn()).toMatch(/^Question 2 of 5\./);
     expect(focused).toHaveBeenCalledTimes(3);
   });
 
@@ -209,12 +229,12 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(750);
     await tap('Next question');
     // The last answer lies where the button was.
-    await tap('hello');
+    await tap('False');
     await wait(249);
-    await tap('hello');
+    await tap('False');
     await wait(1000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
-    expect(button('hello')).toBeEnabled();
+    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
+    expect(button('False')).toBeEnabled();
     expect(wrong).not.toHaveBeenCalled();
   });
 
@@ -224,8 +244,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(750);
     await tap('Next question');
     await wait(250);
-    await tap('hello');
-    expect(screen.getByRole('button', { name: 'hello', selected: true })).toBeTruthy();
+    await tap('True');
+    expect(screen.getByRole('button', { name: 'True', selected: true })).toBeTruthy();
   });
 
   it('a double tap on Play opens one quiz', async () => {
@@ -252,13 +272,13 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       setScenario('slowNetwork');
     });
     await wait(1000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
     // Anything that draws the screen again must not look the session up again.
     await act(() => {
       router.setParams({ again: '1' });
     });
     await wait(20_000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 3\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
   });
 
   it("asks for the new day's session when the app returns after midnight", async () => {

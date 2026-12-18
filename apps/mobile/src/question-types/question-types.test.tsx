@@ -4,9 +4,7 @@ import { questionFixtures } from '@repo/contracts/fixtures';
 import type { Answer } from '@repo/quiz-engine';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { QuestionRenderer } from '.';
-import { imageChoice } from './image-choice';
-import { trueFalse } from './true-false';
+import { rendererOf } from '.';
 import '../lib/i18n';
 import { setFontScale } from '../set-font-scale';
 
@@ -17,10 +15,7 @@ const fixture = (type: string) => {
 };
 
 async function play(item: SessionQuestion, given?: Answer, revealed = false) {
-  // shortcut: until the renderer map holds these types; then `rendererOf`.
-  const renderer = (
-    { true_false: trueFalse, image_choice: imageChoice } as Record<string, QuestionRenderer>
-  )[item.question.type];
+  const renderer = rendererOf(item);
   if (!renderer) throw new Error(`No renderer for ${item.question.type}`);
   const onSubmit = jest.fn<(answer: Answer) => void>();
   const view = await render(
