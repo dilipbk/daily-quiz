@@ -229,6 +229,36 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     jest.mocked(useReducedMotion).mockReturnValue(false);
   });
 
+  it('leaves out the right picture once it fails, and never says "Still loading" on it', async () => {
+    jest.useFakeTimers();
+    const dolphin = {
+      assetId: 'dolphin',
+      kind: 'image' as const,
+      width: 400,
+      height: 300,
+      placeholder: null,
+      sources: [{ url: 'https://media.example.org/d.avif', format: 'avif', width: 400, bytes: 1 }],
+    };
+    await render(
+      <ExplanationPanel
+        correct
+        answer="Picture 2"
+        blocks={[]}
+        renderings={{ ...none, media: [dolphin] }}
+        sources={[]}
+        picture={{ type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' }}
+      />,
+    );
+    await act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(screen.queryByText('Still loading')).toBeNull();
+    await fireEvent(screen.getByTestId('picture-dolphin'), 'error', { nativeEvent: {} });
+    expect(screen.queryByTestId('picture-dolphin')).toBeNull();
+    expect(screen.queryByText('A dolphin leaping')).toBeNull();
+    jest.useRealTimers();
+  });
+
   it('shows the right picture beside the answer, and its heading names it', async () => {
     await panel([], { type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' });
     expect(
@@ -322,6 +352,9 @@ describe('Blocks (§11.3)', () => {
     jest.mocked(openBrowserAsync).mockResolvedValue({ type: WebBrowserResultType.DISMISS });
     const stop = screen.getByRole('link', { name: 'the map' });
     expect(stop.props.accessibilityHint).toBe('Opens in the in-app browser');
+    // 22 pt of text and 12 above and below: a 48 pt target (DS-03 8.5).
+    const slop = themes.light.space.md;
+    expect(stop.props.hitSlop).toEqual({ top: slop, bottom: slop, left: slop, right: slop });
     expect(screen.getByText('See')).toBeTruthy();
     expect(screen.getByText('first.')).toBeTruthy();
     await fireEvent.press(stop);
@@ -380,7 +413,7 @@ describe('Blocks (§11.3)', () => {
     await render(
       <Blocks blocks={[{ type: 'quote', children: [text('To be')] }]} renderings={none} />,
     );
-    expect(screen.getByLabelText('Quote. To be')).toBeTruthy();
+    expect(screen.getByLabelText('Quote. To be').props.accessible).toBe(true);
   });
 
   it('keeps a link in a quote or a list item its own stop (SEC-08)', async () => {
@@ -577,6 +610,20 @@ describe('Blocks (§11.3)', () => {
       });
       await fireEvent.press(zoomed);
       expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the zoom view with no fade under Reduce Motion', async () => {
+      const opensWith = async () => {
+        await picture();
+        await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+        await fireEvent.press(screen.getByRole('imagebutton'));
+        return screen.container.queryAll(({ props }) => props.animationType !== undefined)[0]?.props
+          .animationType as unknown;
+      };
+      expect(await opensWith()).toBe('fade');
+      jest.mocked(useReducedMotion).mockReturnValue(true);
+      expect(await opensWith()).toBe('none');
+      jest.mocked(useReducedMotion).mockReturnValue(false);
     });
 
     it('fades in as it arrives, under Reduce Motion too, as only its opacity changes', async () => {
