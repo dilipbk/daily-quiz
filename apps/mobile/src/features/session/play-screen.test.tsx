@@ -142,10 +142,10 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
-    expect(screen.getByText('2 of 3 correct')).toBeTruthy();
+    expect(screen.getByText('3 of 5 correct')).toBeTruthy();
     expect(screen.getByText('Done for today')).toBeTruthy();
     await wait(250);
-    expect(landedOn()).toBe('2 of 3 correct');
+    expect(landedOn()).toBe('3 of 5 correct');
 
     // Leaving Today turns the result into the countdown.
     await act(() => {
@@ -162,7 +162,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
     await openQuiz();
-    for (const answer of ['Pacific Ocean', '5', 'Tungsten']) {
+    for (const answer of ['Pacific Ocean', 'True', /^Picture 2/, '5', 'Tungsten']) {
       await tap(answer);
       await wait(750);
       await tap(answer === 'Tungsten' ? 'See results' : 'Next question');
@@ -173,7 +173,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       router.navigate(`/play/session-${new Date().toLocaleDateString('sv')}`);
     });
     expect(
-      screen.getByRole('header', { name: 'Global Daily. 3 of 3. 100% correct.' }),
+      screen.getByRole('header', { name: 'Global Daily. 5 of 5. 100% correct.' }),
     ).toBeTruthy();
   });
 
