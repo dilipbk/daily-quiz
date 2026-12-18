@@ -4,9 +4,9 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
+import { useLargeText } from '../use-large-text';
 import { Button, type ButtonProps } from './button';
 import { Tappable } from './tappable';
 import { Text } from './text';
@@ -57,6 +57,8 @@ export interface PictureProps {
   attempt: number;
   /** Width over height of the box; the picture's own shape when left out. */
   aspectRatio?: number;
+  /** Square corners, for a picture that runs to the card's edges. */
+  flush?: boolean;
 }
 
 /**
@@ -70,9 +72,9 @@ export function Picture({
   onStatus,
   attempt,
   aspectRatio,
+  flush = false,
 }: PictureProps) {
   const { theme } = useUnistyles();
-  const reduceMotion = useReducedMotion();
   const asset = assetOf(block.assetId, renderings);
   const image = asset?.kind === 'image' ? asset : undefined;
   const ratio = aspectRatio ?? (image ? image.width / image.height : 4 / 3);
@@ -82,7 +84,7 @@ export function Picture({
       onLayout={({ nativeEvent }) => {
         setWidth(nativeEvent.layout.width);
       }}
-      style={styles.box(ratio, status === 'failed' ? width / ratio : undefined)}
+      style={styles.box(ratio, flush, status === 'failed' ? width / ratio : undefined)}
     >
       {image && status !== 'failed' && (
         <Image
@@ -91,7 +93,8 @@ export function Picture({
           source={sourcesOf(image)}
           placeholder={image.placeholder && { [image.placeholder.kind]: image.placeholder.hash }}
           contentFit="cover"
-          transition={reduceMotion ? 0 : theme.motion.fast.ms}
+          // Only opacity, so it stays under Reduce Motion (DS-03 8.3).
+          transition={theme.motion.fast.ms}
           accessible={false}
           style={StyleSheet.absoluteFill}
           onLoad={() => {
@@ -126,7 +129,12 @@ function SlowChip() {
 
 const styles = StyleSheet.create((theme) => ({
   block: { gap: theme.space.sm, alignItems: 'flex-start' },
-  opener: { alignSelf: 'stretch', borderRadius: theme.radius.md },
+  // At the largest text the picture runs to the card's edges (DS-03 8.3), as code does.
+  edge: (outset: number) => ({ alignSelf: 'stretch', marginHorizontal: -outset }),
+  opener: (flush: boolean) => ({
+    alignSelf: 'stretch',
+    borderRadius: flush ? 0 : theme.radius.md,
+  }),
   // On a surface of its own: the placeholder under it can be any colour.
   chip: {
     paddingHorizontal: theme.space.sm,
@@ -135,14 +143,14 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surfaceRaised,
   },
   // Failed keeps at least the picture's height, and grows if its alt text needs more.
-  box: (aspectRatio: number, failedHeight?: number) => ({
+  box: (aspectRatio: number, flush: boolean, failedHeight?: number) => ({
     ...(failedHeight === undefined ? { aspectRatio } : { minHeight: failedHeight }),
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     padding: theme.space.md,
     overflow: 'hidden',
-    borderRadius: theme.radius.md,
+    borderRadius: flush ? 0 : theme.radius.md,
     backgroundColor: theme.colors.surfaceSunken,
   }),
 }));
@@ -153,25 +161,29 @@ export interface PictureBlockProps {
   /** On a category paper, Reload picture takes the paper's ink. */
   paper?: ButtonProps['paper'];
   color?: string;
+  /** The padding around the blocks, which the picture takes back at the accessibility sizes. */
+  outset?: number;
+  /** False inside an answer: the picture is drawn, and the answer takes the tap. */
+  interactive?: boolean;
 }
 
 /** An image block: the picture, read by its alt text, and Reload picture when it failed. */
-export function PictureBlock({ block, renderings, paper, color }: PictureBlockProps) {
+export function PictureBlock({
+  block,
+  renderings,
+  paper,
+  color,
+  outset = 0,
+  interactive = true,
+}: PictureBlockProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
+  const flush = useLargeText() && outset > 0;
   const [attempt, setAttempt] = useState(0);
   const [zooming, setZooming] = useState(false);
-  const [status, setStatus] = usePictureStatus(
-    assetOf(block.assetId, renderings) !== undefined,
-    attempt,
-  );
-  const label = {
-    loading: t('picture.loading', { alt: block.alt }),
-    slow: t('picture.loading', { alt: block.alt }),
-    loaded: block.alt,
-    failed: t('picture.failed', { alt: block.alt }),
-  }[status];
   const asset = assetOf(block.assetId, renderings);
+  const image = asset?.kind === 'image' ? asset : undefined;
+  const [status, setStatus] = usePictureStatus(image !== undefined, attempt);
   const picture = (
     <Picture
       block={block}
@@ -179,42 +191,53 @@ export function PictureBlock({ block, renderings, paper, color }: PictureBlockPr
       status={status}
       onStatus={setStatus}
       attempt={attempt}
+      flush={flush}
     />
   );
+  if (!interactive) return picture;
   return (
     <View style={styles.block}>
-      {status === 'loaded' && asset?.kind === 'image' ? (
-        <Tappable
-          role="imagebutton"
+      <View style={styles.edge(flush ? outset : 0)}>
+        {status === 'loaded' ? (
+          <Tappable
+            role="imagebutton"
+            label={block.alt}
+            hint={t('zoom.hint')}
+            ink={color ?? theme.colors.textPrimary}
+            ring={color}
+            style={styles.opener(flush)}
+            onPress={() => {
+              setZooming(true);
+            }}
+          >
+            {picture}
+          </Tappable>
+        ) : (
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t(status === 'failed' ? 'picture.failed' : 'picture.loading', {
+              alt: block.alt,
+            })}
+            style={styles.opener(flush)}
+          >
+            {picture}
+          </View>
+        )}
+      </View>
+      {zooming && image && (
+        <ZoomView
           label={block.alt}
-          hint={t('zoom.hint')}
-          ink={color ?? theme.colors.textPrimary}
-          ring={color}
-          style={styles.opener}
-          onPress={() => {
-            setZooming(true);
+          onClose={() => {
+            setZooming(false);
           }}
         >
-          {picture}
-          {zooming && (
-            <ZoomView
-              label={block.alt}
-              onClose={() => {
-                setZooming(false);
-              }}
-            >
-              <Image
-                source={sourcesOf(asset)}
-                contentFit="contain"
-                style={{ width: '100%', aspectRatio: asset.width / asset.height }}
-              />
-            </ZoomView>
-          )}
-        </Tappable>
-      ) : (
-        <View accessible accessibilityRole="image" accessibilityLabel={label} style={styles.opener}>
-          {picture}
-        </View>
+          <Image
+            source={sourcesOf(image)}
+            contentFit="contain"
+            style={{ width: '100%', aspectRatio: image.width / image.height }}
+          />
+        </ZoomView>
       )}
       {status === 'failed' && (
         <Button

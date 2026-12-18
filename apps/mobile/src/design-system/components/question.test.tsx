@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Block, ImageBlock, Inline } from '@repo/content-blocks';
 import { themes } from '@repo/design-tokens';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
@@ -16,6 +17,7 @@ jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(),
 }));
 jest.mock('../../lib/reporter', () => ({ reportError: jest.fn() }));
+jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
 
 const none = { media: [], math: [], code: [] };
 const text = (value: string) => ({ type: 'text' as const, text: value });
@@ -480,6 +482,40 @@ describe('Blocks (§11.3)', () => {
       expect(screen.getByTestId('zoom-view')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByTestId('zoom-view')).toBeNull();
+    });
+
+    it('shows the picture by its alt text in the zoom view, and a tap there opens nothing again', async () => {
+      await picture();
+      await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+      await fireEvent.press(screen.getByRole('imagebutton'));
+      const zoomed = within(screen.getByTestId('zoom-view')).getByRole('image', {
+        name: 'A long river crossing a desert',
+      });
+      await fireEvent.press(zoomed);
+      expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('fades in as it arrives, under Reduce Motion too, as only its opacity changes', async () => {
+      jest.mocked(useReducedMotion).mockReturnValue(true);
+      await picture();
+      expect(screen.getByTestId('picture-nile').props.transition).toEqual({
+        duration: themes.light.motion.fast.ms,
+      });
+      jest.mocked(useReducedMotion).mockReturnValue(false);
+    });
+
+    it("runs to the card's edges at the largest text (DS-03 8.3)", async () => {
+      const edges = () =>
+        screen.container.queryAll(
+          ({ props }) =>
+            (StyleSheet.flatten(props.style as object) as { marginHorizontal?: number } | undefined)
+              ?.marginHorizontal === -24,
+        );
+      await render(<Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />);
+      expect(edges()).toHaveLength(0);
+      setFontScale(2);
+      await render(<Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />);
+      expect(edges()).toHaveLength(1);
     });
 
     it('shows a picture missing from the renderings as failed', async () => {

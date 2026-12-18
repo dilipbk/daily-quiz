@@ -21,13 +21,22 @@ export interface MathProps {
   variant: TextVariant;
   /** On a category paper: the scroll indicator takes the paper's ink. */
   onPaper?: boolean;
+  /** False inside an answer: the formula is drawn, and the answer takes the tap. */
+  interactive?: boolean;
 }
 
 /**
  * A formula rendered when it was published, in the ink of what holds it. It grows with the text
  * and scrolls sideways when wider than its row (DS-03 8.5).
  */
-export function Formula({ block, renderings, color, variant, onPaper }: MathProps) {
+export function Formula({
+  block,
+  renderings,
+  color,
+  variant,
+  onPaper,
+  interactive = true,
+}: MathProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const { fontScale } = useWindowDimensions();
@@ -46,11 +55,16 @@ export function Formula({ block, renderings, color, variant, onPaper }: MathProp
   const width = rendering.widthEx * ex;
   const wide = room !== undefined && width > room;
   const label = rendering.speech ?? block.latex;
-  const picture = (
+  const svg = (
+    <View testID="formula" style={{ width, height: rendering.heightEx * ex }}>
+      <SvgXml xml={rendering.svg} width="100%" height="100%" color={ink} />
+    </View>
+  );
+  const picture = interactive ? (
     <Tappable
       role="imagebutton"
       label={label}
-      hint={wide ? `${t('blocks.swipe')}. ${t('zoom.hint')}` : t('zoom.hint')}
+      hint={t(wide ? 'blocks.swipeOrZoom' : 'zoom.hint')}
       ink={ink}
       ring={color}
       hug
@@ -58,9 +72,25 @@ export function Formula({ block, renderings, color, variant, onPaper }: MathProp
         setZooming(true);
       }}
     >
-      <View testID="formula" style={{ width, height: rendering.heightEx * ex }}>
-        <SvgXml xml={rendering.svg} width="100%" height="100%" color={ink} />
-      </View>
+      {svg}
+    </Tappable>
+  ) : (
+    svg
+  );
+  return (
+    <View
+      testID="math-row"
+      onLayout={({ nativeEvent }) => {
+        setRoom(nativeEvent.layout.width);
+      }}
+    >
+      {wide ? (
+        <ScrollRow ink={onPaper ? ink : undefined} contentWidth={width}>
+          {picture}
+        </ScrollRow>
+      ) : (
+        picture
+      )}
       {zooming && (
         <ZoomView
           label={label}
@@ -77,22 +107,6 @@ export function Formula({ block, renderings, color, variant, onPaper }: MathProp
             />
           </View>
         </ZoomView>
-      )}
-    </Tappable>
-  );
-  return (
-    <View
-      testID="math-row"
-      onLayout={({ nativeEvent }) => {
-        setRoom(nativeEvent.layout.width);
-      }}
-    >
-      {wide ? (
-        <ScrollRow ink={onPaper ? ink : undefined} contentWidth={width}>
-          {picture}
-        </ScrollRow>
-      ) : (
-        picture
       )}
     </View>
   );

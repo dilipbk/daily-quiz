@@ -146,7 +146,10 @@ function MoreButton({ open, onPress }: { open: boolean; onPress: () => void }) {
 
 /** The right picture, small and unlabelled; left out when it didn't load, as the heading names it. */
 function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: Renderings }) {
-  const [status, setStatus] = usePictureStatus(assetOf(block.assetId, renderings) !== undefined, 0);
+  const [status, setStatus] = usePictureStatus(
+    assetOf(block.assetId, renderings)?.kind === 'image',
+    0,
+  );
   if (status === 'failed') return null;
   return (
     <View style={styles.picture}>

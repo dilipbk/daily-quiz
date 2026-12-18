@@ -187,7 +187,7 @@
     "quote": "Quote. {text}",
     "number": "{n, number}.",
     "bullet": "•",
-    "swipe": "Swipe to see the rest"
+    "swipeOrZoom": "Swipe to see the rest. Opens it larger, to zoom"
   },
   "domains": {
     "science": "Science",

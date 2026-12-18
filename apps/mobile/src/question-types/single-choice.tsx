@@ -33,6 +33,7 @@ function Choice({ option, renderings, state, onPress }: ChoiceProps) {
         renderings={renderings}
         color={useAnswerInk(state)}
         variant="headline"
+        interactive={false}
       />
     </AnswerButton>
   );

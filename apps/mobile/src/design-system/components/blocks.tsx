@@ -18,6 +18,12 @@ type Inlines = readonly Inline[];
 // Read as one stop, unless that would swallow a link's own stop.
 const hasLink = (inlines: Inlines) => inlines.some(({ type }) => type === 'link');
 
+/** Links that can open stay links; the rest are their words. An answer opens none: a tap answers. */
+const drawn = (inlines: Inlines, interactive: boolean): Inlines =>
+  inlines.flatMap((inline) =>
+    inline.type === 'link' && (!interactive || !isHttpsUrl(inline.href)) ? inline.children : [inline],
+  );
+
 const textOf = (inlines: Inlines): string =>
   inlines
     .map((inline) => (inline.type === 'text' ? inline.text : textOf(inline.children)))
@@ -90,7 +96,7 @@ function Span({ span: { text, marks = [] }, variant }: { span: TextSpan; variant
   );
 }
 
-/** One line of its own, and its own stop (DS-03 8.5). Only https opens (SEC-08). */
+/** One line of its own, and its own stop (DS-03 8.5). Only https reaches here (SEC-08). */
 interface LinkLineProps {
   href: string;
   words: string;
@@ -103,12 +109,6 @@ function LinkLine({ href, words, color, variant }: LinkLineProps) {
   const { theme } = useUnistyles();
   const ink = color ?? theme.colors.textPrimary;
   const slop = theme.space.md;
-  if (!isHttpsUrl(href))
-    return (
-      <Text variant={variant} color={color}>
-        {words}
-      </Text>
-    );
   return (
     <Tappable
       role="link"
@@ -200,11 +200,14 @@ function List({
   block,
   color,
   variant,
-}: { block: Extract<Block, { type: 'list' }> } & Omit<InlineProps, 'inlines'>) {
+  interactive,
+}: { block: Extract<Block, { type: 'list' }>; interactive: boolean } & Omit<InlineProps, 'inlines'>) {
   const { t } = useTranslation();
   return (
     <View role="list" style={styles.lines}>
-      {block.items.map(({ children }, index) => (
+      {block.items.map((item, index) => {
+        const children = drawn(item.children, interactive);
+        return (
         <View
           key={index}
           role="listitem"
@@ -219,7 +222,8 @@ function List({
             <InlineContent inlines={children} color={color} variant={variant} />
           </View>
         </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -234,6 +238,8 @@ export interface BlocksProps {
   /** The category paper the blocks lie on, if any. */
   paper?: Category;
   clamp?: InlineProps['clamp'];
+  /** False inside an answer: maths, links and pictures are drawn, not their own targets. */
+  interactive?: boolean;
 }
 
 /**
@@ -248,6 +254,7 @@ export function Blocks({
   outset = 0,
   paper,
   clamp,
+  interactive = true,
 }: BlocksProps) {
   return blocks.map((block, index) => {
     switch (block.type) {
@@ -257,16 +264,31 @@ export function Blocks({
         return (
           <InlineContent
             key={index}
-            inlines={block.children}
+            inlines={drawn(block.children, interactive)}
             color={color}
             variant={variant}
             clamp={clamp}
           />
         );
       case 'quote':
-        return <Quote key={index} inlines={block.children} color={color} variant={variant} />;
+        return (
+          <Quote
+            key={index}
+            inlines={drawn(block.children, interactive)}
+            color={color}
+            variant={variant}
+          />
+        );
       case 'list':
-        return <List key={index} block={block} color={color} variant={variant} />;
+        return (
+          <List
+            key={index}
+            block={block}
+            color={color}
+            variant={variant}
+            interactive={interactive}
+          />
+        );
       case 'math':
         return (
           <Formula
@@ -276,6 +298,7 @@ export function Blocks({
             color={color}
             variant={variant}
             onPaper={paper !== undefined}
+            interactive={interactive}
           />
         );
       case 'image':
@@ -286,6 +309,8 @@ export function Blocks({
             renderings={renderings}
             paper={paper}
             color={color}
+            outset={outset}
+            interactive={interactive}
           />
         );
       default:

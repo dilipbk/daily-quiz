@@ -1,5 +1,5 @@
 import type { ImageBlock } from '@repo/content-blocks';
-import type { SessionQuestion } from '@repo/contracts';
+import { assetOf, type SessionQuestion } from '@repo/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -41,7 +41,7 @@ interface TileProps {
 /** A picture never blocks its answer: its label is always there, and always a target (DS-03 8.2). */
 function Tile({ image, place, item, state, attempt, onStatus, onPress }: TileProps) {
   const { t } = useTranslation();
-  const found = item.renderings.media.some(({ assetId }) => assetId === image.assetId);
+  const found = assetOf(image.assetId, item.renderings)?.kind === 'image';
   const [status, setStatus] = usePictureStatus(found, attempt);
   useEffect(() => {
     onStatus(status);
