@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
+  type ViewProps,
   type ScrollViewInstance,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -93,7 +94,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
         {onePage && !explaining && answerZone}
       </ScrollView>
       {explaining ? (
-        <View style={styles.pinned}>
+        <Pinned>
           {index === questions.length - 1 ? (
             <Button
               label={t('session.seeResults')}
@@ -109,12 +110,11 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
               }}
             />
           )}
-        </View>
+        </Pinned>
       ) : (
         !onePage && (
-          <View
+          <Pinned
             testID="pinned-answers"
-            style={styles.pinned}
             onLayout={({ nativeEvent }) => {
               // Only as it arrives: the words of a result make the tiles taller.
               const tall = nativeEvent.layout.height > height * 0.65;
@@ -122,11 +122,16 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
             }}
           >
             {answerZone}
-          </View>
+          </Pinned>
         )
       )}
     </View>
   );
+}
+
+// Its own component, so it takes the current theme and insets when it appears.
+function Pinned(props: ViewProps) {
+  return <View {...props} style={styles.pinned} />;
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
