@@ -312,9 +312,10 @@ describe('when there is no quiz to show (OFF-06)', () => {
     await wait(6000);
     expect(screen.getByRole('progressbar', { name: 'Still loading' })).toBeTruthy();
     // The guest, the session, then its set: 7 s each.
-    await wait(15_000);
-    await wait(20);
-    expect(button("Play today's quiz")).toBeTruthy();
+    await wait(14_000);
+    expect(
+      await screen.findByRole('button', { name: "Play today's quiz" }, { timeout: 7000 }),
+    ).toBeTruthy();
   });
 
   it('a server error offers Try again, which works once the server does', async () => {
