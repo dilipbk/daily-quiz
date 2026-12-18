@@ -102,7 +102,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
 | A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | todo |
-| A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23 | todo |
+| A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23, FE-24 | todo |
 | A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
 | A11Y-09 | Alternatives to drag | FE-04 | todo |
@@ -123,7 +123,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
 | OFF-01 | Dailies prefetched | BE-05, BE-18, FE-07, FE-12 | todo |
-| OFF-03 | Outbox with idempotency keys | FE-07, BE-06 | todo |
+| OFF-03 | Outbox with idempotency keys | FE-07, BE-06, BE-24 | todo |
 | OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | todo |
 | OFF-06 | Offline indicator never blocks | FE-05b | built |
 | OFF-07 | Query cache persisted and restored | FE-05b | built |

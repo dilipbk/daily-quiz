@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `BE-06` (issue #61) |
+| **Amended** | 2026-12-18, BE-24 (issue #182): a completion that waits over 5 seconds for the lock answers `503 service_unavailable` with `Retry-After: 5`, not `500`, and is logged as a warning, not reported. So does any request whose error reaches the shared error handler and is a statement timeout, a lock timeout or a wait of over 2 seconds for a pool connection; Better Auth answers its own `GET /api/auth/get-session` and still says `500`. Nothing is written, and the retry is credited once. |
 | **Requirements** | STK-01, STK-02, STK-03, XP-01, XP-04, DLY-06, OFF-03, OFF-04, SEC-03, SEC-05; spec §10.1, §19.2, §19.3, §19.5; roadmap §4.3, §7; ADRs 0003, 0004, 0005, 0021, 0024, 0084, 0091, 0092, 0119; `docs/plans/BE-06.md` |
 
 > Settles what ADR 0119 left to BE-06 (how late a completion may arrive, and which date it credits) and the open point of ADR 0084 (no answer in a play with no timer).
@@ -42,7 +43,7 @@ The app writes a completion to its outbox before the first send and repeats it u
 - **A Global Daily started at 23:58 and finished at 00:02 credits the new date. The date it was started on gets no streak day from it:** a freeze covers that date, or the streak ends. Playing the new date's daily the same day then adds XP and no second streak day.
 - A tampered app can backfill a missed day, but only with a daily it fetched while that daily was open, and it gains nothing but its own streak.
 - A late day can lower the current streak (ADR 0004); `best` stays.
-- A completion that waits over 5 seconds for the lock answers `500 internal_error`, as any statement timeout does today, with no `Retry-After`. The outbox retries it like any `5xx`.
+- A completion that waits over 5 seconds for the lock answers `500 internal_error`, as any statement timeout does today, with no `Retry-After`. The outbox retries it like any `5xx`. *(Amended by BE-24: it answers `503` with `Retry-After`.)*
 - The count reads every ranked completion of the date: 12 ms for 100,000 from the index, and 178 ms if the table has never been vacuumed. When a date passes a few hundred thousand players, replace it with a table of counts per date and score, behind the same function.
 - The completion's time zone, offset and raw device times are not stored (PRIV-08): `completed_at` (the instant credited), `received_at`, `credited_date` and the signals explain a date, and what is given up is naming the zone or clock behind it, checking `request_hash` again, and finding frequent zone changes in old completions.
 - A typed answer is free text the player wrote, stored in a game table for question statistics (BE-18) until the account is deleted, so PRIV-05's forms must count it.

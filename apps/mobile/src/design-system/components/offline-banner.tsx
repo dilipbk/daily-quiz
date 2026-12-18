@@ -33,19 +33,19 @@ const between = (from: typeof open, to: typeof open) =>
  * A strip under the header that pushes the content down. Not a control, and not dismissable.
  * The root layout announces it, since more than one screen can show it.
  */
-export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) {
+export function OfflineBanner({ visible, ...strip }: OfflineBannerProps) {
+  return visible ? <Strip {...strip} /> : null;
+}
+
+// Its own component, so each showing starts afresh: the React Compiler keeps a component's first
+// styles, and Unistyles before 3.9.0 draws them in the theme of that first showing.
+function Strip({ detail, preview }: Omit<OfflineBannerProps, 'visible'>) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const large = useLargeText();
   const [hasFocus, setHasFocus] = useState(false);
   const label = t('offlineBanner.label', { detail });
-
-  // Read while hidden too: Unistyles follows only the values a render has read, and a theme can
-  // change before the strip shows.
-  const ink = theme.colors.textPrimary;
-
-  if (!visible) return null;
   const fast = theme.motion.fast.ms;
   const base = theme.motion.base.ms;
   return (
@@ -70,7 +70,7 @@ export function OfflineBanner({ visible, detail, preview }: OfflineBannerProps) 
       ).reduceMotion(ReduceMotion.Never)}
       style={[styles.strip, (hasFocus || preview === 'focused') && styles.focused]}
     >
-      <Icon name="offline" color={ink} />
+      <Icon name="offline" color={theme.colors.textPrimary} />
       <Text variant="callout" style={styles.words}>
         <Text weight={600}>{t('offlineBanner.title')}</Text>
         {/* At the accessibility sizes the screen sets the sentence after its card (DS-03 13.5). */}
