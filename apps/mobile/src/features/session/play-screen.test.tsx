@@ -57,6 +57,8 @@ async function launch(initialUrl = '/') {
     },
     { initialUrl },
   );
+  // The session, then its set: an answer that lands as one `act` ends waits for the next.
+  await wait(20);
   await wait(20);
 }
 
@@ -83,7 +85,7 @@ afterEach(async () => {
 });
 
 describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
-  it('goes from Today through every question to the score, and back to Today', async () => {
+  it('goes from Today through every question to the result, and back to Today (DLY-04)', async () => {
     await openQuiz();
 
     expect(
@@ -120,7 +122,20 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
-    expect(button("Play today's quiz")).toBeTruthy();
+    expect(screen.getByText('2 of 3 correct')).toBeTruthy();
+    expect(screen.getByText('Done for today')).toBeTruthy();
+
+    // Leaving Today turns the result into the countdown.
+    await act(() => {
+      router.navigate('/dev');
+    });
+    await act(() => {
+      router.back();
+    });
+    expect(screen.queryByText('Done for today')).toBeNull();
+    expect(screen.getByText('Next quiz in')).toBeTruthy();
+    await tap("See today's result");
+    expect(screen.getByRole('header', { name: score })).toBeTruthy();
   });
 
   it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
@@ -296,8 +311,9 @@ describe('when there is no quiz to show (OFF-06)', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
     await wait(6000);
     expect(screen.getByRole('progressbar', { name: 'Still loading' })).toBeTruthy();
-    // The guest first, then the session: 7 s each.
-    await wait(9000);
+    // The guest, the session, then its set: 7 s each.
+    await wait(15_000);
+    await wait(20);
     expect(button("Play today's quiz")).toBeTruthy();
   });
 

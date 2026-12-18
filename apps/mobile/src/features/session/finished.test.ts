@@ -14,7 +14,7 @@ const daily = (date: string, correct = 2): FinishedDaily => ({
 });
 const noon = (date: string) => Date.parse(`${date}T12:00:00Z`);
 const read = async (sessionId: string) =>
-  (await renderHook(() => useFinished(sessionId))).result.current;
+  (await renderHook(useFinished)).result.current.find((daily) => daily.sessionId === sessionId);
 
 afterEach(() => {
   clearPlayerData();
@@ -28,12 +28,12 @@ describe('the finished daily, kept until FE-07 sends it (DLY-04)', () => {
   });
 
   it('shows a save to the screens already reading it', async () => {
-    const { result } = await renderHook(() => useFinished('session-2026-12-18'));
-    expect(result.current).toBeUndefined();
+    const { result } = await renderHook(useFinished);
+    expect(result.current).toEqual([]);
     await act(() => {
       saveFinished(daily('2026-12-18'), noon('2026-12-18'));
     });
-    expect(result.current).toEqual(daily('2026-12-18'));
+    expect(result.current).toEqual([daily('2026-12-18')]);
   });
 
   it('keeps one record when the same session is saved twice', async () => {

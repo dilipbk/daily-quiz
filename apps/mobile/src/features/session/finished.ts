@@ -29,7 +29,8 @@ export function saveFinished(daily: FinishedDaily, now = Date.now()) {
   resultStore.set(key, JSON.stringify([...kept, daily]));
 }
 
-export function useFinished(sessionId: string | undefined): FinishedDaily | undefined {
+/** Every finished daily kept, oldest first. */
+export function useFinished(): readonly FinishedDaily[] {
   const [json] = useMMKVString(key, resultStore);
-  return parse(json).find((daily) => daily.sessionId === sessionId);
+  return parse(json);
 }

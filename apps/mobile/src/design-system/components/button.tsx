@@ -40,7 +40,10 @@ function inksFor(theme: Theme, { variant = 'primary', disabled, paper }: ButtonP
       bg: variant === 'tertiary' ? undefined : colors.surfaceSunken,
       fg: colors.textSecondary,
     };
-  if (paper) return { bg: theme.category[paper].onFill, fg: theme.category[paper].fill };
+  if (paper) {
+    const { fill, onFill } = theme.category[paper];
+    return variant === 'tertiary' ? { bg: undefined, fg: onFill } : { bg: onFill, fg: fill };
+  }
   return {
     primary: { bg: colors.brand, fg: colors.brandContrast },
     secondary: { bg: colors.surfaceSunken, fg: colors.textPrimary },

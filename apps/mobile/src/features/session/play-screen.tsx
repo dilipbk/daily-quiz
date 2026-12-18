@@ -7,10 +7,9 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
 import { deviceToday } from '../../lib/local-day';
-import { rendererOf } from '../../question-types';
 import { saveFinished, useFinished } from './finished';
 import { LoadError, LoadState } from './load-state';
-import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
+import { cachedSession, globalDailySetQuery, playable, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
 import { ResultScreen } from './result-screen';
 import type { GivenAnswer } from './session-machine';
@@ -27,8 +26,7 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  // shortcut: skips the types with no renderer, until every type is drawn.
-  const questions = set.questions.filter(rendererOf);
+  const questions = playable(set);
   const [first] = questions;
   if (!first) {
     return (
@@ -71,7 +69,7 @@ export function PlayScreen({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { t } = useTranslation();
   const [session] = useState(() => cachedSession(sessionId));
-  const finished = useFinished(sessionId);
+  const finished = useFinished().find((daily) => daily.sessionId === sessionId);
   const leave = () => {
     router.dismissTo('/');
   };

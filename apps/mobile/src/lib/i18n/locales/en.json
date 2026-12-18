@@ -78,8 +78,28 @@
     "detail": "Your answers are saved on this device."
   },
   "today": {
-    "title": "Today's quiz",
-    "play": "Play today's quiz"
+    "date": "{date, date, ::EEEEMMMMd}",
+    "daily": {
+      "title": "Today's quiz",
+      "play": "Play today's quiz",
+      "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
+      "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
+      "done": {
+        "score": "{correct, number} of {total, number} correct",
+        "sub": "Done for today",
+        "streak": "{count, plural, one {# day in a row} other {# days in a row}}"
+      },
+      "unlock": {
+        "lead": "Next quiz in",
+        "lastMinute": "Less than 1 min",
+        "lastMinuteSpoken": "less than 1 minute",
+        "today": "Today: {score} · {streak}",
+        "todayScore": "Today: {score}",
+        "spoken": "Next quiz in {duration}. Today: {score}. {streak}.",
+        "spokenScore": "Next quiz in {duration}. Today: {score}.",
+        "seeResult": "See today's result"
+      }
+    }
   },
   "session": {
     "leave": "Leave quiz",

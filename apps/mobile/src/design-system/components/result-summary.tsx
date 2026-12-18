@@ -30,7 +30,11 @@ function Row({
   const { theme } = useUnistyles();
   const largeText = useLargeText();
   return (
-    <View accessible accessibilityLabel={t('results.row', { label, value: spoken })} style={styles.row}>
+    <View
+      accessible
+      accessibilityLabel={t('results.row', { label, value: spoken })}
+      style={styles.row}
+    >
       {!largeText && <View style={styles.rowIcon}>{icon}</View>}
       <View style={styles.rowWords}>
         <Text variant="footnote" color={theme.colors.textSecondary}>
