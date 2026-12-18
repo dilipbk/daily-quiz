@@ -1,4 +1,5 @@
 import type { GuestRequest, Player, UpdatePlayer } from '../areas/identity.ts';
+import type { CreateSession } from '../areas/sessions.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
@@ -6,6 +7,7 @@ import {
   configFixture,
   fixtures,
   frozenStreakProgressFixture,
+  globalDailySessionFixture,
   guestResponseFixture,
   hundredDayStreakProgressFixture,
   playerFixture,
@@ -108,6 +110,12 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
         const updated = { ...(player ?? playerFixture), ...(sent as UpdatePlayer) };
         players.set(updated.playerId, updated);
         return updated;
+      }
+      case endpoints.createSession.id: {
+        // Each date its own session, so a day can be finished and the next one is new (DLY-02).
+        const create = sent as CreateSession;
+        if (create.source !== 'global_daily') return fixtureFor(endpoint);
+        return { ...globalDailySessionFixture, id: `session-${create.date}`, date: create.date };
       }
       case endpoints.getProgress.id:
         if (scenario === 'hundredDayStreak') return hundredDayStreakProgressFixture;

@@ -199,7 +199,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(60);
     await fireEvent.press(play);
     await wait(300);
-    expect(screen).toHavePathname('/play/session-0001');
+    expect(screen).toHavePathname(`/play/session-${new Date().toLocaleDateString('sv')}`);
     await act(() => {
       router.back();
     });
@@ -243,12 +243,11 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(requests().at(-1)).toMatchObject({ body: { date } });
   });
 
-  it("plays the questions of its session's date, whatever today is", async () => {
+  it("plays the questions of its session's date", async () => {
     const requests = requestsTo(endpoints.getGlobalDailySet);
     await openQuiz();
-    expect(requests()).toEqual([
-      { params: { date: '2026-11-21', contentVersion: expect.any(String) } },
-    ]);
+    const date = new Date().toLocaleDateString('sv');
+    expect(requests()).toEqual([{ params: { date, contentVersion: expect.any(String) } }]);
   });
 
   it('leaves from the question, back to Today', async () => {

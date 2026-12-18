@@ -137,6 +137,25 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     }
   });
 
+  it('DLY-02: answers a Global Daily for the date asked, each date its own session', () => {
+    const { server, token } = signedIn('newPlayer');
+    const sessionOf = (date: string) =>
+      endpoints.createSession.success.body.parse(
+        answered(
+          server.handle(endpoints.createSession, {
+            token,
+            body: { source: 'global_daily', date },
+          }),
+        ).body,
+      );
+    const today = sessionOf('2026-12-18');
+    const tomorrow = sessionOf('2026-12-19');
+    expect(today).toMatchObject({ source: 'global_daily', date: '2026-12-18', status: 'open' });
+    expect(tomorrow).toMatchObject({ date: '2026-12-19' });
+    expect(tomorrow.id).not.toBe(today.id);
+    expect(sessionOf('2026-12-18').id).toBe(today.id);
+  });
+
   it('remembers the daily goal', () => {
     const { server, token } = signedIn('newPlayer');
     server.handle(updateMe, { token, body: { dailyGoal: 'serious' } });

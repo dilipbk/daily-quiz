@@ -147,12 +147,3 @@ export function probeSharedFixtures(): string {
   }
   return `${String(ran)} fixtures ran, 0 failed`;
 }
-
-// Results screens will format durations (L10N-09). Hermes may not have this yet.
-export function probeDurationFormat(): string {
-  const { DurationFormat } = Intl as unknown as {
-    DurationFormat?: new (locale: string) => { format: (duration: object) => string };
-  };
-  if (!DurationFormat) throw new Error('Intl.DurationFormat is missing');
-  return new DurationFormat('en').format({ minutes: 2, seconds: 5 });
-}

@@ -158,3 +158,15 @@ export function nextMilestone(
   const ahead = rules.streak.milestones.filter((milestone) => milestone > streak);
   return ahead.length > 0 ? Math.min(...ahead) : null;
 }
+
+/**
+ * The streak once a completion credited to `creditedDate` counts, before the server has said so
+ * (STK-02): the server's count, plus one when that date is later than the last one it counted.
+ */
+export function optimisticStreak(
+  streak: { current: number; lastCreditedDate: LocalDate | null },
+  creditedDate: LocalDate,
+): number {
+  const { current, lastCreditedDate } = streak;
+  return lastCreditedDate !== null && lastCreditedDate >= creditedDate ? current : current + 1;
+}

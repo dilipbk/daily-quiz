@@ -116,6 +116,16 @@
     "opensInBrowser": "Opens in the in-app browser"
   },
   "code": { "label": "Code, {language}" },
+  "duration": {
+    "shown": {
+      "hours": "{large, plural, =0 {} other {{large, number} hr, }}{small, number} min",
+      "minutes": "{large, plural, =0 {} other {{large, number} min, }}{small, number} sec"
+    },
+    "spoken": {
+      "hours": "{large, plural, =0 {} one {# hour, } other {# hours, }}{small, plural, one {# minute} other {# minutes}}",
+      "minutes": "{large, plural, =0 {} one {# minute, } other {# minutes, }}{small, plural, one {# second} other {# seconds}}"
+    }
+  },
   "domains": {
     "science": "Science",
     "math-logic": "Math & Logic",
