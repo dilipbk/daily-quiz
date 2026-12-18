@@ -139,7 +139,7 @@ function MoreButton({ open, onPress }: { open: boolean; onPress: () => void }) {
   );
 }
 
-/** The right picture, small; left out when it didn't load, as the heading names it anyway. */
+/** The right picture, small and unlabelled; left out when it didn't load, as the heading names it. */
 function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: Renderings }) {
   const [status, setStatus] = usePictureStatus(assetOf(block.assetId, renderings) !== undefined, 0);
   if (status === 'failed') return null;
@@ -148,7 +148,7 @@ function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: R
       <Picture
         block={block}
         renderings={renderings}
-        status={status}
+        status={status === 'slow' ? 'loading' : status}
         onStatus={setStatus}
         attempt={0}
         aspectRatio={4 / 3}
@@ -175,6 +175,7 @@ export function ExplanationPanel({
   const { theme } = useUnistyles();
   const entering = useArrival();
   const iconSize = useChromeSize(20);
+  const large = useLargeText();
   const result = correct ? 'correct' : 'incorrect';
   const ink = correct ? theme.colors.success : theme.colors.error;
   const [only] = sources.length === 1 ? sources : [];
@@ -196,7 +197,7 @@ export function ExplanationPanel({
             {t(`answer.${result}`)}
           </Text>
         </View>
-        <View style={styles.answer}>
+        <View style={[styles.answer, large && styles.stacked]}>
           {picture && <AnswerPicture block={picture} renderings={renderings} />}
           <Text variant="headline" style={styles.answerWords}>
             {correct ? answer : t('explanation.answerIs', { answer })}
@@ -231,6 +232,8 @@ const styles = StyleSheet.create((theme) => ({
   heading: { gap: theme.space.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   answer: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  // At the accessibility sizes the words take the full width, under the picture.
+  stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   answerWords: { flexShrink: 1 },
   blocks: { gap: theme.space.sm },
   picture: { width: 96 },
