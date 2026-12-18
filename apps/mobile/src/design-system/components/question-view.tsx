@@ -33,19 +33,20 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
   const entering = useArrival();
   const { category, icon, nameKey } = domainOf(domain);
   const ink = theme.category[category].onFill;
-  const [first] = prompt;
+  const question = prompt.slice(0, 1);
+  const [first] = question;
   // An accessible heading hides what is inside it, so it holds words only: no link, maths or picture.
   const wordsOnly =
     first?.type === 'paragraph' && first.children.every(({ type }) => type === 'text');
-  const text = wordsOnly ? wordsOf([first], renderings) : '';
+  const text = wordsOf(question, renderings);
   const counter = { at, total, domain: t(nameKey) };
-  const label = t('session.question', { ...counter, text }).trim();
-  const lead = (
+  const label = t('session.question', { ...counter, text });
+  const questionBlock = (
     <Blocks
-      blocks={prompt.slice(0, 1)}
+      blocks={question}
       renderings={renderings}
       color={ink}
-      variant={wordsOf(prompt.slice(0, 1), renderings).length > 90 ? 'title3' : 'title2'}
+      variant={text.length > 90 ? 'title3' : 'title2'}
       outset={theme.space.xl}
       paper={category}
     />
@@ -67,9 +68,9 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
             {t('session.counter', counter)}
           </Text>
         </View>
-        {wordsOnly && lead}
+        {wordsOnly && questionBlock}
       </View>
-      {!wordsOnly && lead}
+      {!wordsOnly && questionBlock}
       <Blocks
         blocks={prompt.slice(1)}
         renderings={renderings}

@@ -19,7 +19,7 @@ type Inlines = readonly Inline[];
 const hasLink = (inlines: Inlines) => inlines.some(({ type }) => type === 'link');
 
 /** Links that can open stay links; the rest are their words. An answer opens none: a tap answers. */
-const drawn = (inlines: Inlines, interactive: boolean): Inlines =>
+const withOpenableLinks = (inlines: Inlines, interactive: boolean): Inlines =>
   inlines.flatMap((inline) =>
     inline.type === 'link' && (!interactive || !isHttpsUrl(inline.href))
       ? inline.children
@@ -205,10 +205,10 @@ function List({
   return (
     <View role="list" style={styles.lines}>
       {block.items.map((item, index) => {
-        const children = drawn(item.children, interactive);
+        const children = withOpenableLinks(item.children, interactive);
         const number = t('blocks.number', { n: index + 1 });
         // React Native's list role says no count on iOS, so the first item says it (DS-03 8.5).
-        const said = [
+        const spoken = [
           index === 0 && t('blocks.items', { count: block.items.length }),
           block.ordered && number,
         ]
@@ -220,11 +220,18 @@ function List({
             role="listitem"
             accessible={!hasLink(children)}
             accessibilityLabel={
-              hasLink(children) ? undefined : `${said} ${textOf(children)}`.trim()
+              hasLink(children) ? undefined : `${spoken} ${textOf(children)}`.trim()
             }
             style={styles.item}
           >
-            <Text variant={variant} color={color} accessibilityLabel={said || undefined}>
+            {/* Beside a link the marker is its own stop, so it says the count and number or nothing. */}
+            <Text
+              variant={variant}
+              color={color}
+              accessibilityLabel={spoken || undefined}
+              accessibilityElementsHidden={!spoken}
+              importantForAccessibility={spoken ? 'auto' : 'no'}
+            >
               {block.ordered ? number : t('blocks.bullet')}
             </Text>
             <View style={styles.itemWords}>
@@ -273,7 +280,7 @@ export function Blocks({
         return (
           <InlineContent
             key={index}
-            inlines={drawn(block.children, interactive)}
+            inlines={withOpenableLinks(block.children, interactive)}
             color={color}
             variant={variant}
             clamp={clamp}
@@ -283,7 +290,7 @@ export function Blocks({
         return (
           <Quote
             key={index}
-            inlines={drawn(block.children, interactive)}
+            inlines={withOpenableLinks(block.children, interactive)}
             color={color}
             variant={variant}
           />

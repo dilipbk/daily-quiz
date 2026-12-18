@@ -1,5 +1,5 @@
 import type { Block, ImageBlock } from '@repo/content-blocks';
-import { assetOf, type Renderings, type SessionQuestion } from '@repo/contracts';
+import type { Renderings, SessionQuestion } from '@repo/contracts';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ import { useChromeSize, useLargeText } from '../use-large-text';
 import { Blocks, wordsOf } from './blocks';
 import { Button } from './button';
 import { Icon } from './icon';
-import { Picture, usePictureStatus } from './picture';
+import { imageOf, Picture, usePictureStatus } from './picture';
 import { Tappable } from './tappable';
 import { Text } from './text';
 
@@ -144,10 +144,7 @@ function MoreButton({ open, onPress }: { open: boolean; onPress: () => void }) {
 
 /** The right picture, small and unlabelled; left out when it didn't load, as the heading names it. */
 function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: Renderings }) {
-  const [status, setStatus] = usePictureStatus(
-    assetOf(block.assetId, renderings)?.kind === 'image',
-    0,
-  );
+  const [status, setStatus] = usePictureStatus(!!imageOf(block.assetId, renderings), 0);
   if (status === 'failed') return null;
   return (
     <View style={styles.picture}>

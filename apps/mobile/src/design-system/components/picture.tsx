@@ -41,6 +41,12 @@ export function usePictureStatus(assetFound: boolean, attempt: number) {
   return [status, setStatus] as const;
 }
 
+/** The image asset a block names, if the renderings hold one. */
+export function imageOf(assetId: string, renderings: Renderings) {
+  const asset = assetOf(assetId, renderings);
+  return asset?.kind === 'image' ? asset : undefined;
+}
+
 /** Every file of a picture with its size, so expo-image picks the one that fits its box. */
 const sourcesOf = (image: ImageAsset) =>
   image.sources.map(({ url, width }) => ({
@@ -75,8 +81,7 @@ export function Picture({
   flush = false,
 }: PictureProps) {
   const { theme } = useUnistyles();
-  const asset = assetOf(block.assetId, renderings);
-  const image = asset?.kind === 'image' ? asset : undefined;
+  const image = imageOf(block.assetId, renderings);
   const ratio = aspectRatio ?? (image ? image.width / image.height : 4 / 3);
   const [width, setWidth] = useState(0);
   return (
@@ -129,7 +134,7 @@ function SlowChip() {
 
 const styles = StyleSheet.create((theme) => ({
   block: { gap: theme.space.sm, alignItems: 'flex-start' },
-  // At the largest text the picture runs to the card's edges (DS-03 8.3), as code does.
+  // At the largest text the picture runs to the card's edges, so it grows with the card (DS-03 8.3).
   edge: (outset: number) => ({ alignSelf: 'stretch', marginHorizontal: -outset }),
   opener: (flush: boolean) => ({
     alignSelf: 'stretch',
@@ -181,8 +186,7 @@ export function PictureBlock({
   const flush = useLargeText() && outset > 0;
   const [attempt, setAttempt] = useState(0);
   const [zooming, setZooming] = useState(false);
-  const asset = assetOf(block.assetId, renderings);
-  const image = asset?.kind === 'image' ? asset : undefined;
+  const image = imageOf(block.assetId, renderings);
   const [status, setStatus] = usePictureStatus(image !== undefined, attempt);
   const picture = (
     <Picture

@@ -284,7 +284,7 @@ describe('QuestionView (A11Y-02, DS-03 8.5)', () => {
     ).toBeTruthy();
   });
 
-  it.each<[string, Block]>([
+  it.each<[string, Block, string]>([
     [
       'a paragraph with a link',
       {
@@ -294,17 +294,24 @@ describe('QuestionView (A11Y-02, DS-03 8.5)', () => {
           { type: 'link', href: 'https://example.org', children: [text('this map')] },
         ],
       },
+      'Which river is on this map',
     ],
-    ['a picture', { type: 'image', assetId: 'nile', alt: 'A river' }],
-  ])('draws %s first after the heading, where it stays a stop of its own', async (_, first) => {
-    await view([first]);
-    expect(screen.getByRole('header', { name: 'Question 1 of 8. Geography.' })).toBeTruthy();
-    expect(inHeading()).toHaveLength(0);
-    expect(
-      screen.queryByRole('link', { name: 'this map' }) ??
-        screen.getByRole('button', { name: 'Reload picture' }),
-    ).toBeTruthy();
-  });
+    ['a picture', { type: 'image', assetId: 'nile', alt: 'A river' }, 'A river'],
+  ])(
+    'draws %s after the heading, its own stop, the heading still saying it',
+    async (_, first, words) => {
+      await view([first]);
+      // The landing reads the heading, so it says the question even when it can't hold it.
+      expect(
+        screen.getByRole('header', { name: `Question 1 of 8. Geography. ${words}` }),
+      ).toBeTruthy();
+      expect(inHeading()).toHaveLength(0);
+      expect(
+        screen.queryByRole('link', { name: 'this map' }) ??
+          screen.getByRole('button', { name: 'Reload picture' }),
+      ).toBeTruthy();
+    },
+  );
 });
 
 describe('Blocks (§11.3)', () => {
@@ -476,6 +483,17 @@ describe('Blocks (§11.3)', () => {
     );
     expect(screen.getByLabelText('List, 1 item. 1.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'A map' })).toBeTruthy();
+  });
+
+  it('hides a bullet beside a link when it has nothing to say', async () => {
+    const item = { children: [link('https://example.org', 'A map')] };
+    await render(
+      <Blocks blocks={[{ type: 'list', ordered: false, items: [item, item] }]} renderings={none} />,
+    );
+    const bullets = screen.getAllByText('•');
+    expect(bullets).toHaveLength(1);
+    expect(bullets[0]?.props.accessibilityLabel).toBe('List, 2 items.');
+    expect(screen.getAllByText('•', { includeHiddenElements: true })).toHaveLength(2);
   });
 
   it.each<[Block, string]>([
