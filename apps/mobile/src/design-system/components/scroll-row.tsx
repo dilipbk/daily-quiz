@@ -4,6 +4,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -24,10 +25,9 @@ export function ScrollRow({ ink, contentWidth, children }: PropsWithChildren<Scr
   const content = contentWidth ?? measured;
   const offset = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
-    offset.value = event.contentOffset.x;
+    offset.set(event.contentOffset.x);
   });
   const share = viewport > 0 && content > viewport ? viewport / content : 1;
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value * share }] }));
   return (
     <View style={styles.row}>
       <Animated.ScrollView
@@ -44,11 +44,25 @@ export function ScrollRow({ ink, contentWidth, children }: PropsWithChildren<Scr
       >
         {children}
       </Animated.ScrollView>
-      {share < 1 && (
-        <View testID="scroll-indicator" style={styles.track(ink)}>
-          <Animated.View style={[styles.thumb(ink, share), thumb]} />
-        </View>
-      )}
+      {share < 1 && <Indicator ink={ink} share={share} offset={offset} />}
+    </View>
+  );
+}
+
+// Its own component, so it takes the current theme when it appears (FE-24).
+function Indicator({
+  ink,
+  share,
+  offset,
+}: {
+  ink?: string;
+  share: number;
+  offset: SharedValue<number>;
+}) {
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() * share }] }));
+  return (
+    <View testID="scroll-indicator" style={styles.track(ink)}>
+      <Animated.View style={[styles.thumb(ink, share), thumb]} />
     </View>
   );
 }

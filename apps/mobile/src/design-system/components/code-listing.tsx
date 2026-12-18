@@ -62,7 +62,6 @@ function Tokens({ tokens }: { tokens: readonly Token[] }) {
  * hangs and starts with ↪, so it can't be read as the language's own indent. Read as one line.
  */
 function WrappedLine({ tokens, index }: { tokens: readonly Token[]; index: number }) {
-  const { t } = useTranslation();
   const [rows, setRows] = useState<Token[][]>();
   const indent = useWindowDimensions().fontScale * hangWidth;
   const words = tokens.map(({ text }) => text).join('');
@@ -75,11 +74,7 @@ function WrappedLine({ tokens, index }: { tokens: readonly Token[]; index: numbe
       {rows && rows.length > 1 ? (
         rows.map((row, at) => (
           <View key={at} style={at > 0 && { paddingStart: indent }}>
-            {at > 0 && (
-              <Text variant="code" style={[styles.comment, { position: 'absolute', start: 0 }]}>
-                {t('code.continued')}
-              </Text>
-            )}
+            {at > 0 && <Continued />}
             <Text variant="code" android_hyphenationFrequency="none">
               <Tokens
                 tokens={row.map((token) => ({
@@ -157,6 +152,16 @@ export function CodeListing({ block, renderings, outset }: CodeListingProps) {
   );
 }
 
+// Its own component, so it takes the current theme when it appears (FE-24).
+function Continued() {
+  const { t } = useTranslation();
+  return (
+    <Text variant="code" style={[styles.comment, styles.mark]}>
+      {t('code.continued')}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create((theme) => ({
   code: (large: boolean, outset: number) => ({
     marginHorizontal: large ? -outset : 0,
@@ -172,4 +177,5 @@ const styles = StyleSheet.create((theme) => ({
   string: { color: theme.colors.codeString },
   number: { color: theme.colors.codeNumber },
   comment: { color: theme.colors.textSecondary, fontStyle: 'italic' },
+  mark: { position: 'absolute', start: 0 },
 }));

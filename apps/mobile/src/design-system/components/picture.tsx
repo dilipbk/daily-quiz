@@ -71,7 +71,6 @@ export function Picture({
   attempt,
   aspectRatio,
 }: PictureProps) {
-  const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const asset = assetOf(block.assetId, renderings);
@@ -103,18 +102,24 @@ export function Picture({
           }}
         />
       )}
-      {status === 'slow' && (
-        <View style={styles.chip}>
-          <Text variant="caption" weight={700} color={theme.colors.textPrimary}>
-            {t('picture.slow')}
-          </Text>
-        </View>
-      )}
+      {status === 'slow' && <SlowChip />}
       {status === 'failed' && (
         <Text variant="footnote" color={theme.colors.textSecondary}>
           {block.alt}
         </Text>
       )}
+    </View>
+  );
+}
+
+// Its own component, so it takes the current theme when it appears (FE-24).
+function SlowChip() {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.chip}>
+      <Text variant="caption" weight={700}>
+        {t('picture.slow')}
+      </Text>
     </View>
   );
 }
