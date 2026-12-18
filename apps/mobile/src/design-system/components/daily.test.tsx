@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 
-import { ResultMarks, ResultSummary } from '.';
+import { DailyCard, ResultMarks, ResultSummary } from '.';
 import '../../lib/i18n';
 import { setFontScale } from '../../set-font-scale';
 
@@ -44,4 +44,24 @@ describe('ResultSummary (RES-01)', () => {
     await summary(undefined);
     expect(screen.queryByText('Streak')).toBeNull();
   });
+});
+
+describe('DailyCard (A11Y-03)', () => {
+  const order = () => JSON.stringify(screen.toJSON());
+
+  it.each([
+    { fontScale: 1, playFirst: false },
+    { fontScale: 3.2, playFirst: true },
+  ])(
+    'at text size $fontScale, reads Play before the length: $playFirst',
+    async ({ fontScale, playFirst }) => {
+      setFontScale(fontScale);
+      await render(
+        <DailyCard state="available" domains={['geography', 'science']} onPlay={() => undefined} />,
+      );
+      const play = order().indexOf("Play today's quiz");
+      const length = order().indexOf('2 questions');
+      expect(play < length).toBe(playFirst);
+    },
+  );
 });

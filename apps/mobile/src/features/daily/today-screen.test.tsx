@@ -25,6 +25,12 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: () => Promise.resolve(),
 }));
 
+let mockZone: string | undefined;
+jest.mock('../../lib/local-day', () => {
+  const actual = jest.requireActual<typeof import('../../lib/local-day')>('../../lib/local-day');
+  return { ...actual, deviceZone: () => mockZone ?? actual.deviceZone() };
+});
+
 const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
@@ -72,6 +78,7 @@ beforeEach(() => {
   setScenario('newPlayer');
 });
 afterEach(async () => {
+  mockZone = undefined;
   await act(() => {
     focusManager.setFocused(undefined);
   });
@@ -108,6 +115,26 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
     await wait(60_000);
     expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
+  });
+
+  it('offline, shows the countdown, and leaves out the streak it cannot load', async () => {
+    setScenario('offline');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByText('7 hr, 42 min')).toBeTruthy();
+    expect(screen.getByText('Today: 2 of 3 correct')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Streak/)).toBeNull();
+  });
+
+  it('offers the next daily when a flight east moves the date on', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    mockZone = 'Pacific/Kiritimati';
+    await act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
   });
 
   it('says nothing when the date turns while another screen covers Today', async () => {
