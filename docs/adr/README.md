@@ -69,6 +69,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0124 | BE-13b (in use) |
 | 0125 | BE-25 (in use) |
 | 0126 | FE-02c (in use) |
+| 0127 | FE-04b (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -291,3 +292,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0126 | A duration is written by an ICU message per form, with `Intl` writing the numbers and plurals, because Hermes on iOS lacks `Intl.DurationFormat` and writes unit numbers wrongly |
+
+## Typed answers, ordering and keys (FE-04b)
+
+| ADR | Decision |
+|---|---|
+| 0127 | `react-native-keyboard-controller` keeps the pinned answers above the keyboard; `expo-key-event`, one listener in the question screen, gives the §9.2 keys; the typed answer is React Native's `TextInput` on both platforms |

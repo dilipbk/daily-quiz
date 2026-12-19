@@ -33,6 +33,8 @@ export function ScrollRow({ ink, contentWidth, children }: PropsWithChildren<Scr
       <Animated.ScrollView
         testID="scroll-row"
         horizontal
+        // A keyboard stop, so the arrow keys can scroll it (A11Y-11, DS-03 8.5).
+        focusable={share < 1}
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}
         onLayout={({ nativeEvent }) => {
