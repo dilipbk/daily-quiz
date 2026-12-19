@@ -97,13 +97,13 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
-| A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c | todo |
+| A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c | built |
 | A11Y-02 | Focus moves to the question; result spoken once | FE-02b, FE-03 | todo |
 | A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
 | A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
-| A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | built |
 | A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23, FE-24 | todo |
-| A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | built |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
 | A11Y-09 | Alternatives to drag | FE-04 | todo |
 | A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | built |
@@ -115,7 +115,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
 | L10N-03 | Language follows the device, with an override | FE-01, FE-20 | todo |
 | L10N-06 | Region tags on questions | CT-02, BE-13 | built |
-| L10N-09 | `Intl` formatting | FE-01, FE-02c | todo |
+| L10N-09 | `Intl` formatting | FE-01, FE-02c | built |
 | L10N-11 | Launch in English | CT-06, REL-01 | todo |
 
 ## Offline, security and privacy (spec §16, §17)
