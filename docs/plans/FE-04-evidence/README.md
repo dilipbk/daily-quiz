@@ -101,9 +101,61 @@ Driven with `adb shell input keyevent`. The focused node was read from `uiautoma
 - The digit and arrow keys no longer reach `expo-key-event`, which hears keys only while nothing has focus.
 - Enter presses Leave quiz.
 
-This happened three times in this pass. Fixing it means moving focus from JavaScript to Next question or to the moved row. React Native 0.88 does that only behind the `enableImperativeFocus` feature flag. That flag also gates a scroll view's `onFocus`, which the 3 pt scroll-row ring needs. It goes to the PM for a ruling.
+This happened three times in this pass. It is fixed below, without `enableImperativeFocus` (ADR 0127).
 
-Not run on Android: the arrow keys on a selected row, dark mode and the largest text on the new screens, and TalkBack. The first emulator ran out of storage and was replaced.
+## PR #206 review fixes: device evidence (2026-12-20)
+
+Same builds and fake server, Metro reloaded with the fixes. Each run started from a fresh launch.
+
+**Focus after a view goes (S1): fixed.** Android emulator with the hardware keyboard on, keys sent with `adb shell input keyevent`:
+
+| Case | Keys | Focus afterwards | Next Enter |
+|---|---|---|---|
+| Question 1, a tile reached by Tab | Tab to Pacific Ocean, Enter | the listener's view | opens Question 2 |
+| Questions 2 and 3 | `1` Enter Enter; `2` Enter Enter | the listener's view | open Questions 3 and 4 |
+| Question 4, the typed field | `7`, Enter | the listener's view | opens Question 5 |
+| Question 6, a keyboard place | Tab to The Berlin Wall falls, Enter; Tab to row 4, Enter | "The Berlin Wall falls, 4 of 4", the moved row (`android-ordering-keyboard-place-keeps-focus.jpg`) | — |
+
+- A second place of the same row from the keyboard kept the focus on it again ("3 of 4").
+- A place by touch draws no focus ring on the row.
+- After a tap selects a row, the arrow keys move it: Apollo 11 went from 3 to 1, and a third ArrowUp did nothing.
+
+**The listener and TalkBack (S2): fixed.** Without a screen reader, `uiautomator dump` shows the listener's view as a full-screen focusable `LinearLayout` under `android:id/content`. With TalkBack on and the app relaunched, `dumpsys activity top` shows no such view. The one full-screen focusable left is the development client's tools overlay, which a release build does not have.
+
+**TalkBack, as far as it could be driven.** TalkBack's own gestures and actions menu can't be sent from `adb`, whose touches skip explore-by-touch.
+
+- The ordering hint reads "Use the actions Move up and Move down to change the order."
+- After a move, TalkBack's focus is on the moved row (`android-talkback-ordering-after-move.jpg`).
+- Arriving at Question 6 after a tap on Next question, TalkBack's focus was on Leave quiz. This was seen once and not looked into.
+
+**The keyboard through the reveal (S4).** The keyboard stays up through `locked` and `revealing` and closes as the explanation shows:
+
+- Android, dark mode, the largest text (font scale 2.0), on-screen keyboard (`android-type-answer-dark-largest-keyboard-reveal-explaining.jpg`): typing, then the reveal with the keyboard up, then the explanation with it down. `dumpsys input_method` reads `mInputShown=false` at the explanation.
+- iOS simulator, Question 7, on-screen keyboard: `explaining` at 1797707908479 ms, `keyboardWillHide` 5 ms later. No hide before it.
+- Two defects found and fixed on the way. At the largest text, the first tap on Check answer only closed the keyboard (now `keyboardShouldPersistTaps="handled"`). And on Android the keyboard stayed up over the explanation, because React Native's `blur` reached the field after it was deleted (`Unable to find viewState for tag 824 for commandId blur`). It now closes with `KeyboardController.dismiss()` as `revealing` exits.
+
+**Dark mode and the largest text on ordering (B1).** Tap to select and tap to place work, and the rows wrap (`android-ordering-dark-largest-tap-place.jpg`).
+
+**iOS accessibility tree (B1).**
+
+- Question 4: a TextField "Your answer", and Check answer disabled while the field is empty.
+- Ordering rows read "The Berlin Wall falls, 1 of 4"; a selected row reads "…, Selected to move" with the Selected trait. After a place the labels follow the new order.
+- A wrong order's heading reads "Incorrect. The answer is …".
+- The simulator tool does not list custom actions, so Move up and Move down were not seen there.
+
+**Departures from DS-04 4.2, listed for the PM.**
+
+- No dashed drop target while a row is dragged.
+- Under Reduce Motion, rows move with no 150 ms fade.
+- No selection haptic when a row is picked up or moved by an action, so no 100 ms haptic limit either.
+- The scroll row's focus shows the platform's highlight, not the 3 pt brand ring (ADR 0127).
+
+**Not done or not verified.**
+
+- Hardware keys on iOS: the simulator tool's typing is not a hardware key event.
+- VoiceOver; TalkBack's gestures and actions menu.
+- Full Keyboard Access on iOS, and the arrow keys scrolling the scroll row on iOS.
+- Esc in the typed field on the web: changed, not run.
 
 ## Owner's device pass (FE-04b)
 

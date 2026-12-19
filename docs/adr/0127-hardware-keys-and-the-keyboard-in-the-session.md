@@ -57,8 +57,23 @@ The research is in [`docs/research/FE-04b-keyboard-libraries.md`](../research/FE
 
 - Two native modules are added, so a new development build is needed. Expo Go was already unusable.
 - `jest-setup.ts` mocks both libraries. A test presses a key by calling the mocked listener.
-- The scroll row (DS-03 8.5) becomes `focusable` when it scrolls, so it is a keyboard stop. React Native 0.88 reports no focus for a scroll view on either platform, so the 3 pt brand ring cannot be drawn from JavaScript. The platform's own focus highlight shows instead. Whether that meets DS-03 8.5 is for the PM to rule. The alternative is a native focus view.
+- The scroll row (DS-03 8.5) becomes `focusable` when it scrolls, so it is a keyboard stop. React Native 0.88 reports no focus for a scroll view on either platform, so the 3 pt brand ring cannot be drawn from JavaScript. The platform's own focus highlight shows instead. The PM ruled this a departure from DS-03 8.5, kept until React Native turns imperative focus on by default.
+- **Focus after a view goes (PR #206 review).** On Android, when the focused view unmounts or moves, focus falls to the first focusable view, Leave quiz, and the next Enter left the quiz. The listener's view hears keys only while it holds the focus. The app now does three things:
+  - The question screen restarts the listener (`stopListening`, then `startListening`) each time the explanation shows. The new view takes the focus. Stop comes first, because a second start leaves the first view behind.
+  - A row placed from the keyboard takes the focus back with `hasTVPreferredFocus`. A row placed by touch does not, because on Android that prop also draws the focus ring in touch mode.
+  - After every move, the moved row takes the screen reader's focus (`focusOn`).
+- **`enableImperativeFocus` declined.** This decision's revisit trigger fired: the device pass showed lost keys after a focused view went. React Native 0.88 can move focus from JavaScript only behind that feature flag. The PM said no, for three reasons:
+  - Its release stage is `none`.
+  - It needs native setup.
+  - It changes `focus()` and `blur()` for every view in the app.
+- **No listener while a screen reader runs.** On Android the listener's view is a full-screen focusable `LinearLayout`, which TalkBack would stop on as an empty element. The question screen does not listen while a screen reader runs. A screen reader user moves with the screen reader's own keys.
+- **The re-arm waits for `explaining`, not `revealing`.** Through `revealing` the field still holds the focus, so that the keyboard stays up (DS-04 decision 32). Taking the focus then would close the keyboard.
+- **The keyboard through the reveal (DS-04 decision 32).** The field stays mounted, out of sight, until the explanation. On Android, `editable={false}` and a disabled accessibility state on a focused field each close the keyboard. So while the answer is checked, the field hides its caret and ignores typing in JavaScript instead.
+- **The keyboard closes in the session machine.** `KeyboardController.dismiss()` runs as `revealing` exits. React Native's `Keyboard.dismiss()` does not work here on Android: its `blur` command reaches the field after Fabric has deleted it, and the keyboard stays up over the explanation.
+- **Scrolling answers take taps.** At the accessibility text sizes the answers scroll with the question, so the scroll view uses `keyboardShouldPersistTaps="handled"`. Without it, the first tap on Check answer only closed the keyboard.
+- **The web listener hears the whole page.** On the web, keys are ignored while a text field has the focus, so Esc in the typed field does not leave the quiz.
+- `expo-key-event` is pinned at exactly 1.9.0. The restart depends on how its native `startListening` and `stopListening` add and remove the view.
 - Revisit:
   - if React Native turns on its own key events;
-  - if `@expo/ui` gains a universal field with a length cap;
-  - if a device pass shows that `expo-key-event` loses keys while a button has focus on Android.
+  - if React Native turns imperative focus on by default: then drop the listener restart and `hasTVPreferredFocus`, and draw the scroll row's 3 pt ring;
+  - if `@expo/ui` gains a universal field with a length cap.
