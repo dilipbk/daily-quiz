@@ -71,7 +71,8 @@ export function Tappable({
 
   return (
     <Pressable
-      accessibilityRole={role}
+      // Android has listitem only as a `role`; as an accessibilityRole it crashes the view.
+      {...(role === 'listitem' ? { role } : { accessibilityRole: role })}
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled, busy: !!busy, expanded, selected }}
