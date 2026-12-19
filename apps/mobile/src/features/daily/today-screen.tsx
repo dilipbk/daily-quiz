@@ -54,6 +54,28 @@ function Available({ session }: { session: GlobalDailySession }) {
   );
 }
 
+/**
+ * The local day, held across midnight while a touch is down, so a tap never lands on a control
+ * that just moved (DS-04 §4.3 decision 6). Spread `touch` onto the screen's scroll view.
+ */
+function useDayAfterTouch() {
+  const day = useLocalDay();
+  const [held, setHeld] = useState<typeof day>();
+  const release = () => {
+    setHeld(undefined);
+  };
+  return {
+    ...(held && held.date !== day.date ? held : day),
+    touch: {
+      onTouchStart: () => {
+        setHeld(day);
+      },
+      onTouchEnd: release,
+      onTouchCancel: release,
+    },
+  };
+}
+
 /** A ref the screen reader lands on each time Today comes into view while `active`. */
 function useLandingOnFocus(active: boolean) {
   const ref = useRef<HostInstance>(null);
@@ -115,7 +137,7 @@ function Finished({
  */
 export function TodayScreen() {
   const { t } = useTranslation();
-  const { date, minutesLeft } = useLocalDay();
+  const { date, minutesLeft, touch } = useDayAfterTouch();
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
   const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
@@ -147,6 +169,7 @@ export function TodayScreen() {
       contentInsetAdjustmentBehavior="automatic"
       style={styles.root}
       contentContainerStyle={styles.content}
+      {...touch}
     >
       <OfflineNotice />
       <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>

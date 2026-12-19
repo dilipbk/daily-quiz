@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { focusManager } from '@tanstack/react-query';
-import { act } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
@@ -152,6 +152,21 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.queryByText('Less than 1 min')).toBeNull();
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
     await wait(60_000);
+    expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
+  });
+
+  it('keeps the card under a press held across midnight, then changes it (DS-04 4.3)', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    const seeResult = screen.getByRole('button', { name: "See today's result" });
+    await fireEvent(seeResult, 'touchStart');
+    await wait(60_000);
+    await wait(20);
+    expect(screen.getByText('Less than 1 min')).toBeTruthy();
+    expect(announced).not.toHaveBeenCalled();
+    await fireEvent(seeResult, 'touchEnd');
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
     expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
   });
 
