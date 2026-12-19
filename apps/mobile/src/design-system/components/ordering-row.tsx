@@ -8,14 +8,17 @@ import { StyleSheet, useUnistyles, type UnistylesThemes } from 'react-native-uni
 import { useChromeSize, useLargeText } from '../use-large-text';
 import { Blocks, wordsOf } from './blocks';
 import { Icon } from './icon';
-import { Tappable, type TappablePreview } from './tappable';
+import { Tappable, type TappablePreview, type TappableProps } from './tappable';
 import { Text } from './text';
 
 /** `picked` is under a finger; `selected` waits for the tap on its new place (DS-04 4.2). */
 export type OrderingRowState =
   'idle' | 'picked' | 'selected' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
 
-export interface OrderingRowProps {
+export interface OrderingRowProps extends Pick<
+  TappableProps,
+  'ref' | 'takeFocus' | 'onFocusChange'
+> {
   blocks: readonly Block[];
   renderings: Renderings;
   /** From 1. */
@@ -61,6 +64,9 @@ export function OrderingRow({
   onPress,
   onMove,
   preview,
+  ref,
+  takeFocus,
+  onFocusChange,
 }: OrderingRowProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -112,6 +118,9 @@ export function OrderingRow({
       }}
       onPress={() => onPress?.()}
       preview={preview}
+      ref={ref}
+      takeFocus={takeFocus}
+      onFocusChange={onFocusChange}
       style={[styles.tile(bg), styles.edge(state)]}
     >
       <View style={[styles.start, large && result && styles.under]}>

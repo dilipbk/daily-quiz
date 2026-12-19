@@ -146,7 +146,9 @@
       "fieldLabel": "Your answer",
       "charsLeft": "{count, plural, =0 {0 characters left. An answer can be up to {max, number} characters.} one {# character left} other {# characters left}}",
       "fullAnswer": "The full answer is {answer}.",
-      "typoAccepted": "Accepted with a typo. It’s spelled {answer}."
+      "typoAccepted": "Accepted with a typo. It’s spelled {answer}.",
+      "announceAlias": "Correct. The full answer is {answer}.",
+      "announceTypo": "Correct, with a typo. It’s spelled {answer}."
     },
     "error": {
       "title": "We couldn't load this quiz",

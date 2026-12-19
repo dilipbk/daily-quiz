@@ -1,25 +1,41 @@
 import { useKeyEventListener } from 'expo-key-event';
 import { useEffect, useEffectEvent, useState } from 'react';
+import { Platform } from 'react-native';
 
 type KeyHandler = (key: string) => void;
 
 const handlers = new Set<KeyHandler>();
 let keyboardSeen = false;
 
+// On the web the listener hears the whole page: Esc typed in a field would leave the quiz.
+const typingOnWeb = () =>
+  Platform.OS === 'web' && document.activeElement instanceof HTMLInputElement;
+
 /**
  * The one native key listener, held by the question screen: the library's listener is global,
  * and a second one unmounting would stop the first. Keys are named as `KeyboardEvent.code` is:
  * `Digit1`, `Enter`, `Escape`, `Space`, `ArrowUp` (§9.2, A11Y-11).
+ *
+ * It hears keys only while its view has the focus, so it takes the focus back each time
+ * `takeFocus` turns true (ADR 0127).
  */
-export function useKeyListener() {
-  useKeyEventListener(
+export function useKeyListener(on: boolean, takeFocus: boolean) {
+  const { startListening, stopListening } = useKeyEventListener(
     (event) => {
-      if (event.eventType !== 'press') return;
+      if (event.eventType !== 'press' || typingOnWeb()) return;
       keyboardSeen = true;
       for (const handler of handlers) handler(event.key);
     },
-    { preventReload: true },
+    { preventReload: true, listenOnMount: on },
   );
+  const restart = useEffectEvent(() => {
+    // Stop first: a second start leaves the first view behind.
+    stopListening();
+    startListening();
+  });
+  useEffect(() => {
+    if (on && takeFocus) restart();
+  }, [on, takeFocus]);
 }
 
 /** Called with each hardware key pressed while this is mounted. */

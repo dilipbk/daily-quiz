@@ -8,6 +8,7 @@ import RootLayout, { unstable_settings } from '../../app/_layout';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
+import { KeyboardController } from 'react-native-keyboard-controller';
 
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import PlayRoute from '../../app/play/[sessionId]';
@@ -16,6 +17,7 @@ import { queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
+import { keyEvents, pressKey } from '../../../test-support/keys';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -163,7 +165,11 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(screen.getByRole('header', { name: /^Question 7 of 8\./ })).toBeTruthy();
     await type('garcia marquez');
     await wait(750);
-    expect(screen.getByRole('header', { name: 'Correct. Gabriel García Márquez.' })).toBeTruthy();
+    // Accepted as an alias: the explanation says so, and the heading reads it (DS-04 33).
+    expect(
+      screen.getByRole('header', { name: 'Correct. The full answer is Gabriel García Márquez.' }),
+    ).toBeTruthy();
+    expect(screen.getByText('The full answer is Gabriel García Márquez.')).toBeTruthy();
     await tap('Next question');
     await wait(300);
 
@@ -376,6 +382,81 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Pacific Ocean');
     await wait(750);
     expect(JSON.stringify(page.toJSON())).not.toContain('Next question');
+  });
+
+  it('lets a tap on the answers count while the keyboard is up, not only close it (DS-04)', async () => {
+    setFontScale(3.2);
+    await openQuiz();
+    expect(screen.getByTestId('question-page').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+});
+
+describe('the keys on a question (§9.2, A11Y-11)', () => {
+  const question = (n: number) =>
+    screen.getByRole('header', { name: new RegExp(`^Question ${String(n)} of 8`) });
+
+  it('Enter goes on only from the explanation, and Esc leaves', async () => {
+    await openQuiz();
+    await pressKey('Enter');
+    await wait(750);
+    expect(question(1)).toBeTruthy();
+    await tap('Pacific Ocean');
+    await wait(750);
+    await pressKey('Enter');
+    await wait(300);
+    expect(question(2)).toBeTruthy();
+    await pressKey('Escape');
+    expect(screen).toHavePathname('/');
+  });
+
+  it('takes the key focus back as each explanation shows', async () => {
+    const { startListening, stopListening } = keyEvents();
+    await openQuiz();
+    expect(stopListening).not.toHaveBeenCalled();
+    await tap('Pacific Ocean');
+    await wait(750);
+    expect(stopListening).toHaveBeenCalledTimes(1);
+    expect(startListening).toHaveBeenCalledTimes(1);
+    // A second start without a stop would leave the first listener's view behind.
+    expect(stopListening.mock.invocationCallOrder[0]).toBeLessThan(
+      startListening.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('closes the keyboard as the explanation shows, while the field is still there to let it go (DS-04 decision 32)', async () => {
+    await openQuiz();
+    for (const answer of ['Pacific Ocean', 'True', /^Picture 2/]) {
+      await tap(answer);
+      await wait(750);
+      await tap('Next question');
+      await wait(300);
+    }
+    const fieldAtDismiss: boolean[] = [];
+    const dismiss = jest.mocked(KeyboardController.dismiss).mockClear();
+    dismiss.mockImplementation(() => {
+      fieldAtDismiss.push(
+        screen.queryByLabelText('Your answer', { includeHiddenElements: true }) !== null,
+      );
+      return Promise.resolve();
+    });
+    await type('7');
+    await wait(700);
+    expect(dismiss).not.toHaveBeenCalled();
+    await wait(50);
+    expect(screen.getByRole('button', { name: 'Next question' })).toBeTruthy();
+    // Android hides the keyboard only from the field that holds it.
+    expect(fieldAtDismiss).toEqual([true]);
+  });
+
+  it('does not listen while a screen reader runs, as its view would be a stop', async () => {
+    const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    const { useKeyEventListener, startListening } = keyEvents();
+    await openQuiz();
+    expect(useKeyEventListener.mock.lastCall?.[1]).toMatchObject({ listenOnMount: false });
+    await tap('Pacific Ocean');
+    await wait(750);
+    expect(startListening).not.toHaveBeenCalled();
+    reader.mockRestore();
   });
 });
 

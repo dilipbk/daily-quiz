@@ -18,6 +18,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { Button, ExplanationPanel, QuestionView } from '../../design-system/components';
 import { useLargeText } from '../../design-system/use-large-text';
 import { domainOf, type Category } from '../../lib/domains';
+import { useScreenReader } from '../../lib/a11y/use-screen-reader';
 import { useKey, useKeyListener } from '../../lib/keys';
 import { rendererOf } from '../../question-types';
 import { LeaveHeader } from './leave-header';
@@ -53,7 +54,10 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
     if (last) onFinish(answers);
     else send({ type: 'NEXT' });
   };
-  useKeyListener();
+  const screenReader = useScreenReader();
+  // Off with a screen reader: on Android the listener's view is an empty stop (ADR 0127). Back
+  // at each explanation: Android gives a vanished answer's focus to Leave quiz, where Enter leaves.
+  useKeyListener(!screenReader, explaining);
   // Enter goes on and Esc leaves; the answers take their own keys (§9.2, A11Y-11).
   useKey((key) => {
     if (key === 'Escape') onLeave();
@@ -87,6 +91,8 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
         key={item.id}
         ref={scroll}
         testID="question-page"
+        // At large text the answers scroll here: a tap on them must count, not only close the keyboard.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, onePage && !explaining && styles.toTheEdge]}
       >
         <QuestionView
@@ -101,6 +107,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
             correct={given?.grade.status === 'correct'}
             answer={renderer.answerText(item)}
             picture={renderer.answerPicture?.(item)}
+            note={given && renderer.answerNote?.(item, given.answer, tunables)}
             {...item.explanation}
             onLayout={showResult}
             style={!onePage && styles.low}

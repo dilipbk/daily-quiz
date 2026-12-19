@@ -6,24 +6,16 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { pressKey } from '../../test-support/keys';
 import { rendererOf } from '.';
 import '../lib/i18n';
 import { useKeyListener } from '../lib/keys';
 import { setFontScale } from '../set-font-scale';
 
 function KeyListener() {
-  useKeyListener();
+  useKeyListener(true, false);
   return null;
 }
-
-/** A hardware key, as the native listener reports it. */
-const pressKey = (key: string) =>
-  act(() => {
-    const { useKeyEventListener } = jest.requireMock<{
-      useKeyEventListener: jest.Mock<(listener: (event: object) => void) => void>;
-    }>('expo-key-event');
-    useKeyEventListener.mock.lastCall?.[0]({ key, eventType: 'press' });
-  });
 
 const fixture = (type: string) => {
   const item = questionFixtures.find(({ question }) => question.type === type);
@@ -298,15 +290,19 @@ describe('type_answer (QT-03, QT-05)', () => {
   });
 
   it('keeps the text in a field that no longer takes typing while it is checked', async () => {
-    await play(painter, typed('van Gogh'));
-    expect(field().props.editable).toBe(false);
+    const { onSubmit } = await play(painter, typed('van Gogh'));
+    await fireEvent.changeText(field(), 'van Goghx');
+    await fireEvent(field(), 'submitEditing');
     expect(field().props.value).toBe('van Gogh');
+    expect(onSubmit).not.toHaveBeenCalled();
     expect(check()).toBeDisabled();
   });
 
   it('shows what was typed as the result, as text and not a control, and the full answer for an alias', async () => {
     await play(painter, typed('van Gogh'), true);
     expect(screen.queryByLabelText('Your answer')).toBeNull();
+    // Still there, out of sight and read-only, so the keyboard stays up (DS-04 decision 32).
+    expect(screen.getByLabelText('Your answer', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /van Gogh/ })).toBeNull();
     expect(screen.getByLabelText('Correct, your answer. van Gogh.')).toBeTruthy();
     expect(screen.getByText('The full answer is Vincent van Gogh.')).toBeTruthy();
@@ -315,6 +311,21 @@ describe('type_answer (QT-03, QT-05)', () => {
   it('says a typo was accepted, and how the answer is spelled', async () => {
     await play(painter, typed('Vincent van Goh'), true);
     expect(screen.getByText('Accepted with a typo. It’s spelled Vincent van Gogh.')).toBeTruthy();
+  });
+
+  it('gives the explanation the alias or typo line, and the words its heading reads', () => {
+    const { answerNote } = rendererOf(painter);
+    const note = (text: string) => answerNote?.(painter, typed(text), specMvpTunables);
+    expect(note('van Gogh')).toEqual({
+      line: 'The full answer is Vincent van Gogh.',
+      said: 'Correct. The full answer is Vincent van Gogh.',
+    });
+    expect(note('Vincent van Goh')).toEqual({
+      line: 'Accepted with a typo. It’s spelled Vincent van Gogh.',
+      said: 'Correct, with a typo. It’s spelled Vincent van Gogh.',
+    });
+    expect(note('vincent van gogh')).toBeUndefined();
+    expect(note('Claude Monet')).toBeUndefined();
   });
 
   it('adds no line for the first accepted answer, and gives the answer under a wrong one', async () => {
@@ -413,12 +424,63 @@ describe('ordering (QT-05, A11Y-09)', () => {
     expect(onSubmit.mock.calls).toEqual([[ordered(['flight', 'moon', 'wall', 'war'])]]);
   });
 
-  it('lets a selected row go at a second tap on it', async () => {
+  it('moves no row past either end by the arrow keys, and says nothing', async () => {
+    await play(item);
+    await fireEvent.press(row('The Berlin Wall falls'));
+    said.mockClear();
+    await pressKey('ArrowUp');
+    await fireEvent.press(row('The Berlin Wall falls'));
+    await fireEvent.press(row('The Second World War begins'));
+    said.mockClear();
+    await pressKey('ArrowDown');
+    expect(labels()).toEqual([
+      'The Berlin Wall falls, 1 of 4',
+      'The Wright brothers make the first powered flight, 2 of 4',
+      'Apollo 11 lands on the Moon, 3 of 4',
+      'The Second World War begins, 4 of 4, Selected to move',
+    ]);
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  it('lets a selected row go quietly at a second tap on it', async () => {
     await play(item);
     await fireEvent.press(row('Apollo 11 lands on the Moon'));
+    said.mockClear();
     await fireEvent.press(row('Apollo 11 lands on the Moon'));
     expect(screen.queryByText('Tap a place')).toBeNull();
     expect(labels()[2]).toBe('Apollo 11 lands on the Moon, 3 of 4');
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  it('keeps the keyboard on a row placed from the keyboard, and not after a tap', async () => {
+    await play(item);
+    const takesFocus = (name: string) => row(name).props.hasTVPreferredFocus as boolean;
+    await fireEvent.press(row('The Berlin Wall falls'));
+    await fireEvent.press(row('The Second World War begins'));
+    expect(takesFocus('The Berlin Wall falls')).toBe(false);
+    await fireEvent.press(row('The Berlin Wall falls'));
+    expect(takesFocus('The Berlin Wall falls')).toBe(false);
+    await fireEvent(row('Apollo 11 lands on the Moon'), 'focus');
+    await fireEvent.press(row('Apollo 11 lands on the Moon'));
+    expect(labels()[1]).toBe('The Berlin Wall falls, 2 of 4');
+    expect(takesFocus('The Berlin Wall falls')).toBe(true);
+  });
+
+  it('keeps the screen reader on a moved row, at every move', async () => {
+    const landedOn: unknown[] = [];
+    const focused = jest
+      .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+      .mockImplementation((element) => {
+        landedOn.push((element as unknown as { props: object }).props);
+      });
+    await play(item);
+    await act$('The Berlin Wall falls', 'moveDown');
+    await act$('The Berlin Wall falls', 'moveDown');
+    expect(landedOn).toEqual([
+      expect.objectContaining({ accessibilityLabel: 'The Berlin Wall falls, 2 of 4' }),
+      expect.objectContaining({ accessibilityLabel: 'The Berlin Wall falls, 3 of 4' }),
+    ]);
+    focused.mockRestore();
   });
 
   it('removes the moves once the order is sent, and keeps the order sent', async () => {

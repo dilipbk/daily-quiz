@@ -1,5 +1,5 @@
 import type { SessionQuestion } from '@repo/contracts';
-import { acceptedAs, maxResponseLength } from '@repo/quiz-engine';
+import { acceptedAs, maxResponseLength, type MvpTunables } from '@repo/quiz-engine';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -11,9 +11,11 @@ import {
   Button,
   Text,
   useAnswerInk,
+  type AnswerNote,
   type AnswerState,
 } from '../design-system/components';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
+import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 
 function typedOf({ question }: SessionQuestion) {
@@ -34,30 +36,48 @@ function Result({ text, state }: { text: string; state: AnswerState }) {
   );
 }
 
+const acceptance = (item: SessionQuestion, text: string, { type_answer }: MvpTunables) =>
+  acceptedAs(typedOf(item).key, text, item.locale, type_answer);
+
+/** Right by an alias or a typo: say so, and how the answer is spelled (DS-04 decision 33). */
+function noteOf(
+  item: SessionQuestion,
+  match: ReturnType<typeof acceptance>,
+): AnswerNote | undefined {
+  if (match !== 'alias' && match !== 'typo') return undefined;
+  const answer = answerOf(item);
+  return match === 'alias'
+    ? {
+        line: i18n.t('session.type.fullAnswer', { answer }),
+        said: i18n.t('session.type.announceAlias', { answer }),
+      }
+    : {
+        line: i18n.t('session.type.typoAccepted', { answer }),
+        said: i18n.t('session.type.announceTypo', { answer }),
+      };
+}
+
 function Revealed({
   item,
   text,
   tunables,
 }: { item: SessionQuestion; text: string } & Pick<AnswerZoneProps, 'tunables'>) {
-  const { t } = useTranslation();
-  const answer = answerOf(item);
-  const match = acceptedAs(typedOf(item).key, text, item.locale, tunables.type_answer);
+  const match = acceptance(item, text, tunables);
   if (!match) {
     return (
       <>
         <Result text={text} state="incorrect" />
-        <Result text={answer} state="revealed" />
+        <Result text={answerOf(item)} state="revealed" />
       </>
     );
   }
+  const note = noteOf(item, match);
   return (
     <>
       <Result text={text} state="correct" />
-      {match !== 'exact' && (
+      {note && (
         <Text variant="callout" weight={600}>
-          {t(match === 'alias' ? 'session.type.fullAnswer' : 'session.type.typoAccepted', {
-            answer,
-          })}
+          {note.line}
         </Text>
       )}
     </>
@@ -77,9 +97,15 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
   };
   return (
     <View style={styles.zone}>
-      {revealed && sent !== undefined ? (
-        <Revealed item={item} text={sent} tunables={tunables} />
-      ) : (
+      {revealed && sent !== undefined && <Revealed item={item} text={sent} tunables={tunables} />}
+      {/* Kept through the reveal, out of sight, so the keyboard stays up (DS-04 decision 32). */}
+      <View
+        // Never flattened: a new native parent would take the keyboard down.
+        collapsable={false}
+        style={revealed && styles.away}
+        importantForAccessibility={revealed ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={revealed}
+      >
         <AnswerField
           value={text}
           onChangeText={setDraft}
@@ -90,12 +116,22 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
           // With a screen reader the question is read first (A11Y-02).
           autoFocus={!screenReader}
         />
-      )}
+      </View>
       <Button label={t('session.check')} disabled={!ready} onPress={submit} />
     </View>
   );
 }
 
-export const typeAnswer: QuestionRenderer = { Answers, answerText: answerOf };
+export const typeAnswer: QuestionRenderer = {
+  Answers,
+  answerText: answerOf,
+  answerNote: (item, answer, tunables) =>
+    answer.type === 'type_answer'
+      ? noteOf(item, acceptance(item, answer.response.text, tunables))
+      : undefined,
+};
 
-const styles = StyleSheet.create((theme) => ({ zone: { gap: theme.space.md } }));
+const styles = StyleSheet.create((theme) => ({
+  zone: { gap: theme.space.md },
+  away: { position: 'absolute', opacity: 0 },
+}));

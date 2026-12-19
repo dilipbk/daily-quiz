@@ -1,7 +1,7 @@
 import type { SessionQuestion } from '@repo/contracts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { type HostInstance, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   LinearTransition,
@@ -24,6 +24,7 @@ import {
 } from '../design-system/components';
 import { useChromeSize, useLargeText } from '../design-system/use-large-text';
 import { announce } from '../lib/a11y/announce';
+import { focusOn } from '../lib/a11y/focus-on';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { haptics } from '../lib/haptics';
 import { useKey } from '../lib/keys';
@@ -198,8 +199,18 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const blocksOf = (id: string) => payload.items.find((row) => row.id === id)?.content ?? [];
   const words = (id: string) => wordsOf(blocksOf(id), item.renderings);
 
-  const move = (id: string, place: number, line: string) => {
+  // A moved row's view is taken out and put back, which drops both focuses: Android's would
+  // go to Leave quiz. The row takes them back (ADR 0127).
+  const [landing, setLanding] = useState<{ id: string; byKeyboard: boolean }>();
+  const keyboardOn = useRef<string>(undefined);
+  const rows = useRef(new Map<string, HostInstance>());
+  useEffect(() => {
+    if (!landing) return;
+    focusOn(rows.current.get(landing.id) ?? null);
+  }, [landing]);
+  const move = (id: string, place: number, line: string, byKeyboard = false) => {
     setDraft(moved(draft, id, place));
+    setLanding({ id, byKeyboard });
     announce(line);
   };
   const step = (id: string, by: -1 | 1) => {
@@ -217,6 +228,8 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const tap = (id: string) => {
     if (!selected) {
       setSelected(id);
+      // So the place that follows turns `takeFocus` on again.
+      setLanding(undefined);
       announce(t('session.ordering.selectedToMove', { item: words(id) }));
       return;
     }
@@ -227,6 +240,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
       selected,
       place,
       t('session.ordering.placed', { item: words(selected), place: place + 1, count }),
+      keyboardOn.current === id,
     );
   };
   const stateOf = (id: string, at: number): OrderingRowState => {
@@ -288,6 +302,15 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
               }}
               onMove={(by) => {
                 step(id, by);
+              }}
+              ref={(row) => {
+                if (row) rows.current.set(id, row);
+                else rows.current.delete(id);
+              }}
+              takeFocus={landing?.byKeyboard === true && landing.id === id}
+              onFocusChange={(focused) => {
+                if (focused) keyboardOn.current = id;
+                else if (keyboardOn.current === id) keyboardOn.current = undefined;
               }}
             />
           </DragRow>

@@ -51,6 +51,7 @@ export function AnswerField({
         accessibilityLabel={label}
         value={value}
         onChangeText={(text) => {
+          if (disabled) return;
           const after = maxLength - text.length;
           // Said as the count appears and at the cap, never on every key.
           if ((after <= COUNTED && left > COUNTED) || (after === 0 && left > 0)) {
@@ -69,7 +70,9 @@ export function AnswerField({
         autoComplete="off"
         spellCheck={false}
         importantForAutofill="no"
-        editable={!disabled}
+        // Not `editable={false}` or a disabled state: on Android either closes the keyboard,
+        // which stays up through the check and the reveal (DS-04 decision 32).
+        caretHidden={disabled}
         autoFocus={autoFocus}
         onFocus={() => {
           setFocused(true);

@@ -1,6 +1,7 @@
 import type { SessionQuestion } from '@repo/contracts';
 import type { Answer, MvpTunables, QuestionType } from '@repo/quiz-engine';
 import type { ImageBlock } from '@repo/content-blocks';
+import type { AnswerNote } from '../design-system/components';
 import type { ComponentType } from 'react';
 
 import { imageChoice } from './image-choice';
@@ -26,6 +27,12 @@ export interface QuestionRenderer {
   answerText: (item: SessionQuestion) => string;
   /** The right answer's picture, for a type whose answers are pictures. */
   answerPicture?: (item: SessionQuestion) => ImageBlock | undefined;
+  /** How a right answer was accepted, for the explanation, if that needs saying. */
+  answerNote?: (
+    item: SessionQuestion,
+    answer: Answer,
+    tunables: MvpTunables,
+  ) => AnswerNote | undefined;
 }
 
 // A type with no renderer fails the build (ADR 0020).

@@ -18,12 +18,19 @@ import { imageOf, Picture, usePictureStatus } from './picture';
 import { Tappable } from './tappable';
 import { Text } from './text';
 
+/** A line under the answer, and the words the heading reads in its place. */
+export interface AnswerNote {
+  line: string;
+  said: string;
+}
+
 export interface ExplanationPanelProps {
   correct: boolean;
   /** The right answer in words. */
   answer: string;
   /** The right picture, beside the answer: its words alone don't say which it was (DS-04 29). */
   picture?: ImageBlock;
+  note?: AnswerNote;
   blocks: readonly Block[];
   renderings: Renderings;
   sources: SessionQuestion['explanation']['sources'];
@@ -168,6 +175,7 @@ export function ExplanationPanel({
   correct,
   answer,
   picture,
+  note,
   blocks,
   renderings,
   sources,
@@ -182,7 +190,7 @@ export function ExplanationPanel({
   const result = correct ? 'correct' : 'incorrect';
   const ink = correct ? theme.colors.success : theme.colors.error;
   const [only] = sources.length === 1 ? sources : [];
-  const said = t(`explanation.${result}`, { answer });
+  const said = note?.said ?? t(`explanation.${result}`, { answer });
   const label = picture ? `${said} ${picture.alt}` : said;
   const headingRef = useLanding(label);
   return (
@@ -206,6 +214,11 @@ export function ExplanationPanel({
             {correct ? answer : t('explanation.answerIs', { answer })}
           </Text>
         </View>
+        {note && (
+          <Text variant="callout" weight={600}>
+            {note.line}
+          </Text>
+        )}
       </View>
       <Explanation blocks={blocks} renderings={renderings} />
       {only ? (
