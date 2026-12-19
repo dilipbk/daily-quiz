@@ -158,12 +158,19 @@ describe('Today after the daily (DLY-04)', () => {
   it('keeps the card under a press held across midnight, then changes it (DS-04 4.3)', async () => {
     await openAt(new Date(2026, 11, 18, 23, 59, 30));
     const seeResult = screen.getByRole('button', { name: "See today's result" });
-    await fireEvent(seeResult, 'touchStart');
+    const fingers = (count: number) => ({
+      nativeEvent: { touches: Array.from({ length: count }) },
+    });
+    await fireEvent(seeResult, 'touchStart', fingers(1));
     await wait(60_000);
+    await wait(20);
+    // A second finger after midnight, then the first lifts: the card stays.
+    await fireEvent(seeResult, 'touchStart', fingers(2));
+    await fireEvent(seeResult, 'touchEnd', fingers(1));
     await wait(20);
     expect(screen.getByText('Less than 1 min')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
-    await fireEvent(seeResult, 'touchEnd');
+    await fireEvent(seeResult, 'touchEnd', fingers(0));
     await wait(20);
     await wait(20);
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();

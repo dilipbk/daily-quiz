@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, type HostInstance, ScrollView } from 'react-native';
+import { AppState, type GestureResponderEvent, type HostInstance, ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { DailyCard, Text } from '../../design-system/components';
@@ -56,19 +56,19 @@ function Available({ session }: { session: GlobalDailySession }) {
 
 /**
  * The local day, held across midnight while a touch is down, so a tap never lands on a control
- * that just moved (DS-04 §4.3 decision 6). Spread `touch` onto the screen's scroll view.
+ * that just moved. Spread `touch` onto the screen's scroll view.
  */
 function useDayAfterTouch() {
   const day = useLocalDay();
   const [held, setHeld] = useState<typeof day>();
-  const release = () => {
-    setHeld(undefined);
+  const release = ({ nativeEvent }: GestureResponderEvent) => {
+    if (nativeEvent.touches.length === 0) setHeld(undefined);
   };
   return {
     ...(held && held.date !== day.date ? held : day),
     touch: {
       onTouchStart: () => {
-        setHeld(day);
+        setHeld((first) => first ?? day);
       },
       onTouchEnd: release,
       onTouchCancel: release,

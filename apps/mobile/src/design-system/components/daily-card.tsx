@@ -261,9 +261,7 @@ function Unlock(props: {
           onPress={onSeeResult}
         />
       }
-      art={(large) => (
-        <Mascot size={large ? 96 : 56} body={onFill} eyes={fill} pose="sleeping" />
-      )}
+      art={(large) => <Mascot size={large ? 96 : 56} body={onFill} eyes={fill} pose="sleeping" />}
     />
   );
 }

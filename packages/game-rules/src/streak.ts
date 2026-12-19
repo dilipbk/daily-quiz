@@ -164,9 +164,8 @@ export function nextMilestone(
  * (STK-02): the server's count, plus one when that date is later than the last one it counted.
  * Dates are `YYYY-MM-DD`, as the contracts carry them, so they compare as strings.
  *
- * shortcut: a day missed since `lastCreditedDate` (progress cached offline for two days or more)
- * still adds one, where the server restarts at 1 unless a freeze covers the gap. FE-07, which
- * sends the result and reads the server's count back, ends it.
+ * shortcut: after a missed day (progress cached offline) this still adds one where the server may
+ * restart at 1; it ends once a sent result brings the server's count back.
  */
 export function optimisticStreak(
   streak: { current: number; lastCreditedDate: string | null },
