@@ -4,6 +4,7 @@ import type { ImageBlock } from '@repo/content-blocks';
 import type { ComponentType } from 'react';
 
 import { imageChoice } from './image-choice';
+import { ordering } from './ordering';
 import { singleChoice } from './single-choice';
 import { trueFalse } from './true-false';
 import { typeAnswer } from './type-answer';
@@ -33,6 +34,7 @@ const renderers: Partial<Record<QuestionType, QuestionRenderer>> = {
   true_false: trueFalse,
   image_choice: imageChoice,
   type_answer: typeAnswer,
+  ordering,
 };
 
 export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];

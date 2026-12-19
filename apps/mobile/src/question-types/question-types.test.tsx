@@ -4,6 +4,7 @@ import { questionFixtures } from '@repo/contracts/fixtures';
 import { specMvpTunables, type Answer } from '@repo/quiz-engine';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { rendererOf } from '.';
 import '../lib/i18n';
@@ -20,13 +21,15 @@ async function play(item: SessionQuestion, given?: Answer, revealed = false) {
   if (!renderer) throw new Error(`No renderer for ${item.question.type}`);
   const onSubmit = jest.fn<(answer: Answer) => void>();
   const view = await render(
-    <renderer.Answers
-      item={item}
-      given={given}
-      revealed={revealed}
-      tunables={specMvpTunables}
-      onSubmit={onSubmit}
-    />,
+    <GestureHandlerRootView>
+      <renderer.Answers
+        item={item}
+        given={given}
+        revealed={revealed}
+        tunables={specMvpTunables}
+        onSubmit={onSubmit}
+      />
+    </GestureHandlerRootView>,
   );
   return { renderer, onSubmit, view };
 }
@@ -274,5 +277,135 @@ describe('type_answer (QT-03, QT-05)', () => {
     expect(screen.getByLabelText('Incorrect, your answer. Claude Monet.')).toBeTruthy();
     expect(screen.getByLabelText('Correct answer. Vincent van Gogh.')).toBeTruthy();
     expect(renderer.answerText(painter)).toBe('Vincent van Gogh');
+  });
+});
+
+describe('ordering (QT-05, A11Y-09)', () => {
+  const item = fixture('ordering');
+  const rows = () => screen.getAllByRole('listitem');
+  const labels = () => rows().map((row) => row.props.accessibilityLabel as string);
+  const row = (name: string) => screen.getByRole('listitem', { name: new RegExp(`^${name},`) });
+  const act$ = (name: string, actionName: string) =>
+    fireEvent(row(name), 'accessibilityAction', { nativeEvent: { actionName } });
+  const ordered = (order: string[]): Answer => ({ type: 'ordering', response: { order } });
+  let said: jest.SpiedFunction<typeof AccessibilityInfo.announceForAccessibility>;
+  beforeEach(() => {
+    said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  });
+  afterEach(() => {
+    said.mockRestore();
+  });
+
+  it('lists the rows as given, each with its place, under "Your order"', async () => {
+    await play(item);
+    // Not an accessible element itself, or iOS would hide the rows inside it.
+    expect(screen.getByLabelText('Your order').props.role).toBe('list');
+    expect(labels()).toEqual([
+      'The Berlin Wall falls, 1 of 4',
+      'The Wright brothers make the first powered flight, 2 of 4',
+      'Apollo 11 lands on the Moon, 3 of 4',
+      'The Second World War begins, 4 of 4',
+    ]);
+    expect(screen.getByText('Drag a row, or tap it and then tap its new place.')).toBeTruthy();
+  });
+
+  it('checks an untouched order as it stands (DS-04 decision 37)', async () => {
+    const { onSubmit } = await play(item);
+    await fireEvent.press(screen.getByRole('button', { name: 'Check answer' }));
+    expect(onSubmit.mock.calls).toEqual([[ordered(['wall', 'flight', 'moon', 'war'])]]);
+  });
+
+  it('offers Move up and Move down, never past either end, and says each move', async () => {
+    const { onSubmit } = await play(item);
+    const actions = () =>
+      rows().map((r) => (r.props.accessibilityActions as { label: string }[]).map((a) => a.label));
+    expect(actions()).toEqual([
+      ['Move down'],
+      ['Move up', 'Move down'],
+      ['Move up', 'Move down'],
+      ['Move up'],
+    ]);
+    await act$('The Berlin Wall falls', 'moveDown');
+    expect(said).toHaveBeenLastCalledWith('The Berlin Wall falls, moved down. Now 2 of 4.');
+    await act$('The Second World War begins', 'moveUp');
+    expect(said).toHaveBeenLastCalledWith('The Second World War begins, moved up. Now 3 of 4.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Check answer' }));
+    expect(onSubmit.mock.calls).toEqual([[ordered(['flight', 'wall', 'war', 'moon'])]]);
+  });
+
+  it('moves a row by a tap on it, then a tap on its new place', async () => {
+    const { onSubmit } = await play(item);
+    await fireEvent.press(row('The Berlin Wall falls'));
+    expect(row('The Berlin Wall falls').props.accessibilityLabel).toBe(
+      'The Berlin Wall falls, 1 of 4, Selected to move',
+    );
+    expect(said).toHaveBeenLastCalledWith('The Berlin Wall falls, selected to move.');
+    expect(screen.getByText('Now tap the place for The Berlin Wall falls.')).toBeTruthy();
+    expect(screen.getByText('Tap a place')).toBeTruthy();
+    expect(row('Apollo 11 lands on the Moon').props.accessibilityHint).toBe(
+      'Double tap to put The Berlin Wall falls here.',
+    );
+    await fireEvent.press(row('The Second World War begins'));
+    expect(said).toHaveBeenLastCalledWith('The Berlin Wall falls, now 4 of 4.');
+    expect(screen.queryByText('Tap a place')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Check answer' }));
+    expect(onSubmit.mock.calls).toEqual([[ordered(['flight', 'moon', 'war', 'wall'])]]);
+  });
+
+  it('lets a selected row go at a second tap on it', async () => {
+    await play(item);
+    await fireEvent.press(row('Apollo 11 lands on the Moon'));
+    await fireEvent.press(row('Apollo 11 lands on the Moon'));
+    expect(screen.queryByText('Tap a place')).toBeNull();
+    expect(labels()[2]).toBe('Apollo 11 lands on the Moon, 3 of 4');
+  });
+
+  it('removes the moves once the order is sent, and keeps the order sent', async () => {
+    await play(item, ordered(['flight', 'war', 'wall', 'moon']));
+    expect(labels()[0]).toBe('The Wright brothers make the first powered flight, 1 of 4');
+    for (const r of rows()) {
+      expect(r.props.accessibilityActions).toEqual([]);
+      expect(r).toBeDisabled();
+    }
+    expect(screen.getByRole('button', { name: 'Check answer' })).toBeDisabled();
+  });
+
+  it('marks each row where the player put it, then shows the right order (DS-04 decision 39)', async () => {
+    jest.useFakeTimers();
+    await play(item, ordered(['flight', 'moon', 'war', 'wall']), true);
+    expect(screen.getByText('Incorrect')).toBeTruthy();
+    expect(labels()).toEqual([
+      'The Wright brothers make the first powered flight, 1 of 4, Correct place',
+      'Apollo 11 lands on the Moon, 2 of 4, Incorrect place, belongs at 3',
+      'The Second World War begins, 3 of 4, Incorrect place, belongs at 2',
+      'The Berlin Wall falls, 4 of 4, Correct place',
+    ]);
+    await act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(labels()).toEqual([
+      'The Wright brothers make the first powered flight, 1 of 4, Correct place',
+      'The Second World War begins, 2 of 4, Correct order',
+      'Apollo 11 lands on the Moon, 3 of 4, Correct order',
+      'The Berlin Wall falls, 4 of 4, Correct place',
+    ]);
+    jest.useRealTimers();
+  });
+
+  it('marks every row right for the right order, and gives the order in words', async () => {
+    const { renderer } = await play(item, ordered(['flight', 'war', 'moon', 'wall']), true);
+    expect(screen.getByText('Correct')).toBeTruthy();
+    expect(labels().every((label) => label.endsWith(', Correct place'))).toBe(true);
+    expect(renderer.answerText(item)).toBe(
+      'The Wright brothers make the first powered flight, The Second World War begins, Apollo 11 lands on the Moon, The Berlin Wall falls',
+    );
+  });
+
+  it('names the actions in the hint while a screen reader runs', async () => {
+    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    await play(item);
+    expect(
+      await screen.findByText('Use the actions Move up and Move down to change the order.'),
+    ).toBeTruthy();
   });
 });

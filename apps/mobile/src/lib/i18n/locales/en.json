@@ -124,6 +124,21 @@
       "reload": "Reload pictures"
     },
     "check": "Check answer",
+    "ordering": {
+      "list": "Your order",
+      "hint": "Drag a row, or tap it and then tap its new place.",
+      "hintScreenReader": "Use the actions Move up and Move down to change the order.",
+      "hintSelected": "Now tap the place for {item}.",
+      "tapAPlace": "Tap a place",
+      "placeHint": "Double tap to put {item} here.",
+      "row": "{item}, {place, number} of {count, number}{state, select, picked {, Picked up} selected {, Selected to move} correct {, Correct place} incorrect {, Incorrect place, belongs at {belongs, number}} revealed {, Correct order} other {}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "movedUp": "{item}, moved up. Now {place, number} of {count, number}.",
+      "movedDown": "{item}, moved down. Now {place, number} of {count, number}.",
+      "selectedToMove": "{item}, selected to move.",
+      "placed": "{item}, now {place, number} of {count, number}."
+    },
     "type": {
       "fieldLabel": "Your answer",
       "charsLeft": "{count, plural, =0 {0 characters left. An answer can be up to {max, number} characters.} one {# character left} other {# characters left}}",
