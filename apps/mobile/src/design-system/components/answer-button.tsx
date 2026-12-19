@@ -16,7 +16,8 @@ export interface AnswerButtonProps {
   /** The answer in words, for the screen reader. */
   label: string;
   state: AnswerState;
-  onPress: () => void;
+  /** Left out for a result that is only read, such as a typed answer's: then it is text, not a control. */
+  onPress?: () => void;
   preview?: TappablePreview;
   /** A picture answer: drawn above the words, and framed by the tile's ink when locked (DS-03 8.2). */
   picture?: ReactNode;
@@ -90,16 +91,10 @@ export function AnswerButton({
   const large = useLargeText();
   const { bg, fg, mark } = inksFor(theme, state);
   const result = isResult(state);
-  return (
-    <Tappable
-      label={result ? t(`answer.labels.${state}`, { answer: label }) : label}
-      onPress={onPress}
-      ink={fg}
-      disabled={state !== 'idle'}
-      selected={state === 'locked' || state === 'correct' || state === 'incorrect' || undefined}
-      preview={preview}
-      style={styles.tile(result ? inksFor(theme, before[state]).bg : bg)}
-    >
+  const said = result ? t(`answer.labels.${state}`, { answer: label }) : label;
+  const tile = styles.tile(result ? inksFor(theme, before[state]).bg : bg);
+  const content = (
+    <>
       {/* The edge is drawn over the tile, so a thicker one never moves the words. */}
       <Animated.View
         key={result ? state : 'plain'}
@@ -123,6 +118,26 @@ export function AnswerButton({
         </View>
         {!large && <Mark state={state} ink={mark} ground={bg} />}
       </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={said} style={tile}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Tappable
+      label={said}
+      onPress={onPress}
+      ink={fg}
+      disabled={state !== 'idle'}
+      selected={state === 'locked' || state === 'correct' || state === 'incorrect' || undefined}
+      preview={preview}
+      style={tile}
+    >
+      {content}
     </Tappable>
   );
 }

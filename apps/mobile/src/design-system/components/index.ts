@@ -4,6 +4,7 @@ export {
   type AnswerButtonProps,
   type AnswerState,
 } from './answer-button';
+export { AnswerField, type AnswerFieldProps } from './answer-field';
 export { Blocks, wordsOf, type BlocksProps } from './blocks';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
 export { DailyCard, type DailyCardProps } from './daily-card';

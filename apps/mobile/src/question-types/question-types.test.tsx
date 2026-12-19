@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { SessionQuestion } from '@repo/contracts';
 import { questionFixtures } from '@repo/contracts/fixtures';
-import type { Answer } from '@repo/quiz-engine';
+import { specMvpTunables, type Answer } from '@repo/quiz-engine';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { rendererOf } from '.';
 import '../lib/i18n';
@@ -19,7 +20,13 @@ async function play(item: SessionQuestion, given?: Answer, revealed = false) {
   if (!renderer) throw new Error(`No renderer for ${item.question.type}`);
   const onSubmit = jest.fn<(answer: Answer) => void>();
   const view = await render(
-    <renderer.Answers item={item} given={given} revealed={revealed} onSubmit={onSubmit} />,
+    <renderer.Answers
+      item={item}
+      given={given}
+      revealed={revealed}
+      tunables={specMvpTunables}
+      onSubmit={onSubmit}
+    />,
   );
   return { renderer, onSubmit, view };
 }
@@ -176,5 +183,96 @@ describe('image_choice (QT-05, A11Y-10)', () => {
     setFontScale(2);
     await play(item);
     expect(rows()).toBe(4);
+  });
+});
+
+describe('type_answer (QT-03, QT-05)', () => {
+  const base = fixture('type_answer');
+  if (base.question.type !== 'type_answer') throw new Error('Not a type_answer');
+  const painter: SessionQuestion = {
+    ...base,
+    question: {
+      ...base.question,
+      payload: { format: 'text' },
+      key: { accepted: ['Vincent van Gogh', 'van Gogh'], maxTypos: 1 },
+    },
+  };
+  const typed = (text: string): Answer => ({ type: 'type_answer', response: { text } });
+  const field = () => screen.getByLabelText('Your answer');
+  const check = () => screen.getByRole('button', { name: 'Check answer' });
+
+  it('sends the text as typed from Check answer, and not while it holds only spaces', async () => {
+    const { onSubmit } = await play(painter);
+    expect(check()).toBeDisabled();
+    await fireEvent.changeText(field(), '   ');
+    expect(check()).toBeDisabled();
+    await fireEvent.changeText(field(), ' van Gogh ');
+    await fireEvent.press(check());
+    expect(onSubmit.mock.calls).toEqual([[typed(' van Gogh ')]]);
+  });
+
+  it('checks the answer from the keyboard key too, and never a blank one', async () => {
+    const { onSubmit } = await play(painter);
+    await fireEvent(field(), 'submitEditing');
+    expect(onSubmit).not.toHaveBeenCalled();
+    await fireEvent.changeText(field(), 'Monet');
+    await fireEvent(field(), 'submitEditing');
+    expect(onSubmit.mock.calls).toEqual([[typed('Monet')]]);
+  });
+
+  it("stops at the engine's cap, and shows the keyboard the format asks for, with no help", async () => {
+    await play(base);
+    expect(field().props.maxLength).toBe(256);
+    expect(field().props.keyboardType).toBe('numbers-and-punctuation');
+    expect(field().props.autoCorrect).toBe(false);
+    expect(field().props.autoCapitalize).toBe('none');
+    await screen.unmount();
+    await play(painter);
+    expect(field().props.keyboardType).toBe('default');
+  });
+
+  it('counts the last 20 characters, and says so at 20 and at 0 only', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await play(painter);
+    await fireEvent.changeText(field(), 'a'.repeat(235));
+    expect(screen.queryByText(/characters? left/)).toBeNull();
+    await fireEvent.changeText(field(), 'a'.repeat(236));
+    expect(screen.getByText('20 characters left')).toBeTruthy();
+    await fireEvent.changeText(field(), 'a'.repeat(240));
+    await fireEvent.changeText(field(), 'a'.repeat(256));
+    const atCap = '0 characters left. An answer can be up to 256 characters.';
+    expect(screen.getByText(atCap)).toBeTruthy();
+    expect(said.mock.calls).toEqual([['20 characters left'], [atCap]]);
+    said.mockRestore();
+  });
+
+  it('keeps the text in a field that no longer takes typing while it is checked', async () => {
+    await play(painter, typed('van Gogh'));
+    expect(field().props.editable).toBe(false);
+    expect(field().props.value).toBe('van Gogh');
+    expect(check()).toBeDisabled();
+  });
+
+  it('shows what was typed as the result, as text and not a control, and the full answer for an alias', async () => {
+    await play(painter, typed('van Gogh'), true);
+    expect(screen.queryByLabelText('Your answer')).toBeNull();
+    expect(screen.queryByRole('button', { name: /van Gogh/ })).toBeNull();
+    expect(screen.getByLabelText('Correct, your answer. van Gogh.')).toBeTruthy();
+    expect(screen.getByText('The full answer is Vincent van Gogh.')).toBeTruthy();
+  });
+
+  it('says a typo was accepted, and how the answer is spelled', async () => {
+    await play(painter, typed('Vincent van Goh'), true);
+    expect(screen.getByText('Accepted with a typo. It’s spelled Vincent van Gogh.')).toBeTruthy();
+  });
+
+  it('adds no line for the first accepted answer, and gives the answer under a wrong one', async () => {
+    await play(painter, typed('vincent van gogh'), true);
+    expect(screen.queryByText(/full answer|typo/)).toBeNull();
+    await screen.unmount();
+    const { renderer } = await play(painter, typed('Claude Monet'), true);
+    expect(screen.getByLabelText('Incorrect, your answer. Claude Monet.')).toBeTruthy();
+    expect(screen.getByLabelText('Correct answer. Vincent van Gogh.')).toBeTruthy();
+    expect(renderer.answerText(painter)).toBe('Vincent van Gogh');
   });
 });

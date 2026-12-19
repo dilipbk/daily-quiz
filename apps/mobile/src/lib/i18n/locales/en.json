@@ -123,6 +123,13 @@
       "tileFailed": "{label}. Picture not loaded. {alt}",
       "reload": "Reload pictures"
     },
+    "check": "Check answer",
+    "type": {
+      "fieldLabel": "Your answer",
+      "charsLeft": "{count, plural, =0 {0 characters left. An answer can be up to {max, number} characters.} one {# character left} other {# characters left}}",
+      "fullAnswer": "The full answer is {answer}.",
+      "typoAccepted": "Accepted with a typo. It’s spelled {answer}."
+    },
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",

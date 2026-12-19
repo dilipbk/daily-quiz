@@ -1,17 +1,20 @@
 import type { SessionQuestion } from '@repo/contracts';
-import type { Answer, QuestionType } from '@repo/quiz-engine';
+import type { Answer, MvpTunables, QuestionType } from '@repo/quiz-engine';
 import type { ImageBlock } from '@repo/content-blocks';
 import type { ComponentType } from 'react';
 
 import { imageChoice } from './image-choice';
 import { singleChoice } from './single-choice';
 import { trueFalse } from './true-false';
+import { typeAnswer } from './type-answer';
 
 export interface AnswerZoneProps {
   item: SessionQuestion;
   given: Answer | undefined;
   /** The result shows: which answer is right, and whether the given one was. */
   revealed: boolean;
+  /** The session's, as the grade used them. */
+  tunables: MvpTunables;
   onSubmit: (answer: Answer) => void;
 }
 
@@ -29,6 +32,7 @@ const renderers: Partial<Record<QuestionType, QuestionRenderer>> = {
   single_choice: singleChoice,
   true_false: trueFalse,
   image_choice: imageChoice,
+  type_answer: typeAnswer,
 };
 
 export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];

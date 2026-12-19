@@ -57,6 +57,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
       item={item}
       given={given?.answer}
       revealed={snapshot.matches('revealing')}
+      tunables={tunables}
       onSubmit={(answer) => {
         send({ type: 'SUBMIT', answer });
       }}
