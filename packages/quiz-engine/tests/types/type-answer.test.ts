@@ -7,6 +7,7 @@ import { createRegistry } from '../../src/core/registry.ts';
 import { gradingFixtures } from '../../src/fixtures/index.ts';
 import { mvpRegistry, specMvpTunables } from '../../src/types/index.ts';
 import {
+  acceptedAs,
   maxResponseLength,
   specTypeAnswerTunables,
   typeAnswer,
@@ -934,5 +935,49 @@ describe('type_answer properties', () => {
       }),
       { numRuns: 500 },
     );
+  });
+});
+
+// How a right answer was matched, so the reveal can say "The full answer is …" or "Accepted with
+// a typo" (DS-04 decision 33). It rests on the grader's own matching, so the two never disagree.
+describe('acceptedAs', () => {
+  const tunables = specTypeAnswerTunables;
+  const painter = { accepted: ['Vincent van Gogh', 'van Gogh'] };
+  const seven = { accepted: ['7', 'seven'], maxTypos: 0, numeric: { value: 7, tolerance: 0 } };
+
+  it('QT-03 the first accepted answer, however it was written, is exact', () => {
+    expect(acceptedAs(painter, 'Vincent van Gogh', 'en', tunables)).toBe('exact');
+    expect(acceptedAs(painter, '  vincent VAN gogh. ', 'en', tunables)).toBe('exact');
+  });
+
+  it('QT-03 another accepted answer is an alias, and a typo of either is a typo', () => {
+    expect(acceptedAs(painter, 'van Gogh', 'en', tunables)).toBe('alias');
+    expect(acceptedAs(painter, 'Vincent van Goh', 'en', tunables)).toBe('typo');
+    expect(acceptedAs(painter, 'van Gohg', 'en', tunables)).toBe('typo');
+  });
+
+  it('QT-03 a number within tolerance is exact, and a listed word for it is an alias', () => {
+    expect(acceptedAs(seven, '7.0', 'en', tunables)).toBe('exact');
+    expect(acceptedAs(seven, 'seven', 'en', tunables)).toBe('alias');
+  });
+
+  it('a wrong answer, an empty one and a rejected near-miss are accepted as nothing', () => {
+    const key = { ...painter, rejected: ['van Goyen'] };
+    expect(acceptedAs(key, 'Claude Monet', 'en', tunables)).toBeUndefined();
+    expect(acceptedAs(key, '   ', 'en', tunables)).toBeUndefined();
+    expect(acceptedAs(key, 'van Goyen', 'en', tunables)).toBeUndefined();
+    expect(acceptedAs(seven, '8', 'en', tunables)).toBeUndefined();
+  });
+
+  it('agrees with every shared type_answer fixture on what is right', () => {
+    const typedFixtures = gradingFixtures.filter(({ id }) => id.startsWith('type_answer/'));
+    expect(typedFixtures.length).toBeGreaterThan(20);
+    for (const { id, question, locale, answer, expected, ...rest } of typedFixtures) {
+      const text = (answer as { response?: { text?: unknown } } | null)?.response?.text;
+      if (typeof text !== 'string' || expected.status === 'invalid') continue;
+      const own = (rest.tunables as typeof specMvpTunables | undefined)?.type_answer;
+      const match = acceptedAs(question.key as never, text, locale, own ?? tunables);
+      expect([id, match !== undefined]).toEqual([id, expected.status === 'correct']);
+    }
   });
 });
