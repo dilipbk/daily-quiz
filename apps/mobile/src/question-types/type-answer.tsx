@@ -70,7 +70,7 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
   const [draft, setDraft] = useState('');
   const sent = given?.type === 'type_answer' ? given.response.text : undefined;
   const text = sent ?? draft;
-  // Nothing but spaces is a slip of the thumb, not an answer (plan question 2).
+  // Nothing but spaces is a slip of the thumb, not an answer.
   const ready = sent === undefined && text.trim() !== '';
   const submit = () => {
     if (ready) onSubmit({ type: 'type_answer', response: { text } });

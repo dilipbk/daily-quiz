@@ -38,7 +38,7 @@ export function useKey(onKey: KeyHandler) {
 
 /**
  * True from the first hardware key in the session: iOS gives no reliable signal that a keyboard
- * is attached (plan question 5).
+ * is attached.
  */
 export function useKeyboardSeen() {
   const [seen, setSeen] = useState(keyboardSeen);
