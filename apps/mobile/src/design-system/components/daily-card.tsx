@@ -72,7 +72,7 @@ function Paper(props: {
   lead: ReactNode;
   rest?: ReactNode;
   action?: ReactNode;
-  art: (size?: number) => ReactNode;
+  art: (large: boolean) => ReactNode;
   label?: string;
 }) {
   const { category, compact = false, lead, rest, action, art, label } = props;
@@ -89,14 +89,23 @@ function Paper(props: {
         <>
           {words}
           {action}
-          {rest && <View style={styles.words}>{rest}</View>}
-          <View style={styles.largeArt}>{art(96)}</View>
+          {rest && (
+            // Already read in the label, when there is one.
+            <View
+              accessibilityElementsHidden={label !== undefined}
+              importantForAccessibility={label === undefined ? 'auto' : 'no-hide-descendants'}
+              style={styles.words}
+            >
+              {rest}
+            </View>
+          )}
+          <View style={styles.largeArt}>{art(true)}</View>
         </>
       ) : (
         <>
           <View style={styles.top}>
             {words}
-            {art()}
+            {art(false)}
           </View>
           {action}
         </>
@@ -132,10 +141,10 @@ function Available({ domains, onPlay }: { domains: readonly string[]; onPlay: ()
       action={
         <Button icon="play" paper={category} label={t('today.daily.play')} onPress={onPlay} />
       }
-      art={(size = 81) => (
+      art={(large) => (
         <View style={styles.art}>
-          <Mascot size={size} body={onFill} eyes={fill} />
-          {size < 96 && <Fan domains={domains} edge={onFill} />}
+          <Mascot size={large ? 96 : 81} body={onFill} eyes={fill} />
+          {!large && <Fan domains={domains} edge={onFill} />}
         </View>
       )}
     />
@@ -189,7 +198,7 @@ function Completed({
           )}
         </>
       }
-      art={(size) => (size ? <Mascot size={size} body={onFill} eyes={fill} /> : null)}
+      art={(large) => large && <Mascot size={96} body={onFill} eyes={fill} />}
     />
   );
 }
@@ -252,7 +261,9 @@ function Unlock(props: {
           onPress={onSeeResult}
         />
       }
-      art={(size = 56) => <Mascot size={size} body={onFill} eyes={fill} pose="sleeping" />}
+      art={(large) => (
+        <Mascot size={large ? 96 : 56} body={onFill} eyes={fill} pose="sleeping" />
+      )}
     />
   );
 }

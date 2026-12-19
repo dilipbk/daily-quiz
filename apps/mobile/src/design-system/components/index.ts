@@ -14,11 +14,11 @@ export { imageOf, Picture, PictureBlock, usePictureStatus, type PictureStatus } 
 export { OfflineBanner, type OfflineBannerProps } from './offline-banner';
 export { QuestionView, type QuestionViewProps } from './question-view';
 export { ResultMarks } from './result-marks';
-export { cheerFrom, ResultSummary, type ResultSummaryProps } from './result-summary';
+export { ResultSummary, type ResultSummaryProps } from './result-summary';
 export { Skeleton, useSlowLoad, type SkeletonProps, type SlowStage } from './skeleton';
 export { EmptyState, ErrorState } from './state-layout';
 export { Tappable, type TappablePreview, type TappableProps } from './tappable';
 export { StatusTag } from './status-tag';
-export { StreakFlame, type StreakState } from './streak-flame';
+export { StreakFlame } from './streak-flame';
 export { Text, type TextProps, type TextVariant } from './text';
 export { Toast, toastLifetime, type ToastProps } from './toast';

@@ -1,7 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 import { useUnistyles } from 'react-native-unistyles';
 
-export type StreakState = 'lit' | 'inactive' | 'frozen';
+type StreakState = 'lit' | 'inactive' | 'frozen';
 
 /**
  * The streak's flame: solid once today counts, an outline otherwise, in the frozen colour when a
