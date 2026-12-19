@@ -125,14 +125,15 @@ export function TodayScreen() {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
   }, [shownId, seen]);
   useLeave(leave);
-  // Said once when the date turns with Today open: the card changes in place (DLY-04).
+  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
   const openedOn = useRef(date);
   const focused = useIsFocused();
+  const ready = !daily;
   useEffect(() => {
     if (date === openedOn.current) return;
     openedOn.current = date;
-    if (focused) announce(t('today.daily.ready'));
-  }, [date, focused, t]);
+    if (focused && ready) announce(t('today.daily.ready'));
+  }, [date, focused, ready, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
