@@ -22,7 +22,7 @@ export function StreakHeader() {
   const { t } = useTranslation();
   const { date } = useLocalDay();
   const { data } = useQuery(progressQuery());
-  const daily = useFinished().find((kept) => kept.date === date);
+  const daily = useFinished().find((kept) => kept.creditedDate === date);
   const flameSize = useChromeSize(18);
   if (!data) return null;
   const { streak } = data;

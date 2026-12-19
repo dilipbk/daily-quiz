@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, type HostInstance, ScrollView } from 'react-native';
+import { AppState, type GestureResponderEvent, type HostInstance, ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { DailyCard, Text } from '../../design-system/components';
@@ -52,6 +52,32 @@ function Available({ session }: { session: GlobalDailySession }) {
       }}
     />
   );
+}
+
+/**
+ * The local day, held across midnight while a touch is down, so a tap never lands on a control
+ * that just moved. Spread `touch` onto the screen's scroll view.
+ */
+function useDayAfterTouch() {
+  const day = useLocalDay();
+  const [held, setHeld] = useState<typeof day>();
+  // Only touches that began here: a finger resting elsewhere ends where Today never hears it.
+  const down = useRef(new Set<number>());
+  const release = ({ nativeEvent }: GestureResponderEvent) => {
+    for (const { identifier } of nativeEvent.changedTouches) down.current.delete(identifier);
+    if (down.current.size === 0) setHeld(undefined);
+  };
+  return {
+    ...(held && held.date !== day.date ? held : day),
+    touch: {
+      onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
+        for (const { identifier } of nativeEvent.changedTouches) down.current.add(identifier);
+        setHeld((first) => first ?? day);
+      },
+      onTouchEnd: release,
+      onTouchCancel: release,
+    },
+  };
 }
 
 /** A ref the screen reader lands on each time Today comes into view while `active`. */
@@ -115,7 +141,7 @@ function Finished({
  */
 export function TodayScreen() {
   const { t } = useTranslation();
-  const { date, minutesLeft } = useLocalDay();
+  const { date, minutesLeft, touch } = useDayAfterTouch();
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
   const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
@@ -125,14 +151,15 @@ export function TodayScreen() {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
   }, [shownId, seen]);
   useLeave(leave);
-  // Said once when the date turns with Today open: the card changes in place (DLY-04).
+  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
   const openedOn = useRef(date);
   const focused = useIsFocused();
+  const ready = !daily;
   useEffect(() => {
     if (date === openedOn.current) return;
     openedOn.current = date;
-    if (focused) announce(t('today.daily.ready'));
-  }, [date, focused, t]);
+    if (focused && ready) announce(t('today.daily.ready'));
+  }, [date, focused, ready, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
@@ -146,6 +173,7 @@ export function TodayScreen() {
       contentInsetAdjustmentBehavior="automatic"
       style={styles.root}
       contentContainerStyle={styles.content}
+      {...touch}
     >
       <OfflineNotice />
       <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
