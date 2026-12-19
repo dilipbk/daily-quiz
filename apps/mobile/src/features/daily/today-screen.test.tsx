@@ -155,26 +155,44 @@ describe('Today after the daily (DLY-04)', () => {
     expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
   });
 
-  it('keeps the card under a press held across midnight, then changes it (DS-04 4.3)', async () => {
+  /** A touch event on Today: the fingers it changed, and every finger on the screen. */
+  const fingers = (changed: number[], onScreen: number[]) => ({
+    nativeEvent: {
+      changedTouches: changed.map((identifier) => ({ identifier })),
+      touches: onScreen.map((identifier) => ({ identifier })),
+    },
+  });
+
+  it('keeps the card under a press held across midnight, then changes it (DLY-04)', async () => {
     await openAt(new Date(2026, 11, 18, 23, 59, 30));
     const seeResult = screen.getByRole('button', { name: "See today's result" });
-    const fingers = (count: number) => ({
-      nativeEvent: { touches: Array.from({ length: count }) },
-    });
-    await fireEvent(seeResult, 'touchStart', fingers(1));
+    await fireEvent(seeResult, 'touchStart', fingers([1], [1]));
     await wait(60_000);
     await wait(20);
-    // A second finger after midnight, then the first lifts: the card stays.
-    await fireEvent(seeResult, 'touchStart', fingers(2));
-    await fireEvent(seeResult, 'touchEnd', fingers(1));
+    // A second finger on Today after midnight, then the first lifts: the card stays.
+    await fireEvent(seeResult, 'touchStart', fingers([2], [1, 2]));
+    await fireEvent(seeResult, 'touchEnd', fingers([1], [2]));
     await wait(20);
     expect(screen.getByText('Less than 1 min')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
-    await fireEvent(seeResult, 'touchEnd', fingers(0));
+    await fireEvent(seeResult, 'touchEnd', fingers([2], []));
     await wait(20);
     await wait(20);
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
     expect(announced.mock.calls).toEqual([["Today's quiz is ready."]]);
+  });
+
+  it('lets go once its own touch ends, while a finger rests elsewhere on the screen (DLY-04)', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    const seeResult = screen.getByRole('button', { name: "See today's result" });
+    // Finger 2 rests on the tab bar, so Today never hears it.
+    await fireEvent(seeResult, 'touchStart', fingers([1], [2, 1]));
+    await wait(60_000);
+    // A scroll that takes the touch cancels it.
+    await fireEvent(seeResult, 'touchCancel', fingers([1], [2]));
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
   });
 
   it('offline, shows the countdown, and leaves out the streak it cannot load', async () => {

@@ -23,10 +23,13 @@ const finishedDaily = z
 export type FinishedDaily = z.infer<typeof finishedDaily>;
 
 const key = 'dailies';
-// A shape an older version saved, or a store that is not JSON, is dropped rather than trusted.
+// A record in a shape an older version saved is dropped, as is a store that is not JSON.
 function parse(json: string | undefined): FinishedDaily[] {
   try {
-    return z.array(finishedDaily).parse(JSON.parse(json ?? '[]'));
+    return z
+      .array(z.unknown())
+      .parse(JSON.parse(json ?? '[]'))
+      .flatMap((record) => finishedDaily.safeParse(record).data ?? []);
   } catch {
     return [];
   }

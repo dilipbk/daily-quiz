@@ -67,9 +67,12 @@ describe('the finished daily, kept until FE-07 sends it (DLY-04)', () => {
     expect((await renderHook(useFinished)).result.current).toEqual([]);
   });
 
-  it('drops a kept record whose date is not a calendar date, and saves past it', async () => {
-    resultStore.set('dailies', JSON.stringify([{ ...daily('2026-12-17'), date: '18-12-2026' }]));
-    expect((await renderHook(useFinished)).result.current).toEqual([]);
+  it('drops a kept record whose date is not a calendar date, keeps the rest, and saves past it', async () => {
+    resultStore.set(
+      'dailies',
+      JSON.stringify([daily('2026-12-17'), { ...daily('2026-12-16'), date: '18-12-2026' }]),
+    );
+    expect((await renderHook(useFinished)).result.current).toEqual([daily('2026-12-17')]);
     saveFinished(daily('2026-12-18'), noon('2026-12-18'));
     expect(await read('session-2026-12-18')).toBeDefined();
   });

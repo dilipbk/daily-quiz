@@ -61,13 +61,17 @@ function Available({ session }: { session: GlobalDailySession }) {
 function useDayAfterTouch() {
   const day = useLocalDay();
   const [held, setHeld] = useState<typeof day>();
+  // Only touches that began here: a finger resting elsewhere ends where Today never hears it.
+  const down = useRef(new Set<number>());
   const release = ({ nativeEvent }: GestureResponderEvent) => {
-    if (nativeEvent.touches.length === 0) setHeld(undefined);
+    for (const { identifier } of nativeEvent.changedTouches) down.current.delete(identifier);
+    if (down.current.size === 0) setHeld(undefined);
   };
   return {
     ...(held && held.date !== day.date ? held : day),
     touch: {
-      onTouchStart: () => {
+      onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
+        for (const { identifier } of nativeEvent.changedTouches) down.current.add(identifier);
         setHeld((first) => first ?? day);
       },
       onTouchEnd: release,
