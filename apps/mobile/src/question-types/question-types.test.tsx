@@ -28,6 +28,54 @@ beforeEach(() => {
   setFontScale(1);
 });
 
+describe('single_choice (QT-04)', () => {
+  it('answers from a tap anywhere on an answer, a formula or a link in it included', async () => {
+    const base = fixture('single_choice');
+    if (base.question.type !== 'single_choice') throw new Error('Not a single_choice');
+    const latex = 'x^2';
+    const item: SessionQuestion = {
+      ...base,
+      renderings: {
+        ...base.renderings,
+        math: [{ latex, svg: '<svg viewBox="0 0 10 10"></svg>', widthEx: 4, heightEx: 2 }],
+      },
+      question: {
+        ...base.question,
+        payload: {
+          options: [
+            { id: 'a', content: [{ type: 'math', latex }] },
+            {
+              id: 'b',
+              content: [
+                {
+                  type: 'paragraph',
+                  children: [
+                    {
+                      type: 'link',
+                      href: 'https://example.org',
+                      children: [{ type: 'text', text: 'A link' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const { onSubmit } = await play(item);
+    expect(screen.queryByRole('imagebutton')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    await fireEvent.press(screen.getByTestId('formula'));
+    await fireEvent.press(screen.getByText('A link'));
+    expect(screen.queryByTestId('zoom-view')).toBeNull();
+    expect(onSubmit.mock.calls).toEqual([
+      [{ type: 'single_choice', response: { optionId: 'a' } }],
+      [{ type: 'single_choice', response: { optionId: 'b' } }],
+    ]);
+  });
+});
+
 describe('true_false (QT-05)', () => {
   const item = fixture('true_false');
 

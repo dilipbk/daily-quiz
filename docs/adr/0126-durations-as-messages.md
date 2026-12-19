@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-18 |
 | **Ticket** | `FE-02c` |
 | **Requirements** | `L10N-09`, `DLY-04` |

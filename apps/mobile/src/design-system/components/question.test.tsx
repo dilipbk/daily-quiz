@@ -1,12 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { Block, ImageBlock, Inline } from '@repo/content-blocks';
 import { themes } from '@repo/design-tokens';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { openBrowserAsync, WebBrowserResultType } from 'expo-web-browser';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { FadeIn, FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
-import { AnswerButton, Blocks, ExplanationPanel, Text, wordsOf, type AnswerState } from '.';
+import {
+  AnswerButton,
+  Blocks,
+  ExplanationPanel,
+  QuestionView,
+  Text,
+  wordsOf,
+  type AnswerState,
+} from '.';
 import '../../lib/i18n';
 import { reportError } from '../../lib/reporter';
 import { setFontScale } from '../../set-font-scale';
@@ -16,6 +25,7 @@ jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(),
 }));
 jest.mock('../../lib/reporter', () => ({ reportError: jest.fn() }));
+jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()) }));
 
 const none = { media: [], math: [], code: [] };
 const text = (value: string) => ({ type: 'text' as const, text: value });
@@ -172,11 +182,13 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
   it('clamps a longer text to two lines, which the screen reader still reads whole', async () => {
     await panel([paragraph(why)]);
     await layOut(3);
-    expect(screen.getByLabelText(why).props.numberOfLines).toBe(2);
+    const clamped = () => screen.container.queryAll(({ props }) => props.numberOfLines === 2);
+    expect(clamped()).toHaveLength(1);
+    expect(screen.getByLabelText(why)).toBeTruthy();
     const more = screen.getByRole('button', { name: 'Read more' });
     expect(more.props.accessibilityState).toMatchObject({ expanded: false });
     await fireEvent.press(more);
-    expect(screen.container.queryAll(({ props }) => props.numberOfLines === 2)).toHaveLength(0);
+    expect(clamped()).toHaveLength(0);
     expect(
       screen.getByRole('button', { name: 'Show less' }).props.accessibilityState,
     ).toMatchObject({
@@ -198,11 +210,53 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
   });
 
-  it('opens whole while a screen reader runs, so Read more is visual only', async () => {
-    jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValueOnce(true);
+  it('reads the whole text while collapsed, then Read more, screen reader or not', async () => {
     await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
-    expect(await screen.findByLabelText('Quote. Eppur si muove')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+    expect(screen.getByLabelText(`${why} Eppur si muove`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Read more' })).toBeTruthy();
+  });
+
+  it('swaps the text at once under Reduce Motion', async () => {
+    const opened = async () => {
+      await panel([paragraph(why), { type: 'quote', children: [text('Eppur si muove')] }]);
+      await fireEvent.press(screen.getByRole('button', { name: 'Read more' }));
+      // The panel enters too; the added text is the second that does.
+      return screen.container.queryAll(({ props }) => props.entering !== undefined).length;
+    };
+    expect(await opened()).toBe(2);
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    expect(await opened()).toBe(1);
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+  });
+
+  it('leaves out the right picture once it fails, and never says "Still loading" on it', async () => {
+    jest.useFakeTimers();
+    const dolphin = {
+      assetId: 'dolphin',
+      kind: 'image' as const,
+      width: 400,
+      height: 300,
+      placeholder: null,
+      sources: [{ url: 'https://media.example.org/d.avif', format: 'avif', width: 400, bytes: 1 }],
+    };
+    await render(
+      <ExplanationPanel
+        correct
+        answer="Picture 2"
+        blocks={[]}
+        renderings={{ ...none, media: [dolphin] }}
+        sources={[]}
+        picture={{ type: 'image', assetId: 'dolphin', alt: 'A dolphin leaping' }}
+      />,
+    );
+    await act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(screen.queryByText('Still loading')).toBeNull();
+    await fireEvent(screen.getByTestId('picture-dolphin'), 'error', { nativeEvent: {} });
+    expect(screen.queryByTestId('picture-dolphin')).toBeNull();
+    expect(screen.queryByText('A dolphin leaping')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('shows the right picture beside the answer, and its heading names it', async () => {
@@ -211,6 +265,53 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
       screen.getByRole('header', { name: 'Correct. Picture 2. A dolphin leaping' }),
     ).toBeTruthy();
   });
+});
+
+describe('QuestionView (A11Y-02, DS-03 8.5)', () => {
+  const view = (prompt: Block[]) =>
+    render(<QuestionView at={1} total={8} domain="geography" prompt={prompt} renderings={none} />);
+  const inHeading = () => {
+    const heading = within(screen.getByRole('header'));
+    return [...heading.queryAllByRole('link'), ...heading.queryAllByRole('image')];
+  };
+
+  it('reads the counter, the domain and the first paragraph as one heading', async () => {
+    await view([{ type: 'paragraph', children: [text('Which river is longest?')] }]);
+    expect(
+      screen.getByRole('header', {
+        name: 'Question 1 of 8. Geography. Which river is longest?',
+      }),
+    ).toBeTruthy();
+  });
+
+  it.each<[string, Block, string]>([
+    [
+      'a paragraph with a link',
+      {
+        type: 'paragraph',
+        children: [
+          text('Which river is on '),
+          { type: 'link', href: 'https://example.org', children: [text('this map')] },
+        ],
+      },
+      'Which river is on this map',
+    ],
+    ['a picture', { type: 'image', assetId: 'nile', alt: 'A river' }, 'A river'],
+  ])(
+    'draws %s after the heading, its own stop, the heading still saying it',
+    async (_, first, words) => {
+      await view([first]);
+      // The landing reads the heading, so it says the question even when it can't hold it.
+      expect(
+        screen.getByRole('header', { name: `Question 1 of 8. Geography. ${words}` }),
+      ).toBeTruthy();
+      expect(inHeading()).toHaveLength(0);
+      expect(
+        screen.queryByRole('link', { name: 'this map' }) ??
+          screen.getByRole('button', { name: 'Reload picture' }),
+      ).toBeTruthy();
+    },
+  );
 });
 
 describe('Blocks (§11.3)', () => {
@@ -258,6 +359,9 @@ describe('Blocks (§11.3)', () => {
     jest.mocked(openBrowserAsync).mockResolvedValue({ type: WebBrowserResultType.DISMISS });
     const stop = screen.getByRole('link', { name: 'the map' });
     expect(stop.props.accessibilityHint).toBe('Opens in the in-app browser');
+    // 22 pt of text and 12 above and below: a 48 pt target (DS-03 8.5).
+    const slop = themes.light.space.md;
+    expect(stop.props.hitSlop).toEqual({ top: slop, bottom: slop, left: slop, right: slop });
     expect(screen.getByText('See')).toBeTruthy();
     expect(screen.getByText('first.')).toBeTruthy();
     await fireEvent.press(stop);
@@ -316,7 +420,7 @@ describe('Blocks (§11.3)', () => {
     await render(
       <Blocks blocks={[{ type: 'quote', children: [text('To be')] }]} renderings={none} />,
     );
-    expect(screen.getByLabelText('Quote. To be')).toBeTruthy();
+    expect(screen.getByLabelText('Quote. To be').props.accessible).toBe(true);
   });
 
   it('keeps a link in a quote or a list item its own stop (SEC-08)', async () => {
@@ -338,25 +442,58 @@ describe('Blocks (§11.3)', () => {
     expect(screen.getAllByRole('link', { name: 'the map' })).toHaveLength(2);
   });
 
-  it('reads a list as a list of its items', async () => {
+  it.each([
+    [true, ['List, 2 items. 1. One', '2. Two']],
+    [false, ['List, 2 items. One', 'Two']],
+  ])(
+    'reads a list (ordered: %s) with its count, and each item with its number',
+    async (ordered, labels) => {
+      await render(
+        <Blocks
+          blocks={[
+            {
+              type: 'list',
+              ordered,
+              items: [{ children: [text('One')] }, { children: [text('Two')] }],
+            },
+          ]}
+          renderings={none}
+        />,
+      );
+      // React Native's list role says no count on iOS, so the first item says it (DS-03 8.5).
+      expect(screen.container.queryAll(({ props }) => props.role === 'list')).toHaveLength(1);
+      expect(
+        screen.getAllByRole('listitem').map((item) => item.props.accessibilityLabel as string),
+      ).toEqual(labels);
+    },
+  );
+
+  it('says the count and number of an item holding a link on its marker', async () => {
     await render(
       <Blocks
         blocks={[
           {
             type: 'list',
             ordered: true,
-            items: [{ children: [text('One')] }, { children: [text('Two')] }],
+            items: [{ children: [link('https://example.org', 'A map')] }],
           },
         ]}
         renderings={none}
       />,
     );
-    // A list is a container, not a stop, so only its role is asserted.
-    expect(screen.container.queryAll(({ props }) => props.role === 'list')).toHaveLength(1);
-    expect(
-      screen.getAllByRole('listitem').map((item) => item.props.accessibilityLabel as string),
-    ).toEqual(['One', 'Two']);
-    expect(screen.getByText('1.')).toBeTruthy();
+    expect(screen.getByLabelText('List, 1 item. 1.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'A map' })).toBeTruthy();
+  });
+
+  it('hides a bullet beside a link when it has nothing to say', async () => {
+    const item = { children: [link('https://example.org', 'A map')] };
+    await render(
+      <Blocks blocks={[{ type: 'list', ordered: false, items: [item, item] }]} renderings={none} />,
+    );
+    const bullets = screen.getAllByText('•');
+    expect(bullets).toHaveLength(1);
+    expect(bullets[0]?.props.accessibilityLabel).toBe('List, 2 items.');
+    expect(screen.getAllByText('•', { includeHiddenElements: true })).toHaveLength(2);
   });
 
   it.each<[Block, string]>([
@@ -480,6 +617,58 @@ describe('Blocks (§11.3)', () => {
       expect(screen.getByTestId('zoom-view')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByTestId('zoom-view')).toBeNull();
+    });
+
+    it('shows the picture by its alt text in the zoom view, and a tap there opens nothing again', async () => {
+      await picture();
+      await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+      await fireEvent.press(screen.getByRole('imagebutton'));
+      const zoomed = within(screen.getByTestId('zoom-view')).getByRole('image', {
+        name: 'A long river crossing a desert',
+      });
+      await fireEvent.press(zoomed);
+      expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the zoom view with no fade under Reduce Motion', async () => {
+      const opensWith = async () => {
+        await picture();
+        await fireEvent(screen.getByTestId('picture-nile'), 'load', { nativeEvent: {} });
+        await fireEvent.press(screen.getByRole('imagebutton'));
+        return screen.container.queryAll(({ props }) => props.animationType !== undefined)[0]?.props
+          .animationType as unknown;
+      };
+      expect(await opensWith()).toBe('fade');
+      jest.mocked(useReducedMotion).mockReturnValue(true);
+      expect(await opensWith()).toBe('none');
+      jest.mocked(useReducedMotion).mockReturnValue(false);
+    });
+
+    it('fades in as it arrives, under Reduce Motion too, as only its opacity changes', async () => {
+      jest.mocked(useReducedMotion).mockReturnValue(true);
+      await picture();
+      expect(screen.getByTestId('picture-nile').props.transition).toEqual({
+        duration: themes.light.motion.fast.ms,
+      });
+      jest.mocked(useReducedMotion).mockReturnValue(false);
+    });
+
+    it("runs to the card's edges at the largest text (DS-03 8.3)", async () => {
+      const edges = () =>
+        screen.container.queryAll(
+          ({ props }) =>
+            (StyleSheet.flatten(props.style as object) as { marginHorizontal?: number } | undefined)
+              ?.marginHorizontal === -24,
+        );
+      await render(
+        <Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />,
+      );
+      expect(edges()).toHaveLength(0);
+      setFontScale(2);
+      await render(
+        <Blocks blocks={[block]} renderings={{ ...none, media: [asset] }} outset={24} />,
+      );
+      expect(edges()).toHaveLength(1);
     });
 
     it('shows a picture missing from the renderings as failed', async () => {
