@@ -37,6 +37,18 @@ describe('ResultSummary (RES-01)', () => {
     expect(screen.getByLabelText('Time, 1 minute, 40 seconds')).toBeTruthy();
   });
 
+  it('cheers from half right, and not below', async () => {
+    // The stand-in mascot's smile.
+    const smiles = () => JSON.stringify(screen.toJSON()).includes('M50 68q10 9 20 0');
+    await render(<ResultSummary kind="Global Daily" marks={[true, false]} elapsedMs={1} />);
+    expect(smiles()).toBe(true);
+    await screen.unmount();
+    await render(
+      <ResultSummary kind="Global Daily" marks={[true, true, false, false, false]} elapsedMs={1} />,
+    );
+    expect(smiles()).toBe(false);
+  });
+
   it('shows the streak in days, and leaves it out while it is unknown', async () => {
     await summary(1);
     expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
@@ -64,4 +76,37 @@ describe('DailyCard (A11Y-03)', () => {
       expect(play < length).toBe(playFirst);
     },
   );
+
+  it('gives the length in minutes, a quarter of the questions, rounded', async () => {
+    await render(
+      <DailyCard
+        state="available"
+        domains={['geography', 'science', 'history', 'art', 'sports']}
+        onPlay={() => undefined}
+      />,
+    );
+    expect(screen.getByText('5 questions · about 1 minute')).toBeTruthy();
+  });
+
+  it('reads the countdown card as one item at the largest text, its last line not again', async () => {
+    setFontScale(3.2);
+    await render(
+      <DailyCard
+        state="unlock"
+        domain="geography"
+        marks={twoOfThree}
+        streak={1}
+        minutesLeft={462}
+        onSeeResult={() => undefined}
+      />,
+    );
+    const line = 'Today: 2 of 3 correct · 1 day in a row';
+    expect(screen.getByText(line, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(line, { includeHiddenElements: false })).toBeNull();
+    expect(
+      screen.getByLabelText(
+        'Next quiz in 7 hours, 42 minutes. Today: 2 of 3 correct. 1 day in a row.',
+      ),
+    ).toBeTruthy();
+  });
 });

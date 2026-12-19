@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints } from '@repo/contracts';
 import { focusManager, onlineManager } from '@tanstack/react-query';
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, renderHook } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
@@ -16,6 +16,7 @@ import { queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
+import { useFinished } from './finished';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -228,6 +229,33 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(
       screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
     ).toBeTruthy();
+  });
+
+  it('times the whole quiz, and credits the day it was finished on (STK-03)', async () => {
+    const today = new Date().toLocaleDateString('sv');
+    await openQuiz();
+    for (const answer of ['Pacific Ocean', 'True', /^Picture 2/, '5']) {
+      await wait(10_000);
+      await tap(answer);
+      await wait(750);
+      // Midnight passes between two questions.
+      if (answer === '5') {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        jest.setSystemTime(tomorrow);
+      }
+      await tap('Next question');
+      await wait(300);
+    }
+    await wait(10_000);
+    await tap('Tungsten');
+    await wait(750);
+    await tap('See results');
+    // Five questions of about 10 seconds each, not the first one's 10.
+    expect(screen.getByLabelText(/^Time, 5\d seconds$/)).toBeTruthy();
+    const tomorrow = new Date().toLocaleDateString('sv');
+    const [kept] = (await renderHook(useFinished)).result.current;
+    expect(kept).toMatchObject({ date: today, creditedDate: tomorrow, domain: 'geography' });
   });
 
   it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {
