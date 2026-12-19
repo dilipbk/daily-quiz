@@ -153,6 +153,7 @@ describe('package boundaries', () => {
         // text/normalize.ts and types/type-answer.ts
         'ArticlesByLanguage',
         'TypeAnswerTunables',
+        'TypedMatch',
         // types/index.ts
         'Answer',
         'MvpTunables',

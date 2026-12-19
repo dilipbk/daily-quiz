@@ -13,6 +13,19 @@ jest.mock('@sentry/react-native', () => ({
   wrap: <T>(component: T) => component,
 }));
 
+// The one native key listener: a test presses a key with `pressKey` from test-support.
+jest.mock('expo-key-event', () => ({ useKeyEventListener: jest.fn() }));
+
+jest.mock('react-native-keyboard-controller', () =>
+  jest.requireActual('react-native-keyboard-controller/jest'),
+);
+
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => {
+    fn(...args);
+  },
+}));
+
 // Reanimated's own mock fails to load its worklets under jest-expo. Add what you use.
 jest.mock('react-native-reanimated', () => {
   const { ScrollView, View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -31,6 +44,7 @@ jest.mock('react-native-reanimated', () => {
       return shared;
     },
     withSpring: <T>(value: T) => value,
+    withTiming: <T>(value: T) => value,
     useComposedEventHandler: () => undefined,
     useEvent: () => undefined,
     isSharedValue: () => false,
@@ -42,6 +56,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: builder(),
     ZoomIn: builder(),
     FadeOut: builder(),
+    LinearTransition: builder(),
     // Keeps its frames, so a test can read them.
     Keyframe: function (frames: object) {
       const self = { frames, duration: () => self, reduceMotion: () => self };

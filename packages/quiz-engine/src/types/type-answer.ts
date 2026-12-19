@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { correct, defineQuestionType, incorrect } from '../core/module.ts';
-import type { Grade, QuestionIssue } from '../core/module.ts';
+import type { QuestionIssue } from '../core/module.ts';
 import { editDistance } from '../text/edit-distance.ts';
 import { normalizeAnswerText } from '../text/normalize.ts';
 import type { ArticlesByLanguage } from '../text/normalize.ts';
@@ -264,22 +264,30 @@ const HAS_DIGIT = /[0-9]/;
 
 const codePointLength = (text: string): number => Array.from(text).length;
 
-function gradeTypedAnswer(
+/** How a right answer matched its key: the first accepted entry, another one, or by a typo. */
+export type TypedMatch = 'exact' | 'alias' | 'typo';
+
+/**
+ * How `text` matches `key`, or `undefined` when it is wrong. The grader's own matching, so the
+ * app can say "The full answer is …" or "Accepted with a typo" and never disagree with the grade.
+ */
+export function acceptedAs(
   key: TypeAnswerKey,
   text: string,
   locale: string,
   tunables: TypeAnswerTunables,
-): Grade {
+): TypedMatch | undefined {
   const normalize = (entry: string): string =>
     normalizeAnswerText(entry, locale, tunables.articles);
+  const matchOf = (index: number): TypedMatch => (index === 0 ? 'exact' : 'alias');
 
   // Submitted with nothing in it: an answer, and a wrong one. Nothing below matches an empty text.
   const input = normalize(text);
-  if (input === '') return incorrect();
+  if (input === '') return undefined;
 
   // A near-miss the author listed is wrong before anything can forgive it.
   const rejected = (key.rejected ?? []).map(normalize).filter((entry) => entry !== '');
-  if (rejected.includes(input)) return incorrect();
+  if (rejected.includes(input)) return undefined;
 
   // On a number question, text with a digit in it is judged as a number: right when a reading of
   // it is close enough, and wrong when it reads as another number ("314" is no typo of "3.14")
@@ -288,30 +296,33 @@ function gradeTypedAnswer(
     const { numeric } = key;
     const units = numeric.units ?? [];
     const readings = numberReadingsOf(text, units);
-    if (readings.some((reading) => isWithinTolerance(reading, numeric))) return correct();
+    if (readings.some((reading) => isWithinTolerance(reading, numeric))) return 'exact';
 
     if (HAS_DIGIT.test(input)) {
       // One exception, so that an entry the author listed accepts at least itself: text that
       // reads as no number is right when it equals, once normalized, an accepted entry that
       // reads as none either, such as "1.5 million". An entry that is a number is left to the
       // rule above, or "(5)" would equal "5" with its brackets normalized away.
-      const isListedAsText =
-        readings.length === 0 &&
-        key.accepted.some(
-          (entry) => normalize(entry) === input && numberReadingsOf(entry, units).length === 0,
-        );
-      return isListedAsText ? correct() : incorrect();
+      const listedAsText =
+        readings.length === 0
+          ? key.accepted.findIndex(
+              (entry) => normalize(entry) === input && numberReadingsOf(entry, units).length === 0,
+            )
+          : -1;
+      return listedAsText === -1 ? undefined : matchOf(listedAsText);
     }
   }
 
-  const accepted = key.accepted.map(normalize).filter((entry) => entry !== '');
-  if (accepted.includes(input)) return correct();
+  const accepted = key.accepted.map(normalize);
+  const listed = accepted.indexOf(input);
+  if (listed !== -1) return matchOf(listed);
 
   // A typo: within the edits its length allows, with every number and Roman numeral as in the
   // answer, and strictly closer to the answer than to anything rejected. Each distance is cut
   // off at a few edits, so its work is bounded by the lengths the schemas cap.
   const inputStops = stopsOf(input);
   const isTypoOf = (entry: string): boolean => {
+    if (entry === '') return false;
     const allowed = allowedTypos(codePointLength(entry), tunables.typoThresholds, key.maxTypos);
     if (!(allowed > 0) || stopsOf(entry) !== inputStops) return false;
 
@@ -321,7 +332,7 @@ function gradeTypedAnswer(
       !rejected.some((nearMiss) => editDistance(input, nearMiss, distance) <= distance)
     );
   };
-  return accepted.some(isTypoOf) ? correct() : incorrect();
+  return accepted.some(isTypoOf) ? 'typo' : undefined;
 }
 
 export const typeAnswer = defineQuestionType({
@@ -334,5 +345,5 @@ export const typeAnswer = defineQuestionType({
   tunablesSchema: typeAnswerTunablesSchema,
   check: checkTypeAnswer,
   grade: ({ key }, response, { locale, tunables }) =>
-    gradeTypedAnswer(key, response.text, locale, tunables),
+    acceptedAs(key, response.text, locale, tunables) === undefined ? incorrect() : correct(),
 });

@@ -4,13 +4,16 @@ export {
   type AnswerButtonProps,
   type AnswerState,
 } from './answer-button';
+export { AnswerField, type AnswerFieldProps } from './answer-field';
 export { Blocks, wordsOf, type BlocksProps } from './blocks';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
 export { DailyCard, type DailyCardProps } from './daily-card';
 export { ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';
 export { Icon, type IconName } from './icon';
+export { KeyHint } from './key-hint';
 export { Mascot, type MascotPose } from './mascot';
 export { imageOf, Picture, PictureBlock, usePictureStatus, type PictureStatus } from './picture';
+export { OrderingRow, type OrderingRowProps, type OrderingRowState } from './ordering-row';
 export { OfflineBanner, type OfflineBannerProps } from './offline-banner';
 export { QuestionView, type QuestionViewProps } from './question-view';
 export { ResultMarks } from './result-marks';

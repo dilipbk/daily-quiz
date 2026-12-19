@@ -3,6 +3,7 @@ import type { MvpTunables } from '@repo/quiz-engine';
 import { useMachine } from '@xstate/react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
   ScrollView,
   useWindowDimensions,
@@ -17,6 +18,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { Button, ExplanationPanel, QuestionView } from '../../design-system/components';
 import { useLargeText } from '../../design-system/use-large-text';
 import { domainOf, type Category } from '../../lib/domains';
+import { useKey, useKeyListener } from '../../lib/keys';
 import { rendererOf } from '../../question-types';
 import { LeaveHeader } from './leave-header';
 import { sessionMachine, type GivenAnswer } from './session-machine';
@@ -45,18 +47,30 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
   const [snapshot, send] = useMachine(sessionMachine, { input: { questions, tunables } });
   const { index, answers } = snapshot.context;
 
-  const item = questions[index];
-  const renderer = item && rendererOf(item);
-  if (!renderer) return null;
+  const explaining = snapshot.matches('explaining');
+  const last = index === questions.length - 1;
+  const goOn = () => {
+    if (last) onFinish(answers);
+    else send({ type: 'NEXT' });
+  };
+  useKeyListener();
+  // Enter goes on and Esc leaves; the answers take their own keys (§9.2, A11Y-11).
+  useKey((key) => {
+    if (key === 'Escape') onLeave();
+    if (key === 'Enter' && explaining) goOn();
+  });
 
+  const item = questions[index];
+  if (!item) return null;
+  const renderer = rendererOf(item);
   const onePage = largeText || tallId === item.id;
   const given = answers[index];
-  const explaining = snapshot.matches('explaining');
   const answerZone = (
     <renderer.Answers
       item={item}
       given={given?.answer}
       revealed={snapshot.matches('revealing')}
+      tunables={tunables}
       onSubmit={(answer) => {
         send({ type: 'SUBMIT', answer });
       }}
@@ -66,7 +80,8 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
     scroll.current?.scrollTo({ y: nativeEvent.layout.y, animated: !reduceMotion });
   };
   return (
-    <View style={styles.root(domainOf(item.domain).category)}>
+    // The pinned answers and Check answer ride above the keyboard (DS-04 handoff, ADR 0127).
+    <KeyboardAvoidingView behavior="padding" style={styles.root(domainOf(item.domain).category)}>
       <LeaveHeader onLeave={onLeave} />
       <ScrollView
         key={item.id}
@@ -95,21 +110,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
       </ScrollView>
       {explaining ? (
         <Pinned>
-          {index === questions.length - 1 ? (
-            <Button
-              label={t('session.seeResults')}
-              onPress={() => {
-                onFinish(answers);
-              }}
-            />
-          ) : (
-            <Button
-              label={t('session.next')}
-              onPress={() => {
-                send({ type: 'NEXT' });
-              }}
-            />
-          )}
+          <Button label={t(last ? 'session.seeResults' : 'session.next')} onPress={goOn} />
         </Pinned>
       ) : (
         !onePage && (
@@ -125,7 +126,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
           </Pinned>
         )
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

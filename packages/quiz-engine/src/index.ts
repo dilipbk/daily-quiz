@@ -63,11 +63,12 @@ export { normalizeAnswerText } from './text/normalize.ts';
 export type { ArticlesByLanguage } from './text/normalize.ts';
 
 export {
+  acceptedAs,
   maxResponseLength,
   specTypeAnswerTunables,
   typeAnswerTunablesSchema,
 } from './types/type-answer.ts';
-export type { TypeAnswerTunables } from './types/type-answer.ts';
+export type { TypeAnswerTunables, TypedMatch } from './types/type-answer.ts';
 
 export { mvpQuestionTypes, mvpRegistry, specMvpTunables } from './types/index.ts';
 export type { Answer, MvpTunables, PlayerQuestion, Question, QuestionType } from './types/index.ts';

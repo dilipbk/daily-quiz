@@ -1,5 +1,13 @@
 import { type PropsWithChildren, useState } from 'react';
-import { Pressable, type Insets, type StyleProp, View, type ViewStyle } from 'react-native';
+import {
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+  Pressable,
+  type Insets,
+  type StyleProp,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -15,7 +23,7 @@ export interface TappableProps {
   ink: string;
   /** The focus ring, where the theme's own would vanish into the ground. */
   ring?: string;
-  role?: 'button' | 'link' | 'imagebutton';
+  role?: 'button' | 'link' | 'imagebutton' | 'listitem';
   hint?: string;
   haptic?: HapticName;
   disabled?: boolean;
@@ -24,6 +32,9 @@ export interface TappableProps {
   expanded?: boolean;
   selected?: boolean;
   hitSlop?: Insets;
+  /** Each with a label: iOS drops an action that has none. */
+  actions?: readonly AccessibilityActionInfo[];
+  onAction?: (event: AccessibilityActionEvent) => void;
   /** Only as wide as its content, so the empty space beside it isn't a target. */
   hug?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -45,6 +56,8 @@ export function Tappable({
   expanded,
   selected,
   hitSlop,
+  actions,
+  onAction,
   hug,
   style,
   preview,
@@ -58,10 +71,13 @@ export function Tappable({
 
   return (
     <Pressable
-      accessibilityRole={role}
+      // Android has listitem only as a `role`; as an accessibilityRole it crashes the view.
+      {...(role === 'listitem' ? { role } : { accessibilityRole: role })}
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled, busy: !!busy, expanded, selected }}
+      accessibilityActions={actions}
+      onAccessibilityAction={onAction}
       // A busy button keeps its focus and its place in the reading order; it only ignores taps.
       disabled={disabled}
       hitSlop={hitSlop}

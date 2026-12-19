@@ -14,7 +14,6 @@ import {
   globalDailySessionQuery,
   globalDailySetQuery,
   LoadState,
-  playable,
   progressQuery,
   useFinished,
   type FinishedDaily,
@@ -45,7 +44,7 @@ function Available({ session }: { session: GlobalDailySession }) {
   return (
     <DailyCard
       state="available"
-      domains={playable(query.data).map(({ domain }) => domain)}
+      domains={query.data.questions.map(({ domain }) => domain)}
       onPlay={() => {
         // Not `push`: a double tap would open two.
         router.navigate(`/play/${session.id}`);

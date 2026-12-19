@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
@@ -56,37 +57,39 @@ function RootLayout() {
   const dark = rt.themeName === 'dark' || rt.themeName === 'hcDark';
   return (
     <GestureHandlerRootView style={styles.root}>
-      <QueryClientProvider client={queryClient}>
-        {/* Native headers and tab bars take their colours and fonts from here. */}
-        <ThemeProvider
-          value={{
-            dark,
-            colors: {
-              primary: colors.brand,
-              background: colors.bg,
-              card: colors.bg,
-              text: colors.textPrimary,
-              border: colors.border,
-              notification: colors.errorFill,
-            },
-            fonts: DefaultTheme.fonts,
-          }}
-        >
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="play/[sessionId]"
-              options={{
-                presentation: 'fullScreenModal',
-                headerShown: false,
-                gestureEnabled: false,
-              }}
-            />
-            <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
-          </Stack>
-          <StatusBar style={dark ? 'light' : 'dark'} />
-        </ThemeProvider>
-      </QueryClientProvider>
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          {/* Native headers and tab bars take their colours and fonts from here. */}
+          <ThemeProvider
+            value={{
+              dark,
+              colors: {
+                primary: colors.brand,
+                background: colors.bg,
+                card: colors.bg,
+                text: colors.textPrimary,
+                border: colors.border,
+                notification: colors.errorFill,
+              },
+              fonts: DefaultTheme.fonts,
+            }}
+          >
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="play/[sessionId]"
+                options={{
+                  presentation: 'fullScreenModal',
+                  headerShown: false,
+                  gestureEnabled: false,
+                }}
+              />
+              <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
+            </Stack>
+            <StatusBar style={dark ? 'light' : 'dark'} />
+          </ThemeProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -36,6 +36,20 @@ const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tap = (name: string | RegExp) => fireEvent.press(button(name));
+/** A typed answer, sent with Check answer. */
+const type = async (text: string) => {
+  await fireEvent.changeText(screen.getByLabelText('Your answer'), text);
+  await tap('Check answer');
+};
+/** A row moved by its accessibility action alone (A11Y-09). */
+const moveRow = (start: string, actionName: 'moveUp' | 'moveDown') =>
+  fireEvent(
+    screen.getByRole('listitem', { name: new RegExp(`^${start}`) }),
+    'accessibilityAction',
+    {
+      nativeEvent: { actionName },
+    },
+  );
 /** The words the screen reader was last sent to. */
 const landedOn = () => {
   const [element] = focused.mock.calls.at(-1) ?? [];
@@ -91,7 +105,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     expect(
       screen.getByRole('header', {
-        name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
+        name: 'Question 1 of 8. Geography. Which is the largest ocean on Earth?',
       }),
     ).toBeTruthy();
     await tap('Pacific Ocean');
@@ -102,7 +116,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Next question');
     await wait(300);
 
-    expect(screen.getByRole('header', { name: /^Question 2 of 5\. Science\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 8\. Science\./ })).toBeTruthy();
     await tap('True');
     await wait(750);
     expect(screen.getByRole('header', { name: 'Correct. True.' })).toBeTruthy();
@@ -110,7 +124,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(300);
 
     expect(
-      screen.getByRole('header', { name: /^Question 3 of 5\. Nature & Animals\./ }),
+      screen.getByRole('header', { name: /^Question 3 of 8\. Nature & Animals\./ }),
     ).toBeTruthy();
     await tap(/^Picture 1/);
     await wait(750);
@@ -122,31 +136,56 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Next question');
     await wait(300);
 
-    expect(screen.getByRole('header', { name: /^Question 4 of 5\. Technology\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 4 of 8\. Math & Logic\./ })).toBeTruthy();
+    await type('8');
+    await wait(750);
+    expect(screen.getByRole('header', { name: 'Incorrect. The answer is 7.' })).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
+    expect(screen.getByRole('header', { name: /^Question 5 of 8\. Technology\./ })).toBeTruthy();
     await tap('4');
     await wait(750);
     expect(screen.getByRole('header', { name: 'Incorrect. The answer is 5.' })).toBeTruthy();
     await tap('Next question');
     await wait(300);
 
+    expect(screen.getByRole('header', { name: /^Question 6 of 8\. History\./ })).toBeTruthy();
+    await tap('Check answer');
+    await wait(750);
+    expect(
+      screen.getByRole('header', {
+        name: 'Incorrect. The answer is The Wright brothers make the first powered flight, The Second World War begins, Apollo 11 lands on the Moon, The Berlin Wall falls.',
+      }),
+    ).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
+    expect(screen.getByRole('header', { name: /^Question 7 of 8\./ })).toBeTruthy();
+    await type('garcia marquez');
+    await wait(750);
+    expect(screen.getByRole('header', { name: 'Correct. Gabriel García Márquez.' })).toBeTruthy();
+    await tap('Next question');
+    await wait(300);
+
     await tap('Tungsten');
     await wait(750);
     await tap('See results');
-    const score = 'Global Daily. 3 of 5. 60% correct.';
+    const score = 'Global Daily. 4 of 8. 50% correct.';
     expect(screen.getByRole('header', { name: score })).toBeTruthy();
     await wait(250);
     expect(landedOn()).toBe(score);
     expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
-    expect(correct).toHaveBeenCalledTimes(3);
-    expect(wrong).toHaveBeenCalledTimes(2);
+    expect(correct).toHaveBeenCalledTimes(4);
+    expect(wrong).toHaveBeenCalledTimes(4);
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
-    expect(screen.getByText('3 of 5 correct')).toBeTruthy();
+    expect(screen.getByText('4 of 8 correct')).toBeTruthy();
     expect(screen.getByText('Done for today')).toBeTruthy();
     await wait(250);
-    expect(landedOn()).toBe('3 of 5 correct');
+    expect(landedOn()).toBe('4 of 8 correct');
 
     // Leaving Today turns the result into the countdown.
     await act(() => {
@@ -163,10 +202,24 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
     await openQuiz();
-    for (const answer of ['Pacific Ocean', 'True', /^Picture 2/, '5', 'Tungsten']) {
-      await tap(answer);
+    const answers = [
+      () => tap('Pacific Ocean'),
+      () => tap('True'),
+      () => tap(/^Picture 2/),
+      () => type('7'),
+      () => tap('5'),
+      async () => {
+        for (let step = 0; step < 3; step += 1) await moveRow('The Berlin Wall', 'moveDown');
+        await moveRow('The Second World War', 'moveUp');
+        await tap('Check answer');
+      },
+      () => type('Gabriel García Márquez'),
+      () => tap('Tungsten'),
+    ];
+    for (const [at, answer] of answers.entries()) {
+      await answer();
       await wait(750);
-      await tap(answer === 'Tungsten' ? 'See results' : 'Next question');
+      await tap(at === answers.length - 1 ? 'See results' : 'Next question');
       await wait(300);
     }
     await tap('Back to Today');
@@ -174,7 +227,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       router.navigate(`/play/session-${new Date().toLocaleDateString('sv')}`);
     });
     expect(
-      screen.getByRole('header', { name: 'Global Daily. 5 of 5. 100% correct.' }),
+      screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
     ).toBeTruthy();
   });
 
@@ -220,14 +273,14 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('sends the screen reader to each question, then once to its result (A11Y-02)', async () => {
     await openQuiz();
-    expect(landedOn()).toMatch(/^Question 1 of 5\./);
+    expect(landedOn()).toMatch(/^Question 1 of 8\./);
     await tap('Pacific Ocean');
     await wait(1000);
     expect(landedOn()).toBe('Correct. Pacific Ocean.');
     expect(announced).not.toHaveBeenCalled();
     await tap('Next question');
     await wait(250);
-    expect(landedOn()).toMatch(/^Question 2 of 5\./);
+    expect(landedOn()).toMatch(/^Question 2 of 8\./);
     expect(focused).toHaveBeenCalledTimes(3);
   });
 
@@ -261,7 +314,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(249);
     await tap('False');
     await wait(1000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 8\./ })).toBeTruthy();
     expect(button('False')).toBeEnabled();
     expect(wrong).not.toHaveBeenCalled();
   });
@@ -300,13 +353,13 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       setScenario('slowNetwork');
     });
     await wait(1000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 8\./ })).toBeTruthy();
     // Anything that draws the screen again must not look the session up again.
     await act(() => {
       router.setParams({ again: '1' });
     });
     await wait(20_000);
-    expect(screen.getByRole('header', { name: /^Question 2 of 5\./ })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /^Question 2 of 8\./ })).toBeTruthy();
   });
 
   it("asks for the new day's session when the app returns after midnight", async () => {

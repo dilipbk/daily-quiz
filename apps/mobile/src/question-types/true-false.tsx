@@ -3,10 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { AnswerButton, Text, useAnswerInk, type AnswerState } from '../design-system/components';
+import {
+  AnswerButton,
+  KeyHint,
+  Text,
+  useAnswerInk,
+  type AnswerState,
+} from '../design-system/components';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
-import { stateOf } from './choice';
+import { stateOf, useChoiceKeys } from './choice';
 
 function keyOf({ question }: SessionQuestion) {
   if (question.type !== 'true_false') throw new Error(`Not a true_false: ${question.type}`);
@@ -39,18 +45,25 @@ function Choice({
 function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const key = keyOf(item);
   const chosen = given?.type === 'true_false' ? String(given.response.value) : undefined;
+  const answer = (value: boolean) => {
+    onSubmit({ type: 'true_false', response: { value } });
+  };
+  const { selected, hint } = useChoiceKeys(['true', 'false'], chosen === undefined, (id) => {
+    answer(id === 'true');
+  });
   return (
     <View style={styles.list}>
       {[true, false].map((value) => (
         <Choice
           key={String(value)}
           value={value}
-          state={stateOf(String(value), chosen, String(key.value), revealed)}
+          state={stateOf(String(value), chosen, String(key.value), revealed, selected)}
           onPress={() => {
-            onSubmit({ type: 'true_false', response: { value } });
+            answer(value);
           }}
         />
       ))}
+      {hint && <KeyHint count={2} />}
     </View>
   );
 }

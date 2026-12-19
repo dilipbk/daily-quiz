@@ -9,6 +9,7 @@ import {
   AnswerButton,
   Button,
   imageOf,
+  KeyHint,
   Picture,
   Text,
   useAnswerInk,
@@ -19,7 +20,7 @@ import {
 import { useLargeText } from '../design-system/use-large-text';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
-import { stateOf } from './choice';
+import { stateOf, useChoiceKeys } from './choice';
 
 function choiceOf({ question }: SessionQuestion) {
   if (question.type !== 'image_choice') throw new Error(`Not an image_choice: ${question.type}`);
@@ -86,6 +87,11 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const large = useLargeText();
   const { payload, key } = choiceOf(item);
   const chosen = given?.type === 'image_choice' ? given.response.optionId : undefined;
+  const answer = (optionId: string) => {
+    onSubmit({ type: 'image_choice', response: { optionId } });
+  };
+  const ids = payload.options.map(({ id }) => id);
+  const { selected, hint } = useChoiceKeys(ids, chosen === undefined, answer);
   const [attempts, setAttempts] = useState<Partial<Record<string, number>>>({});
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const perRow = large ? 1 : 2;
@@ -102,7 +108,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
               image={option.image}
               place={payload.options.indexOf(option) + 1}
               item={item}
-              state={stateOf(option.id, chosen, key.correctOptionId, revealed)}
+              state={stateOf(option.id, chosen, key.correctOptionId, revealed, selected)}
               attempt={attempts[option.id] ?? 0}
               onStatus={(status) => {
                 setFailed((now) => {
@@ -114,13 +120,14 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
                 });
               }}
               onPress={() => {
-                onSubmit({ type: 'image_choice', response: { optionId: option.id } });
+                answer(option.id);
               }}
             />
           ))}
           {row.length < perRow && <View style={styles.cell} />}
         </View>
       ))}
+      {hint && <KeyHint count={ids.length} />}
       {failed.size > 0 && (
         <Button
           label={t('session.image.reload')}
