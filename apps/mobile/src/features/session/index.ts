@@ -4,7 +4,6 @@ export { useFinished, type FinishedDaily } from './finished';
 export {
   globalDailySessionQuery,
   globalDailySetQuery,
-  playable,
   progressQuery,
   type GlobalDailySession,
 } from './queries';

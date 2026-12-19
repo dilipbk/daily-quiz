@@ -9,7 +9,7 @@ import { ErrorState } from '../../design-system/components';
 import { deviceToday } from '../../lib/local-day';
 import { saveFinished, useFinished } from './finished';
 import { LoadError, LoadState } from './load-state';
-import { cachedSession, globalDailySetQuery, playable, type GlobalDailySession } from './queries';
+import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
 import { ResultScreen } from './result-screen';
 import type { GivenAnswer } from './session-machine';
@@ -26,7 +26,7 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  const questions = playable(set);
+  const { questions } = set;
   const [first] = questions;
   if (!first) {
     return (

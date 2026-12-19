@@ -13,6 +13,13 @@ jest.mock('@sentry/react-native', () => ({
   wrap: <T>(component: T) => component,
 }));
 
+// The one native key listener: a test presses a key with `pressKey` from test-support.
+jest.mock('expo-key-event', () => ({ useKeyEventListener: jest.fn() }));
+
+jest.mock('react-native-keyboard-controller', () =>
+  jest.requireActual('react-native-keyboard-controller/jest'),
+);
+
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => {
     fn(...args);

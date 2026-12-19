@@ -124,6 +124,9 @@
       "reload": "Reload pictures"
     },
     "check": "Check answer",
+    "keys": {
+      "hint": "{count, plural, =2 {Press 1 or 2 to choose} other {Press 1 to {count, number} to choose}}, Enter to answer, Esc to leave."
+    },
     "ordering": {
       "list": "Your order",
       "hint": "Drag a row, or tap it and then tap its new place.",

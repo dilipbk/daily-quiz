@@ -8,7 +8,22 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { rendererOf } from '.';
 import '../lib/i18n';
+import { useKeyListener } from '../lib/keys';
 import { setFontScale } from '../set-font-scale';
+
+function KeyListener() {
+  useKeyListener();
+  return null;
+}
+
+/** A hardware key, as the native listener reports it. */
+const pressKey = (key: string) =>
+  act(() => {
+    const { useKeyEventListener } = jest.requireMock<{
+      useKeyEventListener: jest.Mock<(listener: (event: object) => void) => void>;
+    }>('expo-key-event');
+    useKeyEventListener.mock.lastCall?.[0]({ key, eventType: 'press' });
+  });
 
 const fixture = (type: string) => {
   const item = questionFixtures.find(({ question }) => question.type === type);
@@ -18,10 +33,10 @@ const fixture = (type: string) => {
 
 async function play(item: SessionQuestion, given?: Answer, revealed = false) {
   const renderer = rendererOf(item);
-  if (!renderer) throw new Error(`No renderer for ${item.question.type}`);
   const onSubmit = jest.fn<(answer: Answer) => void>();
   const view = await render(
     <GestureHandlerRootView>
+      <KeyListener />
       <renderer.Answers
         item={item}
         given={given}
@@ -83,6 +98,39 @@ describe('single_choice (QT-04)', () => {
       [{ type: 'single_choice', response: { optionId: 'a' } }],
       [{ type: 'single_choice', response: { optionId: 'b' } }],
     ]);
+  });
+});
+
+describe('a choice by hardware keyboard (§9.2, A11Y-11)', () => {
+  it('selects with keys 1 to n, answers the selected one with Enter, and then shows the keys', async () => {
+    const item = fixture('single_choice');
+    const { onSubmit } = await play(item);
+    expect(screen.queryByText(/to choose, Enter to answer/)).toBeNull();
+    await pressKey('Enter');
+    await pressKey('Digit9');
+    expect(onSubmit).not.toHaveBeenCalled();
+    await pressKey('Digit2');
+    const tiles = screen.getAllByRole('button');
+    expect(
+      tiles.map(
+        (tile) => (tile.props.accessibilityState as { selected?: boolean }).selected === true,
+      ),
+    ).toEqual(tiles.map((_, at) => at === 1));
+    expect(
+      screen.getByText(
+        `Press 1 to ${String(tiles.length)} to choose, Enter to answer, Esc to leave.`,
+      ),
+    ).toBeTruthy();
+    await pressKey('Enter');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('says "1 or 2" for true or false', async () => {
+    const { onSubmit } = await play(fixture('true_false'));
+    await pressKey('Digit2');
+    expect(screen.getByText('Press 1 or 2 to choose, Enter to answer, Esc to leave.')).toBeTruthy();
+    await pressKey('Enter');
+    expect(onSubmit).toHaveBeenCalledWith({ type: 'true_false', response: { value: false } });
   });
 });
 
@@ -350,6 +398,19 @@ describe('ordering (QT-05, A11Y-09)', () => {
     expect(screen.queryByText('Tap a place')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Check answer' }));
     expect(onSubmit.mock.calls).toEqual([[ordered(['flight', 'moon', 'war', 'wall'])]]);
+  });
+
+  it('moves a selected row with the arrow keys, and says each move', async () => {
+    const { onSubmit } = await play(item);
+    await pressKey('ArrowDown');
+    expect(labels()[0]).toBe('The Berlin Wall falls, 1 of 4');
+    await fireEvent.press(row('The Berlin Wall falls'));
+    await pressKey('ArrowUp');
+    await pressKey('ArrowDown');
+    await pressKey('ArrowDown');
+    expect(said).toHaveBeenLastCalledWith('The Berlin Wall falls, moved down. Now 3 of 4.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Check answer' }));
+    expect(onSubmit.mock.calls).toEqual([[ordered(['flight', 'moon', 'wall', 'war'])]]);
   });
 
   it('lets a selected row go at a second tap on it', async () => {

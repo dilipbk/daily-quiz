@@ -26,6 +26,7 @@ import { useChromeSize, useLargeText } from '../design-system/use-large-text';
 import { announce } from '../lib/a11y/announce';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { haptics } from '../lib/haptics';
+import { useKey } from '../lib/keys';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 import { moved, placesOf } from './ordering-moves';
 
@@ -201,6 +202,18 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
     setDraft(moved(draft, id, place));
     announce(line);
   };
+  const step = (id: string, by: -1 | 1) => {
+    const place = draft.indexOf(id) + by;
+    if (place < 0 || place >= count) return;
+    const line = by < 0 ? 'session.ordering.movedUp' : 'session.ordering.movedDown';
+    move(id, place, t(line, { item: words(id), place: place + 1, count }));
+  };
+  // A selected row moves with the arrow keys; Space and Enter press the focused row (DS-04 4.2).
+  useKey((key) => {
+    if (sent !== undefined || !selected) return;
+    if (key === 'ArrowUp') step(selected, -1);
+    if (key === 'ArrowDown') step(selected, 1);
+  });
   const tap = (id: string) => {
     if (!selected) {
       setSelected(id);
@@ -274,9 +287,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
                 tap(id);
               }}
               onMove={(by) => {
-                const place = at + by;
-                const line = by < 0 ? 'session.ordering.movedUp' : 'session.ordering.movedDown';
-                move(id, place, t(line, { item: words(id), place: place + 1, count }));
+                step(id, by);
               }}
             />
           </DragRow>

@@ -9,8 +9,12 @@ import { Icon } from './icon';
 import { Tappable, type TappablePreview } from './tappable';
 import { Text } from './text';
 
-/** `revealed` is the right answer when another was chosen; `disabled` is every answer left over. */
-export type AnswerState = 'idle' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
+/**
+ * `selected` is chosen by key 1 to 4 and waits for Enter (§9.2). `revealed` is the right answer
+ * when another was chosen; `disabled` is every answer left over.
+ */
+export type AnswerState =
+  'idle' | 'selected' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
 
 export interface AnswerButtonProps {
   /** The answer in words, for the screen reader. */
@@ -28,6 +32,7 @@ type Theme = UnistylesThemes['light'];
 const inksFor = ({ colors }: Theme, state: AnswerState) =>
   ({
     idle: { bg: colors.surfaceRaised, fg: colors.textPrimary, mark: colors.borderStrong },
+    selected: { bg: colors.surfaceRaised, fg: colors.textPrimary, mark: colors.brand },
     locked: { bg: colors.brand, fg: colors.brandContrast, mark: colors.brandContrast },
     correct: { bg: colors.successFill, fg: colors.successOnFill, mark: colors.successOnFill },
     incorrect: { bg: colors.errorFill, fg: colors.errorOnFill, mark: colors.errorOnFill },
@@ -64,7 +69,7 @@ function Mark({ state, ink, ground }: { state: AnswerState; ink: string; ground:
       }
       style={styles.mark(size, ink, filled)}
     >
-      {state === 'locked' && <View style={styles.dot(ink)} />}
+      {(state === 'locked' || state === 'selected') && <View style={styles.dot(ink)} />}
       {result && (
         <Icon
           name={state === 'incorrect' ? 'x' : 'check'}
@@ -132,8 +137,14 @@ export function AnswerButton({
       label={said}
       onPress={onPress}
       ink={fg}
-      disabled={state !== 'idle'}
-      selected={state === 'locked' || state === 'correct' || state === 'incorrect' || undefined}
+      disabled={state !== 'idle' && state !== 'selected'}
+      selected={
+        state === 'selected' ||
+        state === 'locked' ||
+        state === 'correct' ||
+        state === 'incorrect' ||
+        undefined
+      }
       preview={preview}
       style={tile}
     >
@@ -166,6 +177,7 @@ const styles = StyleSheet.create((theme) => ({
   }),
   edge: (state: AnswerState) => {
     if (state === 'revealed') return { borderWidth: 3, borderColor: theme.colors.success };
+    if (state === 'selected') return { borderWidth: 3, borderColor: theme.colors.brand };
     if (state === 'disabled')
       return { borderWidth: 2, borderStyle: 'dashed', borderColor: theme.colors.borderStrong };
     if (state === 'idle' && theme.highContrast)

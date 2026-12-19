@@ -28,13 +28,14 @@ export interface QuestionRenderer {
   answerPicture?: (item: SessionQuestion) => ImageBlock | undefined;
 }
 
-// shortcut: partial until every type is drawn; then `satisfies Record<QuestionType, QuestionRenderer>`.
-const renderers: Partial<Record<QuestionType, QuestionRenderer>> = {
+// A type with no renderer fails the build (ADR 0020).
+const renderers = {
   single_choice: singleChoice,
   true_false: trueFalse,
   image_choice: imageChoice,
   type_answer: typeAnswer,
   ordering,
-};
+} satisfies Record<QuestionType, QuestionRenderer>;
 
-export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];
+export const rendererOf = ({ question }: SessionQuestion): QuestionRenderer =>
+  renderers[question.type];

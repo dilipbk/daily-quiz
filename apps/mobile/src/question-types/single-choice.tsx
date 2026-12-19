@@ -5,12 +5,13 @@ import { StyleSheet } from 'react-native-unistyles';
 import {
   AnswerButton,
   Blocks,
+  KeyHint,
   useAnswerInk,
   wordsOf,
   type AnswerState,
 } from '../design-system/components';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
-import { stateOf } from './choice';
+import { stateOf, useChoiceKeys } from './choice';
 
 function choiceOf({ question }: SessionQuestion) {
   if (question.type !== 'single_choice') throw new Error(`Not a single_choice: ${question.type}`);
@@ -42,6 +43,11 @@ function Choice({ option, renderings, state, onPress }: ChoiceProps) {
 function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const { payload, key } = choiceOf(item);
   const chosen = given?.type === 'single_choice' ? given.response.optionId : undefined;
+  const answer = (optionId: string) => {
+    onSubmit({ type: 'single_choice', response: { optionId } });
+  };
+  const ids = payload.options.map(({ id }) => id);
+  const { selected, hint } = useChoiceKeys(ids, chosen === undefined, answer);
   return (
     <View style={styles.list}>
       {payload.options.map((option) => (
@@ -49,12 +55,13 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
           key={option.id}
           option={option}
           renderings={item.renderings}
-          state={stateOf(option.id, chosen, key.correctOptionId, revealed)}
+          state={stateOf(option.id, chosen, key.correctOptionId, revealed, selected)}
           onPress={() => {
-            onSubmit({ type: 'single_choice', response: { optionId: option.id } });
+            answer(option.id);
           }}
         />
       ))}
+      {hint && <KeyHint count={ids.length} />}
     </View>
   );
 }

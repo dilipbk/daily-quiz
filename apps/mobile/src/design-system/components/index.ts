@@ -10,6 +10,7 @@ export { Button, type ButtonProps, type ButtonVariant } from './button';
 export { DailyCard, type DailyCardProps } from './daily-card';
 export { ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';
 export { Icon, type IconName } from './icon';
+export { KeyHint } from './key-hint';
 export { Mascot, type MascotPose } from './mascot';
 export { imageOf, Picture, PictureBlock, usePictureStatus, type PictureStatus } from './picture';
 export { OrderingRow, type OrderingRowProps, type OrderingRowState } from './ordering-row';
