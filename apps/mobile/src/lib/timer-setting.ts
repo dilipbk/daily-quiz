@@ -7,7 +7,7 @@ import { storage } from './storage';
 export type TimerSetting = 'standard' | 'x1.5' | 'x2' | 'untimed';
 
 export const timerSettings: readonly TimerSetting[] = ['standard', 'x1.5', 'x2', 'untimed'];
-/** shortcut: set from the dev screen until FE-20 builds Settings, Play, Timer. */
+/** shortcut: set from the dev screen, until Settings has its Timer row. */
 export const timerSettingKey = 'timerSetting';
 
 /** How many times the Standard limit the clock runs; Untimed has no clock. */

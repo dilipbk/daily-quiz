@@ -42,7 +42,7 @@ function Choice({
   );
 }
 
-/** The two tiles of `single_choice`, at the same height and place (DS-04 decision 26). */
+/** The two tiles of `single_choice`, at the same height and place. */
 function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const key = keyOf(item);
   const chosen =

@@ -25,7 +25,7 @@ export interface AnswerNote {
 }
 
 export interface ExplanationPanelProps {
-  /** `timeUp`: no answer came; said in ink, not as an error (DS-04 decision 22). */
+  /** `timeUp`: no answer came; said in ink, not as an error. */
   result: 'correct' | 'incorrect' | 'timeUp';
   /** The right answer in words. */
   answer: string;

@@ -180,10 +180,10 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const sent = given?.type === 'ordering' ? given.response.order : undefined;
   const order = sent ?? draft;
   const marks = placesOf(order, key.order);
-  // Time's up shows the right order at once, with no row marked (DS-04 decision 41).
+  // Time's up shows the right order at once, with no row marked.
   const shown = righted || (timedOut && revealed) ? key.order : order;
   const open = sent === undefined && !timedOut;
-  // A row held at the deadline drops back first (DS-04 decision 41).
+  // A row held at the deadline drops back first.
   useEffect(() => {
     if (!timedOut) return;
     setSelected(undefined);

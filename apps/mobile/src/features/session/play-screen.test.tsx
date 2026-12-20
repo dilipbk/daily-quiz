@@ -259,9 +259,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       await tap(at === answers.length - 1 ? 'See results' : 'Next question');
       await wait(300);
     }
-    // Eight questions of about 10 seconds each, less question 3's 5 s wait for its pictures,
-    // which never load under Jest and count as pause time (DS-04 ruling 7).
-    expect(screen.getByLabelText(/^Time, 1 minute, 1\d seconds$/)).toBeTruthy();
+    // Eight questions of about 10 seconds each, not the first one's 10.
+    expect(screen.getByLabelText(/^Time, 1 minute, 2\d seconds$/)).toBeTruthy();
     const tomorrow = new Date().toLocaleDateString('sv');
     const [kept] = (await renderHook(useFinished)).result.current;
     expect(kept).toMatchObject({ date: today, creditedDate: tomorrow, domain: 'geography' });

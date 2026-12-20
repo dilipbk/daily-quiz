@@ -5,6 +5,7 @@ import countdown from '../../assets/sounds/countdown.wav';
 import tick from '../../assets/sounds/tick.wav';
 import wrong from '../../assets/sounds/wrong.wav';
 
+// shortcut: placeholder tone, replace with the UI designer's sound. Sound stays on until Settings can turn it off.
 const sources = { countdown, tick, correct, wrong };
 
 export type SoundName = keyof typeof sources;

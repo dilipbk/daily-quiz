@@ -26,7 +26,7 @@ function typedOf({ question }: SessionQuestion) {
 
 const answerOf = (item: SessionQuestion) => typedOf(item).key.accepted[0] ?? '';
 
-/** A result that is read, not chosen: the typed text in the answer's tile (DS-04 decision 33). */
+/** A result that is read, not chosen: the typed text in the answer's tile. */
 function Result({ text, state }: { text: string; state: AnswerState }) {
   return (
     <AnswerButton label={text} state={state}>
@@ -40,7 +40,7 @@ function Result({ text, state }: { text: string; state: AnswerState }) {
 const acceptance = (item: SessionQuestion, text: string, { type_answer }: MvpTunables) =>
   acceptedAs(typedOf(item).key, text, item.locale, type_answer);
 
-/** Right by an alias or a typo: say so, and how the answer is spelled (DS-04 decision 33). */
+/** Right by an alias or a typo: say so, and how the answer is spelled. */
 function noteOf(
   item: SessionQuestion,
   match: ReturnType<typeof acceptance>,
@@ -101,11 +101,11 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
     <View style={styles.zone}>
       {revealed && timedOut && <Verdict result="timeUp" />}
       {revealed && sent !== undefined && <Revealed item={item} text={sent} tunables={tunables} />}
-      {/* Kept through the reveal, out of sight, so the keyboard stays up (DS-04 decision 32). */}
+      {/* Kept through the reveal, out of sight, so the keyboard stays up. */}
       <View
         // Never flattened: a new native parent would take the keyboard down.
         collapsable={false}
-        // A timeout keeps what was typed in sight, not checked (DS-04 decision 34).
+        // A timeout keeps what was typed in sight, not checked.
         style={revealed && !timedOut && styles.away}
         importantForAccessibility={revealed && !timedOut ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={revealed && !timedOut}

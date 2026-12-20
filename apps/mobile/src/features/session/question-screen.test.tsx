@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { globalDailySetFixture } from '@repo/contracts/fixtures';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Image } from 'expo-image';
 import { Profiler } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -19,7 +20,7 @@ const screenReader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled');
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 let commits = 0;
 
-async function play(timer: TimerSetting = 'standard') {
+async function play(timer: TimerSetting = 'standard', set = choices) {
   const onFinish = jest.fn<(answers: readonly GivenAnswer[]) => void>();
   await render(
     <Profiler
@@ -29,7 +30,7 @@ async function play(timer: TimerSetting = 'standard') {
       }}
     >
       <QuestionScreen
-        questions={choices}
+        questions={set}
         tunables={rules.tunables}
         scoring={rules.scoring}
         timer={timer}
@@ -112,5 +113,26 @@ describe('the timed session (PLAY-03, §10.2, §10.3)', () => {
     expect(screen.getByLabelText('0 points')).toBeTruthy();
     await wait(750);
     expect(screen.getByLabelText('110 points')).toBeTruthy();
+  });
+
+  describe('with pictures to load (§10.7)', () => {
+    const pictured = questions.filter(({ question }) => question.type === 'image_choice');
+    const prefetch = jest.spyOn(Image, 'prefetch');
+    const clock = () =>
+      (screen.getByRole('timer').props.accessibilityValue as { text: string }).text;
+
+    it('holds the clock while they load', async () => {
+      prefetch.mockReturnValue(new Promise(() => undefined));
+      await play('standard', pictured);
+      await wait(3250);
+      expect(clock()).toMatch(/^Paused/);
+    });
+
+    it('runs the clock as soon as they fail, as a wait would not bring them', async () => {
+      prefetch.mockRejectedValue(new Error('offline'));
+      await play('standard', pictured);
+      await wait(3250);
+      expect(clock()).not.toMatch(/^Paused/);
+    });
   });
 });

@@ -7,7 +7,7 @@ import { useChromeSize } from '../design-system/use-large-text';
 
 /**
  * The result in a word above the answers, where the answers don't carry it in words: an ordering's
- * rows (DS-04 decision 40), and any type whose time ran out, in ink, not as an error (decision 22).
+ * rows, and any type whose time ran out, in ink, not as an error.
  */
 export function Verdict({ result }: { result: 'correct' | 'incorrect' | 'timeUp' }) {
   const { t } = useTranslation();

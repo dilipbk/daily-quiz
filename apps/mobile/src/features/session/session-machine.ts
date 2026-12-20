@@ -49,7 +49,7 @@ interface SessionContext extends SessionInput {
   readonly pausedMs: number;
   /** When the clock began to wait for the question's pictures. */
   readonly waitFrom: number;
-  /** Questions whose pictures are on the phone. */
+  /** Questions whose pictures have loaded or failed: either way the clock need not wait. */
   readonly ready: readonly string[];
 }
 
@@ -138,10 +138,10 @@ export const sessionMachine = setup({
     // A double tap on Next question must not answer the question that replaced it.
     arrive: 250,
     lock: 150,
-    // Then a picture still loading counts as failed, and shows its alt text (DS-04 ruling 7).
+    // Then a picture still loading counts as failed, and shows its alt text.
     mediaWait: 5000,
     reveal: 600,
-    // 3 s, tunable (§10.2 intro).
+    // Each number of the 3-2-1.
     countdown: 1000,
     warning: ahead(5000).delay,
     tick3: ahead(3000).delay,
@@ -186,7 +186,7 @@ export const sessionMachine = setup({
       haptics[correct ? 'correct' : 'wrong']();
       sound[correct ? 'correct' : 'wrong']();
     },
-    // Up through the reveal, down for the explanation (DS-04 decision 32). Not `Keyboard.dismiss`:
+    // Up through the reveal, down for the explanation. Not `Keyboard.dismiss`:
     // on Android its blur reaches the field after the field is gone, and the keyboard stays.
     closeKeyboard: () => {
       void KeyboardController.dismiss();
@@ -208,11 +208,16 @@ export const sessionMachine = setup({
   }),
   on: {
     MEDIA_READY: {
-      actions: assign({ ready: ({ context, event }) => [...context.ready, event.questionId] }),
+      actions: assign({
+        ready: ({ context, event }) =>
+          context.ready.includes(event.questionId)
+            ? context.ready
+            : [...context.ready, event.questionId],
+      }),
     },
   },
   states: {
-    // The 3-2-1 is for a clock that is about to run (DS-04 decision 16).
+    // The 3-2-1 is for a clock that is about to run.
     starting: { always: [{ guard: 'untimed', target: 'presenting' }, { target: 'intro' }] },
     intro: {
       entry: 'countdown',
@@ -237,7 +242,7 @@ export const sessionMachine = setup({
         starting: {
           always: [{ guard: 'waitsForMedia', target: 'waiting' }, { target: 'running' }],
         },
-        // The clock holds, in its paused look, and the wait is logged as pause time (DS-04 decision 23).
+        // The clock holds, in its paused look, and the wait is logged as pause time.
         waiting: {
           entry: assign({ waitFrom: now }),
           exit: assign({ pausedMs: ({ context }) => context.pausedMs + now() - context.waitFrom }),
@@ -277,7 +282,7 @@ export const sessionMachine = setup({
         ],
       },
     },
-    // Until FE-07's outbox, saving is instant, so `OK` and `QUEUED` are the same step (decision 14).
+    // Saving is instant until there is an outbox, so `OK` and `QUEUED` are the same step.
     finishing: { entry: 'finish', always: 'results' },
     results: { type: 'final' },
   },

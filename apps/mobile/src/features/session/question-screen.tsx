@@ -92,18 +92,18 @@ export function QuestionScreen({
   );
 
   // This question's pictures and the next one's, fetched while this one shows (§10.7). The clock
-  // waits for this one's (DS-04 ruling 7).
+  // waits for this one's, up to 5 s.
   useEffect(() => {
     for (const { id, renderings } of questions.slice(index, index + 2)) {
       const urls = renderings.media.flatMap((asset) =>
         asset.kind === 'image' ? asset.sources.map(({ url }) => url) : [],
       );
       if (urls.length === 0) continue;
-      Image.prefetch(urls)
-        .then((loaded) => {
-          if (loaded) actor.send({ type: 'MEDIA_READY', questionId: id });
-        })
-        .catch(() => undefined);
+      // Loaded or failed, waiting longer would not bring them.
+      const ready = () => {
+        actor.send({ type: 'MEDIA_READY', questionId: id });
+      };
+      Image.prefetch(urls).then(ready, ready);
     }
   }, [actor, index, questions]);
 
