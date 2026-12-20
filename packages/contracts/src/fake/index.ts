@@ -76,7 +76,7 @@ export interface FakeRequest {
   readonly idempotencyKey?: string | undefined;
 }
 
-/** One completion as it reached the fake: what the emulator proof of one key counts (FE-07). */
+/** One completion as it reached the fake, so a test can count keys, bodies and launches. */
 export interface Arrival {
   readonly key: string;
   readonly bodyHash: string;

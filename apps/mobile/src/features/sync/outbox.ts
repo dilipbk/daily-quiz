@@ -102,13 +102,17 @@ export function keepRecord(record: NewRecord): boolean {
  * Writes the server's answer into a record still waiting, and only under `idempotencyKey` when
  * given: an answer that comes after the record was cleared or replaced is dropped.
  */
+/** Whether the server has answered a record, with a result or a refusal. */
+export const isSettled = ({ result, refusal }: { result?: unknown; refusal?: string }) =>
+  result !== undefined || refusal !== undefined;
+
 export function settle(
   sessionId: string,
   answer: { result: CompletionResult } | { refusal: string },
   idempotencyKey?: string,
 ): boolean {
   const record = parse(sessionId);
-  if (!record || record.result !== undefined || record.refusal !== undefined) return false;
+  if (!record || isSettled(record)) return false;
   if (idempotencyKey !== undefined && record.idempotencyKey !== idempotencyKey) return false;
   const json = JSON.parse(outboxStore.getString(sessionId) ?? '{}') as object;
   outboxStore.set(sessionId, JSON.stringify({ ...json, ...answer }));
@@ -119,9 +123,9 @@ export function settle(
 /** Drops each answered record whose date is over everywhere. A waiting one stays for ever. */
 export function pruneOutbox(now = Date.now()) {
   for (const record of readRecords()) {
-    const settled = record.result !== undefined || record.refusal !== undefined;
     const date = record.shown?.date;
-    if (settled && date && !isDailyOpen(parseLocalDate(date), now)) {
+    // Without a date to show, an answered record is no use to keep.
+    if (isSettled(record) && (!date || !isDailyOpen(parseLocalDate(date), now))) {
       outboxStore.remove(record.sessionId);
     }
   }
@@ -175,5 +179,5 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Every finished daily the outbox holds, with its sync state for FE-06 to draw (RES-05). */
+/** Every finished daily the outbox holds, with its sync state (RES-05). */
 export const useFinished = () => useSyncExternalStore(subscribe, finished, finished);

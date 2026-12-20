@@ -14,7 +14,7 @@ const wait = (ms: number, signal: AbortSignal) =>
     });
   });
 
-// The fake's ledger outlives a killed app, as a real server's would (FE-07, ADR 0130).
+// The fake's ledger outlives a killed app, as a real server's would (ADR 0130).
 const ledgerStore = createStore('fake-server');
 const ledger = {
   get: (key: string) => ledgerStore.getString(key),
@@ -48,7 +48,7 @@ export function fakeTransport(scenario?: Scenario): Transport {
     if (endpoint.id === endpoints.completeSession.id) {
       const sessionId = String(params?.sessionId);
       const arrival = server.arrivals(sessionId).at(-1);
-      // For `adb logcat` in the emulator proof of one key (FE-07): fake ids only, no personal data.
+      // For `adb logcat` when a test kills the app mid-send: fake ids only, no personal data.
       console.log('octoday-fake complete', sessionId, JSON.stringify(arrival));
     }
     if (answer.delayMs !== undefined) await wait(answer.delayMs, signal);

@@ -173,6 +173,20 @@ describe('sending the outbox (OFF-03)', () => {
     expect(server.arrivals[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('settles a record kept before the first sign-in once the player is known', async () => {
+    queryClientModule.cacheStore.remove('playerId');
+    onlineManager.setOnline(false);
+    finish(first, '2026-12-20');
+    await flush();
+    answerCompletions(first, 1, credit);
+    queryClientModule.cacheStore.set('playerId', 'player-1');
+    onlineManager.setOnline(true);
+    await act(() => sendModule.syncOutbox());
+    await act(() => sendModule.syncOutbox());
+    expect(server.arrivals).toHaveLength(1);
+    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced' });
+  });
+
   it('syncs exactly once when the app is killed mid-send (the done-when, FE-07)', async () => {
     // Before the kill the server credits it, and the answer never arrives.
     let lost: () => void = () => undefined;

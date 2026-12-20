@@ -69,11 +69,10 @@ const signIn = () => api.ensureGuest().catch(() => undefined);
 
 const flagNames = Object.keys(flagDefaults) as FlagName[];
 
-/** The developer menu. Never reachable in production: see the route's layout. */
 const countOf = (values: readonly string[]) => new Set(values).size;
 
-/** The outbox and what reached the fake: the emulator proof of one key reads it (FE-07). */
-function Sync() {
+/** The outbox and what reached the fake, to check one key per completion when the app is killed mid-send. */
+function OutboxSync() {
   const { t } = useTranslation();
   const finished = useFinished();
   const kept = keptStore.getAllKeys().sort();
@@ -104,6 +103,7 @@ function Sync() {
   );
 }
 
+/** The developer menu. Never reachable in production: see the route's layout. */
 export function DevScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -223,7 +223,7 @@ export function DevScreen() {
               <Action label={t('dev.clearCache')} onPress={clearQueries} />
             </View>
           </View>
-          <Sync />
+          <OutboxSync />
         </>
       )}
 

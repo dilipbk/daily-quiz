@@ -8,13 +8,14 @@ import { cacheStore, queryClient } from '../../lib/api/query-client';
 import { reportError } from '../../lib/reporter';
 import { useWake } from '../../lib/use-wake';
 import {
+  isSettled,
   keepRecord,
+  type NewRecord,
   noteFailure,
   noteSending,
   pruneOutbox,
   readRecords,
   settle,
-  type NewRecord,
 } from './outbox';
 import { progressQuery } from './progress';
 
@@ -42,6 +43,8 @@ const player = () => cacheStore.getString('playerId');
 
 async function sendOne(record: ReturnType<typeof readRecords>[number]) {
   const { sessionId, idempotencyKey, playerId } = record;
+  // A record kept before the first sign-in belongs to whoever signs in.
+  const ownedHere = () => playerId === undefined || player() === playerId;
   noteSending(sessionId, true);
   try {
     const result = await api.call(
@@ -50,14 +53,14 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
       { idempotencyKey },
     );
     sendAfter.delete(sessionId);
-    if (player() !== playerId || !settle(sessionId, { result }, idempotencyKey)) return;
+    if (!ownedHere() || !settle(sessionId, { result }, idempotencyKey)) return;
     const { queryKey } = progressQuery();
     await queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData(queryKey, result.progress);
   } catch (error) {
     // A proxy's page has no problem code, so it can't be one of these.
     const code = error instanceof ApiError ? error.code : undefined;
-    if (code && refusals.has(code) && player() === playerId) {
+    if (code && refusals.has(code) && ownedHere()) {
       if (settle(sessionId, { refusal: code }, idempotencyKey)) {
         reportError(new Error(`A completion was refused: ${code}.`));
       }
@@ -77,9 +80,7 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
 
 async function sendDue() {
   pruneOutbox();
-  const waiting = readRecords().filter(
-    ({ result, refusal }) => result === undefined && refusal === undefined,
-  );
+  const waiting = readRecords().filter((record) => !isSettled(record));
   // A record answered or cleared needs no backoff.
   for (const sessionId of sendAfter.keys()) {
     if (!waiting.some((record) => record.sessionId === sessionId)) sendAfter.delete(sessionId);
@@ -87,8 +88,8 @@ async function sendDue() {
   if (!onlineManager.isOnline()) return;
   const now = performance.now();
   for (const record of waiting) {
-    const theirs = record.playerId === undefined || record.playerId === player();
-    if (theirs && (sendAfter.get(record.sessionId) ?? 0) <= now) await sendOne(record);
+    const ownedHere = record.playerId === undefined || record.playerId === player();
+    if (ownedHere && (sendAfter.get(record.sessionId) ?? 0) <= now) await sendOne(record);
   }
 }
 
@@ -108,13 +109,15 @@ export function syncOutbox(): Promise<void> {
     again = true;
     return running;
   }
-  running = sendDue().finally(() => {
-    running = undefined;
-    if (again) {
-      again = false;
-      void syncOutbox();
-    } else wakeForNext();
-  });
+  running = sendDue()
+    .catch(reportError)
+    .finally(() => {
+      running = undefined;
+      if (again) {
+        again = false;
+        void syncOutbox();
+      } else wakeForNext();
+    });
   return running;
 }
 
