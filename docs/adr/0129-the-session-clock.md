@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-20 |
 | **Ticket** | `FE-03` |
 | **Requirements** | `PLAY-03`, `A11Y-04`, `A11Y-08`, §10.2, §10.3, §10.6 |

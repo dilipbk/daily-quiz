@@ -70,7 +70,10 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0125 | BE-25 (in use) |
 | 0126 | FE-02c (in use) |
 | 0127 | FE-04b (in use) |
+| 0128 | the PM, for the owner's direction of 2026-12-20 (in use) |
 | 0129 | FE-03 (in use) |
+| 0130 | FE-07 (reserved) |
+| 0131 | ENG-16 (reserved) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -299,6 +302,12 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0127 | `react-native-keyboard-controller` keeps the pinned answers above the keyboard; `expo-key-event`, one listener in the question screen, gives the §9.2 keys; the typed answer is React Native's `TextInput` on both platforms |
+
+## Frontend on the fake server (the owner's direction of 2026-12-20)
+
+| ADR | Decision |
+|---|---|
+| 0128 | A frontend ticket finishes its screen on the fake server and never depends on a backend ticket; a missing shape lands first in `packages/contracts`, and wiring to the real API is its own ticket |
 
 ## The timed session (FE-03)
 
