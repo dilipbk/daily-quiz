@@ -89,6 +89,7 @@
     "detail": "Your answers are saved on this device."
   },
   "today": {
+    "inProgress": "In progress",
     "date": "{date, date, ::EEEEMMMMd}",
     "daily": {
       "title": "Today's quiz",
@@ -116,7 +117,6 @@
         "seeResult": "See today's result"
       },
       "progress": {
-        "tag": "In progress",
         "title": "Question {at, number} of {total, number}",
         "until": "Open until midnight. Your answers are saved.",
         "answered": "{count, number} of {total, number} answered",
@@ -160,7 +160,6 @@
       "count": "{count, number}",
       "challenged": "{name} challenged you",
       "playing": "You’re playing {name}’s challenge",
-      "inProgress": "In progress",
       "questions": "{count, plural, one {# question} other {# questions}}",
       "answered": "{answered, number} of {total, number} answered",
       "ends": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
@@ -172,7 +171,7 @@
     },
     "continue": {
       "title": "Pick up where you left off",
-      "tag": "In progress",
+      "quiz": "{domain} quiz",
       "meta": "{domain} · question {at, number} of {total, number}",
       "label": "Continue {title}. {domain}, question {at, number} of {total, number}.",
       "words": "{title}. {domain}, question {at, number} of {total, number}.",

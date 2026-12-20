@@ -38,11 +38,14 @@ async function leaveQuizMidway() {
     body: { source: 'quiz', quizId, mode: 'relaxed' },
   });
   if (session.source === 'global_daily') return;
-  queryClient.setQueryData(['session', 'quiz', quizId], session);
   const now = Date.now();
+  // Open for 30 days: the fixture's expiresAt has passed, which would hide it.
+  const expiresAt = new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString();
+  queryClient.setQueryData(['session', 'quiz', quizId], { ...session, expiresAt });
   saveProgress({
     v: 1,
     sessionId: session.id,
+    source: 'quiz',
     date: deviceToday(),
     startedAt: now,
     timer: 'standard',

@@ -1,4 +1,4 @@
-import { localDateSchema } from '@repo/contracts';
+import { localDateSchema, sessionSourceSchema } from '@repo/contracts';
 import { mvpRegistry } from '@repo/quiz-engine';
 import { useMMKVString } from 'react-native-mmkv';
 import * as z from 'zod';
@@ -10,6 +10,8 @@ const sessionProgress = z
   .object({
     v: z.literal(1),
     sessionId: z.string(),
+    /** Missing from records saved before it was kept: only Global Dailies saved progress then. */
+    source: sessionSourceSchema.optional(),
     date: localDateSchema,
     /** Epoch ms: when the session first started, sent with its completion. */
     startedAt: z.number(),
@@ -72,14 +74,19 @@ export function dropProgress(sessionId: string) {
   progressStore.remove(sessionId);
 }
 
-/** Drops each session of a date before `date`, which closed at its midnight. Returns their dates. */
+/**
+ * Drops each daily of a date before `date`, which closed at its midnight; a quiz or a challenge
+ * stays until its own expiresAt. Returns the dates of the Global Dailies dropped.
+ */
 export function dropProgressBefore(date: string) {
   const dates: string[] = [];
   for (const sessionId of progressStore.getAllKeys()) {
-    const closedOn = readProgress(sessionId)?.date;
-    if (closedOn === undefined || closedOn >= date) continue;
+    const progress = readProgress(sessionId);
+    if (!progress || progress.date >= date) continue;
+    const source = progress.source ?? 'global_daily';
+    if (source !== 'global_daily' && source !== 'daily_5') continue;
     progressStore.remove(sessionId);
-    dates.push(closedOn);
+    if (source === 'global_daily') dates.push(progress.date);
   }
   return dates;
 }

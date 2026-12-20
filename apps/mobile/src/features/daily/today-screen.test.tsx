@@ -3,6 +3,7 @@ import {
   completionFixture,
   globalDailySessionFixture,
   globalDailySetFixture,
+  daily5SessionFixture,
   quizSessionFixture,
 } from '@repo/contracts/fixtures';
 import { focusManager, onlineManager } from '@tanstack/react-query';
@@ -505,14 +506,21 @@ describe('the username card (DS-04 1.3, ONB-07)', () => {
 
 /** The daily of `time`'s date, left on its third question. */
 /** A quiz session this device made, left after `answered` questions. */
-const leftQuiz = (quizId: string, answered: number, expiresAt = '2099-01-01T00:00:00.000Z') => {
+const realDate = (daysAgo = 0) =>
+  new Date(jest.getRealSystemTime() - daysAgo * 24 * 60 * 60 * 1000).toLocaleDateString('sv');
+const leftQuiz = (
+  quizId: string,
+  answered: number,
+  expiresAt = '2099-01-01T00:00:00.000Z',
+  date = realDate(),
+) => {
   const session = { ...quizSessionFixture, id: `session-quiz-${quizId}`, quizId, expiresAt };
   queryClient.setQueryData(['session', 'quiz', quizId], session);
   saveProgress({
     v: 1,
     sessionId: session.id,
-    // The real date: Today's first render, on the real clock, drops progress of an earlier one.
-    date: new Date(jest.getRealSystemTime()).toLocaleDateString('sv'),
+    source: 'quiz',
+    date,
     startedAt: Date.now(),
     timer: 'standard',
     index: answered,
@@ -723,7 +731,7 @@ describe('"Pick up where you left off" (PLAY-07, DS-04 boards 2.2, 2.3)', () => 
     expect(screen.getByText('Science · question 2 of 2')).toBeTruthy();
   });
 
-  it('opens the session, which resumes on its pause cover', async () => {
+  it('opens the session’s play route', async () => {
     setFontScale(1);
     leftQuiz('quiz-periodic-table', 1);
     await openAt(time, false);
@@ -752,6 +760,72 @@ describe('"Pick up where you left off" (PLAY-07, DS-04 boards 2.2, 2.3)', () => 
       screen.getByRole('button', { name: /^Continue Daily 5\. .*, question 3 of 5\.$/ }),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Play Daily 5/ })).toBeNull();
+  });
+
+  it('keeps a quiz whose challenge is not started yet: only a started one has a session', async () => {
+    setScenario('challenges');
+    leftQuiz('quiz-famous-firsts', 1);
+    await openAt(time, false);
+    expect(screen.getByRole('header', { name: 'Pick up where you left off' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Continue .*, question 2 of 2\.$/ })).toBeTruthy();
+  });
+
+  it('names a quiz by its domain when its title can’t load, and keeps the primary (ADR 0132 d1)', async () => {
+    setFontScale(1);
+    setScenario('serverErrors');
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time);
+    expect(screen.getByRole('button', { name: 'Continue Science quiz' })).toBeTruthy();
+  });
+
+  it('stays offline, and holds the primary there (5.4)', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time);
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(
+      screen.getByRole('button', { name: 'Continue The periodic table in ten questions' }),
+    ).toBeTruthy();
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+  });
+
+  it('keeps a quiz saved yesterday, past midnight, until its own expiresAt', async () => {
+    leftQuiz('quiz-periodic-table', 1, undefined, realDate(1));
+    await openAt(time, false);
+    expect(screen.getByRole('header', { name: 'Pick up where you left off' })).toBeTruthy();
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+  });
+
+  it('drops yesterday’s Daily 5 at midnight, with no toast: that is the Global Daily’s', async () => {
+    const date = realDate(1);
+    const sessionId = `session-daily5-${date}`;
+    queryClient.setQueryData(['session', 'daily_5', date], {
+      ...daily5SessionFixture,
+      id: sessionId,
+      date,
+    });
+    saveProgress({
+      v: 1,
+      sessionId,
+      source: 'daily_5',
+      date,
+      startedAt: time.getTime(),
+      timer: 'standard',
+      index: 1,
+      phase: 'presenting',
+      answers: [{ questionId: 'q0', answer: null, elapsedMs: 1000, pausedMs: 0 }],
+      openMs: 0,
+      pausedMs: 0,
+      savedAt: time.getTime(),
+    });
+    await openAt(time, false);
+    expect(screen.queryByText('Pick up where you left off')).toBeNull();
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
   });
 
   it('lets a session go once its expiresAt passes', async () => {

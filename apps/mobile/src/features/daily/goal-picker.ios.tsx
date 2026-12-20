@@ -10,7 +10,7 @@ export function GoalPicker({ visible, tier, targets, onPick, onClose }: GoalPick
   const { t } = useTranslation();
   return (
     // Out of the section's flow: the anchor is blank, and in flow it adds a gap under the card.
-    <Host matchContents style={{ position: 'absolute' }}>
+    <Host matchContents style={{ position: 'absolute', bottom: 0 }}>
       <ConfirmationDialog
         title={t('today.goal.title')}
         titleVisibility="visible"

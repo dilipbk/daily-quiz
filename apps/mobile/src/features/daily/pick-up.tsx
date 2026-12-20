@@ -16,18 +16,20 @@ function ContinueCard({ session, holdsPrimary }: { session: OpenSession; holdsPr
   const { colors } = useUnistyles().theme;
   const size = useChromeSize(20);
   const quiz = useQuery({ ...quizQuery(session.quizId ?? ''), enabled: !!session.quizId });
-  const title = session.quizId ? quiz.data?.title : t('today.daily5.title');
-  // A quiz's title loads first; until it does the card waits, as every module does.
-  if (title === undefined) return null;
   const { icon, nameKey } = domainOf(session.domain);
-  const words = { title, domain: t(nameKey), at: session.at, total: session.total };
+  const domain = t(nameKey);
+  // Named by its domain until its title loads, or when it can't: the card always shows.
+  const title = session.quizId
+    ? (quiz.data?.title ?? t('today.continue.quiz', { domain }))
+    : t('today.daily5.title');
+  const words = { title, domain, at: session.at, total: session.total };
   return (
     <ModuleCard
       title={title}
       meta={t('today.continue.meta', words)}
       label={t(holdsPrimary ? 'today.continue.words' : 'today.continue.label', words)}
       art={<Icon name={icon} color={colors.textPrimary} size={size} />}
-      tag={t('today.continue.tag')}
+      tag={t('today.inProgress')}
       trailing="play"
       primary={holdsPrimary ? t('today.continue.action', words) : undefined}
       onPress={() => {

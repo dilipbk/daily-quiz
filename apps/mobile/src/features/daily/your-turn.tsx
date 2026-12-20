@@ -57,7 +57,7 @@ function ChallengeCard({
           : t('today.turn.label', { action, domain, detail, ends })
       }
       art={<Avatar username={name} />}
-      tag={t(playing ? 'today.turn.inProgress' : 'today.turn.title')}
+      tag={t(playing ? 'today.inProgress' : 'today.turn.title')}
       trailing="play"
       primary={holdsPrimary ? action : undefined}
       // shortcut: Today can't play a challenge yet, so the tap opens Compete; play it once it can.

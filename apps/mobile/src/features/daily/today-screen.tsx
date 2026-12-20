@@ -211,7 +211,8 @@ export function TodayScreen() {
   const moreRef = useRef<HostInstance>(null);
   const challenges = useQuery(challengesQuery('to_play')).data?.items ?? [];
   // shortcut: a challenge's session is told by its quiz until a challenge names its session.
-  const isChallenge = (quizId?: string) => challenges.some(({ quiz }) => quiz.id === quizId);
+  const isChallenge = (quizId?: string) =>
+    challenges.some(({ state, quiz }) => state === 'in_progress' && quiz.id === quizId);
   const sessions = useOpenSessions();
   const continuing = sessions.filter(({ quizId }) => !isChallenge(quizId));
   // Offline, "Your turn" hides (DS-04 decision 10).

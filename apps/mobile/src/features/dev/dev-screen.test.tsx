@@ -44,3 +44,21 @@ describe('the data source and the identity in the developer menu (§19.6, ADR 00
     expect(screen.getByText('Player: player-0001')).toBeOnTheScreen();
   });
 });
+
+describe('the dev seeds', () => {
+  it('leaves a quiz midway that stays open for 30 days, so Continue can be reached', async () => {
+    setScenario('newPlayer');
+    await render(<DevScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave a quiz midway' }));
+    await waitFor(() => {
+      const session = queryClient.getQueryData<{ expiresAt: string }>([
+        'session',
+        'quiz',
+        'quiz-periodic-table',
+      ]);
+      expect(Date.parse(session?.expiresAt ?? '')).toBeGreaterThan(
+        Date.now() + 29 * 24 * 60 * 60 * 1000,
+      );
+    });
+  });
+});
