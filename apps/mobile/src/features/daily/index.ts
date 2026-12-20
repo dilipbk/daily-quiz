@@ -1,2 +1,2 @@
-export { StreakHeader } from './streak-header';
 export { TodayScreen } from './today-screen';
+export { TodayHeader, TodayHeaderRight } from './today-header';

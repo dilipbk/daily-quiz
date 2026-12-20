@@ -8,6 +8,7 @@ import { Button, Text } from '../../design-system/components';
 import { storage } from '../../lib/storage';
 import { answerFieldEntry, keyHintEntry, orderingRowEntry } from './entries/answers';
 import { buttonEntry } from './entries/button';
+import { appHeaderEntry, tabBarEntry } from './entries/chrome';
 import { answerPictureEntry, blocksEntry, pictureEntry, readMoreEntry } from './entries/content';
 import {
   dailyCardEntry,
@@ -61,6 +62,8 @@ export const entries: Record<string, GalleryEntry> = {
   avatar: avatarEntry,
   'module-card': moduleCardEntry,
   'goal-ring': goalRingEntry,
+  'app-header': appHeaderEntry,
+  'tab-bar': tabBarEntry,
 };
 
 // Found in no production export: the README's gallery section says how to search for it.

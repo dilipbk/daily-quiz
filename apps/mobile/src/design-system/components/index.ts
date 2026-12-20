@@ -4,11 +4,13 @@ export {
   type AnswerButtonProps,
   type AnswerState,
 } from './answer-button';
+export { AppHeader, type AppHeaderProps, type HeaderSearch } from './app-header';
 export { Avatar, initialsOf } from './avatar';
 export { AnswerField, type AnswerFieldProps } from './answer-field';
 export { Blocks, wordsOf, type BlocksProps } from './blocks';
 export { Button, Spinner, type ButtonProps, type ButtonVariant } from './button';
 export { GoalRing } from './goal-ring';
+export { HeaderButton, type HeaderButtonProps } from './header-button';
 export { DailyCard, Fan, minutesFor, type DailyCardProps } from './daily-card';
 export { ModuleCard, type ModuleCardProps } from './module-card';
 export { type AnswerNote, ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';
@@ -27,6 +29,7 @@ export { Tappable, type TappablePreview, type TappableProps } from './tappable';
 export { StatusTag } from './status-tag';
 export { StreakFlame } from './streak-flame';
 export { ProgressSegments, type ProgressSegmentsProps } from './progress-segments';
+export { TabBar, type TabBarProps, type TabItem } from './tab-bar';
 export { TimerBar } from './timer-bar';
 export { TimerRing, type TimerRingProps } from './timer-ring';
 export { Text, type TextProps, type TextVariant } from './text';

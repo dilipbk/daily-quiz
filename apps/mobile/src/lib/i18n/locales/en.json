@@ -1,5 +1,13 @@
 {
-  "tabs": { "today": "Today", "explore": "Explore", "compete": "Compete", "profile": "Profile" },
+  "tabs": {
+    "today": "Today",
+    "explore": "Explore",
+    "compete": "Compete",
+    "profile": "Profile",
+    "competeBadge": "{count, plural, one {# challenge for you to play} other {# challenges for you to play}}"
+  },
+  "header": { "back": "Back" },
+  "explore": { "searchPlaceholder": "Search quizzes and topics" },
   "placeholder": { "body": "This screen is on its way." },
   "profile": { "developer": "Developer" },
   "notFound": {
