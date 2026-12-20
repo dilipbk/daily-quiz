@@ -4,14 +4,13 @@ import { queryOptions } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { keepSession, keepSet, keptSession, keptSet } from '../sync/kept';
-import { settle } from '../sync/outbox';
 import { measureServerTime } from '../sync/server-clock';
 
 export type GlobalDailySession = Extract<Session, { source: 'global_daily' }>;
 
 /**
  * The player's session of a date's Global Daily. The API makes it once, so asking again is safe.
- * Each answer is kept for offline play (OFF-01), and a completed one settles its outbox record.
+ * Each answer is kept for offline play (OFF-01).
  */
 export const globalDailySessionQuery = (date: string) =>
   queryOptions({
@@ -25,7 +24,6 @@ export const globalDailySessionQuery = (date: string) =>
       )) as GlobalDailySession;
       measureServerTime(session.serverTime, sentAt);
       keepSession(session);
-      if (session.result) settle(session.id, { result: session.result });
       return session;
     },
     initialData: () => keptSession(date)?.session,

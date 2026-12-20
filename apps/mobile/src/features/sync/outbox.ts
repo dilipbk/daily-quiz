@@ -21,7 +21,9 @@ const envelopeSchema = z.object({
   playerId: z.string().optional(),
   idempotencyKey: z.string(),
   /** The body of `sessions.complete`, sent as it was written. */
-  completion: z.custom<Completion>((value) => value !== undefined),
+  completion: z.custom<Completion>(
+    (value) => typeof (value as { completedAt?: unknown } | null)?.completedAt === 'string',
+  ),
   result: z.unknown().optional(),
   /** The code of a refusal that a repeat cannot change. */
   refusal: z.string().optional(),
@@ -86,8 +88,12 @@ function parse(key: string): (Envelope & { shown?: Shown }) | undefined {
   }
 }
 
-/** Every record that can be sent, settled or not. */
-export const readRecords = () => outboxStore.getAllKeys().flatMap((key) => parse(key) ?? []);
+/** Every record that can be sent, settled or not, oldest first. */
+export const readRecords = () =>
+  outboxStore
+    .getAllKeys()
+    .flatMap((key) => parse(key) ?? [])
+    .sort((a, b) => (a.completion.completedAt < b.completion.completedAt ? -1 : 1));
 
 /** Writes it unless its session already has a record, so a key and its body never change. */
 export function keepRecord(record: NewRecord): boolean {
@@ -98,22 +104,22 @@ export function keepRecord(record: NewRecord): boolean {
   return true;
 }
 
-/**
- * Writes the server's answer into a record still waiting, and only under `idempotencyKey` when
- * given: an answer that comes after the record was cleared or replaced is dropped.
- */
 /** Whether the server has answered a record, with a result or a refusal. */
 export const isSettled = ({ result, refusal }: { result?: unknown; refusal?: string }) =>
   result !== undefined || refusal !== undefined;
 
+/**
+ * Writes the server's answer into a record still waiting under `idempotencyKey`: an answer that
+ * comes after the record was cleared or replaced is dropped.
+ */
 export function settle(
   sessionId: string,
   answer: { result: CompletionResult } | { refusal: string },
-  idempotencyKey?: string,
+  idempotencyKey: string,
 ): boolean {
   const record = parse(sessionId);
   if (!record || isSettled(record)) return false;
-  if (idempotencyKey !== undefined && record.idempotencyKey !== idempotencyKey) return false;
+  if (record.idempotencyKey !== idempotencyKey) return false;
   const json = JSON.parse(outboxStore.getString(sessionId) ?? '{}') as object;
   outboxStore.set(sessionId, JSON.stringify({ ...json, ...answer }));
   failures.delete(sessionId);

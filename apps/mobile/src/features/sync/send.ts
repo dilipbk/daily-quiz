@@ -1,5 +1,6 @@
 import { endpoints } from '@repo/contracts';
 import { onlineManager } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { randomUUID } from 'expo-crypto';
 
 import { api } from '../../lib/api';
@@ -43,7 +44,7 @@ const player = () => cacheStore.getString('playerId');
 
 async function sendOne(record: ReturnType<typeof readRecords>[number]) {
   const { sessionId, idempotencyKey, playerId } = record;
-  // A record kept before the first sign-in belongs to whoever signs in.
+  // A record kept before the first sign-in goes as whoever signs in; the API refuses another player.
   const ownedHere = () => playerId === undefined || player() === playerId;
   noteSending(sessionId, true);
   try {
@@ -56,7 +57,11 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
     if (!ownedHere() || !settle(sessionId, { result }, idempotencyKey)) return;
     const { queryKey } = progressQuery();
     await queryClient.cancelQueries({ queryKey });
-    queryClient.setQueryData(queryKey, result.progress);
+    // A repeat answers with the progress of its first credit, which may be older than ours.
+    const cached = queryClient.getQueryData(queryKey);
+    if (!cached || result.progress.serverTime >= cached.serverTime) {
+      queryClient.setQueryData(queryKey, result.progress);
+    } else void queryClient.invalidateQueries({ queryKey });
   } catch (error) {
     // A proxy's page has no problem code, so it can't be one of these.
     const code = error instanceof ApiError ? error.code : undefined;
@@ -144,4 +149,12 @@ const wake = () => void syncOutbox();
 /** For the root layout only: sends on launch, on reconnection and on return to the app (OFF-03). */
 export const useOutboxSync = () => {
   useWake(wake);
+  // Reconnection as the query client sees it, which `sendDue` reads.
+  useEffect(
+    () =>
+      onlineManager.subscribe((online) => {
+        if (online) wake();
+      }),
+    [],
+  );
 };

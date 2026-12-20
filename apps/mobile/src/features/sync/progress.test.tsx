@@ -95,8 +95,8 @@ describe("the app's own streak and XP before the server's (STK-02, XP-04)", () =
     keepRecord(pending('2026-11-22', 20));
     keepRecord(pending('2026-11-23', 20));
     await act(() => {
-      settle('session-2026-11-22-20', { result: completionResultFixture });
-      settle('session-2026-11-23-20', { refusal: 'not_found' });
+      settle('session-2026-11-22-20', { result: completionResultFixture }, 'key-2026-11-22-20');
+      settle('session-2026-11-23-20', { refusal: 'not_found' }, 'key-2026-11-23-20');
     });
     expect(await optimistic()).toEqual(server);
   });

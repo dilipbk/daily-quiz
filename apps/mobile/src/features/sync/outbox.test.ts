@@ -4,7 +4,14 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { clearPlayerData, clearQueries, keepPlayer, outboxStore } from '../../lib/api/query-client';
 import * as reporter from '../../lib/reporter';
-import { keepRecord, pruneOutbox, settle, useFinished, type NewRecord } from './outbox';
+import {
+  keepRecord,
+  type NewRecord,
+  pruneOutbox,
+  readRecords,
+  settle,
+  useFinished,
+} from './outbox';
 
 const reported = jest.spyOn(reporter, 'reportError').mockImplementation(() => undefined);
 
@@ -12,7 +19,7 @@ const record = (date: string, idempotencyKey = `key-${date}`): NewRecord => ({
   sessionId: `session-${date}`,
   playerId: 'player-1',
   idempotencyKey,
-  completion: completionFixture,
+  completion: { ...completionFixture, completedAt: `${date}T12:00:00.000Z` },
   date,
   creditedDate: date,
   domain: 'geography',
@@ -39,7 +46,7 @@ describe('the outbox: a finished session waits in its own record (OFF-03, ADR 00
     expect(outboxStore.getAllKeys().sort()).toEqual(['session-2026-12-18', 'session-2026-12-19']);
     expect(stored('session-2026-12-18')).toMatchObject({
       idempotencyKey: 'key-2026-12-18',
-      completion: completionFixture,
+      completion: record('2026-12-18').completion,
     });
   });
 
@@ -88,18 +95,28 @@ describe('the outbox: a finished session waits in its own record (OFF-03, ADR 00
     expect(stored('session-2026-12-18')?.result).toBeUndefined();
   });
 
-  it('takes the result of a session the server already holds as completed, under any key', () => {
+  it('settles a record once: a later answer changes nothing', () => {
     keepRecord(record('2026-12-18'));
-    expect(settle('session-2026-12-18', { result: completionResultFixture })).toBe(true);
-    // A settled record is not settled again.
-    expect(settle('session-2026-12-18', { refusal: 'not_found' })).toBe(false);
+    expect(
+      settle('session-2026-12-18', { result: completionResultFixture }, 'key-2026-12-18'),
+    ).toBe(true);
+    expect(settle('session-2026-12-18', { refusal: 'not_found' }, 'key-2026-12-18')).toBe(false);
     expect(stored('session-2026-12-18')?.refusal).toBeUndefined();
+  });
+
+  it('reads the records oldest first, by when each was finished (OFF-03)', () => {
+    keepRecord(record('2026-12-19'));
+    keepRecord(record('2026-12-18'));
+    expect(readRecords().map(({ sessionId }) => sessionId)).toEqual([
+      'session-2026-12-18',
+      'session-2026-12-19',
+    ]);
   });
 
   it('drops a settled record once its date is over everywhere, and never a waiting one', async () => {
     for (const date of ['2026-12-16', '2026-12-17']) {
       keepRecord(record(date));
-      settle(`session-${date}`, { result: completionResultFixture });
+      settle(`session-${date}`, { result: completionResultFixture }, `key-${date}`);
     }
     keepRecord(record('2026-12-15'));
     // 06:00 UTC: the 17th still runs west of UTC-6, and the 16th is over everywhere.

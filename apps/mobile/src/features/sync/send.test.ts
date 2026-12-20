@@ -173,6 +173,22 @@ describe('sending the outbox (OFF-03)', () => {
     expect(server.arrivals[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('keeps newer progress than a repeat answers with, and asks for it again (OFF-03)', async () => {
+    const { queryKey } = progressQuery();
+    const newer = {
+      ...newPlayerProgressFixture,
+      serverTime: '2026-12-20T11:59:00.000Z',
+      streak: { ...newPlayerProgressFixture.streak, current: 13 },
+    };
+    queryClientModule.queryClient.setQueryData(queryKey, newer);
+    const refetch = jest.spyOn(queryClientModule.queryClient, 'invalidateQueries');
+    answerCompletions(first, 1, credit);
+    finish(first, '2026-12-20');
+    await flush();
+    expect(queryClientModule.queryClient.getQueryData(queryKey)).toEqual(newer);
+    expect(refetch).toHaveBeenCalledWith({ queryKey });
+  });
+
   it('settles a record kept before the first sign-in once the player is known', async () => {
     queryClientModule.cacheStore.remove('playerId');
     onlineManager.setOnline(false);
@@ -187,7 +203,7 @@ describe('sending the outbox (OFF-03)', () => {
     expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced' });
   });
 
-  it('syncs exactly once when the app is killed mid-send (the done-when, FE-07)', async () => {
+  it('syncs exactly once when the app is killed mid-send (OFF-03)', async () => {
     // Before the kill the server credits it, and the answer never arrives.
     let lost: () => void = () => undefined;
     answerCompletions(first, 1, (sessionId) =>

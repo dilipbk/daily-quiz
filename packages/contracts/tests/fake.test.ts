@@ -409,7 +409,7 @@ describe('the fake server (§19.6, ADR 0042)', () => {
   });
 });
 
-describe('the fake server holds each completion as the API does (ADR 0121, FE-07)', () => {
+describe('the fake server holds each completion as the API does (ADR 0121, OFF-03)', () => {
   const sessionId = 'session-2026-12-20';
   const completion = { ...completionFixture, completedAt: '2026-12-20T12:05:00.000Z' };
   const complete = (

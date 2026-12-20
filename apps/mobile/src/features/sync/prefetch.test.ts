@@ -1,22 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints, type Endpoint } from '@repo/contracts';
-import {
-  completedGlobalDailySessionFixture,
-  completionFixture,
-  globalDailySessionFixture,
-  globalDailySetFixture,
-} from '@repo/contracts/fixtures';
+import { globalDailySessionFixture, globalDailySetFixture } from '@repo/contracts/fixtures';
 
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/api-error';
 import { clearPlayerData, clearQueries, keptStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
-import {
-  globalDailySessionQuery,
-  globalDailySetQuery,
-  type GlobalDailySession,
-} from '../session/queries';
-import { keepRecord, readRecords } from './outbox';
+import { globalDailySessionQuery, globalDailySetQuery } from '../session/queries';
 import { prefetchDailies, wakePrefetch } from './prefetch';
 
 jest.mock('expo-secure-store', () => ({
@@ -129,26 +119,6 @@ describe('the kept dailies: today and tomorrow on the phone (OFF-01, DLY-07)', (
     jest.setSystemTime(Date.parse('2026-12-22T12:00:00Z'));
     await prefetchDailies();
     expect(keptDates()).toEqual(['2026-12-22', '2026-12-23']);
-  });
-
-  it('settles a completion the server already holds when the session comes back completed', async () => {
-    const completed = completedGlobalDailySessionFixture as GlobalDailySession;
-    const { date } = completed;
-    keepRecord({
-      sessionId: completed.id,
-      playerId: 'player-1',
-      idempotencyKey: 'key',
-      completion: completionFixture,
-      date,
-      creditedDate: date,
-      domain: 'geography',
-      marks: [true],
-      elapsedMs: 1000,
-      xp: 24,
-    });
-    jest.spyOn(api, 'call').mockResolvedValue(completed);
-    await queryClient.query(globalDailySessionQuery(date));
-    expect(readRecords()[0]?.result).toEqual(completed.result);
   });
 });
 
