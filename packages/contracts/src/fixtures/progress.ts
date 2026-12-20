@@ -26,6 +26,16 @@ export const firstDailyProgressFixture: Progress = {
   dailyGoal: { tier: 'regular', target: 50 },
 };
 
+/** The next day, after that player's Daily 5 (D5-02): a second day in a row. */
+export const daily5ProgressFixture: Progress = {
+  serverTime: '2026-11-22T02:41:54.120Z',
+  asOfDate: '2026-11-22',
+  xp: { total: 40, today: 18 },
+  level: 2,
+  streak: { current: 2, best: 2, freezesHeld: 0, status: 'lit', lastCreditedDate: '2026-11-22' },
+  dailyGoal: { tier: 'regular', target: 50 },
+};
+
 /** A hundred days in a row, today's included, holding both freezes. */
 export const hundredDayStreakProgressFixture: Progress = {
   serverTime: '2026-11-21T12:13:23.371Z',

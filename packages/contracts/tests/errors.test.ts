@@ -6,7 +6,7 @@ import { errorCatalog, errorCodes, isErrorCode, problemOf, problemSchema } from 
 
 describe('the error catalogue', () => {
   it('every code has one status and a title', () => {
-    expect(errorCodes).toHaveLength(19);
+    expect(errorCodes).toHaveLength(21);
     expect(new Set(errorCodes).size).toBe(errorCodes.length);
 
     for (const code of errorCodes) {

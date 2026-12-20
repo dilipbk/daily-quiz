@@ -73,7 +73,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0128 | the PM, for the owner's direction of 2026-12-20 (in use) |
 | 0129 | FE-03 (reserved) |
 | 0130 | FE-07 (reserved) |
-| 0131 | ENG-16 (reserved) |
+| 0131 | ENG-16 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -308,3 +308,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0128 | A frontend ticket finishes its screen on the fake server and never depends on a backend ticket; a missing shape lands first in `packages/contracts`, and wiring to the real API is its own ticket |
+| 0131 | Username and avatar sit on `/me/profile`, beside the player; challenges are listed one status at a time; the fake reads a session's source from the id it made |

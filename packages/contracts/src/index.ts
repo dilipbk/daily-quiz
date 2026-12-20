@@ -109,20 +109,38 @@ export { configCoreSchema, configSchema } from './areas/config.ts';
 export type { Config, ConfigCore } from './areas/config.ts';
 
 export {
+  avatarSchema,
   deviceParamsSchema,
   deviceSchema,
   guestRequestSchema,
   guestResponseSchema,
   playerSchema,
+  profileSchema,
   updatePlayerSchema,
+  updateProfileSchema,
+  usernameCheckSchema,
+  usernameQuerySchema,
+  usernameSchema,
 } from './areas/identity.ts';
 export type {
+  Avatar,
   Device,
   GuestRequest,
   GuestResponse,
   Player,
+  Profile,
   UpdatePlayer,
+  UpdateProfile,
+  UsernameCheck,
 } from './areas/identity.ts';
+
+export {
+  challengeCodeSchema,
+  challengePageSchema,
+  challengeSchema,
+  challengesQuerySchema,
+} from './areas/challenges.ts';
+export type { Challenge, ChallengePage, ChallengeStatus } from './areas/challenges.ts';
 
 export {
   collectionPageSchema,

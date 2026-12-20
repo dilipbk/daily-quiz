@@ -1279,6 +1279,8 @@ The choices and their versions are in roadmap §3.1 and ADRs 0051 to 0068.
   - frozen streak;
   - league promotion;
   - expired challenge;
+  - challenges (one in each state);
+  - Daily 5 played;
   - offline;
   - slow network;
   - server errors;

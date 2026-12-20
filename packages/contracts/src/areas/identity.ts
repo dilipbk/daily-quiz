@@ -6,6 +6,7 @@ import {
   isoTimestampSchema,
   localeSchema,
   platformSchema,
+  slugSchema,
   timeZoneSchema,
 } from '../primitives.ts';
 import { dailyGoalTierSchema } from '../rules.ts';
@@ -64,11 +65,62 @@ export const deviceSchema = z.strictObject({
   pushToken: z.string().min(1).max(4096).nullable(),
 });
 
+// The profile: what other players may see of this player (spec §19.5). It sits beside `Player`
+// (ADR 0131).
+
+/** ONB-07. A proposed rule, still to be confirmed with the filter (ADR 0062). */
+export const usernameSchema = z.string().regex(/^[A-Za-z0-9_]{3,20}$/);
+
+/** PRF-05's basic avatar: one option for each of its five parts. */
+export const avatarSchema = z.object({
+  skinTone: slugSchema,
+  hair: slugSchema,
+  hairColour: slugSchema,
+  face: slugSchema,
+  glasses: slugSchema,
+});
+
+export const profileSchema = z.object({
+  /** Generated when the player is made (ONB-07), until the player chooses another. */
+  username: usernameSchema,
+  /** `false` while the name is the generated one: Today offers to change it only then (ONB-07). */
+  usernameChosen: z.boolean(),
+  /** `null` until the player saves one; the app shows initials. */
+  avatar: avatarSchema.nullable(),
+});
+
+/**
+ * Saving a username marks it chosen, so saving the generated name again is how "Keep this name"
+ * dismisses Today's card on every device. A name can be taken between its check and its save. The
+ * player's own name is never taken, so a retry after a lost answer succeeds.
+ */
+export const updateProfileSchema = z
+  .strictObject({
+    username: usernameSchema.optional(),
+    avatar: z.strictObject(avatarSchema.shape).optional(),
+  })
+  .refine((update) => update.username !== undefined || update.avatar !== undefined, {
+    error: 'An update changes the username, the avatar or both.',
+  });
+
+export const usernameQuerySchema = z.strictObject({ username: usernameSchema });
+
+/** Free, taken (with names that are free), or refused by the filter (ONB-07, ADR 0062). */
+export const usernameCheckSchema = z.discriminatedUnion('result', [
+  z.object({ result: z.literal('available') }),
+  z.object({ result: z.literal('taken'), suggestions: z.array(usernameSchema).max(3) }),
+  z.object({ result: z.literal('not_allowed') }),
+]);
+
 export type GuestRequest = z.infer<typeof guestRequestSchema>;
 export type GuestResponse = z.infer<typeof guestResponseSchema>;
 export type Player = z.infer<typeof playerSchema>;
 export type UpdatePlayer = z.infer<typeof updatePlayerSchema>;
 export type Device = z.infer<typeof deviceSchema>;
+export type Avatar = z.infer<typeof avatarSchema>;
+export type Profile = z.infer<typeof profileSchema>;
+export type UpdateProfile = z.infer<typeof updateProfileSchema>;
+export type UsernameCheck = z.infer<typeof usernameCheckSchema>;
 
 /**
  * Get-or-create. The first call with a credential creates the guest player; any later call with
@@ -138,4 +190,52 @@ export const putDevice = defineEndpoint({
   caching: 'none',
   success: { status: 204, body: null },
   errors: ['forbidden'],
+});
+
+export const getProfile = defineEndpoint({
+  id: 'profile.get',
+  area: 'identity',
+  method: 'GET',
+  path: '/me/profile',
+  access: 'player',
+  summary: "The player's username and avatar.",
+  params: null,
+  query: null,
+  body: null,
+  idempotencyKey: false,
+  caching: 'none',
+  success: { status: 200, body: profileSchema },
+  errors: [],
+});
+
+export const updateProfile = defineEndpoint({
+  id: 'profile.update',
+  area: 'identity',
+  method: 'PATCH',
+  path: '/me/profile',
+  access: 'player',
+  summary: "Change the player's username, avatar or both.",
+  params: null,
+  query: null,
+  body: updateProfileSchema,
+  idempotencyKey: false,
+  caching: 'none',
+  success: { status: 200, body: profileSchema },
+  errors: ['username_taken', 'username_not_allowed'],
+});
+
+export const checkUsername = defineEndpoint({
+  id: 'usernames.check',
+  area: 'identity',
+  method: 'GET',
+  path: '/usernames/check',
+  access: 'player',
+  summary: 'Whether a username is free and allowed, with free ones to try when it is taken.',
+  params: null,
+  query: usernameQuerySchema,
+  body: null,
+  idempotencyKey: false,
+  caching: 'none',
+  success: { status: 200, body: usernameCheckSchema },
+  errors: [],
 });

@@ -17,6 +17,9 @@ describe('the endpoint registry', () => {
       'GET /me',
       'PATCH /me',
       'PUT /devices/:deviceId',
+      'GET /me/profile',
+      'PATCH /me/profile',
+      'GET /usernames/check',
       'GET /domains',
       'GET /topics/:topicSlug',
       'GET /quizzes',
@@ -27,6 +30,7 @@ describe('the endpoint registry', () => {
       'POST /sessions',
       'POST /sessions/:sessionId/complete',
       'GET /me/progress',
+      'GET /challenges',
     ]);
     expect(Object.values(endpoints)).toEqual(endpointList);
   });
