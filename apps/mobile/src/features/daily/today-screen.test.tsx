@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  completionFixture,
+  globalDailySessionFixture,
+  globalDailySetFixture,
+} from '@repo/contracts/fixtures';
 import { focusManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
@@ -12,9 +17,11 @@ import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import { endpoints } from '@repo/contracts';
 import { api, setScenario } from '../../lib/api';
-import { queryClient } from '../../lib/api/query-client';
+import { progressStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
-import { saveFinished } from '../session/finished';
+import { keepSession, keepSet } from '../sync/kept';
+import { keepRecord, type NewRecord } from '../sync/outbox';
+import { saveProgress } from '../session/session-progress';
 import { showToast } from '../shell';
 
 jest.mock('expo-network', () => ({
@@ -62,21 +69,30 @@ const appState = (state: AppStateStatus) =>
     for (const listener of appListeners) listener(state);
   });
 
+/** A finished daily in the outbox, played as a player who isn't this test's: it is never sent. */
+const keep = (
+  daily: Pick<NewRecord, 'sessionId' | 'date' | 'creditedDate' | 'domain' | 'marks' | 'elapsedMs'>,
+) =>
+  keepRecord({
+    ...daily,
+    playerId: 'another-player',
+    idempotencyKey: 'key',
+    completion: completionFixture,
+    xp: 24,
+  });
+
 /** Today at a local time, with that date's daily finished in an earlier visit. */
 async function openAt(time: Date, finished = true) {
   const date = time.toLocaleDateString('sv');
   if (finished)
-    saveFinished(
-      {
-        sessionId: `session-${date}`,
-        date,
-        creditedDate: date,
-        domain: 'geography',
-        marks: [true, false, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: `session-${date}`,
+      date,
+      creditedDate: date,
+      domain: 'geography',
+      marks: [true, false, true],
+      elapsedMs: 41_000,
+    });
   await renderRouter(
     {
       _layout: { unstable_settings, default: () => <RootLayout /> },
@@ -158,17 +174,14 @@ describe('Today after the daily (DLY-04)', () => {
     const time = new Date(2026, 11, 18, 16, 17, 30);
     await openAt(time, false);
     await act(() => {
-      saveFinished(
-        {
-          sessionId: 'session-2026-12-18',
-          date: '2026-12-18',
-          creditedDate: '2026-12-18',
-          domain: 'geography',
-          marks: [true, false, true],
-          elapsedMs: 41_000,
-        },
-        time.getTime(),
-      );
+      keep({
+        sessionId: 'session-2026-12-18',
+        date: '2026-12-18',
+        creditedDate: '2026-12-18',
+        domain: 'geography',
+        marks: [true, false, true],
+        elapsedMs: 41_000,
+      });
     });
     expect(screen.getByText('Done for today')).toBeTruthy();
     await appState('background');
@@ -254,6 +267,15 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.queryByLabelText(/^Streak/)).toBeNull();
   });
 
+  it('offline, opens a daily kept on the phone, even after an app update cleared the cache (OFF-01, 5.4)', async () => {
+    const session = { ...globalDailySessionFixture, date: '2026-12-18' };
+    setScenario('offline');
+    keepSession(session);
+    keepSet(session, globalDailySetFixture);
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByText("Play today's quiz")).toBeTruthy();
+  });
+
   it('offers the next daily when a flight east moves the date on', async () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     mockZone = 'Pacific/Kiritimati';
@@ -268,17 +290,14 @@ describe('Today after the daily (DLY-04)', () => {
 
   it('says nothing when a flight west moves the date back onto a finished daily', async () => {
     const time = new Date(2026, 11, 18, 0, 30);
-    saveFinished(
-      {
-        sessionId: 'session-2026-12-17',
-        date: '2026-12-17',
-        creditedDate: '2026-12-17',
-        domain: 'geography',
-        marks: [true, true, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: 'session-2026-12-17',
+      date: '2026-12-17',
+      creditedDate: '2026-12-17',
+      domain: 'geography',
+      marks: [true, true, true],
+      elapsedMs: 41_000,
+    });
     await openAt(time);
     mockZone = 'America/Los_Angeles';
     await act(() => {
@@ -314,17 +333,14 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
 
   it('counts a daily finished past midnight on the day it was finished (STK-03)', async () => {
     const time = new Date(2026, 11, 18, 0, 5);
-    saveFinished(
-      {
-        sessionId: 'session-2026-12-17',
-        date: '2026-12-17',
-        creditedDate: '2026-12-18',
-        domain: 'geography',
-        marks: [true, false, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: 'session-2026-12-17',
+      date: '2026-12-17',
+      creditedDate: '2026-12-18',
+      domain: 'geography',
+      marks: [true, false, true],
+      elapsedMs: 41_000,
+    });
     await openAt(time, false);
     expect(screen.getByRole('image', { name: 'Streak: 1 day. Played today.' })).toBeTruthy();
   });
@@ -476,5 +492,80 @@ describe('the username card (DS-04 1.3, ONB-07)', () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     await fireEvent.press(screen.getByRole('button', { name: 'Change name' }));
     expect(screen).toHavePathname('/username');
+  });
+});
+
+/** The daily of `time`'s date, left on its third question. */
+const leftOn = (time: Date, phase: 'presenting' | 'explaining' = 'presenting') => {
+  const date = time.toLocaleDateString('sv');
+  saveProgress({
+    v: 1,
+    sessionId: `session-${date}`,
+    date,
+    startedAt: time.getTime(),
+    timer: 'standard',
+    index: 2,
+    phase,
+    answers: [
+      {
+        questionId: globalDailySetFixture.questions[0]?.id ?? '',
+        answer: { type: 'single_choice', response: { optionId: 'c' } },
+        elapsedMs: 3000,
+        pausedMs: 0,
+      },
+    ],
+    openMs: 0,
+    pausedMs: 0,
+    savedAt: time.getTime(),
+  });
+};
+
+describe('Today with the daily in progress (DLY-04, DS-04 board 2)', () => {
+  it('offers Continue quiz, with the answers so far read as one item (2.1)', async () => {
+    const time = new Date(2026, 11, 18, 9, 0);
+    leftOn(time);
+    await openAt(time, false);
+    expect(
+      screen.getByLabelText(
+        /^In progress\. Question 3 of 8\. Open until midnight\. Your answers are saved\. 1 of 8 answered: 1 correct, 0 incorrect\.$/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue quiz' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "Play today's quiz" })).toBeNull();
+  });
+
+  it('closes it at midnight, with one toast and no other words (2.4)', async () => {
+    const time = new Date(2026, 11, 18, 23, 59, 30);
+    leftOn(time);
+    await openAt(time, false);
+    expect(screen.getByRole('button', { name: 'Continue quiz' })).toBeTruthy();
+    await wait(60_000);
+    await wait(20);
+    await wait(20);
+    expect(screen.getByText('Yesterday’s quiz closed at midnight.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(announced.mock.calls).toEqual([['Yesterday’s quiz closed at midnight.']]);
+  });
+
+  it('says so on the next launch when the app was closed over midnight', async () => {
+    leftOn(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    await openAt(new Date(), false);
+    expect(screen.getByText('Yesterday’s quiz closed at midnight.')).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  it('drops an older daily without calling it yesterday’s', async () => {
+    leftOn(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000));
+    await openAt(new Date(), false);
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  it('counts an answered question as done: the next one is the place', async () => {
+    const time = new Date();
+    leftOn(time, 'explaining');
+    await openAt(time, false);
+    expect(screen.getByLabelText(/^In progress\. Question 4 of 8\./)).toBeTruthy();
   });
 });

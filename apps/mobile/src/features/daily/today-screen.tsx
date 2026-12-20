@@ -1,5 +1,6 @@
+import type { QuestionSet } from '@repo/contracts';
 import { themes } from '@repo/design-tokens';
-import { optimisticStreak } from '@repo/game-rules';
+import { addDays, optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,16 +14,20 @@ import {
 } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { DailyCard, Skeleton, Text } from '../../design-system/components';
+import { DailyCard, Skeleton, Text, Toast } from '../../design-system/components';
 import { announce } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
 import { useOnline } from '../../lib/api/online';
 import {
+  dropProgressBefore,
   globalDailySessionQuery,
   globalDailySetQuery,
   progressQuery,
+  regraded,
   useFinished,
+  useProgress,
   type FinishedDaily,
+  type GlobalDailySession,
 } from '../session';
 import { OfflineNotice, ToastHost } from '../shell';
 import { MoreForToday } from './more-for-today';
@@ -89,6 +94,36 @@ function useLandingOnFocus(active: boolean) {
   return ref;
 }
 
+function Available({ session, set }: { session: GlobalDailySession; set: QuestionSet }) {
+  const router = useRouter();
+  const progress = useProgress(session.id);
+  const headingRef = useLandingOnFocus(progress !== undefined);
+  const { questions, rules } = set;
+  // Not `push`: a double tap would open two.
+  const play = () => {
+    router.navigate(`/play/${session.id}`);
+  };
+  if (progress) {
+    return (
+      <DailyCard
+        state="progress"
+        domain={questions[0]?.domain ?? ''}
+        // Once answered, the open question is done: the next one is the place.
+        at={Math.min(progress.index + (progress.phase === 'explaining' ? 2 : 1), questions.length)}
+        total={questions.length}
+        marks={regraded(questions, rules.tunables, progress.answers).map(
+          ({ grade }) => grade.status === 'correct',
+        )}
+        onContinue={play}
+        headingRef={headingRef}
+      />
+    );
+  }
+  return (
+    <DailyCard state="available" domains={questions.map(({ domain }) => domain)} onPlay={play} />
+  );
+}
+
 function Finished({
   daily,
   fresh,
@@ -132,7 +167,6 @@ function Finished({
  */
 export function TodayScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
   const online = useOnline();
   const { date, minutesLeft, touch } = useDayAfterTouch();
   const finished = useFinished();
@@ -144,14 +178,26 @@ export function TodayScreen() {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
   }, [shownId, seen]);
   useLeave(leave);
-  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
-  const openedOn = useRef(date);
   const focused = useIsFocused();
   const ready = !daily;
+  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
+  const openedOn = useRef(date);
+  // Once a date, with Today in view: a daily left unfinished closes at its midnight, said once
+  // for yesterday's (DS-04 2.4).
+  const droppedOn = useRef<string>(undefined);
+  const [closed, setClosed] = useState(false);
   useEffect(() => {
-    if (date === openedOn.current) return;
+    const turned = date !== openedOn.current;
     openedOn.current = date;
-    if (focused && ready) announce(t('today.daily.ready'));
+    if (!focused) return;
+    if (date !== droppedOn.current) {
+      droppedOn.current = date;
+      if (dropProgressBefore(date).includes(addDays(date, -1))) {
+        setClosed(true);
+        return;
+      }
+    }
+    if (turned && ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
   const sessionQuery = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const session = sessionQuery.data;
@@ -174,14 +220,7 @@ export function TodayScreen() {
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
   ) : session && setQuery.data ? (
-    <DailyCard
-      state="available"
-      domains={setQuery.data.questions.map(({ domain }) => domain)}
-      onPlay={() => {
-        // Not `push`: a double tap would open two.
-        router.navigate(`/play/${session.id}`);
-      }}
-    />
+    <Available session={session} set={setQuery.data} />
   ) : (
     <DailyCard
       state="error"
@@ -195,6 +234,7 @@ export function TodayScreen() {
     <View style={styles.root}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        style={styles.root}
         contentContainerStyle={styles.content}
         {...touch}
       >
@@ -208,6 +248,15 @@ export function TodayScreen() {
         />
         <MoreForToday date={date} headingRef={moreRef} />
       </ScrollView>
+      {closed && (
+        <Toast
+          message={t('today.dailyClosed')}
+          icon="clock"
+          onDismiss={() => {
+            setClosed(false);
+          }}
+        />
+      )}
       <ToastHost />
     </View>
   );

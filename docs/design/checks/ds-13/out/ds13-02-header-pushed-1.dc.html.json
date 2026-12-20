@@ -1,0 +1,114 @@
+{
+ "file": "ds13-02-header-pushed-1.dc.html",
+ "n": 2,
+ "title": "2 Header: pushed screens, pressed and focus (1 of 3)",
+ "w": 4906,
+ "h": 5511,
+ "frames": 24,
+ "ids": [
+  "2.1a",
+  "2.1b",
+  "2.1c",
+  "2.1d",
+  "2.1e",
+  "2.1f",
+  "2.1g",
+  "2.1h",
+  "2.1i",
+  "2.1j",
+  "2.2a",
+  "2.2b",
+  "2.2c",
+  "2.2d",
+  "2.2e",
+  "2.2f",
+  "2.2g",
+  "2.2h",
+  "2.3a",
+  "2.3b",
+  "2.3c",
+  "2.3d",
+  "2.3e",
+  "2.3f"
+ ],
+ "reqs": "§8.2, §8.3, §12.1 (amended by ADR 0133), A11Y-01, A11Y-03, A11Y-07, A11Y-11",
+ "rows": [
+  {
+   "id": "2.1",
+   "title": "Settings, pushed over the tabs",
+   "ids": [
+    "2.1a",
+    "2.1b",
+    "2.1c",
+    "2.1d",
+    "2.1e",
+    "2.1f",
+    "2.1g",
+    "2.1h",
+    "2.1i",
+    "2.1j"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "HC",
+    "AX",
+    "L",
+    "D",
+    "HC",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "2.2",
+   "title": "Badges, pushed inside Profile, scrolled",
+   "ids": [
+    "2.2a",
+    "2.2b",
+    "2.2c",
+    "2.2d",
+    "2.2e",
+    "2.2f",
+    "2.2g",
+    "2.2h"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "AX",
+    "L",
+    "D",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  },
+  {
+   "id": "2.3",
+   "title": "A long title",
+   "ids": [
+    "2.3a",
+    "2.3b",
+    "2.3c",
+    "2.3d",
+    "2.3e",
+    "2.3f"
+   ],
+   "vs": [
+    "L",
+    "HC",
+    "AX",
+    "L",
+    "HC",
+    "AX"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}

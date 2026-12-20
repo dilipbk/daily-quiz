@@ -1124,6 +1124,8 @@ An EmptyState-like stand-in. The mascot keeps its size at the largest text setti
 
 #### 16.1 1 Tab bar
 
+**Amended 2026-12-20:** replaced by DS-13's tab bar ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
+
 Four tabs (§8.1). iPhone: the system tab bar, floating on its material; the selected tab gets the platform’s capsule and the brand tint. Android: the Material 3 navigation bar; the selected tab gets the active pill. Labels are always shown.
 
 - **Role, label, state:** tab bar with 4 tabs. Read: "Today, tab, 1 of 4, selected", "Explore, tab, 2 of 4". Selected is shown by shape (the capsule on iPhone, the pill on Android), weight and tint, so it reads in greyscale (A11Y-05).
@@ -1136,6 +1138,8 @@ Four tabs (§8.1). iPhone: the system tab bar, floating on its material; the sel
 - **Tokens:** brand, brand.contrast (Android indicator icon), text.secondary, surface (Android bar), surface.raised (iPhone material stand-in), surface.sunken and border (capsule stand-in).
 
 #### 16.2 2 Navigation header
+
+**Amended 2026-12-20:** replaced by DS-13's header ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
 
 Titles come from the navigator, never drawn by a screen. iPhone: large title that collapses to an inline title, back chevron with the previous title. Android: small top app bar with the up arrow.
 
@@ -1209,6 +1213,8 @@ Compete switches between Inbox and History with a segmented control; Settings pi
 - **Tokens:** surface, surface.sunken, surface.raised, border, border.strong, brand, bg, text.primary, text.secondary.
 
 #### 16.7 7 Header search bar
+
+**Amended 2026-12-20:** replaced by DS-13's search field in the header (decision 10) ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
 
 Explore’s search (EXP-01, EXP-03). iPhone: the search field of the navigation bar under the large title. Android: the Material search bar, opening the search view. One placeholder on both: "Search quizzes and topics".
 

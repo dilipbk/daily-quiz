@@ -1,12 +1,10 @@
-import { optimisticStreak } from '@repo/game-rules';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { StatusTag, StreakFlame, Text } from '../../design-system/components';
 import { useChromeSize } from '../../design-system/use-large-text';
-import { progressQuery, useFinished } from '../session';
+import { useOptimisticProgress } from '../sync';
 import { useLocalDay } from './use-local-day';
 
 function FrozenTag() {
@@ -16,18 +14,17 @@ function FrozenTag() {
 
 /**
  * The streak in Today's header (DS-03 12.1): one image whose words say the count and whether
- * today is played. A daily finished here counts before the server has it (STK-02).
+ * today is played. A daily waiting in the outbox counts before the server has it (STK-02).
  */
 export function StreakHeader() {
   const { t } = useTranslation();
   const { date } = useLocalDay();
-  const { data } = useQuery(progressQuery());
-  const daily = useFinished().find((kept) => kept.creditedDate === date);
+  const progress = useOptimisticProgress();
   const flameSize = useChromeSize(18);
-  if (!data) return null;
-  const { streak } = data;
-  const played = daily !== undefined || streak.lastCreditedDate === date;
-  const count = daily ? optimisticStreak(streak, daily.creditedDate) : streak.current;
+  if (!progress) return null;
+  const { streak } = progress;
+  const played = streak.lastCreditedDate === date;
+  const count = streak.current;
   const state = played ? 'lit' : streak.status === 'frozen' ? 'frozen' : 'inactive';
   return (
     <View

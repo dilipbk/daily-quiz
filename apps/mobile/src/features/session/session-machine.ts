@@ -16,6 +16,7 @@ import { haptics } from '../../lib/haptics';
 import { i18n } from '../../lib/i18n';
 import { sound } from '../../lib/sound';
 import { timerFactor, type TimerSetting } from '../../lib/timer-setting';
+import type { SessionProgress } from './session-progress';
 
 /** One question's entry in the completion (ADR 0084). */
 export interface GivenAnswer {
@@ -35,9 +36,14 @@ interface SessionInput {
   readonly questions: readonly SessionQuestion[];
   readonly tunables: MvpTunables;
   readonly timer: TimerSetting;
+  /** Where a session left on this phone stands: it opens paused there (§10.6). */
+  readonly restored?: SessionProgress;
 }
 
-interface SessionContext extends SessionInput {
+/** Where a pause returns to. */
+type Resumable = 'intro' | 'presenting' | 'explaining';
+
+interface SessionContext extends Omit<SessionInput, 'restored'> {
   readonly index: number;
   readonly answers: readonly GivenAnswer[];
   /** When the question arrived, by the monotonic clock. */
@@ -51,6 +57,33 @@ interface SessionContext extends SessionInput {
   readonly waitFrom: number;
   /** Questions whose pictures have loaded or failed: either way the clock need not wait. */
   readonly ready: readonly string[];
+  readonly resumeTo: Resumable;
+  /** When the pause began, by the monotonic clock. */
+  readonly pauseFrom: number;
+  /** Opened from saved progress and not yet resumed (DS-04 14.2). */
+  readonly restored: boolean;
+}
+
+/** What saved progress keeps of the session (§10.6). */
+export type Progress = Pick<
+  SessionProgress,
+  'timer' | 'index' | 'phase' | 'answers' | 'openMs' | 'pausedMs'
+>;
+
+export function progressOf({ timer, index, answers, openMs, pausedMs }: SessionContext): Progress {
+  return {
+    timer,
+    index,
+    phase: answers.length > index ? 'explaining' : 'presenting',
+    answers: answers.map(({ questionId, answer, elapsedMs, pausedMs }) => ({
+      questionId,
+      answer,
+      elapsedMs,
+      pausedMs,
+    })),
+    openMs: Math.round(openMs),
+    pausedMs: Math.round(pausedMs),
+  };
 }
 
 /** The moments the screen reader hears from the clock (DS-03 9.1). */
@@ -98,22 +131,52 @@ export function pointsOf(
   return scoreSession(inputs, scoring).totalPoints;
 }
 
+const gradeOf = (
+  item: SessionQuestion,
+  answer: Answer | null,
+  tunables: MvpTunables,
+): GivenAnswer['grade'] =>
+  gradeAnswer(mvpRegistry, item.question, answer, { locale: item.locale, tunables });
+
 const record = (context: SessionContext, answer: Answer | null) => {
   const item = context.questions[context.index];
   if (!item) return {};
-  const grade = gradeAnswer(mvpRegistry, item.question, answer, {
-    locale: item.locale,
-    tunables: context.tunables,
-  });
   const entry: GivenAnswer = {
     questionId: item.id,
     answer,
-    grade,
+    grade: gradeOf(item, answer, context.tunables),
     elapsedMs: Math.round(context.openMs),
     pausedMs: Math.round(context.pausedMs),
     timed: true,
   };
   return { answers: [...context.answers, entry] };
+};
+
+/** The saved answers graded again; one whose question is gone is dropped. */
+export function regraded(
+  questions: readonly SessionQuestion[],
+  tunables: MvpTunables,
+  answers: SessionProgress['answers'],
+) {
+  return answers.flatMap(({ questionId, answer, elapsedMs, pausedMs }): GivenAnswer[] => {
+    const item = questions.find(({ id }) => id === questionId);
+    if (!item) return [];
+    const grade = gradeOf(item, answer, tunables);
+    return [{ questionId, answer, grade, elapsedMs, pausedMs, timed: true }];
+  });
+}
+
+/** Pauses, to return to `resumeTo` (§10.2 paused): for the background and for Leave quiz alike. */
+const pauseFor = (resumeTo: Resumable) => {
+  const pause = {
+    target: '#session.paused',
+    // An answer in leaves no field to type in: the reveal would have closed the keyboard.
+    actions: [
+      { type: 'pauseFor', params: resumeTo },
+      ...(resumeTo === 'explaining' ? (['closeKeyboard'] as const) : []),
+    ],
+  } as const;
+  return { BACKGROUND: pause, QUIT_REQUESTED: pause };
 };
 
 const tick = () => {
@@ -132,7 +195,11 @@ export const sessionMachine = setup({
     events: {} as
       | { type: 'SUBMIT'; answer: Answer }
       | { type: 'NEXT' }
-      | { type: 'MEDIA_READY'; questionId: string },
+      | { type: 'MEDIA_READY'; questionId: string }
+      | { type: 'BACKGROUND' }
+      | { type: 'QUIT_REQUESTED' }
+      | { type: 'RESUME' }
+      | { type: 'LEAVE' },
   },
   delays: {
     lock: 150,
@@ -149,6 +216,8 @@ export const sessionMachine = setup({
   },
   guards: {
     untimed: ({ context }) => limitOf(context) === null,
+    restored: ({ context }) => context.restored,
+    resumesTo: ({ context }, resumeTo: Resumable) => context.resumeTo === resumeTo,
     waitsForMedia: ({ context }) => {
       const item = context.questions[context.index];
       return (
@@ -180,6 +249,11 @@ export const sessionMachine = setup({
     },
     // The screen saves the answers.
     finish: () => undefined,
+    // The screen saves the progress, unless the session is practice (ADR 0125).
+    save: () => undefined,
+    pauseFor: assign((_, resumeTo: Resumable) => ({ resumeTo })),
+    // A new question's clock: not on Resume, which returns to the same one.
+    newQuestion: assign({ openMs: 0, pausedMs: 0 }),
     playResult: ({ context }) => {
       const correct = context.answers.at(-1)?.grade.status === 'correct';
       haptics[correct ? 'correct' : 'wrong']();
@@ -194,16 +268,20 @@ export const sessionMachine = setup({
 }).createMachine({
   id: 'session',
   initial: 'starting',
-  context: ({ input }) => ({
+  context: ({ input: { restored, ...input } }) => ({
     ...input,
-    index: 0,
-    answers: [],
+    index: restored?.index ?? 0,
+    answers: restored ? regraded(input.questions, input.tunables, restored.answers) : [],
     shownAt: 0,
     runFrom: 0,
-    openMs: 0,
-    pausedMs: 0,
+    openMs: restored?.openMs ?? 0,
+    // The time the app was closed is pause time; none if the clock was set back since (§10.3).
+    pausedMs: restored ? restored.pausedMs + Math.max(0, Date.now() - restored.savedAt) : 0,
     waitFrom: 0,
     ready: [],
+    resumeTo: restored?.phase ?? 'presenting',
+    pauseFrom: 0,
+    restored: restored !== undefined,
   }),
   on: {
     MEDIA_READY: {
@@ -217,19 +295,27 @@ export const sessionMachine = setup({
   },
   states: {
     // The 3-2-1 is for a clock that is about to run.
-    starting: { always: [{ guard: 'untimed', target: 'presenting' }, { target: 'intro' }] },
+    starting: {
+      always: [
+        { guard: 'restored', target: 'paused' },
+        { guard: 'untimed', target: 'presenting' },
+        { target: 'intro' },
+      ],
+    },
     intro: {
       entry: 'countdown',
+      on: pauseFor('intro'),
       initial: 'three',
       states: {
         three: { after: { countdown: { target: 'two', actions: 'countdown' } } },
         two: { after: { countdown: { target: 'one', actions: 'countdown' } } },
-        one: { after: { countdown: '#session.presenting' } },
+        one: { after: { countdown: { target: '#session.presenting', actions: 'newQuestion' } } },
       },
     },
     presenting: {
-      entry: assign({ shownAt: now, openMs: 0, pausedMs: 0 }),
+      entry: [assign({ shownAt: now }), 'save'],
       on: {
+        ...pauseFor('presenting'),
         SUBMIT: {
           guard: 'armed',
           target: 'locked',
@@ -271,18 +357,48 @@ export const sessionMachine = setup({
         },
       },
     },
-    locked: { after: { lock: { target: 'revealing', actions: 'playResult' } } },
-    revealing: { after: { reveal: 'explaining' }, exit: 'closeKeyboard' },
+    // A pause here returns to the explanation: the answer is in.
+    locked: {
+      on: pauseFor('explaining'),
+      after: { lock: { target: 'revealing', actions: 'playResult' } },
+    },
+    revealing: {
+      on: pauseFor('explaining'),
+      after: { reveal: 'explaining' },
+      exit: 'closeKeyboard',
+    },
     explaining: {
+      entry: 'save',
       on: {
+        ...pauseFor('explaining'),
         NEXT: [
           { guard: 'isLast', target: 'finishing' },
-          { target: 'presenting', actions: assign({ index: ({ context }) => context.index + 1 }) },
+          {
+            target: 'presenting',
+            actions: [assign({ index: ({ context }) => context.index + 1 }), 'newQuestion'],
+          },
         ],
+      },
+    },
+    // One cover for every pause (DS-04 decision 12); its time is logged with the question's.
+    paused: {
+      entry: [assign({ pauseFrom: now }), 'save'],
+      exit: assign({
+        pausedMs: ({ context }) => context.pausedMs + now() - context.pauseFrom,
+        restored: false,
+      }),
+      on: {
+        RESUME: [
+          { guard: { type: 'resumesTo', params: 'intro' }, target: 'intro' },
+          { guard: { type: 'resumesTo', params: 'explaining' }, target: 'explaining' },
+          { target: 'presenting' },
+        ],
+        LEAVE: 'abandoned',
       },
     },
     // Saving is instant until there is an outbox, so `OK` and `QUEUED` are the same step.
     finishing: { entry: 'finish', always: 'results' },
     results: { type: 'final' },
+    abandoned: { type: 'final' },
   },
 });

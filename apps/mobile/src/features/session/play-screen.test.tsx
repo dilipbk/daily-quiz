@@ -7,18 +7,19 @@ import { act, fireEvent, renderHook } from '@testing-library/react-native';
 import RootLayout, { unstable_settings } from '../../app/_layout';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, type AppStateStatus } from 'react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import PlayRoute from '../../app/play/[sessionId]';
 import { api, setScenario } from '../../lib/api';
-import { queryClient } from '../../lib/api/query-client';
+import { outboxStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
 import { keyEvents, pressKey } from '../../../test-support/keys';
-import { useFinished } from './finished';
+import { useFinished } from '../sync';
+import * as send from '../sync/send';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -36,6 +37,19 @@ const correct = jest.spyOn(haptics, 'correct').mockImplementation(() => undefine
 const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+const enqueue = jest.spyOn(send, 'enqueue');
+/** Presses a button of the alert last shown. */
+const choose = (text: string) =>
+  act(() => {
+    const [, , buttons] = alert.mock.calls.at(-1) ?? [];
+    buttons?.find((button) => button.text === text)?.onPress?.();
+  });
+const appListeners: ((state: AppStateStatus) => void)[] = [];
+const appState = (state: AppStateStatus) =>
+  act(() => {
+    for (const listener of appListeners) listener(state);
+  });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tap = (name: string | RegExp) => fireEvent.press(button(name));
 /** A typed answer, sent with Check answer. */
@@ -109,6 +123,12 @@ beforeEach(() => {
   storage.set('flagOverrides', JSON.stringify({ globalDaily: true }));
   setScenario('newPlayer');
   jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  appListeners.length = 0;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+    appListeners.push(listener);
+    return { remove: () => undefined };
+  });
 });
 afterEach(async () => {
   await act(() => {
@@ -424,12 +444,6 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(requests()).toEqual([{ params: { date, contentVersion: expect.any(String) } }]);
   });
 
-  it('leaves from the question, back to Today', async () => {
-    await openQuiz();
-    await tap('Leave quiz');
-    expect(screen).toHavePathname('/');
-  });
-
   it.each([
     [1, false],
     [3.2, true],
@@ -465,6 +479,9 @@ describe('the keys on a question (§9.2, A11Y-11)', () => {
     await wait(300);
     expect(question(2)).toBeTruthy();
     await pressKey('Escape');
+    await pressKey('Escape');
+    expect(alert).toHaveBeenCalledTimes(1);
+    await choose('Leave quiz');
     expect(screen).toHavePathname('/');
   });
 
@@ -592,5 +609,262 @@ describe('the globalDaily flag (roadmap §7)', () => {
     await launch('/play/session-0001');
     expect(screen).toHavePathname('/');
     expect(screen.getByText('This screen is on its way.')).toBeTruthy();
+  });
+});
+
+const today = () => new Date().toLocaleDateString('sv');
+/** Answers the first `count` questions, and goes on to the next. */
+async function answerFirst(count: number) {
+  for (const answer of answers.slice(0, count)) {
+    await answer();
+    await wait(750);
+    await tap('Next question');
+    await wait(300);
+  }
+}
+/** Resume quiz, then the cover's fade and the 250 ms before an answer counts. */
+async function resume() {
+  await tap('Resume quiz');
+  await wait(600);
+}
+const coverLine = (line: string) => screen.getByText(line);
+const questionShown = (at: number) =>
+  screen.queryByRole('header', { name: new RegExp(`^Question ${String(at)} of 8\\.`) });
+
+describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15)', () => {
+  it('covers the question when the app goes to the background, and Resume quiz brings it back (14.1)', async () => {
+    await openQuiz();
+    await wait(4000);
+    await appState('background');
+    expect(screen.getByRole('header', { name: 'Quiz paused' })).toBeTruthy();
+    coverLine('You’re on question 1 of 8. The timer is stopped at 16 seconds.');
+    await wait(400);
+    expect(landedOn()).toBe('Quiz paused');
+    // Out of the screen reader's reach under the cover.
+    expect(questionShown(1)).toBeNull();
+    await appState('active');
+    await wait(60_000);
+    expect(screen.getByRole('header', { name: 'Quiz paused' })).toBeTruthy();
+    await resume();
+    expect(screen.queryByRole('header', { name: 'Quiz paused' })).toBeNull();
+    expect(questionShown(1)).toBeTruthy();
+    await wait(16_500);
+    expect(screen.getByRole('header', { name: /^Time’s up/ })).toBeTruthy();
+  });
+
+  it('pauses behind Leave quiz, and Keep playing resumes (DS-04 ruling 4, decision 13)', async () => {
+    await openQuiz();
+    focused.mockClear();
+    await tap('Leave quiz');
+    // The alert has the screen reader, not the cover behind it.
+    await wait(400);
+    expect(focused).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      'Leave quiz?',
+      'Your answers are saved. You can continue this quiz until midnight.',
+      [
+        expect.objectContaining({ text: 'Keep playing', style: 'cancel' }),
+        expect.objectContaining({ text: 'Leave quiz', style: 'default' }),
+      ],
+      expect.objectContaining({ cancelable: true }),
+    );
+    expect(screen.getByRole('header', { name: 'Quiz paused' })).toBeTruthy();
+    await choose('Keep playing');
+    await wait(600);
+    expect(questionShown(1)).toBeTruthy();
+    expect(screen).toHavePathname(`/play/session-${today()}`);
+  });
+
+  it('says the explanation waits when it paused on one (14.3)', async () => {
+    await openQuiz();
+    await answers[0]?.();
+    await wait(750);
+    await appState('background');
+    coverLine('You’ve answered question 1 of 8. Its explanation is waiting for you.');
+    await wait(400);
+    focused.mockClear();
+    await resume();
+    await wait(400);
+    expect(button('Next question')).toBeTruthy();
+    // One landing, on the verdict, not on the question above it too.
+    expect(focused).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the answers when it leaves, and Today continues the quiz paused from the disk (DLY-04, 14.2)', async () => {
+    await openQuiz();
+    await answerFirst(2);
+    await wait(5000);
+    await tap('Leave quiz');
+    await choose('Leave quiz');
+    const startedAt = saved().startedAt;
+    expect(startedAt).toBeLessThanOrEqual(Date.now());
+    expect(screen).toHavePathname('/');
+    expect(
+      screen.getByLabelText(
+        'In progress. Question 3 of 8. Open until midnight. Your answers are saved. 2 of 8 answered: 2 correct, 0 incorrect.',
+      ),
+    ).toBeTruthy();
+
+    // The quiz's machine is gone with its screen: it restores from the disk, as after a kill.
+    await tap('Continue quiz');
+    await wait(300);
+    coverLine(
+      'You’re on question 3 of 8. Your answers are saved, and the timer is stopped at 25 seconds.',
+    );
+    expect(screen.getByLabelText('Question 3 of 8. 2 correct, 0 incorrect.')).toBeTruthy();
+    await resume();
+    expect(questionShown(3)).toBeTruthy();
+    // Its completion says when it began, not when it was continued.
+    expect(saved().startedAt).toBe(startedAt);
+    for (const answer of answers.slice(2)) {
+      await answer();
+      await wait(750);
+      await tap(answer === answers.at(-1) ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    expect(
+      screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
+    ).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    const { completion } = JSON.parse(outboxStore.getString(`session-${today()}`) ?? '{}') as {
+      completion: { startedAt: string };
+    };
+    expect(completion.startedAt).toBe(new Date(startedAt).toISOString());
+  });
+
+  it('leaves a daily that closed at midnight for good, after saying so (DS-04 15.4, ruling 14)', async () => {
+    await openQuiz();
+    await answerFirst(1);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    jest.setSystemTime(tomorrow);
+    await tap('Leave quiz');
+    expect(alert).toHaveBeenLastCalledWith(
+      'Leave quiz?',
+      'This quiz closed at midnight. If you leave now, you can’t continue it.',
+      [
+        expect.objectContaining({ text: 'Keep playing' }),
+        expect.objectContaining({ text: 'Leave quiz', style: 'destructive' }),
+      ],
+      expect.anything(),
+    );
+    await choose('Leave quiz');
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+});
+
+/** The daily's saved progress. */
+const saved = () =>
+  JSON.parse(progressStore.getString(`session-${today()}`) ?? 'null') as { startedAt: number };
+
+describe('a saved progress that no longer fits the set', () => {
+  it('starts the quiz again instead of opening on nothing', async () => {
+    await launch();
+    progressStore.set(
+      `session-${today()}`,
+      JSON.stringify({
+        v: 1,
+        sessionId: `session-${today()}`,
+        date: today(),
+        startedAt: Date.now(),
+        timer: 'standard',
+        index: 40,
+        phase: 'presenting',
+        answers: [],
+        openMs: 0,
+        pausedMs: 0,
+        savedAt: Date.now(),
+      }),
+    );
+    await act(() => {
+      router.navigate(`/play/session-${today()}`);
+    });
+    await wait(3300);
+    expect(questionShown(1)).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Quiz paused' })).toBeNull();
+  });
+});
+
+/** Every outbox record, as written. */
+const outbox = () => outboxStore.getAllKeys().map((key) => outboxStore.getString(key));
+
+describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
+  it('does not play a daily not finished here', async () => {
+    await launch();
+    await act(() => {
+      router.navigate(`/play/session-${today()}?replay=1`);
+    });
+    await wait(3300);
+    expect(questionShown(1)).toBeNull();
+    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  async function finishDaily() {
+    await openQuiz();
+    for (const answer of answers) {
+      await answer();
+      await wait(750);
+      await tap(answer === answers.at(-1) ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    await tap('Back to Today');
+    const kept = outbox();
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    enqueue.mockClear();
+    await act(() => {
+      router.navigate(`/play/session-${today()}?replay=1`);
+    });
+    await wait(3300);
+    return kept;
+  }
+
+  it('saves nothing and sends nothing, and shows its result once (done-when)', async () => {
+    const kept = await finishDaily();
+    expect(questionShown(1)).toBeTruthy();
+    await tap('Indian Ocean');
+    await wait(750);
+    await tap('Next question');
+    await wait(300);
+    await appState('background');
+    expect(progressStore.getAllKeys()).toEqual([]);
+    await resume();
+    for (const answer of answers.slice(1)) {
+      await answer();
+      await wait(750);
+      await tap(answer === answers.at(-1) ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    expect(screen.getByRole('header', { name: 'Global Daily. 7 of 8. 88% correct.' })).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outbox()).toEqual(kept);
+    expect(enqueue).not.toHaveBeenCalled();
+    await tap('Back to Today');
+    await act(() => {
+      router.navigate(`/play/session-${today()}`);
+    });
+    expect(
+      screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
+    ).toBeTruthy();
+  });
+
+  it('ends when it is left midway, with nothing kept (15.3)', async () => {
+    const kept = await finishDaily();
+    await answerFirst(2);
+    await tap('Leave quiz');
+    expect(alert).toHaveBeenLastCalledWith(
+      'Leave quiz?',
+      'Your practice answers won’t be saved. Practice doesn’t change your daily score or your streak.',
+      [
+        expect.objectContaining({ text: 'Keep playing' }),
+        expect.objectContaining({ text: 'Leave quiz', style: 'destructive' }),
+      ],
+      expect.anything(),
+    );
+    await choose('Leave quiz');
+    expect(screen).toHavePathname('/');
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outbox()).toEqual(kept);
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });

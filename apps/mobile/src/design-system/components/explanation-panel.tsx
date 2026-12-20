@@ -38,6 +38,8 @@ export interface ExplanationPanelProps {
   sources: SessionQuestion['explanation']['sources'];
   onLayout?: (event: LayoutChangeEvent) => void;
   style?: StyleProp<ViewStyle>;
+  /** A change lands the screen reader on the verdict again, as after a pause. */
+  landing?: number;
 }
 
 /**
@@ -183,6 +185,7 @@ export function ExplanationPanel({
   sources,
   onLayout,
   style,
+  landing,
 }: ExplanationPanelProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -192,7 +195,7 @@ export function ExplanationPanel({
   const [only] = sources.length === 1 ? sources : [];
   const said = note?.said ?? t(`explanation.${result}`, { answer });
   const label = picture ? `${said} ${picture.alt}` : said;
-  const headingRef = useLanding(label);
+  const headingRef = useLanding(label, landing);
   return (
     <Animated.View entering={entering} onLayout={onLayout} style={[styles.card, style]}>
       <View

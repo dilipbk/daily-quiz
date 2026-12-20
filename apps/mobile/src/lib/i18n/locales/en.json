@@ -58,11 +58,16 @@
     "identity": "Identity",
     "player": "Player: {playerId}",
     "noPlayer": "No player yet",
+    "sync": "Sync",
+    "keptDates": "Kept dailies: {dates}",
+    "noKept": "No daily kept",
+    "outboxRecord": "{sessionId}: {state} · arrivals {arrivals}, keys {keys}, bodies {bodies}, launches {launches}",
     "forgetSession": "Forget the auth session",
     "forgetGuest": "Forget the device credential",
     "clearCache": "Clear the query cache",
     "timer": "Timer setting (until Settings)",
-    "timerDefault": "Default for the text size"
+    "timerDefault": "Default for the text size",
+    "replay": "Replay the daily of {date} for practice"
   },
   "skeleton": {
     "label": "Loading",
@@ -108,7 +113,15 @@
         "spoken": "Next quiz in {duration}. Today: {score}. {streak}.",
         "spokenScore": "Next quiz in {duration}. Today: {score}.",
         "seeResult": "See today's result"
-      }
+      },
+      "progress": {
+        "tag": "In progress",
+        "title": "Question {at, number} of {total, number}",
+        "until": "Open until midnight. Your answers are saved.",
+        "answered": "{count, number} of {total, number} answered",
+        "spoken": "In progress. Question {at, number} of {total, number}. Open until midnight. Your answers are saved. {count, number} of {total, number} answered: {correct, number} correct, {incorrect, number} incorrect."
+      },
+      "continue": "Continue quiz"
     },
     "more": "More for today",
     "goal": {
@@ -139,6 +152,7 @@
       "done": "Done for today · {score}",
       "doneLabel": "Daily 5. Done for today. {score}."
     },
+    "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
       "count": "{count, number}",
       "lit": "Streak: {count, plural, one {# day} other {# days}}. Played today.",
@@ -165,6 +179,27 @@
     "saveReason": "Choose an available name to save.",
     "saved": "Username saved",
     "saveFailed": "We couldn’t save your username. Try again."
+  },
+  "pause": {
+    "title": "Quiz paused",
+    "resume": "Resume quiz",
+    "line": {
+      "timed": "You’re on question {at, number} of {total, number}. The timer is stopped at {count, plural, one {# second} other {# seconds}}.",
+      "restored": "You’re on question {at, number} of {total, number}. Your answers are saved, and the timer is stopped at {count, plural, one {# second} other {# seconds}}.",
+      "untimed": "You’re on question {at, number} of {total, number}.",
+      "explaining": "You’ve answered question {at, number} of {total, number}. Its explanation is waiting for you."
+    }
+  },
+  "exit": {
+    "title": "Leave quiz?",
+    "keep": "Keep playing",
+    "leave": "Leave quiz",
+    "body": {
+      "daily": "Your answers are saved. You can continue this quiz until midnight.",
+      "dailyClosed": "This quiz closed at midnight. If you leave now, you can’t continue it.",
+      "practice": "Your practice answers won’t be saved. Practice doesn’t change your daily score or your streak.",
+      "unranked": "Your answers won’t be saved."
+    }
   },
   "session": {
     "leave": "Leave quiz",
