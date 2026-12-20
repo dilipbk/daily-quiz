@@ -1,0 +1,144 @@
+import { endpoints } from '@repo/contracts';
+import { onlineManager } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+
+import { api } from '../../lib/api';
+import { ApiError } from '../../lib/api/api-error';
+import { cacheStore, queryClient } from '../../lib/api/query-client';
+import { reportError } from '../../lib/reporter';
+import { useWake } from '../../lib/use-wake';
+import {
+  keepRecord,
+  noteFailure,
+  noteSending,
+  pruneOutbox,
+  readRecords,
+  settle,
+  type NewRecord,
+} from './outbox';
+import { progressQuery } from './progress';
+
+// Sending the outbox (OFF-03, ADR 0130). The outbox is the retry: each call is sent once
+// (ADR 0122 d3), and a record is sent again on the next trigger once its backoff has passed.
+
+/** `sessions.complete`'s refusals that a repeat of the same body cannot change. */
+const refusals = new Set([
+  'invalid_request',
+  'not_found',
+  'session_expired',
+  'payload_too_large',
+  'idempotency_key_reused',
+]);
+const firstBackoffMs = 2000;
+const maxBackoffMs = 15 * 60_000;
+
+/** When each record may be sent again, on `performance.now`, which a change of clock doesn't move. */
+const sendAfter = new Map<string, number>();
+let running: Promise<void> | undefined;
+let again = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+const player = () => cacheStore.getString('playerId');
+
+async function sendOne(record: ReturnType<typeof readRecords>[number]) {
+  const { sessionId, idempotencyKey, playerId } = record;
+  noteSending(sessionId, true);
+  try {
+    const result = await api.call(
+      endpoints.completeSession,
+      { params: { sessionId }, body: record.completion },
+      { idempotencyKey },
+    );
+    sendAfter.delete(sessionId);
+    if (player() !== playerId || !settle(sessionId, { result }, idempotencyKey)) return;
+    const { queryKey } = progressQuery();
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData(queryKey, result.progress);
+  } catch (error) {
+    // A proxy's page has no problem code, so it can't be one of these.
+    const code = error instanceof ApiError ? error.code : undefined;
+    if (code && refusals.has(code) && player() === playerId) {
+      if (settle(sessionId, { refusal: code }, idempotencyKey)) {
+        reportError(new Error(`A completion was refused: ${code}.`));
+      }
+      return;
+    }
+    const failures = noteFailure(sessionId);
+    const seconds = error instanceof ApiError ? error.retryAfterSeconds : undefined;
+    const delayMs =
+      seconds === undefined
+        ? Math.random() * Math.min(maxBackoffMs, firstBackoffMs * 2 ** (failures - 1))
+        : seconds * 1000;
+    sendAfter.set(sessionId, performance.now() + delayMs);
+  } finally {
+    noteSending(sessionId, false);
+  }
+}
+
+async function sendDue() {
+  pruneOutbox();
+  const waiting = readRecords().filter(
+    ({ result, refusal }) => result === undefined && refusal === undefined,
+  );
+  // A record answered or cleared needs no backoff.
+  for (const sessionId of sendAfter.keys()) {
+    if (!waiting.some((record) => record.sessionId === sessionId)) sendAfter.delete(sessionId);
+  }
+  if (!onlineManager.isOnline()) return;
+  const now = performance.now();
+  for (const record of waiting) {
+    const theirs = record.playerId === undefined || record.playerId === player();
+    if (theirs && (sendAfter.get(record.sessionId) ?? 0) <= now) await sendOne(record);
+  }
+}
+
+/** One timer for the earliest backoff still ahead, so a record goes again with no other trigger. */
+function wakeForNext() {
+  clearTimeout(timer);
+  const now = performance.now();
+  const next = Math.min(...[...sendAfter.values()].filter((at) => at > now));
+  if (Number.isFinite(next) && onlineManager.isOnline()) {
+    timer = setTimeout(() => void syncOutbox(), next - now);
+  }
+}
+
+/** Sends every record that is due. A call during a run makes the run go round once more. */
+export function syncOutbox(): Promise<void> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = sendDue().finally(() => {
+    running = undefined;
+    if (again) {
+      again = false;
+      void syncOutbox();
+    } else wakeForNext();
+  });
+  return running;
+}
+
+/** Try now (DS-04 17.18): sends every waiting record at once, its backoff forgotten. */
+export function retryNow(): Promise<void> {
+  sendAfter.clear();
+  return syncOutbox();
+}
+
+/** A finished session: written to the outbox under a key made once, then sent (roadmap §4.3). */
+export function enqueue(record: Omit<NewRecord, 'idempotencyKey' | 'playerId'>) {
+  const playerId = player();
+  const kept = keepRecord({
+    ...record,
+    idempotencyKey: randomUUID(),
+    ...(playerId !== undefined && { playerId }),
+  });
+  if (kept) sendAfter.delete(record.sessionId);
+  void syncOutbox();
+}
+
+const wake = () => void syncOutbox();
+
+/** For the root layout only: sends on launch, on reconnection and on return to the app (OFF-03). */
+export const useOutboxSync = () => {
+  useWake(wake);
+};

@@ -1,3 +1,4 @@
+import { sessionXp } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -6,9 +7,8 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
-import { deviceToday } from '../../lib/local-day';
 import { useTimerSetting } from '../../lib/timer-setting';
-import { saveFinished, useFinished } from './finished';
+import { completionOf, enqueue, gameRules, useFinished } from '../sync';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
@@ -16,6 +16,7 @@ import { ResultScreen } from './result-screen';
 import type { GivenAnswer } from './session-machine';
 
 function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
+  const [startedAt] = useState(Date.now);
   const query = useQuery(globalDailySetQuery(session));
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
@@ -45,13 +46,25 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
     );
   }
   const finish = (answers: readonly GivenAnswer[]) => {
-    saveFinished({
+    const { completion, creditedDate } = completionOf(answers, startedAt);
+    const marks = answers.map(({ grade }) => grade.status === 'correct');
+    enqueue({
       sessionId: session.id,
+      completion,
       date: session.date,
-      creditedDate: deviceToday(),
+      creditedDate,
       domain: first.domain,
-      marks: answers.map(({ grade }) => grade.status === 'correct'),
+      marks,
       elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+      xp: sessionXp(
+        {
+          source: 'global_daily',
+          mode: 'standard',
+          correctAnswers: marks.filter(Boolean).length,
+          totalQuestions: answers.length,
+        },
+        gameRules(),
+      ),
     });
   };
   return (

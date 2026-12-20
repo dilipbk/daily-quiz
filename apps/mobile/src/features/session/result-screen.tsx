@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { Button, ResultSummary } from '../../design-system/components';
-import type { FinishedDaily } from './finished';
+import type { FinishedDaily } from '../sync';
 import { progressQuery } from './queries';
 
 /** A finished daily's result, with one way out (§9.3). */

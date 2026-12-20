@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { completionFixture } from '@repo/contracts/fixtures';
 import { focusManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
@@ -13,7 +14,7 @@ import TodayRoute from '../../app/(tabs)/(today)/index';
 import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
-import { saveFinished } from '../session/finished';
+import { keepRecord, type NewRecord } from '../sync/outbox';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -39,21 +40,30 @@ const appState = (state: AppStateStatus) =>
     for (const listener of appListeners) listener(state);
   });
 
+/** A finished daily in the outbox, played as a player who isn't this test's: it is never sent. */
+const keep = (
+  daily: Pick<NewRecord, 'sessionId' | 'date' | 'creditedDate' | 'domain' | 'marks' | 'elapsedMs'>,
+) =>
+  keepRecord({
+    ...daily,
+    playerId: 'another-player',
+    idempotencyKey: 'key',
+    completion: completionFixture,
+    xp: 24,
+  });
+
 /** Today at a local time, with that date's daily finished in an earlier visit. */
 async function openAt(time: Date, finished = true) {
   const date = time.toLocaleDateString('sv');
   if (finished)
-    saveFinished(
-      {
-        sessionId: `session-${date}`,
-        date,
-        creditedDate: date,
-        domain: 'geography',
-        marks: [true, false, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: `session-${date}`,
+      date,
+      creditedDate: date,
+      domain: 'geography',
+      marks: [true, false, true],
+      elapsedMs: 41_000,
+    });
   await renderRouter(
     {
       _layout: { unstable_settings, default: () => <RootLayout /> },
@@ -107,17 +117,14 @@ describe('Today after the daily (DLY-04)', () => {
     const time = new Date(2026, 11, 18, 16, 17, 30);
     await openAt(time, false);
     await act(() => {
-      saveFinished(
-        {
-          sessionId: 'session-2026-12-18',
-          date: '2026-12-18',
-          creditedDate: '2026-12-18',
-          domain: 'geography',
-          marks: [true, false, true],
-          elapsedMs: 41_000,
-        },
-        time.getTime(),
-      );
+      keep({
+        sessionId: 'session-2026-12-18',
+        date: '2026-12-18',
+        creditedDate: '2026-12-18',
+        domain: 'geography',
+        marks: [true, false, true],
+        elapsedMs: 41_000,
+      });
     });
     expect(screen.getByText('Done for today')).toBeTruthy();
     await appState('background');
@@ -217,17 +224,14 @@ describe('Today after the daily (DLY-04)', () => {
 
   it('says nothing when a flight west moves the date back onto a finished daily', async () => {
     const time = new Date(2026, 11, 18, 0, 30);
-    saveFinished(
-      {
-        sessionId: 'session-2026-12-17',
-        date: '2026-12-17',
-        creditedDate: '2026-12-17',
-        domain: 'geography',
-        marks: [true, true, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: 'session-2026-12-17',
+      date: '2026-12-17',
+      creditedDate: '2026-12-17',
+      domain: 'geography',
+      marks: [true, true, true],
+      elapsedMs: 41_000,
+    });
     await openAt(time);
     mockZone = 'America/Los_Angeles';
     await act(() => {
@@ -263,17 +267,14 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
 
   it('counts a daily finished past midnight on the day it was finished (STK-03)', async () => {
     const time = new Date(2026, 11, 18, 0, 5);
-    saveFinished(
-      {
-        sessionId: 'session-2026-12-17',
-        date: '2026-12-17',
-        creditedDate: '2026-12-18',
-        domain: 'geography',
-        marks: [true, false, true],
-        elapsedMs: 41_000,
-      },
-      time.getTime(),
-    );
+    keep({
+      sessionId: 'session-2026-12-17',
+      date: '2026-12-17',
+      creditedDate: '2026-12-18',
+      domain: 'geography',
+      marks: [true, false, true],
+      elapsedMs: 41_000,
+    });
     await openAt(time, false);
     expect(screen.getByRole('image', { name: 'Streak: 1 day. Played today.' })).toBeTruthy();
   });

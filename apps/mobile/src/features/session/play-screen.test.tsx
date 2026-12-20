@@ -13,12 +13,13 @@ import { KeyboardController } from 'react-native-keyboard-controller';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import PlayRoute from '../../app/play/[sessionId]';
 import { api, setScenario } from '../../lib/api';
+import { ApiError } from '../../lib/api/api-error';
 import { queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
 import { keyEvents, pressKey } from '../../../test-support/keys';
-import { useFinished } from './finished';
+import { useFinished } from '../sync';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -195,6 +196,15 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     await tap('Tungsten');
     await wait(750);
+    // shortcut: the result before the server answers, since the fake answers a completion with
+    // another date's fixture; FE-07 step 4 makes the fake credit it, then this goes.
+    const send = api.call.bind(api);
+    jest
+      .spyOn(api, 'call')
+      .mockImplementation(((endpoint: never, input: never, options: never) =>
+        endpoint === endpoints.completeSession
+          ? Promise.reject(new ApiError('network_error', 'network_error'))
+          : send(endpoint, input, options)) as never);
     await tap('See results');
     const score = 'Global Daily. 4 of 8. 50% correct.';
     expect(screen.getByRole('header', { name: score })).toBeTruthy();
