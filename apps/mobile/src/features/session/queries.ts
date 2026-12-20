@@ -1,5 +1,5 @@
 import { endpoints, type Session } from '@repo/contracts';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import { api } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
@@ -19,12 +19,18 @@ export const globalDailySessionQuery = (date: string) =>
       ) as Promise<GlobalDailySession>,
   });
 
-/** The questions a session plays. They never change under one content version. */
-export const globalDailySetQuery = ({ date, contentVersion }: GlobalDailySession) =>
+/** The questions a session plays, once there is one. They never change under one content version. */
+export const globalDailySetQuery = (session: GlobalDailySession | undefined) =>
   queryOptions({
-    queryKey: ['dailySet', date, contentVersion],
-    queryFn: ({ signal }) =>
-      api.call(endpoints.getGlobalDailySet, { params: { date, contentVersion } }, { signal }),
+    queryKey: ['dailySet', session?.date, session?.contentVersion],
+    queryFn: session
+      ? ({ signal }) =>
+          api.call(
+            endpoints.getGlobalDailySet,
+            { params: { date: session.date, contentVersion: session.contentVersion } },
+            { signal },
+          )
+      : skipToken,
     staleTime: Infinity,
   });
 

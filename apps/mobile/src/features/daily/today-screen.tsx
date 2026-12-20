@@ -13,21 +13,21 @@ import {
 } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { DailyCard, Text } from '../../design-system/components';
+import { DailyCard, Skeleton, Text } from '../../design-system/components';
 import { announce } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
+import { useOnline } from '../../lib/api/online';
 import {
   globalDailySessionQuery,
   globalDailySetQuery,
-  LoadState,
   progressQuery,
   useFinished,
   type FinishedDaily,
-  type GlobalDailySession,
 } from '../session';
 import { OfflineNotice, ToastHost } from '../shell';
 import { MoreForToday } from './more-for-today';
 import { UsernameCard } from './username-card';
+import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
@@ -42,22 +42,6 @@ function useLeave(onLeave: () => void) {
         onLeave();
       };
     }, [onLeave]),
-  );
-}
-
-function Available({ session }: { session: GlobalDailySession }) {
-  const router = useRouter();
-  const query = useQuery(globalDailySetQuery(session));
-  if (!query.data) return <LoadState query={query} />;
-  return (
-    <DailyCard
-      state="available"
-      domains={query.data.questions.map(({ domain }) => domain)}
-      onPlay={() => {
-        // Not `push`: a double tap would open two.
-        router.navigate(`/play/${session.id}`);
-      }}
-    />
   );
 }
 
@@ -148,6 +132,8 @@ function Finished({
  */
 export function TodayScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const online = useOnline();
   const { date, minutesLeft, touch } = useDayAfterTouch();
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
@@ -167,14 +153,43 @@ export function TodayScreen() {
     openedOn.current = date;
     if (focused && ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
-  const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const sessionQuery = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const session = sessionQuery.data;
+  const setQuery = useQuery({ ...globalDailySetQuery(session), enabled: !daily });
+  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined);
   const moreRef = useRef<HostInstance>(null);
+  if (!daily && load.stage !== 'failed' && !(session && setQuery.data)) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.root}
+        contentContainerStyle={styles.content}
+      >
+        <OfflineNotice />
+        <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
+        <Skeleton shape="today" slow={load.stage} onRetry={load.retry} />
+      </ScrollView>
+    );
+  }
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
-  ) : query.data ? (
-    <Available session={query.data} />
+  ) : session && setQuery.data ? (
+    <DailyCard
+      state="available"
+      domains={setQuery.data.questions.map(({ domain }) => domain)}
+      onPlay={() => {
+        // Not `push`: a double tap would open two.
+        router.navigate(`/play/${session.id}`);
+      }}
+    />
   ) : (
-    <LoadState query={query} />
+    <DailyCard
+      state="error"
+      onRetry={load.retry}
+      retrying={load.retrying}
+      offline={!online}
+      headingRef={load.errorRef}
+    />
   );
   return (
     <View style={styles.root}>

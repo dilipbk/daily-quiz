@@ -61,7 +61,12 @@ export function Fan({
   const { theme } = useUnistyles();
   const step = 70 / (domains.length - 1 || 1);
   return (
-    <Svg width={width} height={(width * 64) / 150} viewBox="0 0 150 64" style={[styles.fan, tucked && styles.tucked]}>
+    <Svg
+      width={width}
+      height={(width * 64) / 150}
+      viewBox="0 0 150 64"
+      style={[styles.fan, tucked && styles.tucked]}
+    >
       {domains.map((domain, at) => (
         <Path
           key={at}
@@ -277,8 +282,65 @@ function Unlock(props: {
   );
 }
 
+function Failed({
+  onRetry,
+  retrying,
+  offline,
+  headingRef,
+}: {
+  onRetry: () => void;
+  retrying: boolean;
+  offline: boolean;
+  headingRef?: Ref<HostInstance>;
+}) {
+  const { t } = useTranslation();
+  const { fill, onFill } = useInk('science');
+  const message = t(offline ? 'today.daily.offline' : 'today.daily.error');
+  return (
+    <Paper
+      category="science"
+      lead={
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityLabel={t('today.daily.failedLabel', { message })}
+        >
+          <Text variant="title1" color={onFill}>
+            {t('today.daily.title')}
+          </Text>
+          <Text variant="callout" color={onFill}>
+            {message}
+          </Text>
+        </View>
+      }
+      action={
+        <Button
+          paper="science"
+          label={t(retrying ? 'today.daily.retrying' : 'errors.retry')}
+          loading={retrying}
+          onPress={onRetry}
+        />
+      }
+      art={() => (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Mascot size={64} body={onFill} eyes={fill} pose="sad" />
+        </View>
+      )}
+    />
+  );
+}
+
 export type DailyCardProps =
   | { state: 'available'; domains: readonly string[]; onPlay: () => void }
+  | {
+      state: 'error';
+      onRetry: () => void;
+      retrying: boolean;
+      /** Offline with no daily kept (DS-04 5.5). */
+      offline: boolean;
+      /** The card's words, for the screen reader to land on. */
+      headingRef?: Ref<HostInstance>;
+    }
   | {
       state: 'completed';
       domain: string;
@@ -298,7 +360,7 @@ export type DailyCardProps =
 
 /**
  * Today's Global Daily on its paper (DS-03 10.1, DLY-04): available, completed in the visit that
- * finished it, then the countdown to the next. Each state mounts afresh, so a theme change reaches it.
+ * finished it, then the countdown to the next, or that it couldn't load (DS-04 5.3). Each state mounts afresh, so a theme change reaches it.
  */
 export function DailyCard(props: DailyCardProps) {
   switch (props.state) {
@@ -308,6 +370,8 @@ export function DailyCard(props: DailyCardProps) {
       return <Completed {...props} />;
     case 'unlock':
       return <Unlock {...props} />;
+    case 'error':
+      return <Failed {...props} />;
   }
 }
 

@@ -10,7 +10,8 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
-import { setScenario } from '../../lib/api';
+import { endpoints } from '@repo/contracts';
+import { api, setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { saveFinished } from '../session/finished';
@@ -332,6 +333,51 @@ describe('the Daily 5 (D5-01, DS-04 boards 1 to 5)', () => {
     setScenario('serverErrors');
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     expect(screen.queryByText('Daily 5')).toBeNull();
+  });
+});
+
+describe('Today while the daily loads (DS-04 5.1 to 5.3)', () => {
+  const couldNot = 'We couldn’t load today’s quiz. Check your connection and try again.';
+
+  it('stands in with blocks in Today’s shape, then says it is slow (5.1, 5.2)', async () => {
+    setScenario('slowNetwork');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    expect(screen.queryByText('More for today')).toBeNull();
+    await wait(3000);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await wait(3000);
+    expect(screen.getByText('Still loading. Check your connection.')).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith('Still loading. Check your connection.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('says so on the card when the daily can’t load, and Try again fetches it (5.3)', async () => {
+    setScenario('serverErrors');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByLabelText(`Today's quiz. ${couldNot}`)).toBeTruthy();
+    expect(announced).not.toHaveBeenCalledWith(couldNot);
+    setScenario('newPlayer');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+  });
+
+  it('hands the skeleton over to the error at 10 seconds, and says it (5.2, 5.3)', async () => {
+    const call = api.call.bind(api);
+    const hanging = jest
+      .spyOn(api, 'call')
+      .mockImplementation((to, ...rest) =>
+        to === endpoints.createSession ? new Promise(() => undefined) : call(to, ...rest),
+      );
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    await wait(9900);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    await wait(200);
+    expect(screen.getByLabelText(`Today's quiz. ${couldNot}`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    hanging.mockRestore();
   });
 });
 

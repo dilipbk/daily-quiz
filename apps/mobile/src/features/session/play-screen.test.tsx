@@ -536,7 +536,9 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('a server error offers Try again, which works once the server does', async () => {
     setScenario('serverErrors');
     await launch();
-    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    expect(
+      screen.getByText('We couldn’t load today’s quiz. Check your connection and try again.'),
+    ).toBeTruthy();
     setScenario('newPlayer');
     await tap('Try again');
     await wait(20);
@@ -570,7 +572,9 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('offline says what is needed', async () => {
     onlineManager.setOnline(false);
     await launch();
-    expect(screen.getByText('This quiz needs a connection')).toBeTruthy();
+    expect(
+      screen.getByText('Today’s quiz isn’t on this phone yet. Connect to the internet to get it.'),
+    ).toBeTruthy();
   });
 
   it('an id this device never asked for has a way out', async () => {
