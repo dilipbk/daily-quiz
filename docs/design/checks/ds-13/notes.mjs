@@ -3,13 +3,13 @@ export const HEAD = {
   'Role, label, state': 'The title is a heading, level 1 (“Today, heading”). Today’s date is plain text read after it. Header buttons have a label without their role (4.4): “Streak: 12 days. Not played yet today.”, “Profile”, “Enter a code”, “Settings”.',
   'Targets': 'Every header button is 48 × 48 on both platforms (above 44 pt and 48 dp), 8 apart. The bar is at least 56 tall under the status bar, Today’s with its date line too.',
   'Thumb reach': 'The header holds no primary action: the primary of every screen stays in the lower half, in the content or pinned above the tab bar (1.6). Profile is also a tab, and Enter a code is also on the empty Inbox; Settings and the streak are reached only from the header, a 48 target at the top. Both platforms’ one-handed modes (iOS Reachability, Android one-handed mode) bring it down.',
-  'Largest text': 'Title, date and button labels grow with the text, capped at 1.6× as chrome (DS-03 decision 7); icons keep 24. A title wraps, never truncates, and the bar grows. When the title and the buttons do not fit on one line the buttons move to a second line, at the end (1.3d).',
+  'Largest text': 'Title, date and button labels grow with the text, capped at 1.6× as chrome (DS-03 decision 7); icons keep their size (24 in icon buttons, 20 in the capsule and the field); the flame grows with the count, 18 to 29. A title wraps, never truncates, and the bar grows. When the title and the buttons do not fit on one line the buttons move to a second line, at the end (1.3d).',
   'Status bar': 'The header’s `bg` runs up under the status bar (edge to edge on both). The app asks for dark status bar content on light and high contrast light, light content on dark and high contrast dark.',
   'Motion': 'None at rest. Scrolling past 0: the divider fades in (opacity, `fast`); back to 0: it fades out.',
   'Reduce Motion': 'The divider’s fade is already 150 ms and only opacity: unchanged.',
   'Pressed': 'Every header button: a fill of surface.sunken behind it (the disc, the chip, the capsule) and 0.94 scale, in at press (`instant`), out at lift (`fast`); the avatar’s disc darkens to border. Reduce Motion: the fill only (2.4, 2.6).',
   'Haptics and sound': 'Header buttons: `selection`. No sound.',
-  'Tokens': 'bg, text.primary, text.secondary, border (divider: 1, 2 in high contrast), border.strong (labelled button outline), surface.sunken (pressed), focus.ring; type title2 and footnote, capped 1.6×.',
+  'Tokens': 'bg, text.primary, text.secondary, border (divider: 1, 2 in high contrast; the pressed search button), border.strong (outlines of the chip, the capsule and the search field: 1, 2 in high contrast), surface.sunken (pressed), focus.ring, streak.lit and streak.inactive (the flame); type title2 and footnote, capped 1.6×.',
 };
 export const TABN = {
   'Tab bar': 'Read last: “Today, tab, 1 of 3, selected”, “Compete, tab, 2 of 3”, “Profile, tab, 3 of 3” (iOS adds “tab” and the position from the tab bar trait; Android from the tab role). Detail on board 3.',

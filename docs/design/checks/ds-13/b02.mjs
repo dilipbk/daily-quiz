@@ -1,4 +1,4 @@
-import { parts, row, top, header, todayHead, tabBar, iconBtn, labelBtn, PLAT, ctxOf, frame } from './g-chrome.mjs';
+import { parts, row, top, header, todayHead, tabBar, iconBtn, labelBtn } from './g-chrome.mjs';
 import { HEAD, TABN } from './notes.mjs';
 import { settings, badges, profile, blocked, today, compete, competePin, explore, searchField } from './content.mjs';
 
@@ -9,6 +9,7 @@ const PUSH = {
   'Motion': 'Push and pop are the native stack’s own transition on each platform; the header moves with its screen. The divider as on board 1.',
   'Reduce Motion': 'The platform’s own: iOS cross-fades the push; Android’s “Remove animations” cuts it. The divider fade is unchanged.',
 };
+const PRESS = { 'Pressed': 'A fill of surface.sunken behind the control (the 40 disc behind an icon button or the avatar, the chip, the capsule; the search button, already surface.sunken, darkens to border, except in high contrast, where border is near black and the outline alone marks it) and 0.94 scale; in high contrast also a 2 inner outline of text.primary. In at press (`instant`), out at lift (`fast`). Reduce Motion: the fill only, no scale. Settings and the avatar take the disc drawn on Back (2.4).' };
 const n = (o) => ({ ...HEAD, ...PUSH, ...o });
 
 const B = { n: 2, file: 'ds13-02-header-pushed.dc.html', title: 'Header: pushed screens, pressed and focus', short: 'Header', reqs: '§8.2, §8.3, §12.1 (amended by ADR 0133), A11Y-01, A11Y-03, A11Y-07, A11Y-11',
@@ -24,20 +25,18 @@ const R = [
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backAn: 1, an: 2 }), { scrolled: true }), body: badges(ctx, 3), shift: 60, tabs: tabBar(ctx, { active: 'Profile', an: 4 }) }), 'L D HC AX'),
   row('2.3', 'A long title', 'The German title, more than twice the English (rule 4.6). At the default size it fits one line beside Back; at the largest text (1.6×) it wraps to three lines and the bar grows. It is never cut.',
     n({ 'Reading order': ['Back', 'Blocked players, heading', 'No blocked players, heading, and its line (DS-07 board 18)'] }),
-    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Blockierte Spielerinnen und Spieler', back: true, backAn: 1, an: 2 })), body: blocked(ctx, 3) }), 'L AX'),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Blockierte Spielerinnen und Spieler', back: true, backAn: 1, an: 2 })), body: blocked(ctx, 3) }), 'L HC AX'),
   row('2.4', 'Pressed', 'Back pressed: a 40 disc of surface.sunken behind the arrow, the arrow at 0.94 scale. The screen pops when the finger lifts inside the target.',
-    n({ 'Pressed': 'Disc in at press (`instant`); out at lift or when the finger leaves (`fast`). Reduce Motion: the disc only, no scale.' }),
+    n({ 'Pressed': 'Disc in at press (`instant`); out at lift or when the finger leaves (`fast`). In high contrast the disc also gets a 2 inner outline of text.primary. Reduce Motion: the disc only, no scale.' }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backState: 'pressed' })), body: badges(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
   row('2.5', 'Keyboard focus', 'With a hardware keyboard (tablets and the web, A11Y-11): a 2 focus.ring outline round the 48 target. Tab moves in reading order: header, content, tab bar.',
     n({ 'Keyboard': 'Tab and Shift-Tab move; Enter or Space presses. On iOS and Android with a keyboard the system focus system draws its own ring on the same element; the app draws this one where the platform draws none (the web).' }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'focus' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
-  { id: '2.6', title: 'Pressed: the tab roots’ buttons', desc: 'Every other header button pressed, one per frame: a fill of surface.sunken behind it (the avatar’s disc darkens to border; the search button’s fill darkens to border) and 0.94 scale. Reduce Motion: the fill only.',
-    notes: { ...HEAD, 'Frames': 'a the streak, b the avatar, c Enter a code, d Settings, e Explore’s search button, f Enter a code at the largest text.' },
-    frames: [['a', 'ios', 'L', 'streak'], ['b', 'ios', 'D', 'avatar'], ['c', 'ios', 'HC', 'code'], ['d', 'android', 'L', 'gear'], ['e', 'android', 'D', 'search'], ['f', 'android', 'AX', 'code']].map(([k, p, v, what]) => ({ id: `2.6${k}`, name: PLAT[p].name, label: { L: 'Light', D: 'Dark', HC: 'High contrast light', AX: 'Largest text' }[v], v, w: PLAT[p].w,
-      screen: () => { const ctx = ctxOf(v), st = (x) => (x === what ? 'pressed' : undefined);
-        if (what === 'streak' || what === 'avatar') return frame(ctx, p, { top: top(ctx, p, todayHead(ctx, { streakState: st('streak'), avatarState: st('avatar') })), body: today(ctx), tabs: tabBar(ctx) });
-        if (what === 'code') return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Compete', actions: [labelBtn(ctx, 'keyboard', 'Enter a code', { state: 'pressed' })] })), body: compete(ctx), pinned: competePin(ctx), tabs: tabBar(ctx, { active: 'Compete' }) });
-        if (what === 'gear') return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'pressed' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) });
-        return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Explore', below: searchField(ctx, { state: 'pressed' }) })), body: explore(ctx), tabs: tabBar(ctx, { active: 'Explore', explore: true }) }); } })) },
+  row('2.6', 'Pressed: the streak button', 'The chip fills with surface.sunken and scales to 0.94; in high contrast it also gets a 2 inner outline of text.primary.', n(PRESS),
+    (ctx, p) => ({ top: top(ctx, p, todayHead(ctx, { streakState: 'pressed' })), body: today(ctx), tabs: tabBar(ctx) }), 'L D HC AX'),
+  row('2.7', 'Pressed: Enter a code', 'The capsule fills with surface.sunken and scales to 0.94; in high contrast also the 2 inner outline.', n(PRESS),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Compete', actions: [labelBtn(ctx, 'keyboard', 'Enter a code', { state: 'pressed' })] })), body: compete(ctx), pinned: competePin(ctx), tabs: tabBar(ctx, { active: 'Compete' }) }), 'L D HC AX'),
+  row('2.8', 'Pressed: Explore’s search button', 'Its surface.sunken fill darkens to border and it scales to 0.94. In high contrast the fill stays, since border is near black there, and the 2 inner outline marks the press.', n(PRESS),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Explore', below: searchField(ctx, { state: 'pressed' }) })), body: explore(ctx), tabs: tabBar(ctx, { active: 'Explore', explore: true }) }), 'L D HC AX'),
 ];
-parts(B, [R.slice(0, 3), R.slice(3)]);
+parts(B, [R.slice(0, 3), R.slice(3, 5), R.slice(5)]);

@@ -1,10 +1,10 @@
 {
  "file": "ds13-02-header-pushed-2.dc.html",
  "n": 2,
- "title": "2 Header: pushed screens, pressed and focus (2 of 2)",
+ "title": "2 Header: pushed screens, pressed and focus (2 of 3)",
  "w": 4012,
- "h": 4571,
- "frames": 22,
+ "h": 3555,
+ "frames": 16,
  "ids": [
   "2.4a",
   "2.4b",
@@ -21,13 +21,7 @@
   "2.5e",
   "2.5f",
   "2.5g",
-  "2.5h",
-  "2.6a",
-  "2.6b",
-  "2.6c",
-  "2.6d",
-  "2.6e",
-  "2.6f"
+  "2.5h"
  ],
  "reqs": "§8.2, §8.3, §12.1 (amended by ADR 0133), A11Y-01, A11Y-03, A11Y-07, A11Y-11",
  "rows": [
@@ -80,32 +74,8 @@
     "AX"
    ],
    "machine": null
-  },
-  {
-   "id": "2.6",
-   "title": "Pressed: the tab roots’ buttons",
-   "ids": [
-    "2.6a",
-    "2.6b",
-    "2.6c",
-    "2.6d",
-    "2.6e",
-    "2.6f"
-   ],
-   "vs": [
-    "L",
-    "D",
-    "HC",
-    "L",
-    "D",
-    "AX"
-   ],
-   "machine": null
   }
  ],
  "issues": [],
- "pinned": [
-  "2.6c:694/874",
-  "2.6f:631/915"
- ]
+ "pinned": []
 }
