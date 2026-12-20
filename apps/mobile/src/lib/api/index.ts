@@ -44,6 +44,7 @@ export function setScenario(scenario: string | undefined) {
   if (scenario === storage.getString('scenario')) return;
   if (scenario === undefined) storage.remove('scenario');
   else storage.set('scenario', scenario);
+  mocks?.resetFakeServer();
   api = createApi();
   clearPlayerData();
 }

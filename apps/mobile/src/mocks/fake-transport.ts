@@ -1,6 +1,9 @@
+import { endpoints } from '@repo/contracts';
 import { createFakeServer, type Scenario } from '@repo/contracts/fake';
+import { onlineManager } from '@tanstack/react-query';
 
 import type { Transport } from '../lib/api/http-transport';
+import { createStore } from '../lib/storage';
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
@@ -11,13 +14,48 @@ const wait = (ms: number, signal: AbortSignal) =>
     });
   });
 
+// The fake's ledger outlives a killed app, as a real server's would (FE-07, ADR 0130).
+const ledgerStore = createStore('fake-server');
+const ledger = {
+  get: (key: string) => ledgerStore.getString(key),
+  set: (key: string, value: string) => {
+    ledgerStore.set(key, value);
+  },
+};
+/** This launch of the app, as each completion that reaches the fake records it. */
+const launchId = Math.random().toString(36).slice(2, 10);
+
+/** Empties the fake's ledger: a change of scenario is another server. */
+export function resetFakeServer() {
+  for (const key of ledgerStore.getAllKeys()) ledgerStore.remove(key);
+}
+
 /** The fake server (ADR 0042) where the HTTP transport would be. It waits and fails as a network does. */
 export function fakeTransport(scenario?: Scenario): Transport {
-  const server = createFakeServer({ scenario });
-  return async ({ endpoint, params, query, body, token, ifNoneMatch, signal }) => {
-    const answer = server.handle(endpoint, { params, query, body, token, ifNoneMatch });
+  const server = createFakeServer({ scenario, ledger, launchId });
+  return async ({ endpoint, params, query, body, token, idempotencyKey, ifNoneMatch, signal }) => {
+    // Airplane mode on a device is offline for the fake too.
+    if (!onlineManager.isOnline()) throw new TypeError('Network request failed');
+    const answer = server.handle(endpoint, {
+      params,
+      query,
+      body,
+      token,
+      idempotencyKey,
+      ifNoneMatch,
+    });
     if ('offline' in answer) throw new TypeError('Network request failed');
+    if (endpoint.id === endpoints.completeSession.id) {
+      const sessionId = String(params?.sessionId);
+      const arrival = server.arrivals(sessionId).at(-1);
+      // For `adb logcat` in the emulator proof of one key (FE-07): fake ids only, no personal data.
+      console.log('octoday-fake complete', sessionId, JSON.stringify(arrival));
+    }
     if (answer.delayMs !== undefined) await wait(answer.delayMs, signal);
     return answer;
   };
 }
+
+/** Each completion of a session that reached the fake, for the dev screen. */
+export const fakeArrivals = (sessionId: string) =>
+  createFakeServer({ ledger, launchId }).arrivals(sessionId);

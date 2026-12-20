@@ -7,7 +7,8 @@ import type {
   UpdatePlayer,
   UpdateProfile,
 } from '../areas/identity.ts';
-import type { CreateSession, Session } from '../areas/sessions.ts';
+import type { Progress } from '../areas/progress.ts';
+import type { Completion, CompletionResult, CreateSession, Session } from '../areas/sessions.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
@@ -19,6 +20,7 @@ import {
   daily5ResultFixture,
   daily5SessionFixture,
   emptyChallengePageFixture,
+  newPlayerProgressFixture,
   finishedChallengePageFixture,
   fixtures,
   frozenStreakProgressFixture,
@@ -71,6 +73,26 @@ export interface FakeRequest {
   /** The bearer token. */
   readonly token?: string | undefined;
   readonly ifNoneMatch?: string | undefined;
+  readonly idempotencyKey?: string | undefined;
+}
+
+/** One completion as it reached the fake: what the emulator proof of one key counts (FE-07). */
+export interface Arrival {
+  readonly key: string;
+  readonly bodyHash: string;
+  /** The launch of the app it came from: the fake server's caller names it. */
+  readonly launchId: string;
+}
+
+/** Where the fake keeps its ledger: in memory, or a store that outlives the app (ADR 0130). */
+export interface LedgerStore {
+  get(key: string): string | undefined;
+  set(key: string, value: string): void;
+}
+
+interface Ledger {
+  readonly arrivals: Arrival[];
+  result?: CompletionResult;
 }
 
 export type FakeAnswer =
@@ -95,6 +117,40 @@ function refuse(code: ErrorCode): FakeAnswer {
   };
 }
 
+function memoryStore(): LedgerStore {
+  const values = new Map<string, string>();
+  return { get: (key) => values.get(key), set: (key, value) => void values.set(key, value) };
+}
+
+/** FNV-1a: enough to tell two bodies apart in a log. */
+function hashOf(value: unknown): string {
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify(value)) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Progress with a Global Daily credited on a date: no grading, that is the API's (ADR 0130). */
+function credit(progress: Progress, date: string, xp: number): Progress {
+  const { streak } = progress;
+  // shortcut: each new day credited counts as the next in a row; grade gaps if a scenario needs them.
+  const current = streak.lastCreditedDate === date ? streak.current : streak.current + 1;
+  return {
+    ...progress,
+    asOfDate: date,
+    xp: {
+      total: progress.xp.total + xp,
+      today: (progress.asOfDate === date ? progress.xp.today : 0) + xp,
+    },
+    streak: {
+      ...streak,
+      current,
+      best: Math.max(streak.best, current),
+      status: 'lit',
+      lastCreditedDate: date,
+    },
+  };
+}
+
 /** Whether the contract refuses this part of a request. */
 const refuses = (schema: z.ZodType | null, value: unknown): boolean =>
   schema !== null && !schema.safeParse(value).success;
@@ -104,7 +160,11 @@ const fixtureFor = (endpoint: Endpoint): unknown =>
   fixtures.find((fixture) => fixture.endpoint === endpoint.id && fixture.part === 'response')
     ?.value;
 
-export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenario } = {}) {
+export function createFakeServer({
+  scenario = 'newPlayer',
+  ledger = memoryStore(),
+  launchId = 'launch',
+}: { scenario?: Scenario; ledger?: LedgerStore; launchId?: string } = {}) {
   const devices = new Map<string, { readonly secret: string; readonly playerId: string }>();
   const players = new Map<string, Player>();
   const profiles = new Map<string, Profile>();
@@ -142,15 +202,54 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
     };
   }
 
+  const ledgerOf = (sessionId: string): Ledger =>
+    JSON.parse(ledger.get(sessionId) ?? '{"arrivals":[]}') as Ledger;
+
+  function progressOf(): Progress {
+    const kept = ledger.get('progress');
+    if (kept !== undefined) return JSON.parse(kept) as Progress;
+    if (scenario === 'hundredDayStreak') return hundredDayStreakProgressFixture;
+    if (scenario === 'frozenStreak') return frozenStreakProgressFixture;
+    return newPlayerProgressFixture;
+  }
+
+  /** The first completion is credited; a repeat under any key gets its result (ADR 0121). */
+  function complete(sessionId: string, completion: Completion, key = ''): FakeAnswer {
+    const held = ledgerOf(sessionId);
+    const bodyHash = hashOf(completion);
+    if (held.arrivals.some((arrival) => arrival.key === key && arrival.bodyHash !== bodyHash)) {
+      return refuse('idempotency_key_reused');
+    }
+    held.arrivals.push({ key, bodyHash, launchId });
+    held.result ??= resultOf(sessionId);
+    ledger.set(sessionId, JSON.stringify(held));
+    return { status: endpoints.completeSession.success.status, body: held.result };
+  }
+
+  function resultOf(sessionId: string): CompletionResult {
+    // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
+    if (sessionId.startsWith('session-daily5-')) return { ...daily5ResultFixture, sessionId };
+    if (sessionId.startsWith('session-quiz-')) {
+      // shortcut: a quiz gets the daily's eight-question result, unranked; add a quiz result fixture when a screen shows one.
+      return { ...completionResultFixture, sessionId, percentile: null };
+    }
+    // shortcut: credited on the session's date, not the date it was finished (STK-03); the fake reads no clock.
+    const creditedDate =
+      /^session-(\d{4}-\d{2}-\d{2})$/.exec(sessionId)?.[1] ?? completionResultFixture.creditedDate;
+    const progress = credit(progressOf(), creditedDate, completionResultFixture.xpEarned);
+    ledger.set('progress', JSON.stringify(progress));
+    return { ...completionResultFixture, sessionId, creditedDate, progress };
+  }
+
   function createSession(create: CreateSession): Session {
     // Each date its own session, so a day can be finished and the next one is new (DLY-02).
     switch (create.source) {
-      case 'global_daily':
-        return {
-          ...globalDailySessionFixture,
-          id: `session-${create.date}`,
-          date: create.date,
-        };
+      case 'global_daily': {
+        const id = `session-${create.date}`;
+        const { result } = ledgerOf(id);
+        const session = { ...globalDailySessionFixture, id, date: create.date };
+        return result ? { ...session, status: 'completed', result } : session;
+      }
       case 'daily_5': {
         const id = `session-daily5-${create.date}`;
         if (scenario !== 'daily5Played') return { ...daily5SessionFixture, id, date: create.date };
@@ -183,7 +282,7 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
     endpoint: Endpoint,
     player: Player | undefined,
     profile: Profile | undefined,
-    { params = {}, query = {}, body: sent }: FakeRequest,
+    { query = {}, body: sent }: FakeRequest,
   ): unknown {
     switch (endpoint.id) {
       case endpoints.getConfig.id: {
@@ -203,23 +302,6 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
       }
       case endpoints.createSession.id:
         return createSession(sent as CreateSession);
-      case endpoints.completeSession.id: {
-        // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
-        const sessionId = String(params.sessionId);
-        const source = sessionId.startsWith('session-daily5-')
-          ? 'daily_5'
-          : sessionId.startsWith('session-quiz-')
-            ? 'quiz'
-            : 'global_daily';
-        if (source === 'daily_5') return { ...daily5ResultFixture, sessionId };
-        // shortcut: a quiz gets the daily's eight-question result, unranked; add a quiz result fixture when a screen shows one.
-        const ranked = source === 'global_daily';
-        return {
-          ...completionResultFixture,
-          sessionId,
-          percentile: ranked ? completionResultFixture.percentile : null,
-        };
-      }
       case endpoints.getProfile.id:
         return profile;
       case endpoints.checkUsername.id:
@@ -231,9 +313,7 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
           ? challengePages[query.status as ChallengeStatus]
           : emptyChallengePageFixture;
       case endpoints.getProgress.id:
-        if (scenario === 'hundredDayStreak') return hundredDayStreakProgressFixture;
-        if (scenario === 'frozenStreak') return frozenStreakProgressFixture;
-        return fixtureFor(endpoint);
+        return progressOf();
       default:
         return fixtureFor(endpoint);
     }
@@ -256,6 +336,9 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
     const refused = player === undefined || scenario === 'sessionExpired';
     if (endpoint.access === 'player' && refused) return refuse('unauthenticated');
 
+    if (endpoint.id === endpoints.completeSession.id) {
+      return complete(String(params.sessionId), body as Completion, request.idempotencyKey);
+    }
     if (endpoint.id === endpoints.updateProfile.id && profile !== undefined) {
       return updateProfile(playerId, profile, body as UpdateProfile);
     }
@@ -270,6 +353,8 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
   }
 
   return {
+    /** Each completion of a session that reached this fake, oldest first. */
+    arrivals: (sessionId: string): readonly Arrival[] => ledgerOf(sessionId).arrivals,
     handle(endpoint: Endpoint, request: FakeRequest = {}): FakeAnswer {
       if (scenario === 'offline') return { offline: true };
       if (scenario === 'serverErrors') return refuse('internal_error');

@@ -6,6 +6,7 @@ import { createFakeServer, scenarios } from '../src/fake/index.ts';
 import type { FakeAnswer, Scenario } from '../src/fake/index.ts';
 import {
   avatarFixture,
+  completionFixture,
   fixtures,
   guestRequestFixture,
   progressQueryFixture,
@@ -405,5 +406,77 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     expect(
       createFakeServer({ scenario: 'forcedUpdate' }).handle(getConfig, { ifNoneMatch: etag }),
     ).toMatchObject({ status: 200 });
+  });
+});
+
+describe('the fake server holds each completion as the API does (ADR 0121, FE-07)', () => {
+  const sessionId = 'session-2026-12-20';
+  const completion = { ...completionFixture, completedAt: '2026-12-20T12:05:00.000Z' };
+  const complete = (
+    server: ReturnType<typeof createFakeServer>,
+    token: string | undefined,
+    idempotencyKey: string,
+    body: unknown = completion,
+  ) => server.handle(completeSession, { token, params: { sessionId }, body, idempotencyKey });
+  const memory = () => {
+    const values = new Map<string, string>();
+    return {
+      get: (key: string) => values.get(key),
+      set: (key: string, value: string) => void values.set(key, value),
+    };
+  };
+
+  it('credits the first completion on the date of its session, and the session and progress show it', () => {
+    const { server, token } = signedIn('newPlayer');
+    const result = completeSession.success.body.parse(
+      answered(complete(server, token, 'key-1')).body,
+    );
+    expect(result).toMatchObject({ sessionId, creditedDate: '2026-12-20' });
+    expect(result.progress.streak).toMatchObject({ current: 1, lastCreditedDate: '2026-12-20' });
+    expect(result.progress.xp.total).toBe(result.xpEarned);
+    const session = answered(
+      server.handle(createSession, { token, body: { source: 'global_daily', date: '2026-12-20' } }),
+    ).body;
+    expect(session).toMatchObject({ status: 'completed', result });
+    expect(
+      answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
+    ).toEqual(result.progress);
+  });
+
+  it('answers a repeat under any key with the stored result, and logs each arrival', () => {
+    const { server, token } = signedIn('newPlayer');
+    const first = answered(complete(server, token, 'key-1')).body;
+    expect(answered(complete(server, token, 'key-1')).body).toEqual(first);
+    expect(answered(complete(server, token, 'key-2')).body).toEqual(first);
+    const arrivals = server.arrivals(sessionId);
+    expect(arrivals.map(({ key }) => key)).toEqual(['key-1', 'key-1', 'key-2']);
+    expect(new Set(arrivals.map(({ bodyHash }) => bodyHash)).size).toBe(1);
+  });
+
+  it('refuses the same key with another body: idempotency_key_reused', () => {
+    const { server, token } = signedIn('newPlayer');
+    complete(server, token, 'key-1');
+    const other = { ...completion, completedAt: '2026-12-20T12:06:00.000Z' };
+    expect(answered(complete(server, token, 'key-1', other))).toMatchObject({
+      status: 422,
+      body: { code: 'idempotency_key_reused' },
+    });
+  });
+
+  it('keeps its ledger in the store it is given, so a relaunch answers the stored result', () => {
+    const ledger = memory();
+    const before = createFakeServer({ ledger, launchId: 'first' });
+    const token = answered(before.handle(authGuest, { body: guestRequestFixture })).body as {
+      session: { token: string };
+    };
+    const first = answered(complete(before, token.session.token, 'key-1')).body;
+    const after = createFakeServer({ ledger, launchId: 'second' });
+    const again = authGuest.success.body.parse(
+      answered(after.handle(authGuest, { body: guestRequestFixture })).body,
+    );
+    expect(answered(complete(after, again.session.token, 'key-1')).body).toEqual(first);
+    const arrivals = after.arrivals(sessionId);
+    expect(arrivals).toHaveLength(2);
+    expect(arrivals.map(({ launchId }) => launchId)).toEqual(['first', 'second']);
   });
 });
