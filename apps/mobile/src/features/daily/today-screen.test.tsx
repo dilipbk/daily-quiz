@@ -121,6 +121,32 @@ afterEach(async () => {
 });
 
 describe('Today after the daily (DLY-04)', () => {
+  it('orders its sections as §9.1 lists them', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    const order: string[] = [];
+    const walk = (node: unknown) => {
+      if (typeof node === 'string') order.push(node);
+      if (Array.isArray(node)) node.forEach(walk);
+      if (typeof node !== 'object' || node === null || !('props' in node)) return;
+      const { props, children } = node as { props: Record<string, unknown>; children?: unknown };
+      if (typeof props.accessibilityLabel === 'string') order.push(props.accessibilityLabel);
+      walk(children);
+    };
+    walk(screen.toJSON());
+    const at = (start: string) => order.findIndex((words) => words.startsWith(start));
+    // Your turn (1) and Continue (6) come with FE-26's second pull request.
+    const sections = [
+      'Friday, December 18',
+      'Next quiz in',
+      'You’re QuietFalcon42',
+      'More for today',
+      'Play Daily 5.',
+      'Daily goal.',
+    ].map(at);
+    expect(sections).not.toContain(-1);
+    expect(sections).toEqual([...sections].sort((a, b) => a - b));
+  });
+
   it('heads the screen with the date (§9.1)', async () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     expect(screen.getByText('Friday, December 18')).toBeTruthy();
