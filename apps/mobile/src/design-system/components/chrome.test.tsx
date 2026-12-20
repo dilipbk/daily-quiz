@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render as renderNative, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { themes } from '@repo/design-tokens';
 
 import '../../lib/i18n';
 import { setFontScale } from '../../set-font-scale';
@@ -99,6 +100,24 @@ describe('the header (DS-13 §3)', () => {
       expect(screen.getByText('Streak')).toBeTruthy();
     },
   );
+
+  // The header's last view: its foot is the divider.
+  const divider = (title: string) =>
+    screen.getByRole('header', { name: title }).parent?.parent?.parent?.parent?.children.at(-1);
+
+  it.each([
+    ['off at rest', 'light', false, 0],
+    ['on once scrolled', 'light', true, 1],
+    ['always on in high contrast', 'hcLight', false, 1],
+  ] as const)('the divider is %s', async (_, theme, scrolled, opacity) => {
+    // Unistyles' Jest mock has one theme and ignores setTheme.
+    const unistyles =
+      jest.requireMock<typeof import('react-native-unistyles')>('react-native-unistyles');
+    const real = unistyles.useUnistyles();
+    jest.spyOn(unistyles, 'useUnistyles').mockReturnValue({ ...real, theme: themes[theme] });
+    await render(<AppHeader title="Today" scrolled={scrolled} />);
+    expect(divider('Today')).toHaveStyle({ opacity });
+  });
 
   it('EXP-01: the search button opens a field; Back closes it', async () => {
     const onOpen = jest.fn();

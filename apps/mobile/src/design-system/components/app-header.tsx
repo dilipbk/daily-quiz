@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -44,17 +44,6 @@ export function AppHeader({ title, subtitle, onBack, actions, scrolled, search }
   const titleRef = useLanding(onBack ? title : undefined);
   const searching = search?.active === true;
   const close = searching ? search.onClose : onBack;
-
-  useEffect(() => {
-    if (!searching) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      search.onClose();
-      return true;
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, [searching, search]);
 
   return (
     <View style={[styles.header, { paddingTop: top }]}>

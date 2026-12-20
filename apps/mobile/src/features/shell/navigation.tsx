@@ -1,9 +1,14 @@
 import type { NativeStackHeaderProps, NativeStackNavigationOptions } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type NativeScrollEvent, type NativeSyntheticEvent, Platform } from 'react-native';
+import {
+  BackHandler,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+} from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { AppHeader, TabBar, type TabItem } from '../../design-system/components';
@@ -15,6 +20,14 @@ import { haptics } from '../../lib/haptics';
  */
 export const stackScreenOptions: NativeStackNavigationOptions =
   Platform.OS === 'android' ? { header: (props) => <StackHeader {...props} /> } : {};
+
+type SearchBarEvent = Parameters<
+  NonNullable<NonNullable<NativeStackNavigationOptions['headerSearchBarOptions']>['onChangeText']>
+>[0];
+// Android's field speaks the native search bar's callbacks, so Explore has one API; only the text
+// means anything off iPhone.
+const searchEvent = (text: string) =>
+  ({ nativeEvent: { text, target: 0, eventCount: 0 } }) as SearchBarEvent;
 
 /** The app's header for a native stack screen; Today adds its date under the title. */
 export function StackHeader({
@@ -28,8 +41,36 @@ export function StackHeader({
   const bar = options.headerSearchBarOptions;
   const right = options.headerRight?.({ canGoBack: !!back });
   const title = options.title ?? route.name;
-  // The search field speaks the native search bar's callbacks, so Explore has one API.
-  const event = (text: string) => ({ nativeEvent: { text } }) as never;
+  const closeSearch = () => {
+    setSearching(false);
+    bar?.onCancelButtonPress?.(searchEvent(''));
+  };
+  const onBackPress = useEffectEvent(() => {
+    closeSearch();
+    return true;
+  });
+  // Tabs keep a hidden tab's header mounted: only the shown one may take Back.
+  const [focused, setFocused] = useState(true);
+  useEffect(() => {
+    const off = [
+      navigation.addListener('focus', () => {
+        setFocused(true);
+      }),
+      navigation.addListener('blur', () => {
+        setFocused(false);
+      }),
+    ];
+    return () => {
+      for (const unsubscribe of off) unsubscribe();
+    };
+  }, [navigation]);
+  useEffect(() => {
+    if (!searching || !focused) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => {
+      subscription.remove();
+    };
+  }, [searching, focused]);
   return (
     <AppHeader
       title={title}
@@ -49,13 +90,10 @@ export function StackHeader({
           active: searching,
           onOpen: () => {
             setSearching(true);
-            bar.onFocus?.(event(''));
+            bar.onFocus?.(searchEvent(''));
           },
-          onClose: () => {
-            setSearching(false);
-            bar.onCancelButtonPress?.(event(''));
-          },
-          onChangeText: (text) => bar.onChangeText?.(event(text)),
+          onClose: closeSearch,
+          onChangeText: (text) => bar.onChangeText?.(searchEvent(text)),
         }
       }
     />
@@ -93,7 +131,9 @@ function useKeyboardShown() {
   return shown;
 }
 
-export type TabMarks = Record<string, Omit<TabItem, 'key' | 'label'>>;
+export type TabRoute = '(today)' | '(explore)' | '(compete)' | '(profile)';
+/** Each tab's icon and badge: a tab without one fails the typecheck. */
+export type TabMarks = Record<TabRoute, Omit<TabItem, 'key' | 'label' | 'spoken'>>;
 
 /** Android's tabs drawn by the app's bar, hidden while the keyboard is up (DS-13 decision 7). */
 export function AndroidTabBar({
@@ -107,12 +147,12 @@ export function AndroidTabBar({
   const keyboard = useKeyboardShown();
   if (keyboard) return null;
   const count = state.routes.length;
-  const tabs = state.routes.map((route, index) => {
+  const tabs = state.routes.map((route, index): TabItem => {
     const label = descriptors[route.key]?.options.title ?? route.name;
     // Android's tab role gives no position, so the label carries it (DS-13 §7).
     const spoken = t('tabs.position', { label, position: index + 1, count });
-    return { key: route.key, label, spoken, ...marks[route.name] };
-  }) as TabItem[];
+    return { key: route.key, label, spoken, ...marks[route.name as TabRoute] };
+  });
   return (
     <TabBar
       tabs={tabs}
