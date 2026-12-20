@@ -135,8 +135,6 @@ export const sessionMachine = setup({
       | { type: 'MEDIA_READY'; questionId: string },
   },
   delays: {
-    // A double tap on Next question must not answer the question that replaced it.
-    arrive: 250,
     lock: 150,
     // Then a picture still loading counts as failed, and shows its alt text.
     mediaWait: 5000,
@@ -159,6 +157,7 @@ export const sessionMachine = setup({
         item.renderings.media.some(({ kind }) => kind === 'image')
       );
     },
+    // A double tap on Next question must not answer the question that replaced it.
     armed: ({ context }) => now() - context.shownAt >= 250,
     isLast: ({ context }) => context.index === context.questions.length - 1,
     before5: ahead(5000).guard,
