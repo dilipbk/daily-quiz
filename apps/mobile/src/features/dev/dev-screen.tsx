@@ -1,3 +1,4 @@
+import { endpoints } from '@repo/contracts';
 import { themeNames } from '@repo/design-tokens';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
@@ -8,7 +9,13 @@ import { useMMKVString } from 'react-native-mmkv';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { api, fakeArrivals, scenarios, setScenario } from '../../lib/api';
-import { cacheStore, clearPlayerData, clearQueries, keptStore } from '../../lib/api/query-client';
+import {
+  cacheStore,
+  clearPlayerData,
+  clearQueries,
+  keptStore,
+  queryClient,
+} from '../../lib/api/query-client';
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
@@ -17,8 +24,38 @@ import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
 import { timerSettingKey, timerSettings } from '../../lib/timer-setting';
+import { saveProgress } from '../session/session-progress';
 import { useFinished } from '../sync';
 import { runHermesChecks, type CheckResult } from './checks';
+
+/**
+ * A quiz left after its first answer, for Today's "Pick up where you left off" (DS-04 2.2).
+ * shortcut: no quiz saves its progress yet (only the Global Daily does); drop this once one does.
+ */
+async function leaveQuizMidway() {
+  const quizId = 'quiz-periodic-table';
+  const session = await api.call(endpoints.createSession, {
+    body: { source: 'quiz', quizId, mode: 'relaxed' },
+  });
+  if (session.source === 'global_daily') return;
+  queryClient.setQueryData(['session', 'quiz', quizId], session);
+  const now = Date.now();
+  saveProgress({
+    v: 1,
+    sessionId: session.id,
+    date: deviceToday(),
+    startedAt: now,
+    timer: 'standard',
+    index: 1,
+    phase: 'presenting',
+    answers: [
+      { questionId: session.set.questions[0]?.id ?? '', answer: null, elapsedMs: 0, pausedMs: 0 },
+    ],
+    openMs: 0,
+    pausedMs: 0,
+    savedAt: now,
+  });
+}
 
 interface ChoiceProps {
   title: string;
@@ -166,6 +203,12 @@ export function DevScreen() {
             }}
           />
         ))}
+      <Action
+        label={t('dev.leaveQuiz')}
+        onPress={() => {
+          leaveQuizMidway().catch(reportError);
+        }}
+      />
       <Choice
         title={t('dev.language')}
         value={language}

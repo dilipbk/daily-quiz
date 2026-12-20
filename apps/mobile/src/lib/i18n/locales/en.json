@@ -67,7 +67,8 @@
     "clearCache": "Clear the query cache",
     "timer": "Timer setting (until Settings)",
     "timerDefault": "Default for the text size",
-    "replay": "Replay the daily of {date} for practice"
+    "replay": "Replay the daily of {date} for practice",
+    "leaveQuiz": "Leave a quiz midway"
   },
   "skeleton": {
     "label": "Loading",
