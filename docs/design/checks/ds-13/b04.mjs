@@ -10,11 +10,11 @@ const KB = {
   'Motion': 'None of its own: the bar goes when the keyboard starts to show and returns when it has gone; the keyboard’s own motion covers the change.',
   'Reduce Motion': 'Nothing moves; unchanged.',
   'Reading order': ['Back (closes the search view)', 'Search, text field, “volc”', 'Recent searches, heading', 'Each search, then its Remove button (DS-06 board 7)'],
-  'Targets': 'Back 48 × 48; the field 48 tall, the whole row.',
+  'Targets': 'Back 48 × 48; the field 48 tall, the rest of the row, 8 from Back.',
 };
 const R = [
   row('4.1', 'Keyboard up: Explore’s search view', 'The search field in Explore’s header opens the search view (DS-06 board 7) with the keyboard up. The header becomes Back and the field; the tab bar is hidden.', KB,
-    (ctx, p) => ({ top: top(ctx, p, `<div style="display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 16px 4px 4px">${iconBtn(ctx, 'back', 'Back', { an: 1 })}${searchField(ctx, { focus: true, inline: true, an: 2 })}</div>`), body: recent(ctx, 3), kb: kb(ctx) }), 'L D HC'),
+    (ctx, p) => ({ top: top(ctx, p, `<div style="display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 16px 4px 4px">${iconBtn(ctx, 'back', 'Back', { an: 1 })}${searchField(ctx, { focus: true, inline: true, an: 2 })}</div>`), body: recent(ctx, 3), kb: kb(ctx) }), 'L D HC'),
   row('4.2', 'The session: no tab bar, no app header', 'The session is a full-screen modal (§8.2): its own top bar (exit, progress, timer, points; DS-04 board 8), the question’s ground running under the status bar and the home indicator. Leaving it returns to the tab and screen it started from, with the bar as it was.',
     { 'Rule': 'No tab bar and no app header in the session, the results or the review; the exit button is the only way out, with its confirmation (§8.2).', 'Status bar': 'Dark or light content by the ground’s lightness, as the theme’s text on that ground.', 'Motion': 'The modal’s own presentation on each platform.', 'Reduce Motion': 'The platform’s own.' },
     (ctx, p) => play(ctx), 'L D HC'),

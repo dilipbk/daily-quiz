@@ -15,7 +15,7 @@ On Android the owner found the result off: the header is a white bar with a drop
 
 ## Decision
 
-1. **The header and the tab bar are branded components, the same on both platforms.** They move from §12.1's native column to its branded one. The rest of the chrome stays native: sheets, menus, pickers, switches, sliders, alerts, text fields, and the push, pop and modal transitions.
+1. **The header and the tab bar are branded components, the same on both platforms.** They move from §12.1's native column to its branded one. Explore's header search moves with the header: a native text field (ADR 0110) in the app's own container, since a custom header cannot hold the native header search bar. The rest of the chrome stays native: sheets, menus, pickers, switches, sliders, alerts, text fields, and the push, pop and modal transitions.
 2. **The navigators stay native; only their bars change.** Pushes use the native stack, so iOS's edge swipe, Android's back and predictive back, and each platform's transitions stay. Its header is replaced by the app's header component. The tabs use Expo Router's JavaScript tab navigator with the app's tab bar. The build ticket chooses between `expo-router/ui`'s headless tabs and `Tabs` with a `tabBar`, after checking both in the current docs.
 3. **No large title.** Every screen's header is one 56 bar. The first card sits higher, so Today's primary keeps its place on the first screen at the largest text (ADR 0115). There is also no collapse to animate.
 4. **The tab bar hides while the keyboard is up.** It is absent from everything presented over the tabs: the session, Settings, the results and review screens, and every sheet, menu and alert.
@@ -40,7 +40,7 @@ On Android the owner found the result off: the header is a white bar with a drop
   - §8.1's title: drop "(NativeTabs)".
   - §8.3's layout comment: "the app's tab bar".
   - §9.1 item 1: "the app's header".
-  - EXP-01: "a search field in the header".
+  - EXP-01: "a search field in the header"; §12.1's "search bar" leaves the native list.
   - `docs/design-standards.md` 1.10: the tab bar and headers leave the native list.
   - DS-03 16.1 and 16.2: marked as replaced by DS-13.
 - Revisit if a platform release adds an accessibility feature to its own bars that the app's bars cannot match.

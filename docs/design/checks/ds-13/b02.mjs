@@ -1,6 +1,6 @@
-import { bd, row, top, header, tabBar, iconBtn } from './g-chrome.mjs';
+import { parts, row, top, header, todayHead, tabBar, iconBtn, labelBtn, PLAT, ctxOf, frame } from './g-chrome.mjs';
 import { HEAD, TABN } from './notes.mjs';
-import { settings, badges, profile, blocked } from './content.mjs';
+import { settings, badges, profile, blocked, today, compete, competePin, explore, searchField } from './content.mjs';
 
 const PUSH = {
   'Back': 'A 48 × 48 button at the start, the brand’s arrow on both platforms (no iOS chevron, no Material-only glyph), label “Back”. It pops the stack. The system routes stay: iOS swipe from the left edge, Android’s back gesture and button, predictive back on Android 14 and later (the native stack keeps them; only the header view is the app’s).',
@@ -22,14 +22,22 @@ const R = [
   row('2.2', 'Badges, pushed inside Profile, scrolled', 'From See all badges. The tab bar stays and Profile stays selected; selecting Profile again pops back to its root.',
     n({ 'Reading order': ['Back', 'Badges, heading', '7 of 15 earned, then the grid (DS-07 board 10)', 'The tabs, Profile selected'], ...TABN }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backAn: 1, an: 2 }), { scrolled: true }), body: badges(ctx, 3), shift: 60, tabs: tabBar(ctx, { active: 'Profile', an: 4 }) }), 'L D HC AX'),
-  row('2.3', 'A long title', 'The title wraps to a second line and the bar grows; it is never cut. The light frames carry the German title, about twice as long (rule 4.6); the largest-text frames the English one at 1.6×.',
+  row('2.3', 'A long title', 'The German title, more than twice the English (rule 4.6). At the default size it fits one line beside Back; at the largest text (1.6×) it wraps to three lines and the bar grows. It is never cut.',
     n({ 'Reading order': ['Back', 'Blocked players, heading', 'No blocked players, heading, and its line (DS-07 board 18)'] }),
-    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: ctx.ax ? 'Blocked players' : 'Blockierte Spielerinnen und Spieler', back: true, backAn: 1, an: 2 })), body: blocked(ctx, 3) }), 'L AX'),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Blockierte Spielerinnen und Spieler', back: true, backAn: 1, an: 2 })), body: blocked(ctx, 3) }), 'L AX'),
   row('2.4', 'Pressed', 'Back pressed: a 40 disc of surface.sunken behind the arrow, the arrow at 0.94 scale. The screen pops when the finger lifts inside the target.',
     n({ 'Pressed': 'Disc in at press (`instant`); out at lift or when the finger leaves (`fast`). Reduce Motion: the disc only, no scale.' }),
-    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backState: 'pressed' })), body: badges(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC'),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backState: 'pressed' })), body: badges(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
   row('2.5', 'Keyboard focus', 'With a hardware keyboard (tablets and the web, A11Y-11): a 2 focus.ring outline round the 48 target. Tab moves in reading order: header, content, tab bar.',
     n({ 'Keyboard': 'Tab and Shift-Tab move; Enter or Space presses. On iOS and Android with a keyboard the system focus system draws its own ring on the same element; the app draws this one where the platform draws none (the web).' }),
-    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'focus' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC'),
+    (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'focus' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
+  { id: '2.6', title: 'Pressed: the tab roots’ buttons', desc: 'Every other header button pressed, one per frame: a fill of surface.sunken behind it (the avatar’s disc darkens to border; the search button’s fill darkens to border) and 0.94 scale. Reduce Motion: the fill only.',
+    notes: { ...HEAD, 'Frames': 'a the streak, b the avatar, c Enter a code, d Settings, e Explore’s search button, f Enter a code at the largest text.' },
+    frames: [['a', 'ios', 'L', 'streak'], ['b', 'ios', 'D', 'avatar'], ['c', 'ios', 'HC', 'code'], ['d', 'android', 'L', 'gear'], ['e', 'android', 'D', 'search'], ['f', 'android', 'AX', 'code']].map(([k, p, v, what]) => ({ id: `2.6${k}`, name: PLAT[p].name, label: { L: 'Light', D: 'Dark', HC: 'High contrast light', AX: 'Largest text' }[v], v, w: PLAT[p].w,
+      screen: () => { const ctx = ctxOf(v), st = (x) => (x === what ? 'pressed' : undefined);
+        if (what === 'streak' || what === 'avatar') return frame(ctx, p, { top: top(ctx, p, todayHead(ctx, { streakState: st('streak'), avatarState: st('avatar') })), body: today(ctx), tabs: tabBar(ctx) });
+        if (what === 'code') return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Compete', actions: [labelBtn(ctx, 'keyboard', 'Enter a code', { state: 'pressed' })] })), body: compete(ctx), pinned: competePin(ctx), tabs: tabBar(ctx, { active: 'Compete' }) });
+        if (what === 'gear') return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'pressed' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) });
+        return frame(ctx, p, { top: top(ctx, p, header(ctx, { title: 'Explore', below: searchField(ctx, { state: 'pressed' }) })), body: explore(ctx), tabs: tabBar(ctx, { active: 'Explore', explore: true }) }); } })) },
 ];
-bd({ ...B, rows: R });
+parts(B, [R.slice(0, 3), R.slice(3)]);
