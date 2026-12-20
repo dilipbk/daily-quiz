@@ -1,5 +1,6 @@
 import { Host } from '@expo/ui';
 import { Button, ConfirmationDialog, Text } from '@expo/ui/swift-ui';
+import { accessibilityHidden } from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 
 import { goalTiers, type GoalPickerProps } from './goal-tiers';
@@ -18,7 +19,8 @@ export function GoalPicker({ visible, tier, targets, onPick, onClose }: GoalPick
         }}
       >
         <ConfirmationDialog.Trigger>
-          <Text> </Text>
+          {/* The card opens the dialog; this anchor only places it, so the screen reader skips it. */}
+          <Text modifiers={[accessibilityHidden()]}> </Text>
         </ConfirmationDialog.Trigger>
         <ConfirmationDialog.Actions>
           {goalTiers.map((choice) => {
