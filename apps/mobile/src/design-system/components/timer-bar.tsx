@@ -1,4 +1,10 @@
-import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { shownMs, type TimerRingProps, warnMs } from './timer-ring';
@@ -12,14 +18,16 @@ export function TimerBar({ remaining, limitMs, paused = false }: Omit<TimerRingP
   const { colors } = theme;
   const stepped = useReducedMotion();
 
-  const trackStyle = useAnimatedStyle(() => {
-    const scale = remaining.get() <= warnMs ? 1 : 0.75;
-    return {
-      transform: [
-        { scaleY: stepped ? scale : withTiming(scale, { duration: theme.motion.fast.ms }) },
-      ],
-    };
-  });
+  const scale = useSharedValue(0.75);
+  useAnimatedReaction(
+    () => (remaining.get() <= warnMs ? 1 : 0.75),
+    (now, before) => {
+      if (now !== before)
+        scale.set(stepped ? now : withTiming(now, { duration: theme.motion.fast.ms }));
+    },
+    [stepped],
+  );
+  const trackStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: scale.get() }] }));
   const fillStyle = useAnimatedStyle(() => {
     const ms = remaining.get();
     return {

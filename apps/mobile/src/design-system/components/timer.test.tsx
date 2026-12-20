@@ -67,6 +67,22 @@ describe('TimerRing (A11Y-04, PLAY-03)', () => {
     expect(value().text).toBe('12 seconds left');
   });
 
+  it('shows the seconds it says while a screen reader runs, so no render puts them back', async () => {
+    screenReader.mockResolvedValue(true);
+    const remaining = {
+      value: 12_000,
+      get: () => remaining.value,
+      set: (ms: number) => (remaining.value = ms),
+    };
+    const ring = () => <TimerRing remaining={remaining as never} limitMs={20_000} />;
+    await render(ring());
+    expect(screen.getByDisplayValue('12')).toBeTruthy();
+    remaining.set(8200);
+    await screen.rerender(ring());
+    expect(screen.getByDisplayValue('9')).toBeTruthy();
+    expect(value().text).toBe('9 seconds left');
+  });
+
   it('renders once while the time runs with no screen reader', async () => {
     const renders = jest.fn();
     let remaining!: ReturnType<typeof useSharedValue<number>>;

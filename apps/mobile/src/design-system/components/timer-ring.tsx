@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, type TextInputProps, View } from 'react-native';
 import Animated, {
@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -49,20 +50,16 @@ const makeParts = () => ({
 let parts: ReturnType<typeof makeParts> | undefined;
 
 /**
- * The seconds left in a ring (DS-03 9.1). Nothing here renders per frame or per second: the arc,
- * the number and the warning look are UI-thread props of `remaining`. Only a running screen reader
- * makes a render each second, for the spoken value (§10.3).
+ * The running seconds, as a read-only field the UI thread writes. A render (iOS) or a layout pass
+ * (Android) puts the field back to its value at mount until the next second, so it shows only while
+ * nothing renders.
  */
-/**
- * The running seconds, as a read-only field the UI thread writes. Only while the clock runs: the field
- * falls back to its value at mount on a render (iOS) or a layout pass (Android), which the next frame
- * corrects, but a stopped clock has no next frame.
- */
-function Seconds({ remaining }: { remaining: SharedValue<number> }) {
+const Seconds = memo(function Seconds({ remaining }: { remaining: SharedValue<number> }) {
   const { theme } = useUnistyles();
   const { colors } = theme;
   const { AnimatedInput } = (parts ??= makeParts());
   const [mounted] = useState(() => String(Math.ceil(remaining.get() / 1000)));
+  // `text` is not in TextInput's types, but the native field takes it (Reanimated's own pattern).
   const textProps = useAnimatedProps(
     () => ({ text: String(Math.ceil(remaining.get() / 1000)) }) as unknown as TextInputProps,
   );
@@ -80,7 +77,13 @@ function Seconds({ remaining }: { remaining: SharedValue<number> }) {
       style={[styles.seconds, inkStyle]}
     />
   );
-}
+});
+
+/**
+ * The seconds left in a ring (DS-03 9.1). Nothing here renders per frame or per second: the arc,
+ * the number and the warning look are UI-thread props of `remaining`. Only a running screen reader
+ * makes a render each second, for the spoken value (§10.3).
+ */
 
 export function TimerRing({
   remaining,
@@ -124,14 +127,20 @@ export function TimerRing({
     const left = Math.min(1, Math.max(0, shownMs(ms, stepped) / limitMs));
     return { strokeWidth: width, stroke: color, strokeDashoffset: circumference * (1 - left) };
   });
-  // `text` is not in TextInput's types, but the native field takes it (Reanimated's own pattern).
+  const fade = useSharedValue(0);
+  useAnimatedReaction(
+    () => remaining.get() <= warnMs && !paused,
+    (warn, before) => {
+      if (warn !== before) fade.set(warn ? withTiming(1, { duration: theme.motion.fast.ms }) : 0);
+    },
+    [paused],
+  );
   const discStyle = useAnimatedStyle(() => {
     const ms = remaining.get();
-    const warn = ms <= warnMs && !paused;
     // One pulse a second: 1 up to 1.08 and back (DS-03 9.1).
     const pulse = stepped ? 0 : 1 - Math.abs(2 * ((ms % 1000) / 1000) - 1);
     return {
-      opacity: warn ? withTiming(1, { duration: theme.motion.fast.ms }) : 0,
+      opacity: fade.get(),
       transform: [{ scale: 1 + 0.08 * pulse }],
     };
   });
@@ -180,7 +189,7 @@ export function TimerRing({
         <Animated.View style={[styles.disc(side * 0.6), discStyle]} />
         {paused ? (
           <Icon name="pause" color={colors.textSecondary} size={side * 0.4} />
-        ) : stoppedMs === undefined ? (
+        ) : stoppedMs === undefined && !screenReader ? (
           <Seconds remaining={remaining} />
         ) : (
           <TextInput
@@ -189,7 +198,7 @@ export function TimerRing({
             importantForAccessibility="no"
             maxFontSizeMultiplier={1.6}
             value={String(seconds)}
-            style={[styles.seconds, styles.stopped(stoppedMs <= warnMs)]}
+            style={[styles.seconds, styles.ink(seconds * 1000 <= warnMs)]}
           />
         )}
       </View>
@@ -218,7 +227,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.warningFill,
   }),
-  stopped: (warn: boolean) => ({
+  ink: (warn: boolean) => ({
     color: warn ? theme.colors.warningOnFill : theme.colors.textPrimary,
   }),
   seconds: {
