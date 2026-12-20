@@ -289,13 +289,16 @@ describe('type_answer (QT-03, QT-05)', () => {
     said.mockRestore();
   });
 
-  it('keeps the text in a field that no longer takes typing while it is checked', async () => {
-    const { onSubmit } = await play(painter, typed('van Gogh'));
-    await fireEvent.changeText(field(), 'van Goghx');
+  it('keeps the text in a field that no longer takes typing while it is checked, and says nothing', async () => {
+    const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const { onSubmit } = await play(painter, typed('a'.repeat(235)));
+    await fireEvent.changeText(field(), 'a'.repeat(236));
     await fireEvent(field(), 'submitEditing');
-    expect(field().props.value).toBe('van Gogh');
+    expect(field().props.value).toBe('a'.repeat(235));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(check()).toBeDisabled();
+    expect(said).not.toHaveBeenCalled();
+    said.mockRestore();
   });
 
   it('shows what was typed as the result, as text and not a control, and the full answer for an alias', async () => {
