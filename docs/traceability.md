@@ -17,19 +17,19 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | DLY-04 | Today card: available, in progress, completed, next unlock | FE-02c, FE-25, FE-03, FE-06 | todo |
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
-| DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | todo |
+| DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | built |
 | DLY-08 | Editorially reviewed questions only | CT-02, BE-05, CMS-01 | built |
-| D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12, ENG-16, FE-12a | todo |
+| D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12, ENG-16, FE-12a, FE-26, FE-29 | todo |
 | D5-02 | Either daily counts toward streak and goal | BE-18, FE-12 | todo |
 | STK-01 | Streak increments once per local day on a qualifying session | ENG-03, BE-06 | built |
-| STK-02 | Server authoritative; client optimistic | BE-06, FE-07 | todo |
+| STK-02 | Server authoritative; client optimistic | BE-06, FE-07 | built |
 | STK-03 | Local-day boundary at the completion instant, no time-zone credit limit (ADR 0003), DST safe | ENG-03, BE-06 | built |
 | STK-04 | Automatic freeze, hold up to 2, earned at milestones | ENG-03, BE-11 | todo |
 | STK-06 | Milestone celebrations and badges | ENG-03, BE-11, FE-12 | todo |
 | XP-01 | XP formula | ENG-03, BE-06 | built |
 | XP-02 | Levels and level-up celebration | ENG-03, BE-11, FE-12 | todo |
-| XP-03 | Daily goal ring | ENG-03, BE-11, FE-12 | todo |
-| XP-04 | Offline XP capped until validated | ENG-03, BE-06, FE-07 | todo |
+| XP-03 | Daily goal ring | ENG-03, BE-11, FE-12, FE-26, FE-29 | todo |
+| XP-04 | Offline XP capped until validated | ENG-03, BE-06, FE-07 | built |
 | CHL-01 | Async 1v1 with comparison | BE-15, FE-17, ENG-16 | todo |
 | CHL-02 | Universal links with a web fallback (Android App Links now; iOS universal links with IOS-04) | WB-01, IOS-04 | todo |
 | CHL-03 | "Your turn" inbox; 72-hour expiry | BE-15, FE-17, ENG-16, FE-17a | todo |
@@ -46,7 +46,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | ONB-04 | Google, email magic link; Apple arrives with iOS | BE-16, FE-11, IOS-03 | todo |
 | ONB-05 | Guest upgrade keeps progress | BE-16, FE-11 | todo |
 | ONB-06 | Neutral age screen; under 13 can't proceed | BE-10, FE-10 | todo |
-| ONB-07 | Generated username; username check and filter; basic avatar | BE-17, FE-11 | todo |
+| ONB-07 | Generated username; username check and filter; basic avatar | BE-17, FE-11, FE-26 | todo |
 | ONB-08 | New device restores progress | BE-16, FE-11 | todo |
 | ONB-09 | Account deletion in the app | BE-17, FE-11 | todo |
 | EXP-01 | Explore: search, chips, category grid, collections | FE-14, CT-05 | todo |
@@ -57,7 +57,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | EXP-06 | Rule-based ranking with ~20% exploration | BE-19 | todo |
 | PLAY-01 | Quiz detail | FE-15 | todo |
 | PLAY-02 | Standard, Relaxed, Practice | BE-13b, FE-15 | todo |
-| PLAY-03 | Sessions follow spec §10 | FE-02b, FE-03 | todo |
+| PLAY-03 | Sessions follow spec §10 | FE-02b, FE-03 | built |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
 | PLAY-06 | Explanation and sources on every question | FE-02b, FE-04, CT-02 | built |
 | PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
@@ -98,9 +98,9 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
 | A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c, FE-25 | built |
-| A11Y-02 | Focus moves to the question; result spoken once | FE-02b, FE-03 | todo |
+| A11Y-02 | Focus moves to the question; result spoken once | FE-02b, FE-03 | built |
 | A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c, FE-25 | todo |
-| A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
+| A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | built |
 | A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | built |
 | A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23, FE-24 | todo |
 | A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | built |
@@ -109,7 +109,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | built |
 | A11Y-11 | Hardware keyboard | FE-04 | built |
 | A11Y-12 | Dyslexia font, high contrast, larger buttons | DS-03, FE-20 | todo |
-| A11Y-13 | Sound never essential alone | FE-03 | todo |
+| A11Y-13 | Sound never essential alone | FE-03 | built |
 | A11Y-14 | Release checklist (Android now; iOS with IOS-06) | QA-04, IOS-06 | todo |
 | L10N-01 | Every string externalized | FE-01 | built |
 | L10N-02 | Pseudo-localization build | FE-01, QA-05 | todo |
@@ -124,7 +124,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 |---|---|---|---|
 | OFF-01 | Dailies prefetched | BE-05, BE-18, FE-07, FE-12 | todo |
 | OFF-03 | Outbox with idempotency keys | FE-07, BE-06, BE-24 | todo |
-| OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | todo |
+| OFF-04 | Streak credited from the completion timestamp | BE-06, FE-07 | built |
 | OFF-06 | Offline indicator never blocks | FE-05b | built |
 | OFF-07 | Query cache persisted and restored | FE-05b | built |
 | SEC-01 | No secrets in the bundle | FND-04, QA-08 | todo |
@@ -148,7 +148,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | Spec section | Scope | Tickets | Status |
 |---|---|---|---|
 | §7.11 | Settings groups | FE-20 | todo |
-| §10 | Session engine: states, timing, rhythm, scoring, persistence, preloading | ENG-02, FE-02b, FE-03 | todo |
+| §10 | Session engine: states, timing, rhythm, scoring, persistence, preloading | ENG-02, FE-02b, FE-03 | built |
 | §11.1–11.3 | Content model, versioning, rich blocks | ENG-01, BE-04 | built |
 | §11.5 | Ratings and the ~70% target | BE-18 | todo |
 | §11.6 | ≥ 3,000 reviewed questions; ≥ 60 days of dailies | CT-03, CT-04, CT-05, CT-06 | todo |

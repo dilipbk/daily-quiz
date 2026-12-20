@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-20 |
 | **Ticket** | `FE-26` (issue #212) |
 | **Requirements** | §9.1, D5-01, XP-03, CHL-03, PLAY-07, ONB-07, EXP-05, OFF-06, OFF-07; DS-04 boards 1 to 6 (decisions 4, 8 and 10); ADRs 0122, 0123, 0128, 0131 |

@@ -72,7 +72,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0127 | FE-04b (in use) |
 | 0128 | the PM, for the owner's direction of 2026-12-20 (in use) |
 | 0129 | FE-03 (in use) |
-| 0130 | FE-07 (reserved) |
+| 0130 | FE-07 (in use) |
 | 0131 | ENG-16 (in use) |
 | 0132 | FE-26 (in use) |
 
