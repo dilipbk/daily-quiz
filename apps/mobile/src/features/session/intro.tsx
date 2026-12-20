@@ -11,7 +11,14 @@ import { domainOf, type Category } from '../../lib/domains';
  * The 3-2-1 over the first question, so the clock never starts on a question the player has not
  * seen (DS-04 7.5). Only its first number is said, so the 2 and the 1 never talk over the question.
  */
-export function Intro({ count, at, domain }: { count: number; at: number; domain: string }) {
+interface IntroProps {
+  title: string;
+  count: number;
+  at: number;
+  domain: string;
+}
+
+export function Intro({ title, count, at, domain }: IntroProps) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   const { theme } = useUnistyles();
@@ -26,9 +33,9 @@ export function Intro({ count, at, domain }: { count: number; at: number; domain
         ref={headingRef}
         variant="title1"
         accessibilityRole="header"
-        accessibilityLabel={t('a11y.session.intro', { count })}
+        accessibilityLabel={t('a11y.session.intro', { title, count })}
       >
-        {t('session.intro.title')}
+        {title}
       </Text>
       <Text variant="body">{t('session.intro.lead', { count })}</Text>
       <Animated.View

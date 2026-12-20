@@ -213,7 +213,7 @@
       },
       "progress": "Question {at, number} of {n, number}. {correct, number} correct, {incorrect, number} incorrect.",
       "progressDone": "{n, number} of {n, number} answered. {correct, number} correct, {incorrect, number} incorrect.",
-      "intro": "Today’s quiz. {count, plural, one {# question. It starts in 3 seconds.} other {# questions. The first one starts in 3 seconds.}}",
+      "intro": "{title}. {count, plural, one {# question. It starts in 3 seconds.} other {# questions. The first one starts in 3 seconds.}}",
       "points": "{points, plural, one {# point} other {# points}}"
     }
   },

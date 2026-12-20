@@ -120,6 +120,32 @@ afterEach(async () => {
   storage.remove('flagOverrides');
 });
 
+describe('playing the Daily 5 (D5-01)', () => {
+  it('plays the set its session carries, then goes back to Today without touching the daily', async () => {
+    await launch();
+    await tap(/^Play Daily 5\./);
+    await wait(250);
+    expect(landedOn()).toBe('Daily 5. 5 questions. The first one starts in 3 seconds.');
+    await wait(3000 + 300);
+    expect(
+      screen.getByRole('header', {
+        name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
+      }),
+    ).toBeTruthy();
+    for (const [at, answer] of answers.slice(0, 5).entries()) {
+      await answer();
+      await wait(750);
+      await tap(at === 4 ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    expect(screen).toHavePathname('/');
+    await wait(250);
+    // Unranked, and its result is FE-12's: the Global Daily is still to play.
+    expect(button("Play today's quiz")).toBeTruthy();
+    expect((await renderHook(() => useFinished())).result.current).toEqual([]);
+  });
+});
+
 describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
   it('goes from Today through every question to the result, and back to Today (DLY-04)', async () => {
     await openQuiz();

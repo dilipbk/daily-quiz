@@ -1,3 +1,4 @@
+import type { QuestionSet, Session } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,11 +16,15 @@ import { QuestionScreen } from './question-screen';
 import { ResultScreen } from './result-screen';
 import type { GivenAnswer } from './session-machine';
 
-function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
+/** A Global Daily's set comes on its own; every other session carries its set. */
+function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
+  if (session.source === 'global_daily') return <GlobalDaily session={session} onLeave={onLeave} />;
+  // shortcut: an unranked quiz is not kept or sent yet; FE-07's outbox and FE-12's result follow.
+  return <Quiz session={session} set={session.set} onLeave={onLeave} onFinish={onLeave} />;
+}
+
+function GlobalDaily({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
   const query = useQuery(globalDailySetQuery(session));
-  // As the session starts: a change of setting mid-quiz waits for the next one.
-  const setting = useTimerSetting();
-  const [timer] = useState(setting);
   // Held, as the session is, so a dropped cache doesn't restart the quiz.
   const [set, setSet] = useState(query.data);
   if (!set && query.data) setSet(query.data);
@@ -30,38 +35,58 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  const { questions } = set;
-  const [first] = questions;
-  if (!first) {
-    return (
-      <View style={styles.safe}>
-        <LoadError
-          onRetry={() => {
-            void query.refetch();
-          }}
-          onClose={onLeave}
-        />
-      </View>
-    );
-  }
   const finish = (answers: readonly GivenAnswer[]) => {
     saveFinished({
       sessionId: session.id,
       date: session.date,
       creditedDate: deviceToday(),
-      domain: first.domain,
+      domain: set.questions[0]?.domain ?? '',
       marks: answers.map(({ grade }) => grade.status === 'correct'),
       elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
     });
   };
   return (
+    <Quiz
+      session={session}
+      set={set}
+      onLeave={onLeave}
+      onRetry={() => {
+        void query.refetch();
+      }}
+      onFinish={finish}
+    />
+  );
+}
+
+interface QuizProps {
+  session: Session;
+  set: QuestionSet;
+  onLeave: () => void;
+  onRetry?: () => void;
+  onFinish: (answers: readonly GivenAnswer[]) => void;
+}
+
+function Quiz({ session, set, onLeave, onRetry, onFinish }: QuizProps) {
+  const { t } = useTranslation();
+  // As the session starts: a change of setting mid-quiz waits for the next one.
+  const setting = useTimerSetting();
+  const [timer] = useState(setting);
+  if (set.questions.length === 0) {
+    return (
+      <View style={styles.safe}>
+        <LoadError onRetry={onRetry ?? onLeave} onClose={onLeave} />
+      </View>
+    );
+  }
+  return (
     <QuestionScreen
-      questions={questions}
+      title={t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title')}
+      questions={set.questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
       timer={timer}
       onLeave={onLeave}
-      onFinish={finish}
+      onFinish={onFinish}
     />
   );
 }

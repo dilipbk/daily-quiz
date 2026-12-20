@@ -31,7 +31,7 @@ export const globalDailySetQuery = ({ date, contentVersion }: GlobalDailySession
 /** A session this device has asked for. No endpoint returns one by its id. */
 export const cachedSession = (sessionId: string) =>
   queryClient
-    .getQueriesData<GlobalDailySession>({ queryKey: ['session'] })
+    .getQueriesData<Session>({ queryKey: ['session'] })
     .map(([, session]) => session)
     .find((session) => session?.id === sessionId);
 

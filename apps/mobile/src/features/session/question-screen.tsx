@@ -37,6 +37,8 @@ import { useClock } from './use-clock';
 
 interface QuestionScreenProps {
   /** At least one, each of a type with a renderer. */
+  /** Shown on the intro: the quiz's name. */
+  title: string;
   questions: readonly SessionQuestion[];
   tunables: MvpTunables;
   scoring: ScoringConfig;
@@ -53,6 +55,7 @@ interface QuestionScreenProps {
  * too little room, the page is one scroll.
  */
 export function QuestionScreen({
+  title,
   questions,
   tunables,
   scoring,
@@ -160,7 +163,7 @@ export function QuestionScreen({
     return (
       <View style={styles.root(domainOf(item.domain).category)}>
         {header}
-        <Intro count={questions.length} at={countdown} domain={item.domain} />
+        <Intro title={title} count={questions.length} at={countdown} domain={item.domain} />
       </View>
     );
   }
