@@ -1,9 +1,10 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render as renderNative, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '../../lib/i18n';
+import { setFontScale } from '../../set-font-scale';
 import { AppHeader } from './app-header';
 import { TabBar, type TabItem } from './tab-bar';
 
@@ -62,6 +63,10 @@ describe('the tab bar (DS-13 §4)', () => {
 });
 
 describe('the header (DS-13 §3)', () => {
+  beforeEach(() => {
+    setFontScale(1);
+  });
+
   it('A11Y-01: the title is a heading and Back is called Back', async () => {
     const onBack = jest.fn();
     await render(<AppHeader title="Settings" onBack={onBack} />);
@@ -77,6 +82,23 @@ describe('the header (DS-13 §3)', () => {
     expect(screen.getByText('Sunday, December 20')).toBeTruthy();
     expect(screen.getByText('Streak')).toBeTruthy();
   });
+
+  // Jest runs no layout, so this pins the flex the device needs: a 0 basis lost the title at 200%
+  // (the row went 0 high once the bar wrapped), and no shrink pushed the buttons off at 100%.
+  it.each([1, 2])(
+    'A11Y-03: at %ix text the title row keeps its height and leaves the buttons room',
+    async (scale) => {
+      setFontScale(scale);
+      await render(
+        <AppHeader title="Today" subtitle="Sunday, December 20" actions={<Text>Streak</Text>} />,
+      );
+      const row = screen.getByRole('header', { name: 'Today' }).parent?.parent;
+      expect(row).toHaveStyle({ flexGrow: 1, flexShrink: 1 });
+      expect(row).not.toHaveStyle({ flex: 1 });
+      expect(screen.getByText('Sunday, December 20')).toBeTruthy();
+      expect(screen.getByText('Streak')).toBeTruthy();
+    },
+  );
 
   it('EXP-01: the search button opens a field; Back closes it', async () => {
     const onOpen = jest.fn();

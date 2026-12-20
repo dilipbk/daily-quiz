@@ -126,8 +126,9 @@ const styles = StyleSheet.create((theme) => ({
   }),
   // At the largest text the buttons take a second line, at the end (DS-13 1.3d).
   wrapped: { flexDirection: 'column', alignItems: 'stretch' },
-  // Grows along the bar, and keeps its height when the buttons wrap under it.
-  row: { flexGrow: 1, flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
+  // An auto basis, not `flex: 1`: a 0 basis collapses the titles to no height once the bar
+  // wraps; it shrinks so the buttons keep their room on one line.
+  row: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
   titles: { flex: 1, paddingVertical: theme.space.xs },
   actions: {
     flexDirection: 'row',
