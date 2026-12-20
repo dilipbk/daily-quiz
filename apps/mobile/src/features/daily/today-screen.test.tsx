@@ -18,7 +18,6 @@ import TodayRoute from '../../app/(tabs)/(today)/index';
 import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
-import type { GlobalDailySession } from '../session/queries';
 import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
 
@@ -217,7 +216,7 @@ describe('Today after the daily (DLY-04)', () => {
   });
 
   it('offline, opens a daily kept on the phone, even after an app update cleared the cache (OFF-01, 5.4)', async () => {
-    const session = { ...(globalDailySessionFixture as GlobalDailySession), date: '2026-12-18' };
+    const session = { ...globalDailySessionFixture, date: '2026-12-18' };
     setScenario('offline');
     keepSession(session);
     keepSet(session, globalDailySetFixture);
