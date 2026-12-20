@@ -86,8 +86,7 @@ it('A11Y-03: at the largest text its primary sits directly under the title (4.1d
   const walk = (node: unknown) => {
     if (typeof node === 'string') order.push(node);
     if (Array.isArray(node)) node.forEach(walk);
-    if (node && typeof node === 'object' && 'children' in node)
-      walk((node as { children: unknown }).children);
+    if (node && typeof node === 'object' && 'children' in node) walk(node.children);
   };
   walk(screen.toJSON());
   expect(order.filter((word) => ['T', 'Play', 'M'].includes(word))).toEqual(['T', 'Play', 'M']);
