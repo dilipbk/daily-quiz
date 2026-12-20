@@ -72,3 +72,14 @@ Screen reader, from the platform's accessibility tree:
 Also checked: a challenge's tap opens the Compete tab (Android, the tab reads selected); the iOS goal dialog still opens with its anchor out of the section's flow.
 
 Not captured: 4.1 on Android (a scripted play-through lost its place at the typed answers); a spoken TalkBack or VoiceOver walk (TalkBack took injected taps as clicks, so it was turned off again); Reduce Motion on a device. "ends today" on every card: the fixture's challenges end in November 2026 and the fake has no clock.
+
+## After the PM review (2026-12-21)
+
+iPhone 17 simulator, the same build and scenario.
+
+| Check | Result | File |
+|---|---|---|
+| The goal dialog's anchor at the section's bottom | The popover's arrow points at the goal card's lower edge | `ios-6.2-goal-popover-anchor` |
+| "Leave a quiz midway", then Today | "Pick up where you left off" lists the quiz, question 2 of 2; the daily card's tag reads "In progress" from the one shared key | `ios-2.2-continue-seeded` |
+
+The seeded session stays open for 30 days. Jest proves it in `the dev seeds`. On the device the fixture's expiresAt had not passed yet, so the screenshot shows only that Continue appears.
