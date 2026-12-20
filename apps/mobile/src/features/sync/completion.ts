@@ -10,7 +10,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /**
  * What a finished session sends (§19.3), and the device's date at its finish, which the streak
- * counts (STK-03). Every answer is timed, as Standard is, and none paused.
+ * counts (STK-03).
  */
 export function completionOf(
   answers: readonly GivenAnswer[],
