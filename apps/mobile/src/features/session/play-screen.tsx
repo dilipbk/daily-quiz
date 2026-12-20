@@ -31,7 +31,7 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
   const [practiced, setPracticed] = useState<FinishedDaily>();
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
-  const [timer] = useState(setting);
+  const [timer] = useState(restored?.timer ?? setting);
   // Held, as the session is, so a dropped cache doesn't restart the quiz.
   const [set, setSet] = useState(query.data);
   if (!set && query.data) setSet(query.data);

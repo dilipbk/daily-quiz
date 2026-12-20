@@ -445,6 +445,7 @@ describe('saved progress (§10.6)', () => {
     const actor = saving();
     wait(3250);
     expect(save).toHaveBeenLastCalledWith({
+      timer: 'standard',
       index: 0,
       phase: 'presenting',
       answers: [],
@@ -481,6 +482,7 @@ describe('saved progress (§10.6)', () => {
       v: 1,
       sessionId: 's',
       date: '2026-12-20',
+      timer: 'standard',
       index: 1,
       phase: 'presenting',
       answers: [
@@ -512,6 +514,7 @@ describe('saved progress (§10.6)', () => {
       v: 1,
       sessionId: 's',
       date: '2026-12-20',
+      timer: 'standard',
       index: 0,
       phase: 'explaining',
       answers: [

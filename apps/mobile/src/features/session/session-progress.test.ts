@@ -15,6 +15,7 @@ const progress = (date = '2026-12-20', sessionId = `session-${date}`): SessionPr
   v: 1,
   sessionId,
   date,
+  timer: 'standard',
   index: 2,
   phase: 'presenting',
   answers: [

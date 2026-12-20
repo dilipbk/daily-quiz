@@ -65,10 +65,14 @@ interface SessionContext extends Omit<SessionInput, 'restored'> {
 }
 
 /** What saved progress keeps of the session (§10.6). */
-export type Progress = Pick<SessionProgress, 'index' | 'phase' | 'answers' | 'openMs' | 'pausedMs'>;
+export type Progress = Pick<
+  SessionProgress,
+  'timer' | 'index' | 'phase' | 'answers' | 'openMs' | 'pausedMs'
+>;
 
-export function progressOf({ index, answers, openMs, pausedMs }: SessionContext): Progress {
+export function progressOf({ timer, index, answers, openMs, pausedMs }: SessionContext): Progress {
   return {
+    timer,
     index,
     phase: answers.length > index ? 'explaining' : 'presenting',
     answers: answers.map(({ questionId, answer, elapsedMs, pausedMs }) => ({

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -58,7 +58,8 @@ export function PauseCover({ category, line, lifting, onResume, onLifted }: Paus
       pointerEvents={lifting ? 'none' : 'auto'}
       style={[styles.cover(category), fade]}
     >
-      <View style={styles.middle}>
+      {/* Scrolls at the largest text, so the pinned Resume quiz stays in reach. */}
+      <ScrollView contentContainerStyle={styles.middle}>
         <Mascot
           size={large ? 64 : 112}
           body={theme.colors.textPrimary}
@@ -70,7 +71,7 @@ export function PauseCover({ category, line, lifting, onResume, onLifted }: Paus
         <Text variant="body" style={styles.words}>
           {line}
         </Text>
-      </View>
+      </ScrollView>
       <View style={styles.pinned}>
         <Button icon="play" label={t('pause.resume')} onPress={onResume} />
       </View>
@@ -84,7 +85,7 @@ const styles = StyleSheet.create((theme, rt) => ({
     backgroundColor: theme.category[category].tint,
   }),
   middle: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.space.md,

@@ -298,6 +298,7 @@ const leftOn = (time: Date) => {
     v: 1,
     sessionId: `session-${date}`,
     date,
+    timer: 'standard',
     index: 2,
     phase: 'presenting',
     answers: [

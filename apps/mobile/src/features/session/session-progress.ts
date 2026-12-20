@@ -4,12 +4,15 @@ import { useMMKVString } from 'react-native-mmkv';
 import * as z from 'zod';
 
 import { progressStore } from '../../lib/api/query-client';
+import { timerSettings } from '../../lib/timer-setting';
 
 const sessionProgress = z
   .object({
     v: z.literal(1),
     sessionId: z.string(),
     date: localDateSchema,
+    /** The setting it started with: a change waits for the next session. */
+    timer: z.enum(timerSettings),
     /** The open question. */
     index: z.number().int().nonnegative(),
     /** `explaining` once the open question is answered. */
