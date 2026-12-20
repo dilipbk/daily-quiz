@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-20 |
 | **Ticket** | `DS-13` |
 | **Requirements** | Spec D9, §8.1, §8.3, §9.1, §12.1, EXP-01, A11Y-01, A11Y-03, A11Y-05, A11Y-07; supersedes ADR 0031 in part, on Android only |
