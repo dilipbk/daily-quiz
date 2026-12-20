@@ -1,0 +1,10 @@
+14:18:34 $ adb shell cmd connectivity airplane-mode disable
+14:18:38 first arrival: 12-20 14:18:38.211  3100  3675 I ReactNativeJS: 'octoday-fake complete', 'session-2026-12-20', '{"key":"1b194f75-0dae-4ddf-a71b-4c69fdd01b56","bodyHash":"74d36d38","launchId":"sufxcdv8"}'
+14:18:39 $ adb shell am force-stop dev.dailyquiz.shell
+14:18:45 $ adb shell am start -d dailyquiz://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8092 dev.dailyquiz.shell
+12-20 14:19:15.993  9809  9866 I ReactNativeJS: 'octoday-fake complete', 'session-2026-12-20', '{"key":"1b194f75-0dae-4ddf-a71b-4c69fdd01b56","bodyHash":"74d36d38","launchId":"5mzhoe8x"}'
+Sync
+Kept dailies: 2026-12-20
+session-2026-12-20: synced · arrivals 2, keys 1, bodies 1, launches 2
+Build
+Kept dailies: 2026-12-20, 2026-12-21 (read again after leaving and reopening the developer screen)

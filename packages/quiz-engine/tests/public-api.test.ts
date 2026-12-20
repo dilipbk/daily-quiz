@@ -14,6 +14,7 @@ describe('public API', () => {
       'createRegistry',
       'defineQuestionType',
       'difficultyMultiplier',
+      'engineVersion',
       'evaluateSession',
       'gradeAnswer',
       'gradeSchema',

@@ -53,7 +53,7 @@ export type {
 export { specTimingConfig, standardLimitMs, timingConfigSchema } from './core/timing.ts';
 export type { TimingConfig } from './core/timing.ts';
 
-export { evaluateSession } from './core/session.ts';
+export { engineVersion, evaluateSession } from './core/session.ts';
 export type { SessionEvaluation, SessionItem } from './core/session.ts';
 
 export { runGradingFixtures, runScoringFixtures } from './core/conformance.ts';
