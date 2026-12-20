@@ -8,11 +8,21 @@ import { Button, ResultSummary } from '../../design-system/components';
 import type { FinishedDaily } from '../sync';
 import { progressQuery } from './queries';
 
-/** A finished daily's result, with one way out (§9.3). */
-export function ResultScreen({ daily, onLeave }: { daily: FinishedDaily; onLeave: () => void }) {
+/** A Practice replay's result: it earns no XP, counts for no streak and is never sent (17.15). */
+export type PracticeResult = Pick<FinishedDaily, 'marks' | 'elapsedMs'>;
+
+/** A finished daily's result, or a practice's, with one way out (§9.3). */
+export function ResultScreen({
+  daily,
+  onLeave,
+}: {
+  daily: FinishedDaily | PracticeResult;
+  onLeave: () => void;
+}) {
   const { t } = useTranslation();
   const { data } = useQuery(progressQuery());
-  const streak = data && optimisticStreak(data.streak, daily.creditedDate);
+  const streak =
+    data && 'creditedDate' in daily ? optimisticStreak(data.streak, daily.creditedDate) : undefined;
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>

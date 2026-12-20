@@ -11,10 +11,12 @@ interface ResultMarksProps {
   /** The brand's unless given, such as a paper's ink and its ground. */
   ink?: string;
   ground?: string;
+  /** For a quiz under way: the next question's ring, and a bar for each after it. */
+  total?: number;
 }
 
 /** One mark per question: filled with a tick when right, outlined with a cross when not (A11Y-05). */
-export function ResultMarks({ marks, size = 28, ink, ground }: ResultMarksProps) {
+export function ResultMarks({ marks, size = 28, ink, ground, total = 0 }: ResultMarksProps) {
   const { t } = useTranslation();
   const { colors } = useUnistyles().theme;
   const side = useChromeSize(size);
@@ -44,6 +46,17 @@ export function ResultMarks({ marks, size = 28, ink, ground }: ResultMarksProps)
           />
         </View>
       ))}
+      {Array.from({ length: Math.max(0, total - marks.length) }, (_, at) =>
+        at === 0 ? (
+          <View key="now" style={[styles.mark(side), styles.now(markInk)]}>
+            <View style={styles.dot(side, markInk)} />
+          </View>
+        ) : (
+          <View key={at} style={[styles.mark(side), styles.upcoming]}>
+            <View style={styles.bar(markInk)} />
+          </View>
+        ),
+      )}
     </View>
   );
 }
@@ -56,5 +69,19 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.sm,
+  }),
+  now: (ink: string) => ({ borderWidth: 3, borderColor: ink }),
+  dot: (side: number, ink: string) => ({
+    width: side / 3,
+    height: side / 3,
+    borderRadius: side,
+    backgroundColor: ink,
+  }),
+  upcoming: { justifyContent: 'flex-end' },
+  bar: (ink: string) => ({
+    alignSelf: 'stretch',
+    height: 4,
+    borderRadius: theme.radius.pill,
+    backgroundColor: ink,
   }),
 }));

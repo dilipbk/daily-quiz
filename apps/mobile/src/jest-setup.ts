@@ -59,7 +59,18 @@ jest.mock('react-native-reanimated', () => {
       return shared;
     },
     withSpring: <T>(value: T) => value,
-    withTiming: <T>(value: T) => value,
+    // Ends after its duration, so a test waits for what follows the animation.
+    withTiming: <T>(
+      value: T,
+      config?: { duration?: number },
+      done?: (finished: boolean) => void,
+    ) => {
+      if (done)
+        setTimeout(() => {
+          done(true);
+        }, config?.duration ?? 300);
+      return value;
+    },
     cancelAnimation: () => undefined,
     useComposedEventHandler: () => undefined,
     useEvent: () => undefined,
@@ -74,7 +85,7 @@ jest.mock('react-native-reanimated', () => {
     },
     useAnimatedScrollHandler: () => undefined,
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
-    Easing: { inOut: () => undefined, linear: (t: number) => t },
+    Easing: { inOut: () => undefined, bezier: () => undefined, linear: (t: number) => t },
     FadeIn: builder(),
     FadeInDown: builder(),
     ZoomIn: builder(),

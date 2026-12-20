@@ -12,6 +12,7 @@ import { cacheStore, clearPlayerData, clearQueries, keptStore } from '../../lib/
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
+import { deviceToday } from '../../lib/local-day';
 import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
@@ -110,6 +111,7 @@ export function DevScreen() {
   const [theme, setTheme] = useMMKVString('theme', storage);
   const [language, setLanguage] = useMMKVString('language', storage);
   const [timer, setTimer] = useMMKVString(timerSettingKey, storage);
+  const finished = useFinished();
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
   const [scenario] = useMMKVString('scenario', storage);
   const [playerId] = useMMKVString('playerId', cacheStore);
@@ -152,6 +154,18 @@ export function DevScreen() {
           ...timerSettings.map((value) => ({ value, label: value })),
         ]}
       />
+      {/* shortcut: the result's "Play again for practice" button replaces this link (DLY-03). */}
+      {finished
+        .filter(({ date }) => date === deviceToday())
+        .map(({ sessionId, date }) => (
+          <Action
+            key={sessionId}
+            label={t('dev.replay', { date })}
+            onPress={() => {
+              router.push(`/play/${sessionId}?replay=1`);
+            }}
+          />
+        ))}
       <Choice
         title={t('dev.language')}
         value={language}

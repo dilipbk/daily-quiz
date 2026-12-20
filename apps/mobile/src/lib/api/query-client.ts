@@ -28,10 +28,13 @@ export const outboxStore = createStore('outbox');
 /** Today's and tomorrow's dailies, kept as their sessions for offline play (OFF-01). */
 export const keptStore = createStore('kept');
 
+/** Each unfinished session's saved progress, by session id (§10.6). */
+export const progressStore = createStore('sessions');
+
 /** The player's own data that a cleared cache keeps and a change of player does not. */
 function clearPlayerStores() {
-  // Key by key: `clearAll` tells the outbox's readers nothing.
-  for (const store of [outboxStore, keptStore]) {
+  // Key by key: `clearAll` tells the stores' readers nothing.
+  for (const store of [outboxStore, keptStore, progressStore]) {
     for (const key of store.getAllKeys()) store.remove(key);
   }
 }
