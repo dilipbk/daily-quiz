@@ -43,9 +43,9 @@ import type { SessionProgress } from './session-progress';
 import { useClock } from './use-clock';
 
 interface QuestionScreenProps {
-  /** At least one, each of a type with a renderer. */
   /** Shown on the intro: the quiz's name. */
   title: string;
+  /** At least one, each of a type with a renderer. */
   questions: readonly SessionQuestion[];
   tunables: MvpTunables;
   scoring: ScoringConfig;

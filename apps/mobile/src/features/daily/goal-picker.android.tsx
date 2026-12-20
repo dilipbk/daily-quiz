@@ -3,6 +3,7 @@ import { AlertDialog, Column, RadioButton, Row, Text, TextButton } from '@expo/u
 import {
   fillMaxWidth,
   defaultMinSize,
+  padding,
   selectable,
   selectableGroup,
 } from '@expo/ui/jetpack-compose/modifiers';
@@ -40,7 +41,7 @@ export function GoalPicker({ visible, tier, targets, onPick, onClose }: GoalPick
                 ]}
               >
                 <RadioButton selected={choice === tier} />
-                <Column>
+                <Column modifiers={[padding(16, 0, 0, 0)]}>
                   <Text>{t(`today.goal.tiers.${choice}`)}</Text>
                   <Text>{t('today.goal.perDay', { xp: targets[choice] })}</Text>
                 </Column>

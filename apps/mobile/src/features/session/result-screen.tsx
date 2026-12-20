@@ -14,9 +14,12 @@ export type PracticeResult = Pick<FinishedDaily, 'marks' | 'elapsedMs'>;
 /** A finished daily's result, or a practice's, with one way out (§9.3). */
 export function ResultScreen({
   daily,
+  kind,
   onLeave,
 }: {
   daily: FinishedDaily | PracticeResult;
+  /** The quiz's name; the Global Daily's by default. */
+  kind?: string;
   onLeave: () => void;
 }) {
   const { t } = useTranslation();
@@ -27,7 +30,7 @@ export function ResultScreen({
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
         <ResultSummary
-          kind={t('results.kindGlobalDaily')}
+          kind={kind ?? t('results.kindGlobalDaily')}
           marks={daily.marks}
           elapsedMs={daily.elapsedMs}
           streak={streak}

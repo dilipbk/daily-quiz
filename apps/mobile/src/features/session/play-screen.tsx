@@ -162,6 +162,10 @@ function Quiz({
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
   const [timer] = useState(setting);
+  // Its result lives here, as practice's does, and is gone once it closes.
+  const [result, setResult] = useState<PracticeResult>();
+  const title = t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title');
+  if (result) return <ResultScreen daily={result} kind={title} onLeave={onLeave} />;
   if (set.questions.length === 0) {
     return (
       <View style={styles.safe}>
@@ -171,14 +175,19 @@ function Quiz({
   }
   return (
     <QuestionScreen
-      title={t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title')}
+      title={title}
       questions={set.questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
       timer={timer}
-      exitMessage={() => ({ body: t('exit.body.unranked'), destructive: true })}
+      exitMessage={() => ({ body: t('exit.body.notSaved'), destructive: true })}
       onLeave={onLeave}
-      onFinish={onLeave}
+      onFinish={(answers) => {
+        setResult({
+          marks: answers.map(({ grade }) => grade.status === 'correct'),
+          elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+        });
+      }}
     />
   );
 }

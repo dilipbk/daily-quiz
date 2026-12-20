@@ -288,6 +288,20 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     expect(progress.xp.today).toBeGreaterThan(progress.dailyGoal.target);
   });
 
+  it('XP-03: a changed goal holds in "goalMet"', () => {
+    const { server, token } = signedIn('goalMet');
+    const query = { timeZone: 'Europe/London', utcOffsetMinutes: 0 };
+    const goal = () =>
+      (
+        answered(server.handle(endpoints.getProgress, { token, query })).body as {
+          dailyGoal: { tier: string };
+        }
+      ).dailyGoal.tier;
+    expect(goal()).toBe('regular');
+    server.handle(endpoints.updateMe, { token, body: { dailyGoal: 'serious' } });
+    expect(goal()).toBe('serious');
+  });
+
   it('§19.6: "daily5Played" answers the Daily 5 completed, with its result', () => {
     const { server, token } = signedIn('daily5Played');
     const session = createSession.success.body.parse(

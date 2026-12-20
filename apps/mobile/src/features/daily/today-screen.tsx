@@ -202,23 +202,15 @@ export function TodayScreen() {
   const sessionQuery = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const session = sessionQuery.data;
   const setQuery = useQuery({ ...globalDailySetQuery(session), enabled: !daily });
-  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined);
+  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !daily);
   const moreRef = useRef<HostInstance>(null);
-  if (!daily && load.stage !== 'failed' && !(session && setQuery.data)) {
-    return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={styles.root}
-        contentContainerStyle={styles.content}
-      >
-        <OfflineNotice />
-        <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
-        <Skeleton shape="today" slow={load.stage} onRetry={load.retry} />
-      </ScrollView>
-    );
-  }
+  // The skeleton's stage while the daily loads, then nothing.
+  const slow =
+    !daily && load.stage !== 'failed' && !(session && setQuery.data) ? load.stage : undefined;
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
+  ) : slow ? (
+    <Skeleton shape="today" slow={slow} onRetry={load.retry} />
   ) : session && setQuery.data ? (
     <Available session={session} set={setQuery.data} />
   ) : (
@@ -241,12 +233,16 @@ export function TodayScreen() {
         <OfflineNotice />
         <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
         {card}
-        <UsernameCard
-          onKept={() => {
-            focusOn(moreRef.current);
-          }}
-        />
-        <MoreForToday date={date} headingRef={moreRef} />
+        {!slow && (
+          <>
+            <UsernameCard
+              onKept={() => {
+                focusOn(moreRef.current);
+              }}
+            />
+            <MoreForToday date={date} headingRef={moreRef} />
+          </>
+        )}
       </ScrollView>
       {closed && (
         <Toast

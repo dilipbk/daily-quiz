@@ -10,14 +10,15 @@ import { focusOn } from '../../lib/a11y/focus-on';
 /**
  * Where the Global Daily's load stands on Today (DS-04 5.1 to 5.3): the skeleton's slow stages,
  * then `failed` once a request fails, pauses offline or passes 10 s. `step` counts the requests
- * made so far (the session, then its set): each has its own 10 s.
+ * made so far (the session, then its set): each has its own 10 s. Nothing fails while not `enabled`.
  */
-export function useDailyLoad(query: UseQueryResult, step: boolean) {
+export function useDailyLoad(query: UseQueryResult, step: boolean, enabled: boolean) {
   const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const fetching = query.fetchStatus === 'fetching';
   const slow = useSlowLoad(fetching && !query.isError, attempt * 2 + Number(step));
-  const failed = query.isError || slow === 'timedOut' || (query.isPending && !fetching);
+  const failed =
+    enabled && (query.isError || slow === 'timedOut' || (query.isPending && !fetching));
   const errorRef = useRef<HostInstance>(null);
   // Handed over from the skeleton, focus moves to the card's words; otherwise they are said.
   const fromSkeleton = useRef(false);
@@ -30,7 +31,7 @@ export function useDailyLoad(query: UseQueryResult, step: boolean) {
     else announce(t('today.daily.error'));
   }, [failed, query.isPending, t]);
   return {
-    stage: failed ? ('failed' as const) : slow,
+    stage: failed || slow === 'timedOut' ? ('failed' as const) : slow,
     retrying: query.isError && fetching,
     errorRef,
     retry: () => {

@@ -12,7 +12,7 @@ import { i18n } from '../../lib/i18n';
 import { queryClient } from '../../lib/api/query-client';
 import { useFinished } from '../session';
 import { showToast } from '../shell';
-import { profileQuery } from './queries';
+import { profileQuery } from '../account';
 
 /** "Keep this name": saving the generated name marks it chosen on every device (ADR 0131). */
 async function keepName(profile: Profile) {

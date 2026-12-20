@@ -1,6 +1,6 @@
 import { endpoints, usernameSchema, type UsernameCheck } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/api-error';
 import { useOnline } from '../../lib/api/online';
 import { queryClient } from '../../lib/api/query-client';
-import { profileQuery } from '../daily/queries';
+import { profileQuery } from './queries';
 import { OfflineNotice, showToast } from '../shell';
 
 const CHECK_AFTER_MS = 500;
@@ -73,6 +73,7 @@ export function UsernameScreen() {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const router = useRouter();
+  const navigation = useNavigation();
   const online = useOnline();
   const reduceMotion = useReducedMotion();
   const headerHeight = useHeaderHeight();
@@ -113,7 +114,8 @@ export function UsernameScreen() {
       const saved = await api.call(endpoints.updateProfile, { body: { username: name } });
       queryClient.setQueryData(profileQuery().queryKey, saved);
       showToast({ message: t('username.saved'), icon: 'check' });
-      router.back();
+      // Swiped away mid-save, the screen is gone: going back would leave whichever is showing.
+      if (navigation.isFocused()) router.back();
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : undefined;
       if (code === 'username_taken') {

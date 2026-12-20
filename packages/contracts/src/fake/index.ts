@@ -320,14 +320,13 @@ export function createFakeServer({
           ? challengePages[query.status as ChallengeStatus]
           : emptyChallengePageFixture;
       case endpoints.getProgress.id: {
-        const progress = progressOf();
-        if (scenario === 'goalMet') {
-          const today = progress.dailyGoal.target + 10;
-          return { ...progress, xp: { ...progress.xp, today } };
-        }
         const tier = goals.get(player?.playerId ?? '');
-        if (tier === undefined) return progress;
-        return { ...progress, dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
+        const progress =
+          tier === undefined
+            ? progressOf()
+            : { ...progressOf(), dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
+        if (scenario !== 'goalMet') return progress;
+        return { ...progress, xp: { ...progress.xp, today: progress.dailyGoal.target + 10 } };
       }
       default:
         return fixtureFor(endpoint);

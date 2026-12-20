@@ -141,12 +141,18 @@ afterEach(async () => {
 });
 
 describe('playing the Daily 5 (D5-01)', () => {
-  it('plays the set its session carries, then goes back to Today without touching the daily', async () => {
+  const openDaily5 = async () => {
     await launch();
+    // Then the Daily 5's own session.
+    await wait(20);
     await tap(/^Play Daily 5\./);
     await wait(250);
     expect(landedOn()).toBe('Daily 5. 5 questions. The first one starts in 3 seconds.');
     await wait(3000 + 300);
+  };
+
+  it('plays the set its session carries, shows its result, and touches nothing of the daily', async () => {
+    await openDaily5();
     expect(
       screen.getByRole('header', {
         name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
@@ -155,14 +161,39 @@ describe('playing the Daily 5 (D5-01)', () => {
     for (const [at, answer] of answers.slice(0, 5).entries()) {
       await answer();
       await wait(750);
+      expect(progressStore.getAllKeys()).toEqual([]);
       await tap(at === 4 ? 'See results' : 'Next question');
       await wait(300);
     }
+    // Shown here and gone once it closes: nothing is kept or sent, so no streak or XP.
+    expect(screen.getByText('Daily 5')).toBeTruthy();
+    await tap('Back to Today');
     expect(screen).toHavePathname('/');
     await wait(250);
-    // Unranked, and its result is FE-12's: the Global Daily is still to play.
     expect(button("Play today's quiz")).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outboxStore.getAllKeys()).toEqual([]);
     expect((await renderHook(() => useFinished())).result.current).toEqual([]);
+  });
+
+  it('says its answers aren’t saved when left midway, and keeps none', async () => {
+    await openDaily5();
+    await answers[0]?.();
+    await wait(750);
+    await tap('Leave quiz');
+    expect(alert).toHaveBeenLastCalledWith(
+      'Leave quiz?',
+      'Your answers won’t be saved.',
+      [
+        expect.objectContaining({ text: 'Keep playing' }),
+        expect.objectContaining({ text: 'Leave quiz', style: 'destructive' }),
+      ],
+      expect.anything(),
+    );
+    await choose('Leave quiz');
+    expect(screen).toHavePathname('/');
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outboxStore.getAllKeys()).toEqual([]);
   });
 });
 
