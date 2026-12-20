@@ -1,6 +1,6 @@
 # DS-13: the header and the tab bar
 
-Ticket DS-13, issue #213. UI designer, 2026-12-20. Direction A, "Cut paper", from DS-01. Decision record: [ADR 0133](../adr/0133-the-app-draws-its-own-header-and-tab-bar.md) (Proposed).
+Ticket DS-13, issue #213. UI designer, 2026-12-20. Direction A, "Cut paper", from DS-01. Decision record: [ADR 0133](../adr/0133-the-app-draws-its-own-header-and-tab-bar.md) (Proposed). The owner approved the design on 2026-12-20 ("approve the design with F1 fix"). FE-27 (#216) builds it; FE-28 (#217) fixes F1 in Today's layout.
 
 This is the handoff for the frontend ticket that builds the app's own header and tab bar. It replaces DS-03 16.1 (tab bar) and 16.2 (navigation header). Everything else in DS-03 board 16 stays native.
 
@@ -21,13 +21,13 @@ Each row's notes beside the frames give the reading order, roles and labels, tar
 
 ## 2. Decisions for the owner
 
-These need the owner's yes before the build ticket starts.
+The owner approved items 1 to 10 as drawn on 2026-12-20. Item 11 is fixed in Today's own layout by FE-28 (#217), not in the chrome.
 
 1. **One design on both platforms.** The header and the tab bar are the app's own and look the same on iPhone and Android. Only system behaviour differs: iOS's edge swipe and Android's back, the status bar, and the home indicator or navigation bar.
 2. **The header is part of the page.** It uses the page's `bg`, with no shadow and no tint. A hairline divider shows only once the content scrolls under it; high contrast always shows it. This answers the owner's finding about the white bar with a shadow.
 3. **No large title.** Every header is one bar, at least 56 tall. The title is Figtree (the brand's display face) at title2 on tab roots and title3 on pushed screens, left aligned. The reasons:
    - The first card sits about 40 pt higher.
-   - Today's primary stays on the first screen at the largest text (ADR 0115).
+   - Less chrome over Today's primary at the largest text (ADR 0115); FE-28 makes it fit on iPhone (item 11).
    - Android has no large-title idiom to match.
    - Nothing collapses, so there is no scroll-linked motion to get wrong.
 4. **The tab bar is a flush shelf, not a floating capsule.** It is `surface`, one tonal step from the page, running under the home indicator or the gesture handle. There is no shadow, no blur and no glass.
@@ -37,7 +37,7 @@ These need the owner's yes before the build ticket starts.
 8. **The Today header keeps the avatar** (§9.1), although Profile is also a tab. Dropping it would amend §9.1; the PM can raise it with the owner.
 9. **No new tokens.** Every part maps to an existing semantic token (section 5).
 10. **Explore's search field moves with the header.** A custom header cannot hold the native header search bar, so Explore's search is a native text field (ADR 0110) in the app's own container, as drawn on 3.5 and 4.1. ADR 0133 lists it.
-11. **Open: Today at the largest text on iPhone.** On an 874 pt iPhone at AX5 the status bar, header, tab bar and home indicator take 252 pt (62 + 82 + 74 + 34), and Today's daily card runs under the tab bar (1.1e, 3.1e). The card itself is DS-04's layout, drawn and measured for Android, where it fits (1.1j). The native chrome would take about the same, with a larger title. The fix belongs to Today's content: proposed ticket, an iPhone largest-text pass of Today (for example, pinning the daily's primary above the tab bar at accessibility sizes, as Compete does).
+11. **F1, Today at the largest text on iPhone: fixed by FE-28 (#217).** On an 874 pt iPhone at AX5 the status bar, header, tab bar and home indicator take 252 pt (62 + 82 + 74 + 34), and Today's daily card runs under the tab bar (1.1e, 3.1e). The card itself is DS-04's layout, drawn and measured for Android, where it fits (1.1j). The native chrome would take about the same, with a larger title. The fix belongs to Today's content: proposed ticket, an iPhone largest-text pass of Today (for example, pinning the daily's primary above the tab bar at accessibility sizes, as Compete does).
 
 ## 3. The header
 
@@ -189,7 +189,7 @@ No new tokens. Every pair below passes A11Y-06 in all four themes (`checks/ds-13
 
 Every other header string is already a key in the screens it belongs to (DS-04, DS-06, DS-07).
 
-## 7. For the build ticket
+## 7. For the build ticket (FE-27, #216)
 
 - **Navigators stay native; only the bars change (ADR 0133).** Pushes stay on the native stack, with `header` set to the app's header component. The tabs move from NativeTabs to Expo Router's JavaScript tabs with the app's bar. Choose between `expo-router/ui`'s headless `Tabs` / `TabList` / `TabTrigger` / `TabSlot` and `Tabs` with a `tabBar` after checking both in the current docs (`mattpocock-skills:research`). Check that the choice keeps each tab's stack, deep links (`/compete`) and the re-tap behaviour.
 - **Insets** come from `react-native-safe-area-context`. Android is edge to edge, so the status bar and navigation bar contents are set per theme.
@@ -204,18 +204,19 @@ Every other header string is already a key in the screens it belongs to (DS-04, 
 - **Layout.** All four boards were rendered in headless Chrome and probed for text outside the phone and clipped text: 0 issues on 173 frames (`checks/ds-13/out/*.json`). Every board is under the canvas's 8000 px limit.
 - **Contrast.** 16 pairs × 4 themes, all pass, the flames, the search outline and every pressed state under its veil included (`checks/ds-13/contrast.txt`).
 - **By eye.** Each board was looked at in screenshots during the build (rows 1.1, 1.3, 1.5, 2.3, 2.4, 2.5, 2.6, 3.1, 3.6 and board 4 closely).
-- **Critique.** [ds-13-critique.md](ds-13-critique.md): 11 blockers, 2 majors and 2 minors in round 1, each fixed or answered in its table; round 2 ([ds-13-critique-round-2.md](ds-13-critique-round-2.md)) found 4 blockers, 1 major and 3 minors; R1 to R7 are fixed, R8 and F1 go to the owner. Round 3 ([ds-13-critique-round-3.md](ds-13-critique-round-3.md)), on the changed frames, found 2 blockers and 2 minors, all fixed.
+- **Critique.** [ds-13-critique.md](ds-13-critique.md): 11 blockers, 2 majors and 2 minors in round 1, each fixed or answered in its table; round 2 ([ds-13-critique-round-2.md](ds-13-critique-round-2.md)) found 4 blockers, 1 major and 3 minors; R1 to R7 are fixed. F1 is fixed by FE-28 (#217). R8 got no ruling: the title stays as drawn, open for the next prototype session. Round 3 ([ds-13-critique-round-3.md](ds-13-critique-round-3.md)), on the changed frames, found 2 blockers and 2 minors, all fixed.
 - **Not provable here.** How the chosen navigator hides the bar on the keyboard; what VoiceOver and TalkBack actually say for a JavaScript tab bar; and whether the Android hyphenation points ("Wettbe-werb") are those the platform picks. The build ticket proves each on device.
 
-## 9. Amendments that follow the owner's yes
+## 9. Amendments made on the owner's yes
 
-None of these is made in this pull request. They wait for the owner's approval of the design:
+Made in this pull request after the owner's approval of DS-13 on 2026-12-20, each with an Amended line:
 
-- **Spec D9 and §12.1:** the header and tab bar move to the branded column.
+- **Spec version 1.11** (Appendix D lists each change).
+- **Spec D9 and §12.1:** the header and tab bar move to the branded column. The stack table's Navigation row names JavaScript tabs.
 - **§8.1's title:** "(NativeTabs)" goes.
 - **§8.3:** the comment on `(tabs)/_layout.tsx` reads "the app's tab bar".
 - **§9.1 item 1:** "the app's header".
 - **EXP-01:** "a search field in the header".
 - **`docs/design-standards.md` 1.10:** the tab bar and headers leave the native list.
-- **DS-03 16.1 and 16.2:** each gets a line that DS-13 replaces it.
-- **ADR 0031:** its status reads "Partly superseded by 0133".
+- **DS-03 16.1, 16.2 and 16.7:** each gets a line that DS-13 replaces it (16.7, the header search bar, by decision 10).
+- **ADR 0031:** its status reads "Partly superseded by 0133". Left to the PM's fold-in, which accepts ADR 0133.

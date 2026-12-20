@@ -43,7 +43,7 @@ The same files are on disk in `docs/design/checks/ds-13/out/`. Each board's note
 | R6 | **Closed.** | Board 1's Tokens note names `streak.lit` and `streak.inactive` (both are in `tokens.json`) and its Largest text note gives the icon sizes: 24 in icon buttons, 20 in the capsule and the field, the flame 18 to 29. Measured: 24, 20, and 18 growing to 29 (1.5f, 2.6d). `contrast.txt` lists both flame pairs in light, dark, high contrast light and high contrast dark: 5.01, 6.95; 8.99, 7.88; 7.23, 11.36; 13.86, 16.85. All ≥ 3 and they match the frames' values (1.5a to 1.5f, 1.1c, 1.1d). |
 | R7 | **Closed.** | 3.6a to 3.6f: the tabs' accessibility labels are "Heute", "Entdecken", "Wettbewerb", "Profil"; the avatar's is "Profil"; the streak's is "Serie: 12 Tage. Heute noch nicht gespielt." The row's intro gives "Wettbewerb, Tab, 3 von 4". The German phrase read for the "9+" badge is not written on the row; the English form is in board 3's notes, and the string is the copy spec's at handoff (4.7). |
 | R8 | **Still open, with the owner.** | Answered, not changed, and outside this round's frames. 2.6d shows it again (title 35, "Your turn" under it larger). It goes to the owner with F1. |
-| F1 | **Still open, awaiting the owner.** Not re-litigated. | Measured this round, for the record: 92 of the primary's 231 pt are under the bar on 1.1e, 3.1e, 3.2d, 3.3d and on the new 2.6d (bars 62 + 83 + 74 + 34); 147 on 3.6c (62 + 112 + 100 + 34), the frame round 2 called 3.6b. Android 1.1j and 3.6f show the button whole. |
+| F1 | **Still open, awaiting the owner.** Not re-litigated. | Measured this round, for the record: 92 of the primary's 231 pt are under the bar on 1.1e, 3.1e, 3.2d, 3.3d and on the new 2.6d (bars 62 + 83 + 74 + 34); 147 on 3.6c (62 + 112 + 100 + 34), the frame round 2 called 3.6b. Android 1.1j and 3.6f show the button whole. Owner, 2026-12-20: fixed in Today's own layout by FE-28 (#217). |
 
 ## 4. Verdicts
 
@@ -87,3 +87,7 @@ Severity as §6 defines it. Numbers continue as S.
 ## 7. Designer's round 3 response
 
 S1 to S4 fixed. The pressed treatment is now DS-03's house press (13.1) everywhere in the chrome, which closes R3 with S1. Board 2's third file adds row 2.9; 173 frames in all, each probe 0 issues; 16 contrast pairs pass in all four themes. R8 and F1 stay with the owner.
+
+## 8. After the owner's review
+
+The owner approved the design on 2026-12-20 ("approve the design with F1 fix"). F1 is fixed in Today's own layout by FE-28 (#217), not in the chrome. R8 got no ruling: the title stays as drawn, open for the next prototype session. FE-27 (#216) builds the header and tab bar.

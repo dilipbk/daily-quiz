@@ -6,7 +6,7 @@
 | **Applies to** | The product designer (`PD`) and the UI designer (`UI`) on every DS ticket; the design critique (§6); engineers building a screen from an artboard |
 | **Sources** | Spec §4, §5, §9.2, §12, §13, §14, §15.2; roadmap §5 (G1) and §7; ADR 0078 |
 | **Final word** | What people do in the prototype sessions (§7). On how a design looks and behaves, a session finding overrules this file, a critique and a designer; where it contradicts the spec, the spec stands until it is amended. |
-| **Changes** | 2026-12-10: first version (pull request 118, ADR 0089). 2026-12-14: rule 4.1 lets "Next question" and "Next quiz" pass (DS-04 ruling 15, pull request 165). 2026-12-15: rule 4.1 lets "Filters" pass (DS-06 critique finding 6, pull request 167). |
+| **Changes** | 2026-12-10: first version (pull request 118, ADR 0089). 2026-12-14: rule 4.1 lets "Next question" and "Next quiz" pass (DS-04 ruling 15, pull request 165). 2026-12-15: rule 4.1 lets "Filters" pass (DS-06 critique finding 6, pull request 167). 2026-12-20: rule 1.10, the header and the tab bar leave the native list (the owner's approval of DS-13 on 2026-12-20, pull request 215, ADR 0133). |
 
 Each rule is written so a reviewer can say pass or fail by looking at the artboards, their annotations and the tokens. A finding cites the rule by its number (for example "1.4") or the requirement ID it protects. Where this file and the spec disagree, the spec wins: report the conflict to the PM.
 
@@ -25,7 +25,7 @@ A screen is done when every line below passes for every artboard of it. "Screen"
 7. **One primary action.** Each state has at most one primary button. It names what happens next, and it is the action the experience map leads to.
 8. **Feedback.** Every tappable element has a pressed state and names its haptic token from §12.6. Nothing the player taps waits on the network before it shows a response (spec §5 principle 2, §15.2).
 9. **Flow.** Every way into and out of the screen in the experience map ends on an artboard; there are no dead ends. The number of taps from the screen's entry to its primary task is written on the artboard, and is no higher than the experience map's count.
-10. **Native in the chrome.** Tab bar, headers, sheets, menus, pickers, switches, sliders, alerts and the search bar are the native components of §12.1, unstyled beyond what the platform allows. Branded styling appears only on the surfaces §12.1 lists as branded.
+10. **Native in the chrome.** Sheets, menus, pickers, switches, sliders, alerts and text fields are the native components of §12.1, unstyled beyond what the platform allows. The header and the tab bar are the app's own and follow DS-13 (ADR 0133). Branded styling appears only on the surfaces §12.1 lists as branded.
 11. **Tokens and components.** Every colour, spacing, radius, type size, duration and haptic on the artboard is a token, and every element is a §12.9 component or a native component (roadmap §7). Anything else passes §5 first.
 12. **Real copy.** Every string is final copy that passes §4. No placeholder text.
 13. **Accessibility targets.** Every line of §2 that applies to the screen passes.

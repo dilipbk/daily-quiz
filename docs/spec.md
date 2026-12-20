@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 1.10 |
 | **Date** | 2026-12-18 |
-| **Status** | Version 1.10 (2026-12-18) writes in the owner's rulings of 2026-12-17: a finished daily is replayed on the device only (ADR 0125), and an unfinished quiz can be resumed for 30 days (ADR 0124); Appendix D lists every change. Version 1.9 (2026-12-15) writes in FE-01's route names: Explore, Compete and Profile open at `/explore`, `/compete` and `/profile`, and feature flags and kill switches come from `GET /config`; Appendix D lists every change. Version 1.8 (2026-12-15) writes in the rulings on DS-07 (ADR 0117): the first person to accept a challenge takes it, points decide it and equal points is a draw, a first launch from a challenge link starts with the age screen, Report on a player and Block (player) live in the challenge screens' menus until profiles exist, profile visibility is V1, and the MVP has three notification channels; Appendix D lists every change. Version 1.7 (2026-12-15) writes in the rulings on DS-06 (ADR 0116): quiz detail shows neither creator nor rating at MVP, and there is no language filter while there is one content language; Appendix D lists every change. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
+| **Status** | Version 1.11 (2026-12-20) writes in the owner's approval of DS-13 on 2026-12-20 (ADR 0133): the app draws its own header and tab bar, the same on both platforms; Appendix D lists every change. Version 1.10 (2026-12-18) writes in the owner's rulings of 2026-12-17: a finished daily is replayed on the device only (ADR 0125), and an unfinished quiz can be resumed for 30 days (ADR 0124); Appendix D lists every change. Version 1.9 (2026-12-15) writes in FE-01's route names: Explore, Compete and Profile open at `/explore`, `/compete` and `/profile`, and feature flags and kill switches come from `GET /config`; Appendix D lists every change. Version 1.8 (2026-12-15) writes in the rulings on DS-07 (ADR 0117): the first person to accept a challenge takes it, points decide it and equal points is a draw, a first launch from a challenge link starts with the age screen, Report on a player and Block (player) live in the challenge screens' menus until profiles exist, profile visibility is V1, and the MVP has three notification channels; Appendix D lists every change. Version 1.7 (2026-12-15) writes in the rulings on DS-06 (ADR 0116): quiz detail shows neither creator nor rating at MVP, and there is no language filter while there is one content language; Appendix D lists every change. Version 1.6 (2026-12-14) writes in the rulings on DS-04 (ADR 0115): at accessibility text sizes the question screen is one page that scrolls and the timer setting defaults to Untimed, "Your turn" closes to one row, on phones answers carry no letters and Today's header is the native header, and §10.2 gains the `error` state; Appendix D lists every change. Version 1.5 (2026-12-13) writes in the rulings on DS-05's plan: the first quiz uses the Untimed setting (D13), its results lead to the notification primer, the primer is skipped on Android 12 and earlier, the primer's re-offer moments are named, and a returning player skips onboarding; Appendix D lists every change. Version 1.4 (2026-12-11) writes in the owner's ruling on category colours from DS-03's critique: §12.2's distinct-hue rule binds category fills, not inks. Version 1.3 writes in the owner's rulings of 2026-12-11 (ADR 0104): Android first, with iOS in a later phase that waits for the Apple Developer account. Version 1.2 writes in the owner's two rulings of 2026-11-30: the Untimed timer setting never changes a score, and an unfinished challenge can be resumed until it expires. Version 1.1 (2026-11-23) amended the spec to roadmap v1.1, its accepted ADRs, and the `Proposed` ADRs 0002, 0003, 0004, 0008, 0020, 0021 (R3 only), 0022 and 0024, which the roadmap's FND-06 row and the PM's brief and review direct, for the owner's approval. Version 1.0 was dated 2026-09-27; Appendix D lists what changed. |
 | **Scope** | The mobile app (Android first; iOS follows once the Apple Developer account exists, ADR 0104), the web share and marketing pages, the API and the admin console, built together in one pnpm monorepo. The API's contract is §19. |
 | **Replaces** | "Quiz App Brainstorming and Analysis" (PDF) |
 | **Working title** | Decided in DS-01 with the owner, with a trademark check before any store upload (ADR 0077). Builds use a placeholder identifier until then. |
@@ -64,7 +64,7 @@
 | D6 | **Retention is the backbone of the product**: Global Daily, Daily 5, streaks, weekly leagues and async challenges. | The owner's top goal is daily return. |
 | D7 | **Launch with curated content.** Private creator tools arrive in V1 and public user-generated content (UGC) in V2. | UGC needs moderation and an audience first. A horizontal audience makes creators important early. |
 | D8 | **No DMs, forums or free-text chat.** Social features use challenges, preset emotes and reactions. | These carry the highest moderation cost and child-safety risk. |
-| D9 | **Design approach: "brand in the content, native in the chrome"**, with a rich system of category colors. | Delivers rich color and a native feel at once. |
+| D9 | **Design approach: "brand in the content, native in the chrome"**, with a rich system of category colors. Amended in 1.11 (ADR 0133, the owner's approval of DS-13 on 2026-12-20): the header and the tab bar are the app's own, the same on both platforms; the rest of the chrome stays native. | Delivers rich color and a native feel at once. |
 | D10 | **No interstitial or banner ads.** Revenue comes from a subscription plus coins, and **purchases never affect ranked outcomes**. | Protects smoothness and trust. |
 | D11 | **Accessibility and localization are foundations built in the MVP**, not add-ons. | A broad audience makes both essential, and retrofitting them is expensive. |
 | D12 | **Every mode that affects rank or rewards has a defined integrity tier** (§10.1). | Competition is worthless if the results can't be trusted. |
@@ -304,7 +304,7 @@ ONB-06 is unchanged in 1.1 (ADR 0076). The open question is for counsel: whether
 
 | ID | Requirement | Phase |
 |---|---|---|
-| EXP-01 | The Explore tab contains a native header search bar, interest chips, a category grid (category colors and illustrations) and curated collections ("5-minute quizzes", "New this week", "Trending"). | MVP |
+| EXP-01 | The Explore tab contains a search field in the header (amended in 1.11, ADR 0133), interest chips, a category grid (category colors and illustrations) and curated collections ("5-minute quizzes", "New this week", "Trending"). | MVP |
 | EXP-02 | Browsing goes domain → topic → quiz list. Topic pages show quizzes, difficulty, and the user's level in that topic (V1). | MVP |
 | EXP-03 | Search covers quizzes and topics (creators from V2). It tolerates typos, keeps recent searches, and suggests topics when there are no results. | MVP |
 | EXP-04 | Filters use chips or a sheet (duration, difficulty, question types). Language joins them when players can choose content languages (L10N-04, ADR 0116). **Never dropdowns.** | MVP |
@@ -481,7 +481,7 @@ The admin console is `apps/admin`: a React Admin single-page app on the same API
 
 ## 8. Information architecture and navigation
 
-### 8.1 Tabs (NativeTabs)
+### 8.1 Tabs
 
 | Tab | Purpose | MVP contents | Added later |
 |---|---|---|---|
@@ -517,7 +517,7 @@ src/app/
 │   ├── notifications.tsx           # permission primer
 │   └── account.tsx                 # optional sign-in
 ├── (tabs)/
-│   ├── _layout.tsx                 # NativeTabs
+│   ├── _layout.tsx                 # the app's tab bar (ADR 0133)
 │   ├── (today)/index.tsx
 │   ├── (explore)/
 │   │   ├── explore.tsx             # /explore
@@ -564,7 +564,7 @@ src/app/
 
 Modules are ordered by urgency. Modules with nothing to show collapse.
 
-1. **Header:** the platform's native header, with the streak flame and count, coins (V1) and the avatar as its bar items (ADR 0115).
+1. **Header:** the app's header (ADR 0133, amended in 1.11), with the streak flame and count, coins (V1) and the avatar as its bar items (ADR 0115).
 2. **"Your turn":** challenges waiting on the user. One of these that the user started and left stays here, its card in progress with **Continue**, until its `expiresAt` (PLAY-07, CHL-03). At accessibility text sizes the module closes to a one-line title row that a tap opens, so the Global Daily card's primary stays on the first screen; it stays open when it holds Today's one primary (ADR 0115).
 3. **Global Daily card:** in one of the DLY-04 states.
 4. **Daily 5 card.**
@@ -776,7 +776,9 @@ Science · Math & Logic · Technology · Food & Cooking · History · Geography 
 
 | Native (platform look and behavior) | Branded (identical on both platforms) |
 |---|---|
-| Tab bar (NativeTabs; Liquid Glass on iOS 26), navigation headers, sheets, menus, pickers, switches, sliders, alerts, search bar, text fields (ADR 0110), via `@expo/ui` and Expo Router | Quiz session, answer buttons, cards, Today modules, results and celebrations, badges, league table, share cards, mascot, empty states |
+| Sheets, menus, pickers, switches, sliders, alerts, text fields (ADR 0110), via `@expo/ui` and Expo Router | The header and the tab bar (ADR 0133, `docs/design/ds-13-header-and-tab-bar.md`), quiz session, answer buttons, cards, Today modules, results and celebrations, badges, league table, share cards, mascot, empty states |
+
+Amended in 1.11 (ADR 0133, the owner's approval of DS-13 on 2026-12-20): the header and the tab bar move from the native column to the branded one. Explore's search is a native text field in the app's header.
 
 On iOS 26+, `expo-glass-effect` may be used for branded floating elements. Other platforms fall back to solid surfaces.
 
@@ -1078,7 +1080,7 @@ Version 1.1 takes its versions from roadmap §3.1 and ADR 0030. Check the offici
 | Concern | Choice | Notes |
 |---|---|---|
 | Framework | Expo SDK 58, **development builds** (not Expo Go), TypeScript ~6.0 strict | ADR 0030 |
-| Navigation | Expo Router | NativeTabs, native stack, form sheets with detents, link previews (iOS), typed routes, universal links, shared routes across tabs |
+| Navigation | Expo Router | JavaScript tabs with the app's own tab bar (ADR 0133), native stack, form sheets with detents, link previews (iOS), typed routes, universal links, shared routes across tabs |
 | Native UI | `@expo/ui`, `expo-glass-effect`, `expo-symbols` | Native chrome and SwiftUI/Compose controls |
 | Styling and theming | **Unistyles 3** | Themes switch without re-renders; fits a token-based multi-theme system |
 | Animation and gestures | Reanimated 4, `react-native-worklets`, Gesture Handler | UI-thread animation and timers |
@@ -1522,6 +1524,16 @@ The Expo facts of version 1.0 were checked on 2026-09-27 against the links below
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
 
 ## Appendix D: Changes since version 1.0
+
+### Version 1.11
+
+Version 1.11 (2026-12-20, ticket DS-13) writes in the owner's approval of DS-13 on 2026-12-20 ("approve the design with F1 fix"), recorded in ADR 0133. No requirement ID was added, renumbered or retired.
+
+| Source | What changed | Where |
+|---|---|---|
+| Owner's approval of DS-13, 2026-12-20 (ADR 0133) | The app draws its own header and tab bar, the same on iPhone and Android, in place of NativeTabs and the native header. Sheets, menus, pickers, switches, sliders, alerts and text fields stay native | D9, §8.1, §8.3, §12.1, stack table |
+| Owner's approval of DS-13, 2026-12-20 (ADR 0133) | Today's header is the app's header, with the same bar items (ADR 0115) | §9.1 |
+| Owner's approval of DS-13, 2026-12-20 (ADR 0133) | Explore's search is a native text field in the app's header, not the native header search bar | EXP-01, §12.1 |
 
 ### Version 1.10
 
