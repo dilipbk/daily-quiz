@@ -47,6 +47,20 @@ describe('a challenge (§12.9 ChallengeCard)', () => {
     expect(accepts(challengeSchema, without(waitingForAnyone, 'mine'))).toBe(false);
   });
 
+  it('a challenge waiting on this player, or finished, always has an opponent', () => {
+    for (const challenge of [yourTurn, won]) {
+      expect(
+        accepts(challengeSchema, withValue(challenge, 'opponent', null)),
+        challenge.state,
+      ).toBe(false);
+    }
+  });
+
+  it('CHL-05: one waiting on this player was sent by the other; one waiting on the other, by this player', () => {
+    expect(accepts(challengeSchema, withValue(yourTurn, 'sentByMe', true))).toBe(false);
+    expect(accepts(challengeSchema, withValue(waitingForAnyone, 'sentByMe', false))).toBe(false);
+  });
+
   it('ADR 0117: no opponent until someone accepts', () => {
     expect(waitingForAnyone.opponent).toBeNull();
     expect(expiredUnaccepted.opponent).toBeNull();

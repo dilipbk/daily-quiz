@@ -12,40 +12,65 @@ export const challengeCodeSchema = z.string().regex(/^[A-Z0-9]{6}$/);
 
 const challengeScoreSchema = z.object({ points: countSchema, correctCount: countSchema });
 
+/** Opponents show initials, never an avatar, so a username is all a card needs. */
+const opponentSchema = z.object({ username: usernameSchema });
+
 const challengeShape = {
   code: challengeCodeSchema,
-  /** Whether this player sent it: Rematch or Challenge back (CHL-05), and which expired card. */
-  sentByMe: z.boolean(),
-  /** `null` until someone accepts (ADR 0117). Opponents show initials, never an avatar (DS-03 13.3). */
-  opponent: z.object({ username: usernameSchema }).nullable(),
   quiz: quizSchema.pick({ id: true, title: true, domain: true, questionCount: true }),
   /** 72 hours after it was sent (CHL-03). One started before then resumes until then (PLAY-07). */
   expiresAt: isoTimestampSchema,
 };
 
+/** Whether this player sent it: Rematch or Challenge back (CHL-05), and which expired card. */
+const sentBy = { other: z.literal(false), me: z.literal(true), either: z.boolean() };
+
 export const challengeSchema = z.discriminatedUnion('state', [
-  z.object({ ...challengeShape, state: z.literal('your_turn') }),
+  z.object({
+    ...challengeShape,
+    state: z.literal('your_turn'),
+    sentByMe: sentBy.other,
+    opponent: opponentSchema,
+  }),
   /**
    * Accepted and started, not completed. The server learns nothing more until the completion
    * (Tier B), so how far the player got comes from the session saved on the device.
    */
-  z.object({ ...challengeShape, state: z.literal('in_progress') }),
-  /** Played by this player; waiting for someone to accept, or for the one who did. */
-  z.object({ ...challengeShape, state: z.literal('waiting'), mine: challengeScoreSchema }),
+  z.object({
+    ...challengeShape,
+    state: z.literal('in_progress'),
+    sentByMe: sentBy.other,
+    opponent: opponentSchema,
+  }),
+  /** Played by this player; `opponent` is `null` until someone accepts (ADR 0117). */
+  z.object({
+    ...challengeShape,
+    state: z.literal('waiting'),
+    sentByMe: sentBy.me,
+    opponent: opponentSchema.nullable(),
+    mine: challengeScoreSchema,
+  }),
   z.object({
     ...challengeShape,
     state: z.enum(['won', 'lost', 'draw']),
+    sentByMe: sentBy.either,
+    opponent: opponentSchema,
     mine: challengeScoreSchema,
     theirs: challengeScoreSchema,
   }),
   /** It ended unplayed: no one accepted, or the one who did never finished, or a block ended it. */
-  z.object({ ...challengeShape, state: z.literal('expired') }),
+  z.object({
+    ...challengeShape,
+    state: z.literal('expired'),
+    sentByMe: sentBy.either,
+    opponent: opponentSchema.nullable(),
+  }),
 ]);
 
 /**
  * Which list: waiting on this player (`your_turn`, `in_progress`: Today's "Your turn"), waiting on
  * someone else (`waiting`), or over (`won`, `lost`, `draw`, `expired`). Soonest `expiresAt` first,
- * the finished ones latest first.
+ * the finished ones latest `expiresAt` first.
  */
 export const challengesQuerySchema = z.strictObject({
   status: z.enum(['to_play', 'waiting', 'finished']),

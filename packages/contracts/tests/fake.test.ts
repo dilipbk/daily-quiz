@@ -237,6 +237,30 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     ).toBeNull();
   });
 
+  it('DLY-06: a Daily 5 completed after the app restarts still has no rank', () => {
+    const before = signedIn('newPlayer');
+    const session = createSession.success.body.parse(
+      answered(
+        before.server.handle(createSession, {
+          token: before.token,
+          body: { source: 'daily_5', date: '2026-12-18' },
+        }),
+      ).body,
+    );
+    // A new fake, as on the app's next launch: the session and the outbox outlive it.
+    const after = signedIn('newPlayer');
+    const result = completeSession.success.body.parse(
+      answered(
+        after.server.handle(completeSession, {
+          token: after.token,
+          params: { sessionId: session.id },
+          body: partFor(completeSession, 'body'),
+        }),
+      ).body,
+    );
+    expect(result).toMatchObject({ sessionId: session.id, percentile: null });
+  });
+
   it('§19.6: "daily5Played" answers the Daily 5 completed, with its result', () => {
     const { server, token } = signedIn('daily5Played');
     const session = createSession.success.body.parse(

@@ -13,14 +13,14 @@ import type { Completion } from '../src/areas/sessions.ts';
 import { errorCatalog } from '../src/errors.ts';
 import { globalDailySetFixture } from '../src/fixtures/dailies.ts';
 import {
+  completedDaily5SessionFixture,
   completedGlobalDailySessionFixture,
   completionFixture,
   completionResultFixture,
-  completedDaily5SessionFixture,
   createDaily5Fixture,
-  daily5CompletionFixture,
   createGlobalDailyFixture,
   createQuizFixture,
+  daily5CompletionFixture,
   daily5SessionFixture,
   globalDailySessionFixture,
   quizSessionFixture,

@@ -68,10 +68,10 @@ export const deviceSchema = z.strictObject({
 // The profile: what other players may see of this player (spec §19.5). It sits beside `Player`
 // (ADR 0131).
 
-/** ONB-07. The rule DS-05 board 11 proposes, still to be confirmed with the filter (ADR 0062). */
+/** ONB-07. A proposed rule, still to be confirmed with the filter (ADR 0062). */
 export const usernameSchema = z.string().regex(/^[A-Za-z0-9_]{3,20}$/);
 
-/** PRF-05's basic avatar: one option for each part of DS-05 board 12. */
+/** PRF-05's basic avatar: one option for each of its five parts. */
 export const avatarSchema = z.object({
   skinTone: slugSchema,
   hair: slugSchema,
@@ -83,7 +83,7 @@ export const avatarSchema = z.object({
 export const profileSchema = z.object({
   /** Generated when the player is made (ONB-07), until the player chooses another. */
   username: usernameSchema,
-  /** `false` while the name is the generated one: Today's username card shows only then (DS-04 1.3). */
+  /** `false` while the name is the generated one: Today offers to change it only then (ONB-07). */
   usernameChosen: z.boolean(),
   /** `null` until the player saves one; the app shows initials. */
   avatar: avatarSchema.nullable(),
@@ -105,7 +105,7 @@ export const updateProfileSchema = z
 
 export const usernameQuerySchema = z.strictObject({ username: usernameSchema });
 
-/** DS-05 board 11: free, taken (with names that are free), or refused by the filter (ADR 0062). */
+/** Free, taken (with names that are free), or refused by the filter (ONB-07, ADR 0062). */
 export const usernameCheckSchema = z.discriminatedUnion('result', [
   z.object({ result: z.literal('available') }),
   z.object({ result: z.literal('taken'), suggestions: z.array(usernameSchema).max(3) }),

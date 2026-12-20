@@ -1,7 +1,6 @@
 import type { Challenge, ChallengePage } from '../areas/challenges.ts';
 
-// One challenge in each ChallengeCard state, as DS-04 boards 1 and 2 and DS-07 boards 1 and 2
-// draw them, seen by a player on 21 November 2026 at noon UTC.
+// One challenge in each ChallengeCard state (spec §12.9), with the designs' copy, seen by a player on 21 November 2026 at noon UTC.
 
 const famousFirsts = {
   id: 'quiz-famous-firsts',
@@ -23,7 +22,7 @@ const solarSystem = {
 };
 
 export const challengeFixtures = {
-  /** DS-04 1.1: "Sam challenged you. History, 5 questions, ends in 2 days." */
+  /** "Sam challenged you. History, 5 questions, ends in 2 days." */
   yourTurn: {
     code: 'K7Q4MX',
     state: 'your_turn',

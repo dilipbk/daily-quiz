@@ -1,3 +1,4 @@
+import type * as z from 'zod';
 import type { ChallengeStatus } from '../areas/challenges.ts';
 import type {
   GuestRequest,
@@ -10,13 +11,12 @@ import type { CreateSession, Session } from '../areas/sessions.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
-import type * as z from 'zod';
 import {
   chosenProfileFixture,
   completedDaily5SessionFixture,
-  daily5ResultFixture,
   completionResultFixture,
   configFixture,
+  daily5ResultFixture,
   daily5SessionFixture,
   emptyChallengePageFixture,
   finishedChallengePageFixture,
@@ -39,9 +39,10 @@ import {
 } from '../fixtures/index.ts';
 
 // The fake server (spec §19.6, ADR 0042): it answers the registry's endpoints from the fixtures,
-// inside the caller's own process. It remembers what the API's identity rules need, each player's
-// goal and profile, and the source of each session it started. It reads no clock and waits for
-// nothing: its caller does the waiting that `delayMs` asks for.
+// inside the caller's own process. It remembers what the API's identity rules need and each
+// player's goal and profile. A session's source is read from the id the fake gave it, so it
+// survives the app's restart as the session does. It reads no clock and waits for nothing: its
+// caller does the waiting that `delayMs` asks for.
 
 export const scenarios = [
   'newPlayer',
@@ -108,7 +109,6 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
   const players = new Map<string, Player>();
   const profiles = new Map<string, Profile>();
   const tokens = new Map<string, string>();
-  const sessionSources = new Map<string, Session['source']>();
   const challengePages = {
     to_play: toPlayChallengePageFixture,
     waiting: waitingChallengePageFixture,
@@ -142,34 +142,28 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
     };
   }
 
-  function started(session: Session): Session {
-    sessionSources.set(session.id, session.source);
-    return session;
-  }
-
   function createSession(create: CreateSession): Session {
     // Each date its own session, so a day can be finished and the next one is new (DLY-02).
     switch (create.source) {
       case 'global_daily':
-        return started({
+        return {
           ...globalDailySessionFixture,
           id: `session-${create.date}`,
           date: create.date,
-        });
+        };
       case 'daily_5': {
         const id = `session-daily5-${create.date}`;
-        if (scenario !== 'daily5Played')
-          return started({ ...daily5SessionFixture, id, date: create.date });
+        if (scenario !== 'daily5Played') return { ...daily5SessionFixture, id, date: create.date };
         const result = { ...daily5ResultFixture, sessionId: id, creditedDate: create.date };
-        return started({ ...completedDaily5SessionFixture, id, date: create.date, result });
+        return { ...completedDaily5SessionFixture, id, date: create.date, result };
       }
       case 'quiz':
-        return started({
+        return {
           ...quizSessionFixture,
           id: `session-quiz-${create.quizId}`,
           quizId: create.quizId,
           mode: create.mode,
-        });
+        };
     }
   }
 
@@ -210,9 +204,13 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
       case endpoints.createSession.id:
         return createSession(sent as CreateSession);
       case endpoints.completeSession.id: {
-        // DLY-06: only the Global Daily has a rank. A session this fake did not start is taken as one.
+        // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
         const sessionId = String(params.sessionId);
-        const source = sessionSources.get(sessionId) ?? 'global_daily';
+        const source = sessionId.startsWith('session-daily5-')
+          ? 'daily_5'
+          : sessionId.startsWith('session-quiz-')
+            ? 'quiz'
+            : 'global_daily';
         if (source === 'daily_5') return { ...daily5ResultFixture, sessionId };
         // shortcut: a quiz gets the daily's eight-question result, unranked; add a quiz result fixture when a screen shows one.
         const ranked = source === 'global_daily';

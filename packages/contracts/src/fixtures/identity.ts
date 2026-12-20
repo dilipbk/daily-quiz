@@ -58,7 +58,7 @@ export const newPlayerProfileFixture: Profile = {
   avatar: null,
 };
 
-/** DS-05 12.1, with its stand-in parts. */
+/** An avatar, with stand-in parts. */
 export const avatarFixture: Avatar = {
   skinTone: 'medium-brown',
   hair: 'curly',
@@ -78,7 +78,7 @@ export const updateProfileFixture: UpdateProfile = { username: 'SamR', avatar: a
 
 export const usernameQueryFixture = { username: 'SamR' };
 
-/** DS-05 11.4 and 11.5: the names the fake answers as taken or refused; any other is free. */
+/** The names the fake answers as taken or refused; any other is free. */
 export const takenUsernameFixture = 'Sam';
 export const refusedUsernameFixture = 'Sam_xx';
 
