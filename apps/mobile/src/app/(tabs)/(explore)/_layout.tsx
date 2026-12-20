@@ -19,7 +19,12 @@ export default function ExploreLayout() {
         options={{
           title: t('tabs.explore'),
           // EXP-01: iPhone's native header search bar; Android's header draws its own field.
-          headerSearchBarOptions: { placeholder: t('explore.searchPlaceholder') },
+          headerSearchBarOptions: {
+            placeholder: t('explore.searchPlaceholder'),
+            // DS-03 16.7: the field shows under the title at rest.
+            hideWhenScrolling: false,
+            placement: 'stacked',
+          },
         }}
       />
     </Stack>

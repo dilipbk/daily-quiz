@@ -2,6 +2,7 @@ import type { NativeStackHeaderProps, NativeStackNavigationOptions } from 'expo-
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type NativeScrollEvent, type NativeSyntheticEvent, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
@@ -102,13 +103,16 @@ export function AndroidTabBar({
   navigateToTab,
   marks,
 }: BottomTabBarProps & { marks: TabMarks }) {
+  const { t } = useTranslation();
   const keyboard = useKeyboardShown();
   if (keyboard) return null;
-  const tabs = state.routes.map((route) => ({
-    key: route.key,
-    label: descriptors[route.key]?.options.title ?? route.name,
-    ...marks[route.name],
-  })) as TabItem[];
+  const count = state.routes.length;
+  const tabs = state.routes.map((route, index) => {
+    const label = descriptors[route.key]?.options.title ?? route.name;
+    // Android's tab role gives no position, so the label carries it (DS-13 §7).
+    const spoken = t('tabs.position', { label, position: index + 1, count });
+    return { key: route.key, label, spoken, ...marks[route.name] };
+  }) as TabItem[];
   return (
     <TabBar
       tabs={tabs}

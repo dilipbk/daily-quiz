@@ -56,19 +56,24 @@ const tabNames = () =>
 describe("Android's tab bar (DS-13 §4, ADR 0134)", () => {
   it('§18.6: has no Explore tab while the flag is off', async () => {
     await launch();
-    expect(tabNames()).toEqual(['Today', 'Compete', 'Profile']);
-    expect(screen.getByRole('tab', { name: 'Today', selected: true })).toBeTruthy();
+    expect(tabNames()).toEqual(['Today, 1 of 3', 'Compete, 2 of 3', 'Profile, 3 of 3']);
+    expect(screen.getByRole('tab', { name: 'Today, 1 of 3', selected: true })).toBeTruthy();
   });
 
   it('§18.6: has the Explore tab, second, while the flag is on', async () => {
     await launch('{"explore":true}');
-    expect(tabNames()).toEqual(['Today', 'Explore', 'Compete', 'Profile']);
+    expect(tabNames()).toEqual([
+      'Today, 1 of 4',
+      'Explore, 2 of 4',
+      'Compete, 3 of 4',
+      'Profile, 4 of 4',
+    ]);
   });
 
   it('CHL-03: counts the challenges on your turn on Compete', async () => {
     await launch();
     expect(await screen.findByText('2')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Compete' })).toHaveAccessibilityValue({
+    expect(screen.getByRole('tab', { name: 'Compete, 2 of 3' })).toHaveAccessibilityValue({
       text: '2 challenges for you to play',
     });
   });

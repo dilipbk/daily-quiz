@@ -12,6 +12,8 @@ import { Text } from './text';
 export interface TabItem {
   key: string;
   label: string;
+  /** What the screen reader says for the tab, when it isn't the label alone. */
+  spoken?: string;
   icon: IconName;
   /** What the badge shows: "1" to "9", or "9+". */
   badge?: string;
@@ -67,7 +69,7 @@ function Tab({
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={tab.label}
+      accessibilityLabel={tab.spoken ?? tab.label}
       accessibilityState={{ selected }}
       accessibilityValue={tab.badgeLabel ? { text: tab.badgeLabel } : undefined}
       onPress={onPress}

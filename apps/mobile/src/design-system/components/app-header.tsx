@@ -126,7 +126,8 @@ const styles = StyleSheet.create((theme) => ({
   }),
   // At the largest text the buttons take a second line, at the end (DS-13 1.3d).
   wrapped: { flexDirection: 'column', alignItems: 'stretch' },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  // Grows along the bar, and keeps its height when the buttons wrap under it.
+  row: { flexGrow: 1, flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
   titles: { flex: 1, paddingVertical: theme.space.xs },
   actions: {
     flexDirection: 'row',
