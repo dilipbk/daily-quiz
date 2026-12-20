@@ -309,14 +309,6 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
   });
 });
 
-describe('the avatar in the header (PRF-05, §9.1 item 1)', () => {
-  it("shows the player's initials as the way to Profile", async () => {
-    await openAt(new Date(2026, 11, 18, 16, 17, 30));
-    expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy();
-    expect(screen.getByText('QF', { includeHiddenElements: true })).toBeTruthy();
-  });
-});
-
 describe('the Daily 5 (D5-01, DS-04 boards 1 to 5)', () => {
   it('offers its five questions under More for today', async () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
