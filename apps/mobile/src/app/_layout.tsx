@@ -84,7 +84,14 @@ function RootLayout() {
                   gestureEnabled: false,
                 }}
               />
-              <Stack.Screen name="username" options={{ title: t('username.title') }} />
+              <Stack.Screen
+                name="username"
+                options={{
+                  title: t('username.title'),
+                  headerBackTitle: t('tabs.today'),
+                  headerBackButtonDisplayMode: 'minimal',
+                }}
+              />
               <Stack.Screen name="dev" options={{ title: t('dev.title') }} />
             </Stack>
             <StatusBar style={dark ? 'light' : 'dark'} />

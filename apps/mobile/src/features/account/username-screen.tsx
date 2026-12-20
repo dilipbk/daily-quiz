@@ -10,6 +10,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Avatar, Button, Spinner, Text, Toast } from '../../design-system/components';
+import { useLargeText } from '../../design-system/use-large-text';
 import { announce } from '../../lib/a11y/announce';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/api-error';
@@ -75,6 +76,7 @@ export function UsernameScreen() {
   const online = useOnline();
   const reduceMotion = useReducedMotion();
   const headerHeight = useHeaderHeight();
+  const largeText = useLargeText();
   const { data: profile } = useQuery(profileQuery());
   const [name, setName] = useState('');
   const [refused, setRefused] = useState<{ name: string; check: UsernameCheck }>();
@@ -147,7 +149,7 @@ export function UsernameScreen() {
           <View
             accessible
             accessibilityLabel={t('username.nowLabel', { username: profile.username })}
-            style={styles.identity}
+            style={[styles.identity, largeText && styles.stacked]}
           >
             <Avatar username={profile.username} size={64} />
             <View style={styles.identityText}>
@@ -251,6 +253,8 @@ const styles = StyleSheet.create((theme, rt) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg },
   content: { gap: theme.space.xl, padding: theme.space.gutterPhone },
   identity: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
+  // At the accessibility sizes the name gets the whole width.
+  stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   identityText: { flex: 1 },
   fieldBox: { gap: theme.space.xs },
   field: {
