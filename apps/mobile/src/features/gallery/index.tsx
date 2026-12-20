@@ -27,6 +27,7 @@ import { skeletonEntry } from './entries/skeleton';
 import { emptyStateEntry, errorStateEntry } from './entries/states';
 import { offlineBannerEntry, toastEntry } from './entries/toast';
 import { progressSegmentsEntry, timerBarEntry, timerRingEntry } from './entries/timer';
+import { avatarEntry } from './entries/today';
 import type { GalleryEntry } from './entry';
 
 /** Every component of spec §12.9 that is built, by the name in its address. */
@@ -57,6 +58,7 @@ export const entries: Record<string, GalleryEntry> = {
   'timer-ring': timerRingEntry,
   'timer-bar': timerBarEntry,
   'progress-segments': progressSegmentsEntry,
+  avatar: avatarEntry,
 };
 
 // Found in no production export: the README's gallery section says how to search for it.

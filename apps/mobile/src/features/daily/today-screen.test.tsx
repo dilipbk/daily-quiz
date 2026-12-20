@@ -287,3 +287,11 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
     expect(screen.getByText('Frozen')).toBeTruthy();
   });
 });
+
+describe('the avatar in the header (PRF-05, §9.1 item 1)', () => {
+  it("shows the player's initials as the way to Profile", async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByRole('button', { name: 'Profile' })).toBeTruthy();
+    expect(screen.getByText('QF', { includeHiddenElements: true })).toBeTruthy();
+  });
+});

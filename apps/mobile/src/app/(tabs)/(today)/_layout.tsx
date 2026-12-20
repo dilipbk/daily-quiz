@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router/stack';
 import { useTranslation } from 'react-i18next';
 
-import { StreakHeader } from '../../../features/daily';
+import { TodayHeader } from '../../../features/daily';
 import { useFlag } from '../../../lib/flags/flags';
 
 export { ErrorBoundary } from '../../../lib/errors/error-boundary';
@@ -16,7 +16,7 @@ export default function TodayLayout() {
         options={{
           title: t('tabs.today'),
           headerLargeTitleEnabled: true,
-          headerRight: globalDaily ? () => <StreakHeader /> : undefined,
+          headerRight: globalDaily ? () => <TodayHeader /> : undefined,
         }}
       />
     </Stack>
