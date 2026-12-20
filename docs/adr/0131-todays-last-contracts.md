@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-20 |
 | **Ticket** | `ENG-16` (issue #208) |
 | **Requirements** | D5-01, D5-02, DLY-06, CHL-01, CHL-03, CHL-05, PLAY-07, ONB-07, PRF-05, §9.1, §19.3, §19.6; ADRs 0062, 0106, 0117, 0122, 0128 |
