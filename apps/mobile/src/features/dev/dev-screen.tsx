@@ -7,8 +7,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useMMKVString } from 'react-native-mmkv';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { api, scenarios, setScenario } from '../../lib/api';
-import { cacheStore, clearPlayerData, clearQueries } from '../../lib/api/query-client';
+import { api, fakeArrivals, scenarios, setScenario } from '../../lib/api';
+import { cacheStore, clearPlayerData, clearQueries, keptStore } from '../../lib/api/query-client';
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
@@ -16,6 +16,7 @@ import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
 import { timerSettingKey, timerSettings } from '../../lib/timer-setting';
+import { useFinished } from '../sync';
 import { runHermesChecks, type CheckResult } from './checks';
 
 interface ChoiceProps {
@@ -69,6 +70,40 @@ const signIn = () => api.ensureGuest().catch(() => undefined);
 const flagNames = Object.keys(flagDefaults) as FlagName[];
 
 /** The developer menu. Never reachable in production: see the route's layout. */
+const countOf = (values: readonly string[]) => new Set(values).size;
+
+/** The outbox and what reached the fake: the emulator proof of one key reads it (FE-07). */
+function Sync() {
+  const { t } = useTranslation();
+  const finished = useFinished();
+  const kept = keptStore.getAllKeys().sort();
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t('dev.sync')}
+      </Text>
+      <Text style={styles.detail}>
+        {kept.length > 0 ? t('dev.keptDates', { dates: kept.join(', ') }) : t('dev.noKept')}
+      </Text>
+      {finished.map(({ sessionId, sync, sending }) => {
+        const arrivals = fakeArrivals(sessionId);
+        return (
+          <Text key={sessionId} selectable style={styles.detail}>
+            {t('dev.outboxRecord', {
+              sessionId,
+              state: sending ? `${sync}, sending` : sync,
+              arrivals: arrivals.length,
+              keys: countOf(arrivals.map(({ key }) => key)),
+              bodies: countOf(arrivals.map(({ bodyHash }) => bodyHash)),
+              launches: countOf(arrivals.map(({ launchId }) => launchId)),
+            })}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
 export function DevScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -188,6 +223,7 @@ export function DevScreen() {
               <Action label={t('dev.clearCache')} onPress={clearQueries} />
             </View>
           </View>
+          <Sync />
         </>
       )}
 

@@ -16,6 +16,9 @@ const mocks = __DEV__
 /** The fake server's scenarios (§19.6). None outside a development build. */
 export const scenarios = mocks?.scenarios ?? [];
 
+/** Each completion of a session that reached the fake server (FE-07). None outside a development build. */
+export const fakeArrivals = (sessionId: string) => mocks?.fakeArrivals(sessionId) ?? [];
+
 function createApi() {
   const scenario = scenarios.find((name) => name === storage.getString('scenario'));
   const source =
