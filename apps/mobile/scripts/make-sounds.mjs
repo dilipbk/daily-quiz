@@ -1,6 +1,6 @@
 // shortcut: placeholder tone, replace with the UI designer's sound (DS-03's sound tokens).
 // Writes 16-bit mono WAVs, each under 400 ms with a soft edge and the same peak (spec §12.7).
-// Run: node scripts/make-sounds.mjs
+// Run: pnpm sounds
 import { Buffer } from 'node:buffer';
 import { URL } from 'node:url';
 import { writeFileSync } from 'node:fs';

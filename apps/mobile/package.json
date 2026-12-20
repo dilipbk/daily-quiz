@@ -10,6 +10,7 @@
     "ios:device": "expo run:ios --device",
     "android": "expo run:android",
     "web:export": "setup-skia-web public && expo export --platform web",
+    "sounds": "node scripts/make-sounds.mjs",
     "typecheck": "tsc --noEmit",
     "test": "jest --testPathIgnorePatterns '\\.integration\\.'",
     "test:integration": "jest integration"
