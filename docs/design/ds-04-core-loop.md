@@ -157,6 +157,8 @@ No new token.
 
 **Haptics.** `selection` on pick up, select, each place passed (at most one per 100 ms) and each action. `correct` or `wrong` come from the screen, once.
 
+**Departures (FE-04b, 2026-12-20).** As built, ordering has no dashed drop target while a row is dragged, no fade when rows move under Reduce Motion, and no `selection` haptic. Each is a departure the PM accepted; a later ticket may build them.
+
 ### 4.3 Designer decisions
 
 Choices the builders made beyond the plan. **PM** marks one that adds to the spec or departs from it; each is also in §7 where it needs a ruling.

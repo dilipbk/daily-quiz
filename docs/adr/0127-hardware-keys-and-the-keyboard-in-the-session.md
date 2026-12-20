@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-19 |
 | **Ticket** | `FE-04b` (issue #65) |
 | **Requirements** | `QT-05`, `A11Y-09`, `A11Y-11`, `§9.2`; ADR 0021, ADR 0110; DS-04 decisions 13, 19, 32 to 36, 43 |
