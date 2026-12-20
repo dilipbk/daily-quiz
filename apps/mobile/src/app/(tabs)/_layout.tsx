@@ -35,7 +35,6 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="(compete)">
         <NativeTabs.Trigger.Label>{t('tabs.compete')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="trophy" />
-        {/* The system's red badge (the owner's ruling of 2026-12-20, ADR 0133). */}
         <NativeTabs.Trigger.Badge hidden={!badge.text}>{badge.text ?? ''}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(profile)">
