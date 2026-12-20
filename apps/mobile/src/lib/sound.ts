@@ -11,27 +11,31 @@ const sources = { countdown, tick, correct, wrong };
 export type SoundName = keyof typeof sources;
 
 const players = new Map<SoundName, AudioPlayer>();
-let moded = false;
+// Under the player's music, never in place of it; the iOS silent switch silences it (§12.7).
+const setMode = () =>
+  setAudioModeAsync({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }).then(
+    () => true,
+    () => false,
+  );
+let mode = setMode();
 
 function play(name: SoundName) {
-  try {
-    if (!moded) {
-      moded = true;
-      // Under the player's music, never in place of it; the iOS silent switch silences it (§12.7).
-      void setAudioModeAsync({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }).catch(
-        () => undefined,
-      );
+  // A sound waits for the mode, so it never stops other audio; a failed mode is set again.
+  mode = mode.then((set) => set || setMode());
+  void mode.then((set) => {
+    if (!set) return;
+    try {
+      let player = players.get(name);
+      if (!player) {
+        player = createAudioPlayer(sources[name]);
+        players.set(name, player);
+      }
+      void player.seekTo(0).catch(() => undefined);
+      player.play();
+    } catch {
+      // A device that can't play a sound loses nothing: each one is paired with a visible change (A11Y-13).
     }
-    let player = players.get(name);
-    if (!player) {
-      player = createAudioPlayer(sources[name]);
-      players.set(name, player);
-    }
-    void player.seekTo(0).catch(() => undefined);
-    player.play();
-  } catch {
-    // A device that can't play a sound loses nothing: each one is paired with a visible change (A11Y-13).
-  }
+  });
 }
 
 /** DS-03's sound tokens that the session plays. */
