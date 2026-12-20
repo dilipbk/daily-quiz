@@ -26,6 +26,7 @@ export const errorCatalog = {
     title: 'The person who drafted or checked a file cannot review it.',
   },
   quiz_not_completed: { status: 409, title: 'Practice needs a completed play of this quiz.' },
+  username_taken: { status: 409, title: 'Another player has this username.' },
   session_expired: { status: 410, title: 'The session has expired.' },
   payload_too_large: { status: 413, title: 'The request body is too large.' },
   idempotency_key_reused: {
@@ -33,6 +34,7 @@ export const errorCatalog = {
     title: 'This Idempotency-Key was already used with a different request.',
   },
   content_refused: { status: 422, title: 'The content does not pass its checks.' },
+  username_not_allowed: { status: 422, title: 'This username is not allowed.' },
   rate_limited: { status: 429, title: 'Too many requests. Slow down.' },
   internal_error: { status: 500, title: 'Something went wrong on the server.' },
   service_unavailable: { status: 503, title: 'The service is unavailable for the moment.' },

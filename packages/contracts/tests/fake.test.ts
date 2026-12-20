@@ -4,9 +4,28 @@ import { endpointList, endpoints } from '../src/endpoints.ts';
 import { problemSchema } from '../src/errors.ts';
 import { createFakeServer, scenarios } from '../src/fake/index.ts';
 import type { FakeAnswer, Scenario } from '../src/fake/index.ts';
-import { fixtures, guestRequestFixture } from '../src/fixtures/index.ts';
+import {
+  avatarFixture,
+  fixtures,
+  guestRequestFixture,
+  progressQueryFixture,
+  refusedUsernameFixture,
+  takenUsernameFixture,
+} from '../src/fixtures/index.ts';
 
-const { authGuest, getConfig, getMe, getProgress, updateMe } = endpoints;
+const {
+  authGuest,
+  checkUsername,
+  completeSession,
+  createSession,
+  getConfig,
+  getMe,
+  getProfile,
+  getProgress,
+  listChallenges,
+  updateMe,
+  updateProfile,
+} = endpoints;
 
 type Answered = Exclude<FakeAnswer, { offline: true }>;
 
@@ -23,8 +42,16 @@ function signedIn(scenario: Scenario, body: unknown = guestRequestFixture) {
   return { server, token: data?.session.token, playerId: data?.playerId };
 }
 
-const bodyFor = (endpoint: Endpoint) =>
-  fixtures.find(({ endpoint: id, part }) => id === endpoint.id && part === 'body')?.value;
+const partFor = (endpoint: Endpoint, wanted: 'params' | 'query' | 'body') =>
+  fixtures.find(({ endpoint: id, part }) => id === endpoint.id && part === wanted)?.value;
+
+/** The request each endpoint's first fixtures make. */
+const requestFor = (endpoint: Endpoint, token: string | undefined) => ({
+  token,
+  params: partFor(endpoint, 'params') as Record<string, string> | undefined,
+  query: partFor(endpoint, 'query') as Record<string, string | number> | undefined,
+  body: partFor(endpoint, 'body'),
+});
 
 describe('the fake server (§19.6, ADR 0042)', () => {
   it.each(scenarios)(
@@ -33,7 +60,7 @@ describe('the fake server (§19.6, ADR 0042)', () => {
       const { server, token } = signedIn(scenario);
 
       for (const endpoint of endpointList) {
-        const answer = server.handle(endpoint, { token, body: bodyFor(endpoint) });
+        const answer = server.handle(endpoint, requestFor(endpoint, token));
         if ('offline' in answer) {
           expect(scenario).toBe('offline');
         } else if (answer.status === endpoint.success.status) {
@@ -50,7 +77,7 @@ describe('the fake server (§19.6, ADR 0042)', () => {
   it('§19.6: "newPlayer" refuses no endpoint', () => {
     const { server, token } = signedIn('newPlayer');
     for (const endpoint of endpointList) {
-      const { status } = answered(server.handle(endpoint, { token, body: bodyFor(endpoint) }));
+      const { status } = answered(server.handle(endpoint, requestFor(endpoint, token)));
       expect(status, endpoint.id).toBe(endpoint.success.status);
     }
   });
@@ -62,7 +89,7 @@ describe('the fake server (§19.6, ADR 0042)', () => {
   ] as const)('§19.6: "%s" answers with its progress', (scenario, current, status) => {
     const { server, token } = signedIn(scenario);
     const { streak } = getProgress.success.body.parse(
-      answered(server.handle(getProgress, { token })).body,
+      answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
     );
 
     if (current !== undefined) expect(streak.current).toBe(current);
@@ -154,6 +181,206 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     expect(tomorrow).toMatchObject({ date: '2026-12-19' });
     expect(tomorrow.id).not.toBe(today.id);
     expect(sessionOf('2026-12-18').id).toBe(today.id);
+  });
+
+  it('D5-01: answers a Daily 5 for the date asked, carrying its five questions', () => {
+    const { server, token } = signedIn('newPlayer');
+    const sessionOf = (date: string) =>
+      createSession.success.body.parse(
+        answered(server.handle(createSession, { token, body: { source: 'daily_5', date } })).body,
+      );
+    const today = sessionOf('2026-12-18');
+    expect(today).toMatchObject({ source: 'daily_5', date: '2026-12-18', status: 'open' });
+    if (today.source !== 'daily_5') throw new Error('Not a Daily 5.');
+    expect(today.set.questions).toHaveLength(5);
+    expect(sessionOf('2026-12-19').id).not.toBe(today.id);
+    expect(sessionOf('2026-12-18').id).toBe(today.id);
+  });
+
+  it('answers a quiz session for the quiz and the mode asked', () => {
+    const { server, token } = signedIn('newPlayer');
+    const body = { source: 'quiz', quizId: 'quiz-world-capitals', mode: 'standard' };
+    const session = createSession.success.body.parse(
+      answered(server.handle(createSession, { token, body })).body,
+    );
+    expect(session).toMatchObject({
+      source: 'quiz',
+      quizId: 'quiz-world-capitals',
+      mode: 'standard',
+    });
+  });
+
+  it('DLY-06: a completed Global Daily has a rank; a Daily 5, its own five-question summary, and a quiz have none', () => {
+    const { server, token } = signedIn('newPlayer');
+    const completionBody = partFor(completeSession, 'body');
+    const percentileOf = (body: unknown) => {
+      const session = createSession.success.body.parse(
+        answered(server.handle(createSession, { token, body })).body,
+      );
+      const result = completeSession.success.body.parse(
+        answered(
+          server.handle(completeSession, {
+            token,
+            params: { sessionId: session.id },
+            body: completionBody,
+          }),
+        ).body,
+      );
+      expect(result.sessionId).toBe(session.id);
+      return [result.percentile, result.evaluation.score.questionCount];
+    };
+
+    expect(percentileOf({ source: 'global_daily', date: '2026-12-18' })).toEqual([71, 8]);
+    expect(percentileOf({ source: 'daily_5', date: '2026-12-18' })).toEqual([null, 5]);
+    expect(
+      percentileOf({ source: 'quiz', quizId: 'quiz-world-capitals', mode: 'relaxed' })[0],
+    ).toBeNull();
+  });
+
+  it('DLY-06: a Daily 5 completed after the app restarts still has no rank', () => {
+    const before = signedIn('newPlayer');
+    const session = createSession.success.body.parse(
+      answered(
+        before.server.handle(createSession, {
+          token: before.token,
+          body: { source: 'daily_5', date: '2026-12-18' },
+        }),
+      ).body,
+    );
+    // A new fake, as on the app's next launch: the session and the outbox outlive it.
+    const after = signedIn('newPlayer');
+    const result = completeSession.success.body.parse(
+      answered(
+        after.server.handle(completeSession, {
+          token: after.token,
+          params: { sessionId: session.id },
+          body: partFor(completeSession, 'body'),
+        }),
+      ).body,
+    );
+    expect(result).toMatchObject({ sessionId: session.id, percentile: null });
+  });
+
+  it('§19.6: "daily5Played" answers the Daily 5 completed, with its result', () => {
+    const { server, token } = signedIn('daily5Played');
+    const session = createSession.success.body.parse(
+      answered(
+        server.handle(createSession, { token, body: { source: 'daily_5', date: '2026-12-18' } }),
+      ).body,
+    );
+    expect(session).toMatchObject({ status: 'completed', date: '2026-12-18' });
+    expect(session.result).toMatchObject({
+      sessionId: session.id,
+      creditedDate: '2026-12-18',
+      percentile: null,
+      evaluation: { score: { questionCount: 5 } },
+    });
+  });
+
+  it('ONB-07: a new player has the generated name, not chosen, and no avatar', () => {
+    const { server, token } = signedIn('newPlayer');
+    expect(answered(server.handle(getProfile, { token })).body).toMatchObject({
+      usernameChosen: false,
+      avatar: null,
+    });
+  });
+
+  it('§19.6: "hundredDayStreak" has a chosen name and an avatar', () => {
+    const { server, token } = signedIn('hundredDayStreak');
+    expect(answered(server.handle(getProfile, { token })).body).toMatchObject({
+      usernameChosen: true,
+      avatar: avatarFixture,
+    });
+  });
+
+  it('ONB-07, PRF-05: remembers a saved name, now chosen, and a saved avatar', () => {
+    const { server, token } = signedIn('newPlayer');
+    server.handle(updateProfile, { token, body: { username: 'SamR' } });
+    server.handle(updateProfile, { token, body: { avatar: avatarFixture } });
+    expect(answered(server.handle(getProfile, { token })).body).toEqual({
+      username: 'SamR',
+      usernameChosen: true,
+      avatar: avatarFixture,
+    });
+  });
+
+  it('DS-04 1.3: keeping the generated name marks it chosen', () => {
+    const { server, token } = signedIn('newPlayer');
+    const { username } = getProfile.success.body.parse(
+      answered(server.handle(getProfile, { token })).body,
+    );
+    expect(server.handle(updateProfile, { token, body: { username } })).toMatchObject({
+      status: 200,
+      body: { username, usernameChosen: true },
+    });
+  });
+
+  it('ADR 0062: refuses a taken name and a name the filter refuses, and keeps the old one', () => {
+    const { server, token } = signedIn('newPlayer');
+    expect(
+      server.handle(updateProfile, { token, body: { username: takenUsernameFixture } }),
+    ).toMatchObject({
+      status: 409,
+      body: { code: 'username_taken' },
+    });
+    expect(
+      server.handle(updateProfile, { token, body: { username: refusedUsernameFixture } }),
+    ).toMatchObject({
+      status: 422,
+      body: { code: 'username_not_allowed' },
+    });
+    expect(answered(server.handle(getProfile, { token })).body).toMatchObject({
+      usernameChosen: false,
+    });
+  });
+
+  it.each([
+    [takenUsernameFixture, 'taken'],
+    [refusedUsernameFixture, 'not_allowed'],
+    ['SamR', 'available'],
+  ] as const)('DS-05 board 11: the check answers "%s" as %s', (username, result) => {
+    const { server, token } = signedIn('newPlayer');
+    expect(server.handle(checkUsername, { token, query: { username } })).toMatchObject({
+      status: 200,
+      body: { result },
+    });
+  });
+
+  it.each([
+    ['to_play', ['in_progress', 'your_turn']],
+    ['waiting', ['waiting', 'waiting']],
+    ['finished', ['won', 'lost', 'draw', 'expired', 'expired']],
+  ] as const)('CHL-03: "challenges" lists %s', (status, states) => {
+    const { server, token } = signedIn('challenges');
+    const page = listChallenges.success.body.parse(
+      answered(server.handle(listChallenges, { token, query: { status } })).body,
+    );
+    expect(page.items.map((challenge) => challenge.state)).toEqual(states);
+  });
+
+  it('CHL-03: every other scenario has no challenge, so "Your turn" collapses', () => {
+    const { server, token } = signedIn('newPlayer');
+    expect(server.handle(listChallenges, { token, query: { status: 'to_play' } })).toMatchObject({
+      status: 200,
+      body: { items: [], nextCursor: null },
+    });
+  });
+
+  it('refuses a query or params the contract refuses', () => {
+    const { server, token } = signedIn('newPlayer');
+    for (const query of [undefined, { status: 'your_turn' }]) {
+      expect(server.handle(listChallenges, { token, query })).toMatchObject({
+        status: 400,
+        body: { code: 'invalid_request' },
+      });
+    }
+    expect(
+      server.handle(completeSession, {
+        token,
+        params: { sessionId: 'not a valid id' },
+        body: partFor(completeSession, 'body'),
+      }),
+    ).toMatchObject({ status: 400 });
   });
 
   it('remembers the daily goal', () => {

@@ -17,7 +17,19 @@ import {
   quizSchema,
 } from './areas/content.ts';
 import { getGlobalDailySet } from './areas/dailies.ts';
-import { authGuest, getMe, playerSchema, putDevice, updateMe } from './areas/identity.ts';
+import { challengeSchema, listChallenges } from './areas/challenges.ts';
+import {
+  authGuest,
+  avatarSchema,
+  checkUsername,
+  getMe,
+  getProfile,
+  playerSchema,
+  profileSchema,
+  putDevice,
+  updateMe,
+  updateProfile,
+} from './areas/identity.ts';
 import { getProgress, progressSchema } from './areas/progress.ts';
 import {
   completeSession,
@@ -48,6 +60,9 @@ export const endpoints = {
   getMe,
   updateMe,
   putDevice,
+  getProfile,
+  updateProfile,
+  checkUsername,
   getDomains,
   getTopic,
   listQuizzes,
@@ -58,6 +73,7 @@ export const endpoints = {
   createSession,
   completeSession,
   getProgress,
+  listChallenges,
 } as const;
 
 /** The same endpoints as a list, for whatever walks them all. */
@@ -92,4 +108,7 @@ export const sharedSchemas: Readonly<Record<string, z.ZodType>> = {
   Progress: progressSchema,
   SessionEvaluation: sessionEvaluationSchema,
   Session: sessionSchema,
+  Profile: profileSchema,
+  Avatar: avatarSchema,
+  Challenge: challengeSchema,
 };

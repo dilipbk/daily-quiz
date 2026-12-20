@@ -15,6 +15,11 @@ describe('public API', () => {
       'areas',
       'assetOf',
       'audioAssetSchema',
+      'avatarSchema',
+      'challengeCodeSchema',
+      'challengePageSchema',
+      'challengeSchema',
+      'challengesQuerySchema',
       'codeRenderingOf',
       'codeRenderingSchema',
       'codeTokenKinds',
@@ -69,6 +74,7 @@ describe('public API', () => {
       'problemContentType',
       'problemOf',
       'problemSchema',
+      'profileSchema',
       'progressQuerySchema',
       'progressSchema',
       'publishedQuestionSchema',
@@ -96,6 +102,10 @@ describe('public API', () => {
       'topicSchema',
       'unrenderedBlocks',
       'updatePlayerSchema',
+      'updateProfileSchema',
+      'usernameCheckSchema',
+      'usernameQuerySchema',
+      'usernameSchema',
       'utcOffsetMinutesSchema',
     ]);
   });
@@ -105,10 +115,11 @@ describe('public API', () => {
 
     expect(names).toContain('fixtures');
     expect(names.filter((name) => name !== 'fixtures' && !name.endsWith('Fixture'))).toEqual([
+      'challengeFixtures',
       'problemFixtures',
       'questionFixtures',
     ]);
-    expect(names).toHaveLength(40);
+    expect(names).toHaveLength(60);
   });
 
   it('@repo/contracts/openapi exports the generator and nothing else', () => {

@@ -21,6 +21,7 @@ export const areas = [
   'dailies',
   'sessions',
   'progress',
+  'challenges',
   'admin',
 ] as const;
 export type Area = (typeof areas)[number];

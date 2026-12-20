@@ -91,6 +91,7 @@ describe('the OpenAPI document', () => {
       'dailies',
       'sessions',
       'progress',
+      'challenges',
     ]);
   });
 
