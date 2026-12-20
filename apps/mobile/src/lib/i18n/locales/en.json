@@ -135,7 +135,8 @@
       "perDay": "{xp, number} XP a day",
       "option": "{tier}, {perDay}",
       "current": "{option} (your goal)",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "saveFailed": "We couldn’t change your goal. Try again."
     },
     "username": {
       "section": "Your name",
@@ -198,7 +199,7 @@
       "daily": "Your answers are saved. You can continue this quiz until midnight.",
       "dailyClosed": "This quiz closed at midnight. If you leave now, you can’t continue it.",
       "practice": "Your practice answers won’t be saved. Practice doesn’t change your daily score or your streak.",
-      "unranked": "Your answers won’t be saved."
+      "notSaved": "Your answers won’t be saved."
     }
   },
   "session": {

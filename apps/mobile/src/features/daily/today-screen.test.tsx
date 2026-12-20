@@ -17,7 +17,7 @@ import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import { endpoints } from '@repo/contracts';
 import { api, setScenario } from '../../lib/api';
-import { progressStore, queryClient } from '../../lib/api/query-client';
+import { goalStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
@@ -450,7 +450,7 @@ describe('the daily goal (XP-03, DS-04 board 6)', () => {
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
     await wait(20);
-    expect(storage.getString('pendingDailyGoal')).toBeUndefined();
+    expect(goalStore.getString('pendingDailyGoal')).toBeUndefined();
     expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
   });
 });
