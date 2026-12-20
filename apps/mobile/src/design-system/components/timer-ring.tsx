@@ -35,6 +35,8 @@ export interface TimerRingProps {
   /** The player's own limit, so Extended time measures the longer one. */
   limitMs: number;
   paused?: boolean;
+  /** The time left while the clock stands still; undefined while it runs. */
+  stoppedMs?: number;
   factor?: 1.5 | 2;
 }
 
@@ -51,8 +53,43 @@ let parts: ReturnType<typeof makeParts> | undefined;
  * the number and the warning look are UI-thread props of `remaining`. Only a running screen reader
  * makes a render each second, for the spoken value (§10.3).
  */
-export function TimerRing({ remaining, limitMs, paused = false, factor }: TimerRingProps) {
-  const { AnimatedCircle, AnimatedInput } = (parts ??= makeParts());
+/**
+ * The running seconds, as a read-only field the UI thread writes. Only while the clock runs: the field
+ * falls back to its value at mount on a render (iOS) or a layout pass (Android), which the next frame
+ * corrects, but a stopped clock has no next frame.
+ */
+function Seconds({ remaining }: { remaining: SharedValue<number> }) {
+  const { theme } = useUnistyles();
+  const { colors } = theme;
+  const { AnimatedInput } = (parts ??= makeParts());
+  const [mounted] = useState(() => String(Math.ceil(remaining.get() / 1000)));
+  const textProps = useAnimatedProps(
+    () => ({ text: String(Math.ceil(remaining.get() / 1000)) }) as unknown as TextInputProps,
+  );
+  const inkStyle = useAnimatedStyle(() => ({
+    color: remaining.get() <= warnMs ? colors.warningOnFill : colors.textPrimary,
+  }));
+  return (
+    <AnimatedInput
+      editable={false}
+      pointerEvents="none"
+      importantForAccessibility="no"
+      maxFontSizeMultiplier={1.6}
+      defaultValue={mounted}
+      animatedProps={textProps}
+      style={[styles.seconds, inkStyle]}
+    />
+  );
+}
+
+export function TimerRing({
+  remaining,
+  limitMs,
+  paused = false,
+  stoppedMs,
+  factor,
+}: TimerRingProps) {
+  const { AnimatedCircle } = (parts ??= makeParts());
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const { colors } = theme;
@@ -60,7 +97,8 @@ export function TimerRing({ remaining, limitMs, paused = false, factor }: TimerR
   const stepped = useReducedMotion();
   const screenReader = useScreenReader();
 
-  const [seconds, setSeconds] = useState(() => Math.ceil(remaining.get() / 1000));
+  const [runningSeconds, setSeconds] = useState(() => Math.ceil(remaining.get() / 1000));
+  const seconds = stoppedMs === undefined ? runningSeconds : Math.ceil(stoppedMs / 1000);
   useAnimatedReaction(
     () => Math.ceil(remaining.get() / 1000),
     (now, before) => {
@@ -87,9 +125,6 @@ export function TimerRing({ remaining, limitMs, paused = false, factor }: TimerR
     return { strokeWidth: width, stroke: color, strokeDashoffset: circumference * (1 - left) };
   });
   // `text` is not in TextInput's types, but the native field takes it (Reanimated's own pattern).
-  const textProps = useAnimatedProps(
-    () => ({ text: String(Math.ceil(remaining.get() / 1000)) }) as unknown as TextInputProps,
-  );
   const discStyle = useAnimatedStyle(() => {
     const ms = remaining.get();
     const warn = ms <= warnMs && !paused;
@@ -100,9 +135,6 @@ export function TimerRing({ remaining, limitMs, paused = false, factor }: TimerR
       transform: [{ scale: 1 + 0.08 * pulse }],
     };
   });
-  const inkStyle = useAnimatedStyle(() => ({
-    color: remaining.get() <= warnMs && !paused ? colors.warningOnFill : colors.textPrimary,
-  }));
 
   const left = t('a11y.session.timer.left', { n: seconds });
   const text =
@@ -148,15 +180,16 @@ export function TimerRing({ remaining, limitMs, paused = false, factor }: TimerR
         <Animated.View style={[styles.disc(side * 0.6), discStyle]} />
         {paused ? (
           <Icon name="pause" color={colors.textSecondary} size={side * 0.4} />
+        ) : stoppedMs === undefined ? (
+          <Seconds remaining={remaining} />
         ) : (
-          <AnimatedInput
+          <TextInput
             editable={false}
             pointerEvents="none"
             importantForAccessibility="no"
             maxFontSizeMultiplier={1.6}
-            defaultValue={String(seconds)}
-            animatedProps={textProps}
-            style={[styles.seconds, inkStyle]}
+            value={String(seconds)}
+            style={[styles.seconds, styles.stopped(stoppedMs <= warnMs)]}
           />
         )}
       </View>
@@ -184,6 +217,9 @@ const styles = StyleSheet.create((theme) => ({
     height: diameter,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.colors.warningFill,
+  }),
+  stopped: (warn: boolean) => ({
+    color: warn ? theme.colors.warningOnFill : theme.colors.textPrimary,
   }),
   seconds: {
     padding: 0,

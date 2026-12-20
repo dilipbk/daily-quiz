@@ -23,6 +23,12 @@ function Ring({ ms, ...props }: { ms: number } & Partial<Parameters<typeof Timer
 const value = () => screen.getByRole('timer').props.accessibilityValue as { text: string };
 
 describe('TimerRing (A11Y-04, PLAY-03)', () => {
+  it('shows and says the seconds left once the clock stops (§10.3)', async () => {
+    await render(<Ring ms={20_000} stoppedMs={16_200} />);
+    expect(screen.getByDisplayValue('17')).toBeTruthy();
+    expect(value().text).toBe('17 seconds left');
+  });
+
   it('is one timer named Timer, valued in words', async () => {
     await render(<Ring ms={12_000} />);
     expect(screen.getByRole('timer', { name: 'Timer' })).toBeTruthy();

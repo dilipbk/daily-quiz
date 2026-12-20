@@ -26,7 +26,13 @@ import { timerFactor, type TimerSetting } from '../../lib/timer-setting';
 import { rendererOf } from '../../question-types';
 import { Intro } from './intro';
 import { SessionHeader } from './session-header';
-import { limitOf, pointsOf, sessionMachine, type GivenAnswer } from './session-machine';
+import {
+  limitOf,
+  pointsOf,
+  remainingOf,
+  sessionMachine,
+  type GivenAnswer,
+} from './session-machine';
 import { useClock } from './use-clock';
 
 interface QuestionScreenProps {
@@ -78,6 +84,12 @@ export function QuestionScreen({
   const answers = useSelector(actor, ({ context }) => context.answers);
   const remaining = useClock(actor);
   const waiting = useSelector(actor, (snapshot) => snapshot.matches({ presenting: 'waiting' }));
+  // Changes only as the clock stops or starts, never per tick.
+  const stoppedMs = useSelector(actor, (snapshot) =>
+    snapshot.matches({ presenting: 'running' })
+      ? undefined
+      : (remainingOf(snapshot.context) ?? undefined),
+  );
 
   // This question's pictures and the next one's, fetched while this one shows (§10.7). The clock
   // waits for this one's (DS-04 ruling 7).
@@ -133,6 +145,7 @@ export function QuestionScreen({
               limitMs,
               factor: factor === 1.5 || factor === 2 ? factor : undefined,
               paused: waiting,
+              stoppedMs,
             }
       }
       points={pointsOf(shown, questions, scoring)}

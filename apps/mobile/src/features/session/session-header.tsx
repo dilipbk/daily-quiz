@@ -13,7 +13,13 @@ interface SessionHeaderProps {
   marks: readonly ('correct' | 'incorrect')[];
   domain: string;
   /** Absent with the Untimed setting: no ring and no bar (DS-03 9.4). */
-  clock?: { remaining: SharedValue<number>; limitMs: number; factor?: 1.5 | 2; paused?: boolean };
+  clock?: {
+    remaining: SharedValue<number>;
+    limitMs: number;
+    factor?: 1.5 | 2;
+    paused?: boolean;
+    stoppedMs?: number;
+  };
   points: number;
 }
 
