@@ -9,7 +9,8 @@ import { goalTiers, type GoalPickerProps } from './goal-tiers';
 export function GoalPicker({ visible, tier, targets, onPick, onClose }: GoalPickerProps) {
   const { t } = useTranslation();
   return (
-    <Host matchContents>
+    // Out of the section's flow: the anchor is blank, and in flow it adds a gap under the card.
+    <Host matchContents style={{ position: 'absolute' }}>
       <ConfirmationDialog
         title={t('today.goal.title')}
         titleVisibility="visible"
