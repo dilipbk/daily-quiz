@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints } from '@repo/contracts';
 import { focusManager, onlineManager } from '@tanstack/react-query';
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, renderHook } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
@@ -18,6 +18,7 @@ import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
 import { keyEvents, pressKey } from '../../../test-support/keys';
+import { useFinished } from './finished';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -77,6 +78,22 @@ async function launch(initialUrl = '/') {
   await wait(20);
   await wait(20);
 }
+
+/** A right answer to each of the daily's eight questions, in order. */
+const answers = [
+  () => tap('Pacific Ocean'),
+  () => tap('True'),
+  () => tap(/^Picture 2/),
+  () => type('7'),
+  () => tap('5'),
+  async () => {
+    for (let step = 0; step < 3; step += 1) await moveRow('The Berlin Wall', 'moveDown');
+    await moveRow('The Second World War', 'moveUp');
+    await tap('Check answer');
+  },
+  () => type('Gabriel García Márquez'),
+  () => tap('Tungsten'),
+];
 
 async function openQuiz() {
   await launch();
@@ -207,20 +224,6 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('opens the result of a finished daily, never its questions again (DLY-04)', async () => {
     await openQuiz();
-    const answers = [
-      () => tap('Pacific Ocean'),
-      () => tap('True'),
-      () => tap(/^Picture 2/),
-      () => type('7'),
-      () => tap('5'),
-      async () => {
-        for (let step = 0; step < 3; step += 1) await moveRow('The Berlin Wall', 'moveDown');
-        await moveRow('The Second World War', 'moveUp');
-        await tap('Check answer');
-      },
-      () => type('Gabriel García Márquez'),
-      () => tap('Tungsten'),
-    ];
     for (const [at, answer] of answers.entries()) {
       await answer();
       await wait(750);
@@ -234,6 +237,29 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     expect(
       screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
     ).toBeTruthy();
+  });
+
+  it('times the whole quiz, and credits the day it was finished on (STK-03)', async () => {
+    const today = new Date().toLocaleDateString('sv');
+    await openQuiz();
+    for (const [at, answer] of answers.entries()) {
+      await wait(10_000);
+      await answer();
+      await wait(750);
+      // Midnight passes between two questions.
+      if (at === 4) {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        jest.setSystemTime(tomorrow);
+      }
+      await tap(at === answers.length - 1 ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    // Eight questions of about 10 seconds each, not the first one's 10.
+    expect(screen.getByLabelText(/^Time, 1 minute, 2\d seconds$/)).toBeTruthy();
+    const tomorrow = new Date().toLocaleDateString('sv');
+    const [kept] = (await renderHook(useFinished)).result.current;
+    expect(kept).toMatchObject({ date: today, creditedDate: tomorrow, domain: 'geography' });
   });
 
   it('shows the result in words on the tiles, and takes no second answer (A11Y-05)', async () => {

@@ -163,6 +163,9 @@ export function nextMilestone(
  * The streak once a completion credited to `creditedDate` counts, before the server has said so
  * (STK-02): the server's count, plus one when that date is later than the last one it counted.
  * Dates are `YYYY-MM-DD`, as the contracts carry them, so they compare as strings.
+ *
+ * shortcut: after a missed day (progress cached offline) this still adds one where the server may
+ * restart at 1; it ends once a sent result brings the server's count back.
  */
 export function optimisticStreak(
   streak: { current: number; lastCreditedDate: string | null },

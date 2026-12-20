@@ -13,7 +13,7 @@ import { StreakFlame } from './streak-flame';
 import { Text } from './text';
 
 /** Under this share right, the mascot stays calm instead of cheering. */
-export const cheerFrom = 0.5;
+const cheerFrom = 0.5;
 
 function Row({
   icon,
