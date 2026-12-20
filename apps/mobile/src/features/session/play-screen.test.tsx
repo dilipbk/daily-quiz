@@ -13,13 +13,13 @@ import { KeyboardController } from 'react-native-keyboard-controller';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import PlayRoute from '../../app/play/[sessionId]';
 import { api, setScenario } from '../../lib/api';
-import { progressStore, queryClient, resultStore } from '../../lib/api/query-client';
+import { outboxStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
 import { keyEvents, pressKey } from '../../../test-support/keys';
-import * as finished from './finished';
-import { useFinished } from './finished';
+import { useFinished } from '../sync';
+import * as send from '../sync/send';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -38,7 +38,7 @@ const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-const saveFinished = jest.spyOn(finished, 'saveFinished');
+const enqueue = jest.spyOn(send, 'enqueue');
 /** Presses a button of the alert last shown. */
 const choose = (text: string) =>
   act(() => {
@@ -696,6 +696,10 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
       screen.getByRole('header', { name: 'Global Daily. 8 of 8. 100% correct.' }),
     ).toBeTruthy();
     expect(progressStore.getAllKeys()).toEqual([]);
+    const { completion } = JSON.parse(outboxStore.getString(`session-${today()}`) ?? '{}') as {
+      completion: { startedAt: string };
+    };
+    expect(completion.startedAt).toBe(new Date(startedAt).toISOString());
   });
 
   it('leaves a daily that closed at midnight for good, after saying so (DS-04 15.4, ruling 14)', async () => {
@@ -751,6 +755,9 @@ describe('a saved progress that no longer fits the set', () => {
   });
 });
 
+/** Every outbox record, as written. */
+const outbox = () => outboxStore.getAllKeys().map((key) => outboxStore.getString(key));
+
 describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
   it('does not play a daily not finished here', async () => {
     await launch();
@@ -772,9 +779,9 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
       await wait(300);
     }
     await tap('Back to Today');
-    const kept = resultStore.getString('dailies');
-    expect(saveFinished).toHaveBeenCalledTimes(1);
-    saveFinished.mockClear();
+    const kept = outbox();
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    enqueue.mockClear();
     await act(() => {
       router.navigate(`/play/session-${today()}?replay=1`);
     });
@@ -800,8 +807,8 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
     }
     expect(screen.getByRole('header', { name: 'Global Daily. 7 of 8. 88% correct.' })).toBeTruthy();
     expect(progressStore.getAllKeys()).toEqual([]);
-    expect(resultStore.getString('dailies')).toBe(kept);
-    expect(saveFinished).not.toHaveBeenCalled();
+    expect(outbox()).toEqual(kept);
+    expect(enqueue).not.toHaveBeenCalled();
     await tap('Back to Today');
     await act(() => {
       router.navigate(`/play/session-${today()}`);
@@ -827,7 +834,7 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
     await choose('Leave quiz');
     expect(screen).toHavePathname('/');
     expect(progressStore.getAllKeys()).toEqual([]);
-    expect(resultStore.getString('dailies')).toBe(kept);
-    expect(saveFinished).not.toHaveBeenCalled();
+    expect(outbox()).toEqual(kept);
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });

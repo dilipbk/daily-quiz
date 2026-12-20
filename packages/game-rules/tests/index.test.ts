@@ -22,6 +22,7 @@ describe('@repo/game-rules', () => {
       'localDateOrOffset',
       'nextDateAt',
       'nextMilestone',
+      'optimisticProgress',
       'optimisticStreak',
       'optimisticXp',
       'parseLocalDate',

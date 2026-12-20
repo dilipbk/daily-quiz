@@ -7,8 +7,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useMMKVString } from 'react-native-mmkv';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { api, scenarios, setScenario } from '../../lib/api';
-import { cacheStore, clearPlayerData, clearQueries } from '../../lib/api/query-client';
+import { api, fakeArrivals, scenarios, setScenario } from '../../lib/api';
+import { cacheStore, clearPlayerData, clearQueries, keptStore } from '../../lib/api/query-client';
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
@@ -17,7 +17,7 @@ import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
 import { timerSettingKey, timerSettings } from '../../lib/timer-setting';
-import { useFinished } from '../session';
+import { useFinished } from '../sync';
 import { runHermesChecks, type CheckResult } from './checks';
 
 interface ChoiceProps {
@@ -69,6 +69,40 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 const signIn = () => api.ensureGuest().catch(() => undefined);
 
 const flagNames = Object.keys(flagDefaults) as FlagName[];
+
+const countOf = (values: readonly string[]) => new Set(values).size;
+
+/** The outbox and what reached the fake, to check one key per completion when the app is killed mid-send. */
+function OutboxSync() {
+  const { t } = useTranslation();
+  const finished = useFinished();
+  const kept = keptStore.getAllKeys().sort();
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t('dev.sync')}
+      </Text>
+      <Text style={styles.detail}>
+        {kept.length > 0 ? t('dev.keptDates', { dates: kept.join(', ') }) : t('dev.noKept')}
+      </Text>
+      {finished.map(({ sessionId, sync, sending }) => {
+        const arrivals = fakeArrivals(sessionId);
+        return (
+          <Text key={sessionId} selectable style={styles.detail}>
+            {t('dev.outboxRecord', {
+              sessionId,
+              state: sending ? `${sync}, sending` : sync,
+              arrivals: arrivals.length,
+              keys: countOf(arrivals.map(({ key }) => key)),
+              bodies: countOf(arrivals.map(({ bodyHash }) => bodyHash)),
+              launches: countOf(arrivals.map(({ launchId }) => launchId)),
+            })}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
 
 /** The developer menu. Never reachable in production: see the route's layout. */
 export function DevScreen() {
@@ -203,6 +237,7 @@ export function DevScreen() {
               <Action label={t('dev.clearCache')} onPress={clearQueries} />
             </View>
           </View>
+          <OutboxSync />
         </>
       )}
 

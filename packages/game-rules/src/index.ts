@@ -26,6 +26,7 @@ export {
   type StreakStatus,
 } from './streak.ts';
 export { cappedPendingXp, optimisticXp, sessionXp, type PendingXp } from './xp.ts';
+export { optimisticProgress } from './optimistic-progress.ts';
 export {
   levelForXp,
   levelProgress,

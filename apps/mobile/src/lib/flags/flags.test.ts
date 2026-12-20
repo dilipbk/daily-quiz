@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { gameRulesFixture } from '@repo/contracts/fixtures';
+
 import { env } from '../env';
 import { reportError } from '../reporter';
 import { storage } from '../storage';
@@ -103,6 +105,21 @@ describe('flags from GET /config (§18.6, ADR 0047)', () => {
     fetchMock.mockResolvedValueOnce(answer({ explore: true }, { tunables: { fromTheFuture: 1 } }));
     await refreshFlags();
     expect(getFlag('explore')).toBe(true);
+  });
+
+  it('keeps the game rules it can read, for the offline XP cap (XP-04)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer({ explore: true }, { tunables: { gameRules: gameRulesFixture } }),
+    );
+    await refreshFlags();
+    expect(JSON.parse(storage.getString('gameRules') ?? '')).toEqual(gameRulesFixture);
+    // Rules this build can't read leave the last good ones, and the flags still apply.
+    fetchMock.mockResolvedValueOnce(
+      answer({ explore: false }, { tunables: { gameRules: { xp: 'more' } } }),
+    );
+    await refreshFlags();
+    expect(getFlag('explore')).toBe(false);
+    expect(JSON.parse(storage.getString('gameRules') ?? '')).toEqual(gameRulesFixture);
   });
 
   it('keeps the last good flags and reports when the core does not parse', async () => {

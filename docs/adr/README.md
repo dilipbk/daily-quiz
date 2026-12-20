@@ -315,3 +315,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0129 | The session machine owns each deadline, one delayed transition per moment, and the UI thread draws the clock from a shared value, so no tick renders React; `loading` and `error` stay with the query; a question with pictures holds its clock up to 5 s; saved progress is our own record, restored paused; one `paused` state for every pause; practice saves nothing |
+
+## The outbox and kept dailies (FE-07)
+
+| ADR | Decision |
+|---|---|
+| 0130 | A completion waits in the outbox under one key made once, sent on launch, reconnection and return, never dropped while waiting; a daily is kept per date outside the query cache and prefetched at a random time; the fake keeps a ledger of each arrival |

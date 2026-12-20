@@ -1,3 +1,4 @@
+import { sessionXp } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -6,13 +7,13 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
-import { deviceToday } from '../../lib/local-day';
 import { useTimerSetting } from '../../lib/timer-setting';
-import { saveFinished, useFinished, type FinishedDaily } from './finished';
+import { deviceToday } from '../../lib/local-day';
+import { completionOf, enqueue, gameRules, useFinished, type FinishedDaily } from '../sync';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
-import { ResultScreen } from './result-screen';
+import { ResultScreen, type PracticeResult } from './result-screen';
 import { regraded, type GivenAnswer } from './session-machine';
 import { dropProgress, readProgress, saveProgress } from './session-progress';
 
@@ -29,7 +30,7 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
   const [saved] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
   const [mountedAt] = useState(Date.now);
   // Practice's result lives here, and is gone once it closes.
-  const [practiced, setPracticed] = useState<FinishedDaily>();
+  const [practiced, setPracticed] = useState<PracticeResult>();
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
   const [timer] = useState(saved?.timer ?? setting);
@@ -66,14 +67,35 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
     );
   }
   if (practiced) return <ResultScreen daily={practiced} onLeave={onLeave} />;
-  const resultOf = (answers: readonly GivenAnswer[]): FinishedDaily => ({
-    sessionId: session.id,
-    date: session.date,
-    creditedDate: practiceOf?.creditedDate ?? deviceToday(),
-    domain: first.domain,
-    marks: answers.map(({ grade }) => grade.status === 'correct'),
-    elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
-  });
+  const startedAt = restored?.startedAt ?? mountedAt;
+  const finish = (answers: readonly GivenAnswer[]) => {
+    const marks = answers.map(({ grade }) => grade.status === 'correct');
+    const elapsedMs = answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0);
+    if (practiceOf) {
+      setPracticed({ marks, elapsedMs });
+      return;
+    }
+    const { completion, creditedDate } = completionOf(answers, startedAt);
+    enqueue({
+      sessionId: session.id,
+      completion,
+      date: session.date,
+      creditedDate,
+      domain: first.domain,
+      marks,
+      elapsedMs,
+      xp: sessionXp(
+        {
+          source: 'global_daily',
+          mode: 'standard',
+          correctAnswers: marks.filter(Boolean).length,
+          totalQuestions: answers.length,
+        },
+        gameRules(),
+      ),
+    });
+    dropProgress(session.id);
+  };
   // A daily left on screen past its midnight can be finished, but not resumed.
   const closed = () => deviceToday() !== session.date;
   return (
@@ -102,20 +124,13 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
                 v: 1,
                 sessionId: session.id,
                 date: session.date,
-                startedAt: restored?.startedAt ?? mountedAt,
+                startedAt,
                 ...progress,
                 savedAt: Date.now(),
               });
             }
       }
-      onFinish={(answers) => {
-        if (practiceOf) {
-          setPracticed(resultOf(answers));
-          return;
-        }
-        saveFinished(resultOf(answers));
-        dropProgress(session.id);
-      }}
+      onFinish={finish}
     />
   );
 }

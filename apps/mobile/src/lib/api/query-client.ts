@@ -22,16 +22,36 @@ export const queryClient = new QueryClient({
 /** The persisted `queries`, the `playerId` they belong to, and how many `clears` there were. */
 export const cacheStore = createStore('query-cache');
 
-/** The player's finished results, kept until they are sent. It survives a cleared cache. */
-export const resultStore = createStore('results');
+/** The player's finished sessions, until they are sent and their date is over (OFF-03). */
+export const outboxStore = createStore('outbox');
+
+/** Today's and tomorrow's dailies, kept as their sessions for offline play (OFF-01). */
+export const keptStore = createStore('kept');
 
 /** Each unfinished session's saved progress, by session id (§10.6). */
 export const progressStore = createStore('sessions');
 
-// Key by key, so the screens reading a key hear of it, which `clearAll` doesn't tell them.
-const clearProgress = () => {
-  for (const key of progressStore.getAllKeys()) progressStore.remove(key);
-};
+/** The player's own data that a cleared cache keeps and a change of player does not. */
+function clearPlayerStores() {
+  // Key by key: `clearAll` tells the stores' readers nothing.
+  for (const store of [outboxStore, keptStore, progressStore]) {
+    for (const key of store.getAllKeys()) store.remove(key);
+  }
+}
+
+/** Records the server has not answered yet. */
+const unsent = () =>
+  outboxStore.getAllKeys().filter((key) => {
+    try {
+      const { result, refusal } = JSON.parse(outboxStore.getString(key) ?? '') as {
+        result?: unknown;
+        refusal?: unknown;
+      };
+      return result === undefined && refusal === undefined;
+    } catch {
+      return true;
+    }
+  }).length;
 
 // The shape of an answer can change with the JavaScript bundle, so each bundle starts empty.
 const bundle = Updates.updateId ?? Application.nativeBuildVersion ?? '';
@@ -102,10 +122,15 @@ export function keepPlayer(playerId: string) {
   const kept = cacheStore.getString('playerId');
   if (kept === playerId) return;
   if (kept !== undefined) {
-    reportError(new Error('The device plays as another player than the one it kept.'));
+    // The old player's credential is gone (ADR 0122 d5), so their unsent results can't be sent.
+    const count = unsent();
+    reportError(
+      new Error(
+        `The device plays as another player than the one it kept; ${String(count)} result${count === 1 ? '' : 's'} not yet sent dropped.`,
+      ),
+    );
     clearQueries();
-    resultStore.clearAll();
-    clearProgress();
+    clearPlayerStores();
   }
   cacheStore.set('playerId', playerId);
 }
@@ -113,7 +138,6 @@ export function keepPlayer(playerId: string) {
 /** For a change of player that someone asked for: sign-out, account deletion, another scenario. */
 export function clearPlayerData() {
   clearQueries();
-  resultStore.clearAll();
-  clearProgress();
+  clearPlayerStores();
   cacheStore.remove('playerId');
 }
