@@ -10,7 +10,7 @@ import { domainOf } from '../../lib/domains';
 import type { OpenSession } from './open-sessions';
 import { quizQuery } from './queries';
 
-function ContinueCard({ session, primary }: { session: OpenSession; primary: boolean }) {
+function ContinueCard({ session, holdsPrimary }: { session: OpenSession; holdsPrimary: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useUnistyles().theme;
@@ -25,11 +25,11 @@ function ContinueCard({ session, primary }: { session: OpenSession; primary: boo
     <ModuleCard
       title={title}
       meta={t('today.continue.meta', words)}
-      label={t(primary ? 'today.continue.words' : 'today.continue.label', words)}
+      label={t(holdsPrimary ? 'today.continue.words' : 'today.continue.label', words)}
       art={<Icon name={icon} color={colors.textPrimary} size={size} />}
       tag={t('today.continue.tag')}
       trailing="play"
-      primary={primary ? t('today.continue.action', words) : undefined}
+      primary={holdsPrimary ? t('today.continue.action', words) : undefined}
       onPress={() => {
         router.navigate(`/play/${session.sessionId}`);
       }}
@@ -40,10 +40,10 @@ function ContinueCard({ session, primary }: { session: OpenSession; primary: boo
 /** "Pick up where you left off" (PLAY-07, §9.1 item 6): sessions left midway, still open. */
 export function PickUp({
   sessions,
-  primary,
+  holdsPrimary,
 }: {
   sessions: readonly OpenSession[];
-  primary: boolean;
+  holdsPrimary: boolean;
 }) {
   const { t } = useTranslation();
   if (sessions.length === 0) return null;
@@ -53,7 +53,11 @@ export function PickUp({
         {t('today.continue.title')}
       </Text>
       {sessions.map((session, index) => (
-        <ContinueCard key={session.sessionId} session={session} primary={primary && index === 0} />
+        <ContinueCard
+          key={session.sessionId}
+          session={session}
+          holdsPrimary={holdsPrimary && index === 0}
+        />
       ))}
     </View>
   );

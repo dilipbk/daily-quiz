@@ -82,7 +82,6 @@ it('A11Y-03: at the largest text its primary sits directly under the title (4.1d
       onPress={() => undefined}
     />,
   );
-  const words = screen.toJSON() as unknown;
   const order: string[] = [];
   const walk = (node: unknown) => {
     if (typeof node === 'string') order.push(node);
@@ -90,6 +89,6 @@ it('A11Y-03: at the largest text its primary sits directly under the title (4.1d
     if (node && typeof node === 'object' && 'children' in node)
       walk((node as { children: unknown }).children);
   };
-  walk(words);
+  walk(screen.toJSON());
   expect(order.filter((word) => ['T', 'Play', 'M'].includes(word))).toEqual(['T', 'Play', 'M']);
 });

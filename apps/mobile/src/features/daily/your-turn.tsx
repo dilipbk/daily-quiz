@@ -24,12 +24,12 @@ import type { OpenSession } from './open-sessions';
 function ChallengeCard({
   challenge,
   saved,
-  primary,
+  holdsPrimary,
 }: {
   challenge: Challenge;
   /** Its session left midway on this device: the server never knows the count (ADR 0131 d3). */
   saved?: OpenSession;
-  primary: boolean;
+  holdsPrimary: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -52,15 +52,15 @@ function ChallengeCard({
       title={title}
       meta={t('today.turn.meta', { domain, detail, ends })}
       label={
-        primary
+        holdsPrimary
           ? t('today.turn.words', { title, domain, detail, ends })
           : t('today.turn.label', { action, domain, detail, ends })
       }
       art={<Avatar username={name} />}
       tag={t(playing ? 'today.turn.inProgress' : 'today.turn.title')}
       trailing="play"
-      primary={primary ? action : undefined}
-      // shortcut: FE-17 plays a challenge; until then its tap opens Compete (PM ruling Q5).
+      primary={holdsPrimary ? action : undefined}
+      // shortcut: Today can't play a challenge yet, so the tap opens Compete; play it once it can.
       onPress={() => {
         router.navigate('/compete');
       }}
@@ -108,11 +108,11 @@ function TurnRow({ count, open, onPress }: { count: number; open: boolean; onPre
 export function YourTurn({
   challenges,
   sessions,
-  primary,
+  holdsPrimary,
 }: {
   challenges: readonly Challenge[];
   sessions: readonly OpenSession[];
-  primary: boolean;
+  holdsPrimary: boolean;
 }) {
   const { t } = useTranslation();
   const large = useLargeText();
@@ -128,10 +128,10 @@ export function YourTurn({
           ? sessions.find(({ quizId }) => quizId === challenge.quiz.id)
           : undefined
       }
-      primary={primary && index === 0}
+      holdsPrimary={holdsPrimary && index === 0}
     />
   ));
-  if (large && !primary)
+  if (large && !holdsPrimary)
     return (
       <View style={styles.section}>
         <TurnRow

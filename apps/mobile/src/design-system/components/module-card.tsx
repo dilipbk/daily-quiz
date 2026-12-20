@@ -51,14 +51,34 @@ export function ModuleCard({
 }: ModuleCardProps) {
   const { colors } = useUnistyles().theme;
   const large = useLargeText();
+  const metaText = (
+    <Text variant="callout" color={colors.textSecondary} style={styles.meta}>
+      {meta}
+    </Text>
+  );
+  const artView = art !== undefined && !large && (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.art}
+    >
+      {art}
+    </View>
+  );
+  const words = (
+    <View style={styles.words}>
+      {tag !== undefined && (
+        <View style={styles.tag}>
+          <StatusTag label={tag} />
+        </View>
+      )}
+      <Text variant="headline">{title}</Text>
+      {metaText}
+    </View>
+  );
   if (primary !== undefined && onPress) {
     const button = (
       <Button label={primary} icon="play" variant="primary" size="L" onPress={onPress} />
-    );
-    const metaText = (
-      <Text variant="callout" color={colors.textSecondary} style={styles.meta}>
-        {meta}
-      </Text>
     );
     if (large)
       return (
@@ -75,16 +95,8 @@ export function ModuleCard({
     return (
       <View style={[styles.card, styles.section]}>
         <View accessible accessibilityLabel={label} style={styles.row}>
-          {art !== undefined && <View style={styles.art}>{art}</View>}
-          <View style={styles.words}>
-            {tag !== undefined && (
-              <View style={styles.tag}>
-                <StatusTag label={tag} />
-              </View>
-            )}
-            <Text variant="headline">{title}</Text>
-            {metaText}
-          </View>
+          {artView}
+          {words}
         </View>
         {button}
       </View>
@@ -92,26 +104,8 @@ export function ModuleCard({
   }
   const body = (
     <>
-      {art !== undefined && !large && (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.art}
-        >
-          {art}
-        </View>
-      )}
-      <View style={styles.words}>
-        {tag !== undefined && (
-          <View style={styles.tag}>
-            <StatusTag label={tag} />
-          </View>
-        )}
-        <Text variant="headline">{title}</Text>
-        <Text variant="callout" color={colors.textSecondary} style={styles.meta}>
-          {meta}
-        </Text>
-      </View>
+      {artView}
+      {words}
       {trailing && <Trailing kind={trailing} />}
     </>
   );

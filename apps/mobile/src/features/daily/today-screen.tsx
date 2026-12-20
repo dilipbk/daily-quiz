@@ -210,7 +210,7 @@ export function TodayScreen() {
   const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !daily);
   const moreRef = useRef<HostInstance>(null);
   const challenges = useQuery(challengesQuery('to_play')).data?.items ?? [];
-  // shortcut: a challenge's session is told by its quiz until FE-17 links the two.
+  // shortcut: a challenge's session is told by its quiz until a challenge names its session.
   const isChallenge = (quizId?: string) => challenges.some(({ quiz }) => quiz.id === quizId);
   const sessions = useOpenSessions();
   const continuing = sessions.filter(({ quizId }) => !isChallenge(quizId));
@@ -245,7 +245,9 @@ export function TodayScreen() {
       >
         <OfflineNotice />
         <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
-        {!slow && <YourTurn challenges={turn} sessions={sessions} primary={primary === 'turn'} />}
+        {!slow && (
+          <YourTurn challenges={turn} sessions={sessions} holdsPrimary={primary === 'turn'} />
+        )}
         {card}
         {!slow && (
           <>
@@ -255,7 +257,7 @@ export function TodayScreen() {
               }}
             />
             <MoreForToday date={date} headingRef={moreRef} />
-            <PickUp sessions={continuing} primary={primary === 'continue'} />
+            <PickUp sessions={continuing} holdsPrimary={primary === 'continue'} />
           </>
         )}
       </ScrollView>
