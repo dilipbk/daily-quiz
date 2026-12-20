@@ -4,6 +4,8 @@ import {
   StatusTag,
   StreakFlame,
 } from '../../../design-system/components';
+import { useUnistyles } from 'react-native-unistyles';
+
 import { noop, type GalleryEntry } from '../entry';
 
 const domains = [
@@ -21,6 +23,26 @@ const marks = [true, true, false, true, true, true, false, true];
 export const dailyCardEntry: GalleryEntry = {
   available: () => <DailyCard state="available" domains={domains} onPlay={noop} />,
   completed: () => <DailyCard state="completed" domain="science" marks={marks} streak={13} />,
+  'in progress': () => (
+    <DailyCard
+      state="progress"
+      domain="science"
+      at={3}
+      total={8}
+      marks={[true, false]}
+      onContinue={noop}
+    />
+  ),
+  'in progress, on the last question': () => (
+    <DailyCard
+      state="progress"
+      domain="history"
+      at={8}
+      total={8}
+      marks={marks.slice(0, 7)}
+      onContinue={noop}
+    />
+  ),
   'completed, streak not known': () => (
     <DailyCard state="completed" domain="geography" marks={[false, true, false]} />
   ),
@@ -61,6 +83,12 @@ export const streakFlameEntry: GalleryEntry = {
   frozen: () => <StreakFlame state="frozen" />,
 };
 
+function OutlinedTag() {
+  const { theme } = useUnistyles();
+  return <StatusTag label="In progress" color={theme.colors.textPrimary} />;
+}
+
 export const statusTagEntry: GalleryEntry = {
   'neutral, with a mark': () => <StatusTag icon="snow" label="Frozen" />,
+  'outlined in a colour': () => <OutlinedTag />,
 };

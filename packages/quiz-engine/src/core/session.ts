@@ -8,6 +8,9 @@ import type { ScoreTiming, ScoringConfig, SessionScore } from './scoring.ts';
 // and what the server runs to re-grade a completion against the session's snapshot (roadmap §4.3).
 // Both must be handed the values the session started with, or the two results can differ.
 
+/** This engine's version, sent with each completion. Raise it when a grade or a score can change. */
+export const engineVersion = 1;
+
 export interface SessionItem {
   readonly question: { readonly type: string; readonly payload: unknown; readonly key: unknown };
   /** As the device sent it: untrusted, and `null` when the question timed out. */

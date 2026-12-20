@@ -1,3 +1,4 @@
+import { sessionXp } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -6,20 +7,33 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
-import { deviceToday } from '../../lib/local-day';
 import { useTimerSetting } from '../../lib/timer-setting';
-import { saveFinished, useFinished } from './finished';
+import { deviceToday } from '../../lib/local-day';
+import { completionOf, enqueue, gameRules, useFinished, type FinishedDaily } from '../sync';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
-import { ResultScreen } from './result-screen';
-import type { GivenAnswer } from './session-machine';
+import { ResultScreen, type PracticeResult } from './result-screen';
+import { regraded, type GivenAnswer } from './session-machine';
+import { dropProgress, readProgress, saveProgress } from './session-progress';
 
-function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
+interface PlayProps {
+  session: GlobalDailySession;
+  /** The finished daily this replays for practice: nothing is saved or sent (ADR 0125). */
+  practiceOf?: FinishedDaily;
+  onLeave: () => void;
+}
+
+function Play({ session, practiceOf, onLeave }: PlayProps) {
+  const { t } = useTranslation();
   const query = useQuery(globalDailySetQuery(session));
+  const [saved] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
+  const [mountedAt] = useState(Date.now);
+  // Practice's result lives here, and is gone once it closes.
+  const [practiced, setPracticed] = useState<PracticeResult>();
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
-  const [timer] = useState(setting);
+  const [timer] = useState(saved?.timer ?? setting);
   // Held, as the session is, so a dropped cache doesn't restart the quiz.
   const [set, setSet] = useState(query.data);
   if (!set && query.data) setSet(query.data);
@@ -31,6 +45,14 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
     );
   }
   const { questions } = set;
+  // A record that no longer fits the set starts the quiz again, and the first save replaces it.
+  const restored =
+    saved &&
+    saved.index < questions.length &&
+    regraded(questions, set.rules.tunables, saved.answers).length ===
+      saved.index + (saved.phase === 'explaining' ? 1 : 0)
+      ? saved
+      : undefined;
   const [first] = questions;
   if (!first) {
     return (
@@ -44,23 +66,70 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
+  if (practiced) return <ResultScreen daily={practiced} onLeave={onLeave} />;
+  const startedAt = restored?.startedAt ?? mountedAt;
   const finish = (answers: readonly GivenAnswer[]) => {
-    saveFinished({
+    const marks = answers.map(({ grade }) => grade.status === 'correct');
+    const elapsedMs = answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0);
+    if (practiceOf) {
+      setPracticed({ marks, elapsedMs });
+      return;
+    }
+    const { completion, creditedDate } = completionOf(answers, startedAt);
+    enqueue({
       sessionId: session.id,
+      completion,
       date: session.date,
-      creditedDate: deviceToday(),
+      creditedDate,
       domain: first.domain,
-      marks: answers.map(({ grade }) => grade.status === 'correct'),
-      elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+      marks,
+      elapsedMs,
+      xp: sessionXp(
+        {
+          source: 'global_daily',
+          mode: 'standard',
+          correctAnswers: marks.filter(Boolean).length,
+          totalQuestions: answers.length,
+        },
+        gameRules(),
+      ),
     });
+    dropProgress(session.id);
   };
+  // A daily left on screen past its midnight can be finished, but not resumed.
+  const closed = () => deviceToday() !== session.date;
   return (
     <QuestionScreen
       questions={questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
       timer={timer}
-      onLeave={onLeave}
+      restored={restored}
+      exitMessage={() =>
+        practiceOf
+          ? { body: t('exit.body.practice'), destructive: true }
+          : closed()
+            ? { body: t('exit.body.dailyClosed'), destructive: true }
+            : { body: t('exit.body.daily'), destructive: false }
+      }
+      onLeave={() => {
+        if (closed()) dropProgress(session.id);
+        onLeave();
+      }}
+      onProgress={
+        practiceOf
+          ? undefined
+          : (progress) => {
+              saveProgress({
+                v: 1,
+                sessionId: session.id,
+                date: session.date,
+                startedAt,
+                ...progress,
+                savedAt: Date.now(),
+              });
+            }
+      }
       onFinish={finish}
     />
   );
@@ -68,10 +137,10 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
 
 /**
  * A quiz from its session: loading, what went wrong, the questions (§9.2), then its result, which
- * is all a finished session shows. The session is held from the start. One this device doesn't
- * have can't be asked for, so there is only a way out.
+ * is all a finished session shows, unless it is replayed for practice (DLY-03). The session is held
+ * from the start. One this device doesn't have can't be asked for, so there is only a way out.
  */
-export function PlayScreen({ sessionId }: { sessionId: string }) {
+export function PlayScreen({ sessionId, replay = false }: { sessionId: string; replay?: boolean }) {
   const router = useRouter();
   const { t } = useTranslation();
   const [session] = useState(() => cachedSession(sessionId));
@@ -79,8 +148,12 @@ export function PlayScreen({ sessionId }: { sessionId: string }) {
   const leave = () => {
     router.dismissTo('/');
   };
-  if (finished) return <ResultScreen daily={finished} onLeave={leave} />;
-  if (session) return <Play session={session} onLeave={leave} />;
+  // Held, so the replay's own finish can't turn it into the kept result.
+  const [practiceOf] = useState(replay ? finished : undefined);
+  if (finished && !practiceOf) return <ResultScreen daily={finished} onLeave={leave} />;
+  // A replay of a daily not finished here must not play, and save, the daily itself.
+  if (session && (practiceOf || !replay))
+    return <Play session={session} practiceOf={practiceOf} onLeave={leave} />;
   return (
     <View style={styles.safe}>
       <ErrorState

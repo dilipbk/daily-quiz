@@ -21,13 +21,22 @@ export interface QuestionViewProps {
   domain: string;
   prompt: readonly Block[];
   renderings: Renderings;
+  /** A change lands the screen reader on the heading again, as after a pause. */
+  landing?: number;
 }
 
 /**
  * The question on its domain's paper. The screen reader lands on its heading as it appears, so
  * give each question its own `key` (A11Y-02).
  */
-export function QuestionView({ at, total, domain, prompt, renderings }: QuestionViewProps) {
+export function QuestionView({
+  at,
+  total,
+  domain,
+  prompt,
+  renderings,
+  landing,
+}: QuestionViewProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const entering = useArrival();
@@ -51,7 +60,7 @@ export function QuestionView({ at, total, domain, prompt, renderings }: Question
       paper={category}
     />
   );
-  const headingRef = useLanding(label);
+  const headingRef = useLanding(label, landing);
   const iconSize = useChromeSize(16);
   return (
     <Animated.View entering={entering} style={styles.card(category)}>

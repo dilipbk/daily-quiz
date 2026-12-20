@@ -34,6 +34,7 @@ async function play(timer: TimerSetting = 'standard', set = choices) {
         tunables={rules.tunables}
         scoring={rules.scoring}
         timer={timer}
+        exitMessage={() => ({ body: '', destructive: false })}
         onLeave={() => undefined}
         onFinish={onFinish}
       />

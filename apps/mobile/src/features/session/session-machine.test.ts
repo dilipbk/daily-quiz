@@ -1,12 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { globalDailySetFixture } from '@repo/contracts/fixtures';
 import { AccessibilityInfo } from 'react-native';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import { createActor } from 'xstate';
 
 import { haptics } from '../../lib/haptics';
 import { sound } from '../../lib/sound';
 import type { TimerSetting } from '../../lib/timer-setting';
-import { pointsOf, sessionMachine, type GivenAnswer } from './session-machine';
+import type { SessionProgress } from './session-progress';
+import {
+  pointsOf,
+  progressOf,
+  remainingOf,
+  sessionMachine,
+  type GivenAnswer,
+  type Progress,
+} from './session-machine';
 
 const correct = jest.spyOn(haptics, 'correct').mockImplementation(() => undefined);
 const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
@@ -315,5 +324,225 @@ describe('waiting for the pictures (DS-04 ruling 7)', () => {
     wait(800);
     actor.send(pickPicture);
     expect(actor.getSnapshot().context.answers[0]).toMatchObject({ elapsedMs: 0, pausedMs: 800 });
+  });
+});
+
+const save = jest.fn<(progress: Progress) => void>();
+/** A session that reports each save, from its saved progress when there is one. */
+function saving(timer: TimerSetting = 'standard', restored?: SessionProgress) {
+  const actor = createActor(
+    sessionMachine.provide({
+      actions: {
+        save: ({ context }) => {
+          save(progressOf(context));
+        },
+      },
+    }),
+    { input: { questions: choices, tunables: rules.tunables, timer, restored } },
+  );
+  actor.start();
+  return actor;
+}
+const state = (actor: { getSnapshot: () => { value: unknown } }) => actor.getSnapshot().value;
+
+describe('pausing (§10.2 paused, §10.3 backgrounding)', () => {
+  it('pauses from the background with the clock stopped, and resumes with the same time left', () => {
+    const actor = start();
+    wait(4750);
+    actor.send({ type: 'BACKGROUND' });
+    expect(state(actor)).toBe('paused');
+    wait(60_000);
+    expect(tickHaptic).not.toHaveBeenCalled();
+    expect(remainingOf(actor.getSnapshot().context)).toBe(15_000);
+    actor.send({ type: 'RESUME' });
+    expect(actor.getSnapshot().matches({ presenting: 'running' })).toBe(true);
+    wait(15_000 - 1);
+    expect(actor.getSnapshot().matches('presenting')).toBe(true);
+    wait(1);
+    expect(actor.getSnapshot().context.answers[0]).toMatchObject({
+      answer: null,
+      elapsedMs: 20_000,
+      pausedMs: 60_000,
+    });
+  });
+
+  it('pauses for Leave quiz too, the same way (PLAY-07, DS-04 ruling 4)', () => {
+    const actor = start();
+    actor.send({ type: 'QUIT_REQUESTED' });
+    expect(state(actor)).toBe('paused');
+    wait(30_000);
+    actor.send({ type: 'RESUME' });
+    expect(actor.getSnapshot().matches('presenting')).toBe(true);
+  });
+
+  it('returns to the explanation it paused on, with no clock running', () => {
+    const actor = start();
+    actor.send(pick('c'));
+    wait(750);
+    actor.send({ type: 'BACKGROUND' });
+    actor.send({ type: 'RESUME' });
+    expect(state(actor)).toBe('explaining');
+  });
+
+  it('goes on to the explanation when it paused during the reveal', () => {
+    const actor = start();
+    actor.send(pick('c'));
+    wait(200);
+    actor.send({ type: 'BACKGROUND' });
+    actor.send({ type: 'RESUME' });
+    expect(state(actor)).toBe('explaining');
+    expect(actor.getSnapshot().context.answers).toHaveLength(1);
+  });
+
+  it('closes the keyboard when it paused in the lock, as the reveal would have', () => {
+    const dismiss = jest.spyOn(KeyboardController, 'dismiss');
+    const actor = start();
+    actor.send(pick('c'));
+    actor.send({ type: 'BACKGROUND' });
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the 3-2-1 again when it paused during it', () => {
+    const actor = createActor(sessionMachine, {
+      input: { questions: choices, tunables: rules.tunables, timer: 'standard' },
+    });
+    actor.start();
+    wait(2500);
+    actor.send({ type: 'BACKGROUND' });
+    actor.send({ type: 'RESUME' });
+    expect(state(actor)).toEqual({ intro: 'three' });
+    wait(3000);
+    expect(actor.getSnapshot().context.pausedMs).toBe(0);
+  });
+
+  it('pauses Untimed too, since the speed bonus is still counted (D13, DS-04 14.4)', () => {
+    const actor = start('untimed');
+    wait(2000);
+    actor.send({ type: 'BACKGROUND' });
+    wait(10_000);
+    actor.send({ type: 'RESUME' });
+    wait(250);
+    actor.send(pick('c'));
+    expect(actor.getSnapshot().context.answers[0]).toMatchObject({
+      elapsedMs: 2500,
+      pausedMs: 10_000,
+    });
+  });
+
+  it('ignores a tap on an answer in the first 250 ms after Resume, as after Next', () => {
+    const actor = start();
+    actor.send({ type: 'BACKGROUND' });
+    actor.send({ type: 'RESUME' });
+    actor.send(pick('c'));
+    expect(actor.getSnapshot().matches('presenting')).toBe(true);
+  });
+
+  it('ends on Leave quiz, confirmed, with nothing handed over (§10.2 abandoned)', () => {
+    const actor = start();
+    actor.send({ type: 'LEAVE' });
+    expect(actor.getSnapshot().matches('presenting')).toBe(true);
+    actor.send({ type: 'QUIT_REQUESTED' });
+    actor.send({ type: 'LEAVE' });
+    expect(state(actor)).toBe('abandoned');
+    expect(actor.getSnapshot().status).toBe('done');
+    expect(finish).not.toHaveBeenCalled();
+  });
+});
+
+describe('saved progress (§10.6)', () => {
+  it('is saved as each question shows, as it is answered and as the session pauses', () => {
+    const actor = saving();
+    wait(3250);
+    expect(save).toHaveBeenLastCalledWith({
+      timer: 'standard',
+      index: 0,
+      phase: 'presenting',
+      answers: [],
+      openMs: 0,
+      pausedMs: 0,
+    });
+    wait(1000);
+    actor.send({ type: 'BACKGROUND' });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ openMs: 1250 }));
+    actor.send({ type: 'RESUME' });
+    wait(250);
+    actor.send(pick('c'));
+    wait(750);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        index: 0,
+        phase: 'explaining',
+        answers: [
+          {
+            questionId: choices[0]?.id,
+            answer: { type: 'single_choice', response: { optionId: 'c' } },
+            elapsedMs: 1500,
+            pausedMs: 0,
+          },
+        ],
+      }),
+    );
+  });
+
+  it('restores paused where it was saved, the time since the save counted as pause (DS-04 14.2)', () => {
+    const savedAt = Date.now();
+    wait(45_000);
+    const restored: SessionProgress = {
+      v: 1,
+      sessionId: 's',
+      date: '2026-12-20',
+      startedAt: Date.now(),
+      timer: 'standard',
+      index: 1,
+      phase: 'presenting',
+      answers: [
+        {
+          questionId: choices[0]?.id ?? '',
+          answer: { type: 'single_choice', response: { optionId: 'c' } },
+          elapsedMs: 3000,
+          pausedMs: 0,
+        },
+      ],
+      openMs: 8000,
+      pausedMs: 500,
+      savedAt,
+    };
+    const actor = saving('standard', restored);
+    expect(state(actor)).toBe('paused');
+    expect(actor.getSnapshot().context).toMatchObject({ index: 1, restored: true });
+    expect(actor.getSnapshot().context.answers[0]?.grade.status).toBe('correct');
+    expect(remainingOf(actor.getSnapshot().context)).toBe(12_000);
+    expect(countdown).not.toHaveBeenCalled();
+    wait(5000);
+    actor.send({ type: 'RESUME' });
+    expect(actor.getSnapshot().context).toMatchObject({ restored: false, pausedMs: 50_500 });
+    expect(actor.getSnapshot().matches({ presenting: 'running' })).toBe(true);
+  });
+
+  it('counts no pause when the clock went back while the app was closed', () => {
+    const restored: SessionProgress = {
+      v: 1,
+      sessionId: 's',
+      date: '2026-12-20',
+      startedAt: Date.now(),
+      timer: 'standard',
+      index: 0,
+      phase: 'explaining',
+      answers: [
+        {
+          questionId: choices[0]?.id ?? '',
+          answer: null,
+          elapsedMs: 20_000,
+          pausedMs: 0,
+        },
+      ],
+      openMs: 20_000,
+      pausedMs: 0,
+      savedAt: Date.now() + 3_600_000,
+    };
+    const actor = saving('standard', restored);
+    expect(actor.getSnapshot().context.pausedMs).toBe(0);
+    actor.send({ type: 'RESUME' });
+    expect(state(actor)).toBe('explaining');
   });
 });

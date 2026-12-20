@@ -1,5 +1,6 @@
-import { configCoreSchema, endpoints } from '@repo/contracts';
+import { configCoreSchema, endpoints, gameRulesSchema } from '@repo/contracts';
 import { useMMKVString } from 'react-native-mmkv';
+import * as z from 'zod';
 
 import { api } from '../api';
 import { storage } from '../storage';
@@ -33,6 +34,11 @@ export function useFlag(name: FlagName): boolean {
   return resolveFlag(name, remote, overridesIn(overrides));
 }
 
+// The core, and the game rules when this build can read them: the outbox caps offline XP by them.
+const configSchema = configCoreSchema.extend({
+  tunables: z.object({ gameRules: gameRulesSchema }).optional().catch(undefined),
+});
+
 let inFlight: Promise<void> | undefined;
 
 /** Fetches the flags and stores them. On any failure the last good flags stay. */
@@ -40,12 +46,14 @@ export function refreshFlags(): Promise<void> {
   inFlight ??= api
     .callIfChanged(endpoints.getConfig, {}, storage.getString('configEtag'), {
       // The core only, so the flags parse when a newer server sends tunables this build can't read.
-      schema: configCoreSchema,
+      schema: configSchema,
       timeoutMs: 5000,
     })
     .then((config) => {
       if (!config) return;
       storage.set('flags', JSON.stringify(config.body.flags));
+      const rules = config.body.tunables?.gameRules;
+      if (rules) storage.set('gameRules', JSON.stringify(rules));
       if (config.etag) storage.set('configEtag', config.etag);
       else storage.remove('configEtag');
     })
