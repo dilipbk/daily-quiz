@@ -66,13 +66,13 @@ export const deviceSchema = z.strictObject({
 });
 
 // The profile: what other players may see of this player (spec §19.5). It sits beside `Player`
-// because BE-17 serves it (ADR 0131).
+// (ADR 0131).
 
-/** ONB-07. The rule DS-05 board 11 proposes, for BE-17 to confirm with the filter (ADR 0062). */
+/** ONB-07. The rule DS-05 board 11 proposes, still to be confirmed with the filter (ADR 0062). */
 export const usernameSchema = z.string().regex(/^[A-Za-z0-9_]{3,20}$/);
 
-/** PRF-05's basic avatar: one option for each part of DS-05 board 12. DS-12 names the options. */
-export const avatarSchema = z.strictObject({
+/** PRF-05's basic avatar: one option for each part of DS-05 board 12. */
+export const avatarSchema = z.object({
   skinTone: slugSchema,
   hair: slugSchema,
   hairColour: slugSchema,
@@ -95,7 +95,10 @@ export const profileSchema = z.object({
  * player's own name is never taken, so a retry after a lost answer succeeds.
  */
 export const updateProfileSchema = z
-  .strictObject({ username: usernameSchema.optional(), avatar: avatarSchema.optional() })
+  .strictObject({
+    username: usernameSchema.optional(),
+    avatar: z.strictObject(avatarSchema.shape).optional(),
+  })
   .refine((update) => update.username !== undefined || update.avatar !== undefined, {
     error: 'An update changes the username, the avatar or both.',
   });

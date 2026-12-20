@@ -6,7 +6,6 @@ import { usernameSchema } from './identity.ts';
 
 // Async challenges as the player's lists show them (CHL-01, CHL-03, ADR 0117): Today's "Your
 // turn" and Compete. Each is in one of spec §12.9's ChallengeCard states, from this player's side.
-// Sending, opening by code, accepting and the comparison come with their own ticket.
 
 /** CHL-01: what a link carries and a player types. */
 export const challengeCodeSchema = z.string().regex(/^[A-Z0-9]{6}$/);

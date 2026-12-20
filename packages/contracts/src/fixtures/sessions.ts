@@ -234,30 +234,36 @@ export const daily5CompletionFixture: Completion = {
   ),
 };
 
-/** The Daily 5 once completed. It counts for the streak and the goal (D5-02) but has no rank (DLY-06). */
+/**
+ * The Daily 5's result, its summary. It counts for the streak and the goal (D5-02) but has no
+ * rank (DLY-06).
+ */
+export const daily5ResultFixture: CompletionResult = {
+  sessionId: daily5SessionFixture.id,
+  serverTime: '2026-11-22T02:41:54.120Z',
+  creditedDate: '2026-11-22',
+  // The daily's first five grades and scores: the same answers to the same questions.
+  evaluation: {
+    grades: completionResultFixture.evaluation.grades.slice(0, 5),
+    score: {
+      answers: completionResultFixture.evaluation.score.answers.slice(0, 5),
+      totalPoints: 553,
+      correctCount: 4,
+      questionCount: 5,
+    },
+  },
+  // 10 for the session and 2 for each of four correct answers.
+  xpEarned: 18,
+  percentile: null,
+  progress: daily5ProgressFixture,
+};
+
+/** The Daily 5 once completed, as a second device gets it. */
 export const completedDaily5SessionFixture: Extract<Session, { source: 'daily_5' }> = {
   ...daily5SessionFixture,
   status: 'completed',
   serverTime: '2026-11-22T02:41:54.120Z',
-  result: {
-    sessionId: daily5SessionFixture.id,
-    serverTime: '2026-11-22T02:41:54.120Z',
-    creditedDate: '2026-11-22',
-    // The daily's first five grades and scores: the same answers to the same questions.
-    evaluation: {
-      grades: completionResultFixture.evaluation.grades.slice(0, 5),
-      score: {
-        answers: completionResultFixture.evaluation.score.answers.slice(0, 5),
-        totalPoints: 553,
-        correctCount: 4,
-        questionCount: 5,
-      },
-    },
-    // 10 for the session and 2 for each of four correct answers.
-    xpEarned: 18,
-    percentile: null,
-    progress: daily5ProgressFixture,
-  },
+  result: daily5ResultFixture,
 };
 
 /** A quiz played in Relaxed mode (PLAY-02): no timer, so no answer earns a speed bonus. */

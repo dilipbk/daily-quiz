@@ -58,7 +58,7 @@ export const newPlayerProfileFixture: Profile = {
   avatar: null,
 };
 
-/** DS-05 12.1: the stand-in parts until DS-12. */
+/** DS-05 12.1, with its stand-in parts. */
 export const avatarFixture: Avatar = {
   skinTone: 'medium-brown',
   hair: 'curly',

@@ -66,6 +66,7 @@ import {
   createGlobalDailyFixture,
   createQuizFixture,
   daily5CompletionFixture,
+  daily5ResultFixture,
   daily5SessionFixture,
   globalDailySessionFixture,
   quizSessionFixture,
@@ -165,6 +166,7 @@ export const fixtures: readonly Fixture[] = [
   of(endpoints.completeSession, 'body', untimedSettingCompletionFixture, 'untimed-setting'),
   of(endpoints.completeSession, 'body', daily5CompletionFixture, 'daily-5'),
   of(endpoints.completeSession, 'response', completionResultFixture),
+  of(endpoints.completeSession, 'response', daily5ResultFixture, 'daily-5'),
 
   of(endpoints.getProgress, 'query', progressQueryFixture),
   of(endpoints.getProgress, 'response', newPlayerProgressFixture, 'new-player'),
@@ -213,6 +215,7 @@ export {
   createQuizFixture,
   daily5CompletionFixture,
   daily5ProgressFixture,
+  daily5ResultFixture,
   daily5SessionFixture,
   deviceFixture,
   deviceParamsFixture,

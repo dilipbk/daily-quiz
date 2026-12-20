@@ -210,7 +210,7 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     });
   });
 
-  it('DLY-06: a completed Global Daily has a rank; a Daily 5 and a quiz have none', () => {
+  it('DLY-06: a completed Global Daily has a rank; a Daily 5, its own five-question summary, and a quiz have none', () => {
     const { server, token } = signedIn('newPlayer');
     const completionBody = partFor(completeSession, 'body');
     const percentileOf = (body: unknown) => {
@@ -227,13 +227,13 @@ describe('the fake server (§19.6, ADR 0042)', () => {
         ).body,
       );
       expect(result.sessionId).toBe(session.id);
-      return result.percentile;
+      return [result.percentile, result.evaluation.score.questionCount];
     };
 
-    expect(percentileOf({ source: 'global_daily', date: '2026-12-18' })).toBe(71);
-    expect(percentileOf({ source: 'daily_5', date: '2026-12-18' })).toBeNull();
+    expect(percentileOf({ source: 'global_daily', date: '2026-12-18' })).toEqual([71, 8]);
+    expect(percentileOf({ source: 'daily_5', date: '2026-12-18' })).toEqual([null, 5]);
     expect(
-      percentileOf({ source: 'quiz', quizId: 'quiz-world-capitals', mode: 'relaxed' }),
+      percentileOf({ source: 'quiz', quizId: 'quiz-world-capitals', mode: 'relaxed' })[0],
     ).toBeNull();
   });
 
@@ -245,7 +245,12 @@ describe('the fake server (§19.6, ADR 0042)', () => {
       ).body,
     );
     expect(session).toMatchObject({ status: 'completed', date: '2026-12-18' });
-    expect(session.result?.percentile).toBeNull();
+    expect(session.result).toMatchObject({
+      sessionId: session.id,
+      creditedDate: '2026-12-18',
+      percentile: null,
+      evaluation: { score: { questionCount: 5 } },
+    });
   });
 
   it('ONB-07: a new player has the generated name, not chosen, and no avatar', () => {

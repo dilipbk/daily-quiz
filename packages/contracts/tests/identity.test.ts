@@ -132,7 +132,9 @@ describe('/me/profile (ONB-07, PRF-05)', () => {
   it('PRF-05: an avatar names one option for each of the five parts, and no other part', () => {
     expect(avatarSchema.parse(avatarFixture)).toEqual(avatarFixture);
     expect(accepts(avatarSchema, without(avatarFixture, 'glasses'))).toBe(false);
-    expect(accepts(avatarSchema, { ...avatarFixture, hat: 'beanie' })).toBe(false);
+    expect(accepts(updateProfileSchema, { avatar: { ...avatarFixture, hat: 'beanie' } })).toBe(
+      false,
+    );
     expect(accepts(profileSchema, { ...newPlayerProfileFixture, avatar: null })).toBe(true);
   });
 

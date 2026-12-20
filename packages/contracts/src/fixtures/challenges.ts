@@ -41,14 +41,14 @@ export const challengeFixtures = {
     quiz: worldCapitals,
     expiresAt: '2026-11-22T08:00:00.000Z',
   },
-  /** "Waiting for someone to accept" (ADR 0117). */
+  /** "Waiting for someone to accept. You got 6 of 8. Ends in 3 days." (ADR 0117) */
   waitingForAnyone: {
     code: 'D5N3HB',
     state: 'waiting',
     sentByMe: true,
     opponent: null,
     quiz: worldCapitals,
-    expiresAt: '2026-11-24T10:00:00.000Z',
+    expiresAt: '2026-11-24T14:00:00.000Z',
     mine: { points: 860, correctCount: 6 },
   },
   /** "Waiting for Kenji": accepted, not played yet. */
@@ -71,15 +71,16 @@ export const challengeFixtures = {
     mine: { points: 1020, correctCount: 7 },
     theirs: { points: 860, correctCount: 6 },
   },
+  /** "Kenji won. Kenji: 1,110 points. You: 1,020." */
   lost: {
     code: 'G4H8K2',
     state: 'lost',
     sentByMe: false,
-    opponent: { username: 'Sam' },
-    quiz: famousFirsts,
+    opponent: { username: 'Kenji' },
+    quiz: solarSystem,
     expiresAt: '2026-11-19T11:00:00.000Z',
-    mine: { points: 1020, correctCount: 4 },
-    theirs: { points: 1110, correctCount: 5 },
+    mine: { points: 1020, correctCount: 6 },
+    theirs: { points: 1110, correctCount: 7 },
   },
   /** Equal points is a draw; time breaks no tie (ADR 0117). */
   draw: {
