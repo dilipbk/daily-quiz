@@ -2,7 +2,7 @@
 
 Ticket DS-13, issue #213. UI designer, 2026-12-20. Direction A, "Cut paper", from DS-01. Decision record: [ADR 0133](../adr/0133-the-app-draws-its-own-header-and-tab-bar.md) (Proposed). The owner approved the design on 2026-12-20 ("approve the design with F1 fix"). FE-27 (#216) builds it; FE-28 (#217) fixes F1 in Today's layout.
 
-**Amended 2026-12-20: Android only.** Later that day the owner ruled "iPhone navigation native, Android custom" (ADR 0133, amended). The Android frames stand as approved. The iPhone frames are superseded: iPhone keeps NativeTabs and the native header as DS-03 16.1, 16.2 and 16.7 draw them, with a standard title and no large title. Where a section below says "both platforms" or describes iPhone, read it as Android only. The design sections are left as drawn.
+**Amended 2026-12-20: Android only.** Later that day the owner ruled "iPhone navigation native, Android custom" (ADR 0133, amended). The Android frames stand as approved. The iPhone frames are superseded: iPhone keeps NativeTabs and the native header as DS-03 16.1, 16.2 and 16.7 draw them, with a standard title and no large title. Where a section below says "both platforms" or describes iPhone, read it as Android only. The design sections are left as drawn. On iPhone, Compete's badge is the system's red badge (the owner's ruling of 2026-12-20); decision 6's ink badge is Android only.
 
 This is the handoff for the frontend ticket that builds the app's own header and tab bar on Android. On Android it replaces DS-03 16.1 (tab bar) and 16.2 (navigation header). Everything else in DS-03 board 16 stays native.
 
