@@ -3,15 +3,19 @@ import { useState } from 'react';
 import type { AnswerState } from '../design-system/components';
 import { digitOf, useKey, useKeyboardSeen } from '../lib/keys';
 
-/** A choice's tile: chosen and locked, then its result once revealed (§10.4). */
+/**
+ * A choice's tile: chosen and locked, then its result once revealed (§10.4). `null` is a question
+ * whose time ran out: only the right answer is shown, and nothing is marked as the player's.
+ */
 export function stateOf(
   id: string,
-  chosen: string | undefined,
+  chosen: string | null | undefined,
   right: string,
   revealed: boolean,
   selected?: string,
 ): AnswerState {
   if (chosen === undefined) return id === selected ? 'selected' : 'idle';
+  if (chosen === null) return revealed && id === right ? 'revealed' : 'disabled';
   if (!revealed) return id === chosen ? 'locked' : 'disabled';
   if (id === right) return id === chosen ? 'correct' : 'revealed';
   return id === chosen ? 'incorrect' : 'disabled';

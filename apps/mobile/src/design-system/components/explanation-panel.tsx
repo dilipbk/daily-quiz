@@ -17,6 +17,7 @@ import { Icon } from './icon';
 import { imageOf, Picture, usePictureStatus } from './picture';
 import { Tappable } from './tappable';
 import { Text } from './text';
+import { Verdict } from './verdict';
 
 /** A line under the answer, and the words the heading reads in its place. */
 export interface AnswerNote {
@@ -25,7 +26,8 @@ export interface AnswerNote {
 }
 
 export interface ExplanationPanelProps {
-  correct: boolean;
+  /** `timeUp`: no answer came; said in ink, not as an error. */
+  result: 'correct' | 'incorrect' | 'timeUp';
   /** The right answer in words. */
   answer: string;
   /** The right picture, beside the answer: its words alone don't say which it was (DS-04 29). */
@@ -172,7 +174,7 @@ function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: R
  * heading, which is the one time it says the result (DS-03 14.1).
  */
 export function ExplanationPanel({
-  correct,
+  result,
   answer,
   picture,
   note,
@@ -185,10 +187,8 @@ export function ExplanationPanel({
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const entering = useArrival();
-  const iconSize = useChromeSize(20);
   const large = useLargeText();
-  const result = correct ? 'correct' : 'incorrect';
-  const ink = correct ? theme.colors.success : theme.colors.error;
+  const correct = result === 'correct';
   const [only] = sources.length === 1 ? sources : [];
   const said = note?.said ?? t(`explanation.${result}`, { answer });
   const label = picture ? `${said} ${picture.alt}` : said;
@@ -202,12 +202,7 @@ export function ExplanationPanel({
         accessibilityLabel={label}
         style={styles.heading}
       >
-        <View style={styles.result}>
-          <Icon name={correct ? 'check' : 'x'} color={ink} size={iconSize} strokeWidth={3} />
-          <Text variant="headline" weight={700} color={ink}>
-            {t(`answer.${result}`)}
-          </Text>
-        </View>
+        <Verdict result={result} />
         <View style={[styles.answer, large && styles.stacked]}>
           {picture && <AnswerPicture block={picture} renderings={renderings} />}
           <Text variant="headline" style={styles.answerWords}>
@@ -246,7 +241,6 @@ const styles = StyleSheet.create((theme) => ({
     ...(theme.highContrast && { borderWidth: 2, borderColor: theme.colors.border }),
   },
   heading: { gap: theme.space.sm },
-  result: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   answer: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
   // At the accessibility sizes the words take the full width, under the picture.
   stacked: { flexDirection: 'column', alignItems: 'flex-start' },

@@ -4,19 +4,26 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { Button } from '../../design-system/components';
 
-/** The way out of a quiz, there from its first frame. */
-export function LeaveHeader({ onLeave }: { onLeave: () => void }) {
+/** Leave quiz, the header's first stop. */
+export function LeaveButton({ onLeave }: { onLeave: () => void }) {
   const { t } = useTranslation();
   return (
+    <Button
+      variant="tertiary"
+      icon="x"
+      iconOnly
+      iconSize={24}
+      label={t('session.leave')}
+      onPress={onLeave}
+    />
+  );
+}
+
+/** The way out of a quiz, there from its first frame. */
+export function LeaveHeader({ onLeave }: { onLeave: () => void }) {
+  return (
     <View style={styles.header}>
-      <Button
-        variant="tertiary"
-        icon="x"
-        iconOnly
-        iconSize={24}
-        label={t('session.leave')}
-        onPress={onLeave}
-      />
+      <LeaveButton onLeave={onLeave} />
     </View>
   );
 }

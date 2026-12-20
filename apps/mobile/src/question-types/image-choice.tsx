@@ -16,6 +16,7 @@ import {
   usePictureStatus,
   type AnswerState,
   type PictureStatus,
+  Verdict,
 } from '../design-system/components';
 import { useLargeText } from '../design-system/use-large-text';
 import { i18n } from '../lib/i18n';
@@ -86,7 +87,8 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const { t } = useTranslation();
   const large = useLargeText();
   const { payload, key } = choiceOf(item);
-  const chosen = given?.type === 'image_choice' ? given.response.optionId : undefined;
+  const chosen =
+    given === null ? null : given?.type === 'image_choice' ? given.response.optionId : undefined;
   const answer = (optionId: string) => {
     onSubmit({ type: 'image_choice', response: { optionId } });
   };
@@ -100,6 +102,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   );
   return (
     <View style={styles.grid}>
+      {chosen === null && revealed && <Verdict result="timeUp" />}
       {rows.map((row, at) => (
         <View key={at} testID="picture-row" style={styles.row}>
           {row.map((option) => (

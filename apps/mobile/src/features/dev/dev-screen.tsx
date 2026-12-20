@@ -15,6 +15,7 @@ import { syncLanguage } from '../../lib/i18n';
 import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
+import { timerSettingKey, timerSettings } from '../../lib/timer-setting';
 import { runHermesChecks, type CheckResult } from './checks';
 
 interface ChoiceProps {
@@ -73,6 +74,7 @@ export function DevScreen() {
   const router = useRouter();
   const [theme, setTheme] = useMMKVString('theme', storage);
   const [language, setLanguage] = useMMKVString('language', storage);
+  const [timer, setTimer] = useMMKVString(timerSettingKey, storage);
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
   const [scenario] = useMMKVString('scenario', storage);
   const [playerId] = useMMKVString('playerId', cacheStore);
@@ -104,6 +106,15 @@ export function DevScreen() {
         options={[
           system,
           ...themeNames.map((name) => ({ value: name, label: t(`dev.themes.${name}`) })),
+        ]}
+      />
+      <Choice
+        title={t('dev.timer')}
+        value={timer}
+        onChange={setTimer}
+        options={[
+          { value: undefined, label: t('dev.timerDefault') },
+          ...timerSettings.map((value) => ({ value, label: value })),
         ]}
       />
       <Choice

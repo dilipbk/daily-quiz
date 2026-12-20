@@ -71,7 +71,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0126 | FE-02c (in use) |
 | 0127 | FE-04b (in use) |
 | 0128 | the PM, for the owner's direction of 2026-12-20 (in use) |
-| 0129 | FE-03 (reserved) |
+| 0129 | FE-03 (in use) |
 | 0130 | FE-07 (reserved) |
 | 0131 | ENG-16 (in use) |
 
@@ -309,3 +309,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0128 | A frontend ticket finishes its screen on the fake server and never depends on a backend ticket; a missing shape lands first in `packages/contracts`, and wiring to the real API is its own ticket |
 | 0131 | Username and avatar sit on `/me/profile`, beside the player; challenges are listed one status at a time; the fake reads a session's source from the id it made |
+
+## The timed session (FE-03)
+
+| ADR | Decision |
+|---|---|
+| 0129 | The session machine owns each deadline, one delayed transition per moment, and the UI thread draws the clock from a shared value, so no tick renders React; `loading` and `error` stay with the query; a question with pictures holds its clock up to 5 s; the snapshot is our own record |

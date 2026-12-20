@@ -9,6 +9,7 @@ import {
   Text,
   useAnswerInk,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
@@ -41,10 +42,11 @@ function Choice({
   );
 }
 
-/** The two tiles of `single_choice`, at the same height and place (DS-04 decision 26). */
+/** The two tiles of `single_choice`, at the same height and place. */
 function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const key = keyOf(item);
-  const chosen = given?.type === 'true_false' ? String(given.response.value) : undefined;
+  const chosen =
+    given === null ? null : given?.type === 'true_false' ? String(given.response.value) : undefined;
   const answer = (value: boolean) => {
     onSubmit({ type: 'true_false', response: { value } });
   };
@@ -53,6 +55,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   });
   return (
     <View style={styles.list}>
+      {chosen === null && revealed && <Verdict result="timeUp" />}
       {[true, false].map((value) => (
         <Choice
           key={String(value)}

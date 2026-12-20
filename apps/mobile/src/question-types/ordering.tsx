@@ -16,13 +16,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import {
   Button,
-  Icon,
   OrderingRow,
   Text,
   wordsOf,
   type OrderingRowState,
+  Verdict,
 } from '../design-system/components';
-import { useChromeSize, useLargeText } from '../design-system/use-large-text';
+import { useLargeText } from '../design-system/use-large-text';
 import { announce } from '../lib/a11y/announce';
 import { focusOn } from '../lib/a11y/focus-on';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
@@ -149,21 +149,6 @@ function DragRow({
   );
 }
 
-/** The word above the rows at the reveal, as rows carry marks and not words (DS-04 40). */
-function Verdict({ correct }: { correct: boolean }) {
-  const { t } = useTranslation();
-  const { theme } = useUnistyles();
-  const ink = correct ? theme.colors.success : theme.colors.error;
-  return (
-    <View style={styles.verdict}>
-      <Icon name={correct ? 'check' : 'x'} color={ink} size={useChromeSize(20)} strokeWidth={3} />
-      <Text variant="headline" weight={700} color={ink}>
-        {t(correct ? 'answer.correct' : 'answer.incorrect')}
-      </Text>
-    </View>
-  );
-}
-
 /** Marked in the player's order first; then the rows slide into the right one. */
 function useRighted(revealed: boolean) {
   const [righted, setRighted] = useState(false);
@@ -191,10 +176,21 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const dy = useSharedValue(0);
   const boxes = useSharedValue<Boxes>({});
   const righted = useRighted(revealed);
+  const timedOut = given === null;
   const sent = given?.type === 'ordering' ? given.response.order : undefined;
   const order = sent ?? draft;
   const marks = placesOf(order, key.order);
-  const shown = righted ? key.order : order;
+  // Time's up shows the right order at once, with no row marked.
+  const shown = righted || (timedOut && revealed) ? key.order : order;
+  const open = sent === undefined && !timedOut;
+  // A row held at the deadline drops back first.
+  useEffect(() => {
+    if (!timedOut) return;
+    setSelected(undefined);
+    setPicked(undefined);
+    drag.set(null);
+    dy.set(0);
+  }, [timedOut, drag, dy]);
   const count = shown.length;
   const blocksOf = (id: string) => payload.items.find((row) => row.id === id)?.content ?? [];
   const words = (id: string) => wordsOf(blocksOf(id), item.renderings);
@@ -221,7 +217,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   };
   // A selected row moves with the arrow keys; Space and Enter press the focused row (DS-04 4.2).
   useKey((key) => {
-    if (sent !== undefined || !selected) return;
+    if (!open || !selected) return;
     if (key === 'ArrowUp') step(selected, -1);
     if (key === 'ArrowDown') step(selected, 1);
   });
@@ -244,8 +240,9 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
     );
   };
   const stateOf = (id: string, at: number): OrderingRowState => {
-    if (sent === undefined) return id === selected ? 'selected' : id === picked ? 'picked' : 'idle';
+    if (open) return id === selected ? 'selected' : id === picked ? 'picked' : 'idle';
     if (!revealed) return 'locked';
+    if (timedOut) return 'revealed';
     const mark = marks.find((row) => row.id === id);
     if (righted) return mark?.right ? 'correct' : 'revealed';
     return marks[at]?.right ? 'correct' : 'incorrect';
@@ -258,12 +255,18 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
 
   return (
     <View style={styles.zone}>
-      {sent === undefined ? (
+      {open ? (
         <Text variant="callout" color={theme.colors.textSecondary}>
           {t(hint, { item: selected && words(selected) })}
         </Text>
       ) : (
-        revealed && <Verdict correct={marks.every(({ right }) => right)} />
+        revealed && (
+          <Verdict
+            result={
+              timedOut ? 'timeUp' : marks.every(({ right }) => right) ? 'correct' : 'incorrect'
+            }
+          />
+        )
       )}
       <View role="list" accessibilityLabel={t('session.ordering.list')} style={styles.list}>
         {shown.map((id, at) => (
@@ -272,7 +275,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
             id={id}
             at={at}
             order={shown}
-            enabled={sent === undefined && !screenReader}
+            enabled={open && !screenReader}
             drag={drag}
             dy={dy}
             boxes={boxes}
@@ -318,7 +321,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
       </View>
       <Button
         label={t('session.check')}
-        disabled={sent !== undefined}
+        disabled={!open}
         onPress={() => {
           setSelected(undefined);
           onSubmit({ type: 'ordering', response: { order: [...draft] } });
@@ -343,5 +346,4 @@ export const ordering: QuestionRenderer = { Answers, answerText };
 const styles = StyleSheet.create((theme) => ({
   zone: { gap: theme.space.md },
   list: { gap: theme.space.sm },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
 }));

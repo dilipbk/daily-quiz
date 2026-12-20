@@ -13,6 +13,7 @@ import {
   useAnswerInk,
   type AnswerNote,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { i18n } from '../lib/i18n';
@@ -25,7 +26,7 @@ function typedOf({ question }: SessionQuestion) {
 
 const answerOf = (item: SessionQuestion) => typedOf(item).key.accepted[0] ?? '';
 
-/** A result that is read, not chosen: the typed text in the answer's tile (DS-04 decision 33). */
+/** A result that is read, not chosen: the typed text in the answer's tile. */
 function Result({ text, state }: { text: string; state: AnswerState }) {
   return (
     <AnswerButton label={text} state={state}>
@@ -39,7 +40,7 @@ function Result({ text, state }: { text: string; state: AnswerState }) {
 const acceptance = (item: SessionQuestion, text: string, { type_answer }: MvpTunables) =>
   acceptedAs(typedOf(item).key, text, item.locale, type_answer);
 
-/** Right by an alias or a typo: say so, and how the answer is spelled (DS-04 decision 33). */
+/** Right by an alias or a typo: say so, and how the answer is spelled. */
 function noteOf(
   item: SessionQuestion,
   match: ReturnType<typeof acceptance>,
@@ -89,22 +90,25 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
   const screenReader = useScreenReader();
   const [draft, setDraft] = useState('');
   const sent = given?.type === 'type_answer' ? given.response.text : undefined;
+  const timedOut = given === null;
   const text = sent ?? draft;
   // Nothing but spaces is a slip of the thumb, not an answer.
-  const ready = sent === undefined && text.trim() !== '';
+  const ready = sent === undefined && !timedOut && text.trim() !== '';
   const submit = () => {
     if (ready) onSubmit({ type: 'type_answer', response: { text } });
   };
   return (
     <View style={styles.zone}>
+      {revealed && timedOut && <Verdict result="timeUp" />}
       {revealed && sent !== undefined && <Revealed item={item} text={sent} tunables={tunables} />}
-      {/* Kept through the reveal, out of sight, so the keyboard stays up (DS-04 decision 32). */}
+      {/* Kept through the reveal, out of sight, so the keyboard stays up. */}
       <View
         // Never flattened: a new native parent would take the keyboard down.
         collapsable={false}
-        style={revealed && styles.away}
-        importantForAccessibility={revealed ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={revealed}
+        // A timeout keeps what was typed in sight, not checked.
+        style={revealed && !timedOut && styles.away}
+        importantForAccessibility={revealed && !timedOut ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={revealed && !timedOut}
       >
         <AnswerField
           value={text}
@@ -112,11 +116,19 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
           onSubmit={submit}
           format={typedOf(item).payload.format}
           maxLength={maxResponseLength}
-          disabled={sent !== undefined}
+          disabled={sent !== undefined || timedOut}
           // With a screen reader the question is read first (A11Y-02).
           autoFocus={!screenReader}
         />
       </View>
+      {revealed && timedOut && (
+        <>
+          <Text variant="callout" weight={600}>
+            {t('session.type.notChecked')}
+          </Text>
+          <Result text={answerOf(item)} state="revealed" />
+        </>
+      )}
       <Button label={t('session.check')} disabled={!ready} onPress={submit} />
     </View>
   );

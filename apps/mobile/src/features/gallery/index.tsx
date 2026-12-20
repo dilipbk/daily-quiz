@@ -21,10 +21,12 @@ import {
   codeEntry,
   explanationPanelEntry,
   questionViewEntry,
+  verdictEntry,
 } from './entries/question';
 import { skeletonEntry } from './entries/skeleton';
 import { emptyStateEntry, errorStateEntry } from './entries/states';
 import { offlineBannerEntry, toastEntry } from './entries/toast';
+import { progressSegmentsEntry, timerBarEntry, timerRingEntry } from './entries/timer';
 import type { GalleryEntry } from './entry';
 
 /** Every component of spec §12.9 that is built, by the name in its address. */
@@ -40,6 +42,7 @@ export const entries: Record<string, GalleryEntry> = {
   code: codeEntry,
   'answer-button': answerButtonEntry,
   'explanation-panel': explanationPanelEntry,
+  verdict: verdictEntry,
   'daily-card': dailyCardEntry,
   'result-summary': resultSummaryEntry,
   'streak-flame': streakFlameEntry,
@@ -51,6 +54,9 @@ export const entries: Record<string, GalleryEntry> = {
   'ordering-row': orderingRowEntry,
   'answer-field': answerFieldEntry,
   'key-hint': keyHintEntry,
+  'timer-ring': timerRingEntry,
+  'timer-bar': timerBarEntry,
+  'progress-segments': progressSegmentsEntry,
 };
 
 // Found in no production export: the README's gallery section says how to search for it.

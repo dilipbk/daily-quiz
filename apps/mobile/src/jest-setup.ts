@@ -28,6 +28,12 @@ jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual('react-native-keyboard-controller/jest'),
 );
 
+// No native audio under Jest. A test spies on `sound` to hear what plays.
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: () => ({ play: () => undefined, seekTo: () => Promise.resolve() }),
+  setAudioModeAsync: () => Promise.resolve(),
+}));
+
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => {
     fn(...args);
@@ -37,6 +43,7 @@ jest.mock('react-native-worklets', () => ({
 // Reanimated's own mock fails to load its worklets under jest-expo. Add what you use.
 jest.mock('react-native-reanimated', () => {
   const { ScrollView, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
   // Every layout builder call (FadeIn.duration(150).reduceMotion(…)) returns the builder itself,
   // so a test can ask which one a component chose.
   const builder = () => {
@@ -53,13 +60,21 @@ jest.mock('react-native-reanimated', () => {
     },
     withSpring: <T>(value: T) => value,
     withTiming: <T>(value: T) => value,
+    cancelAnimation: () => undefined,
     useComposedEventHandler: () => undefined,
     useEvent: () => undefined,
     isSharedValue: () => false,
     useAnimatedStyle: (style: () => object) => style(),
+    useAnimatedProps: (props: () => object) => props(),
+    // Runs after each render, not on a UI-thread change, so a test sets the value first.
+    useAnimatedReaction: <T>(prepare: () => T, react: (value: T) => void) => {
+      useEffect(() => {
+        react(prepare());
+      });
+    },
     useAnimatedScrollHandler: () => undefined,
     ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
-    Easing: { inOut: () => undefined },
+    Easing: { inOut: () => undefined, linear: (t: number) => t },
     FadeIn: builder(),
     FadeInDown: builder(),
     ZoomIn: builder(),

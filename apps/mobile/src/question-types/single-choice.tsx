@@ -9,6 +9,7 @@ import {
   useAnswerInk,
   wordsOf,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 import { stateOf, useChoiceKeys } from './choice';
@@ -42,7 +43,8 @@ function Choice({ option, renderings, state, onPress }: ChoiceProps) {
 
 function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const { payload, key } = choiceOf(item);
-  const chosen = given?.type === 'single_choice' ? given.response.optionId : undefined;
+  const chosen =
+    given === null ? null : given?.type === 'single_choice' ? given.response.optionId : undefined;
   const answer = (optionId: string) => {
     onSubmit({ type: 'single_choice', response: { optionId } });
   };
@@ -50,6 +52,7 @@ function Answers({ item, given, revealed, onSubmit }: AnswerZoneProps) {
   const { selected, hint } = useChoiceKeys(ids, chosen === undefined, answer);
   return (
     <View style={styles.list}>
+      {chosen === null && revealed && <Verdict result="timeUp" />}
       {payload.options.map((option) => (
         <Choice
           key={option.id}

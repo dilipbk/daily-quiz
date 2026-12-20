@@ -17,6 +17,9 @@ export const haptics = {
   wrong: () => {
     quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
   },
+  tick: () => {
+    quiet(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+  },
 };
 
 export type HapticName = keyof typeof haptics;

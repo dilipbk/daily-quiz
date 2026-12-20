@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { ErrorState } from '../../design-system/components';
 import { deviceToday } from '../../lib/local-day';
+import { useTimerSetting } from '../../lib/timer-setting';
 import { saveFinished, useFinished } from './finished';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
@@ -16,6 +17,9 @@ import type { GivenAnswer } from './session-machine';
 
 function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
   const query = useQuery(globalDailySetQuery(session));
+  // As the session starts: a change of setting mid-quiz waits for the next one.
+  const setting = useTimerSetting();
+  const [timer] = useState(setting);
   // Held, as the session is, so a dropped cache doesn't restart the quiz.
   const [set, setSet] = useState(query.data);
   if (!set && query.data) setSet(query.data);
@@ -54,6 +58,8 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
     <QuestionScreen
       questions={questions}
       tunables={set.rules.tunables}
+      scoring={set.rules.scoring}
+      timer={timer}
       onLeave={onLeave}
       onFinish={finish}
     />
