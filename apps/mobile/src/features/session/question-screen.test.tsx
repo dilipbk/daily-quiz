@@ -56,15 +56,19 @@ afterEach(() => {
 describe('the timed session (PLAY-03, §10.2, §10.3)', () => {
   it('covers the first question with a 3-2-1 that is said once, then shows it', async () => {
     await play();
+    // Said by its heading, where focus lands, so no announcement talks over it.
+    expect(
+      screen.getByRole('header', {
+        name: 'Today’s quiz. 3 questions. The first one starts in 3 seconds.',
+      }),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Starts in 3 seconds')).toBeTruthy();
     expect(screen.queryByRole('header', { name: /^Question 1 of 3/ })).toBeNull();
     await wait(1000);
     expect(screen.getByLabelText('Starts in 2 seconds')).toBeTruthy();
     await wait(2000);
     expect(screen.getByRole('header', { name: /^Question 1 of 3/ })).toBeTruthy();
-    expect(announced.mock.calls).toEqual([
-      ['Today’s quiz. 3 questions. The first one starts in 3 seconds.'],
-    ]);
+    expect(announced).not.toHaveBeenCalled();
   });
 
   it('shows the clock, the progress and the points in the header (§9.2)', async () => {
@@ -92,7 +96,7 @@ describe('the timed session (PLAY-03, §10.2, §10.3)', () => {
       screen.getByRole('header', { name: 'Time’s up. The answer is Pacific Ocean.' }),
     ).toBeTruthy();
     expect(screen.getByLabelText('Question 2 of 3. 0 correct, 1 incorrect.')).toBeTruthy();
-    expect(announced.mock.calls.slice(1)).toEqual([['5 seconds left'], ['Time’s up']]);
+    expect(announced.mock.calls).toEqual([['5 seconds left'], ['Time’s up']]);
   });
 
   it('renders nothing while the clock runs, through the warning and every tick (roadmap §7)', async () => {

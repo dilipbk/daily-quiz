@@ -52,9 +52,9 @@ const moveRow = (start: string, actionName: 'moveUp' | 'moveDown') =>
       nativeEvent: { actionName },
     },
   );
-/** The words the screen reader was last sent to. */
-const landedOn = () => {
-  const [element] = focused.mock.calls.at(-1) ?? [];
+/** The words the screen reader was last sent to, or at the given call. */
+const landedOn = (call = -1) => {
+  const [element] = focused.mock.calls.at(call) ?? [];
   const props = (element as unknown as { props: Record<string, unknown> } | undefined)?.props;
   return props?.accessibilityLabel ?? props?.children;
 };
@@ -201,8 +201,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(250);
     expect(landedOn()).toBe(score);
     expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
-    // The intro, once; each result is said where focus lands, never announced (A11Y-02).
-    expect(announced.mock.calls).toEqual([[introSaid]]);
+    // Each result is said where focus lands, never announced (A11Y-02).
+    expect(announced).not.toHaveBeenCalled();
     expect(correct).toHaveBeenCalledTimes(4);
     expect(wrong).toHaveBeenCalledTimes(4);
 
@@ -285,13 +285,14 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Pacific Ocean');
     await wait(1000);
     expect(landedOn()).toBe('Correct. Pacific Ocean.');
-    // The intro, once; each result is said where focus lands, never announced (A11Y-02).
-    expect(announced.mock.calls).toEqual([[introSaid]]);
+    // Each result is said where focus lands, never announced (A11Y-02).
+    expect(announced).not.toHaveBeenCalled();
     await tap('Next question');
     await wait(250);
     expect(landedOn()).toMatch(/^Question 2 of 8\./);
     // The intro's heading (DS-04 7.5), question 1, its result, question 2.
     expect(focused).toHaveBeenCalledTimes(4);
+    expect(landedOn(0)).toBe(introSaid);
   });
 
   it('scrolls answers too tall to pin with their question, until the next one (A11Y-03)', async () => {

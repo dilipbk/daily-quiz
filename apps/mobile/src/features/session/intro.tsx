@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, ZoomIn } from 'react-native-reanimated';
@@ -6,7 +5,6 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Text } from '../../design-system/components';
 import { useLanding } from '../../lib/a11y/use-landing';
-import { announce } from '../../lib/a11y/announce';
 import { domainOf, type Category } from '../../lib/domains';
 
 /**
@@ -19,15 +17,17 @@ export function Intro({ count, at, domain }: { count: number; at: number; domain
   const { theme } = useUnistyles();
   const { category } = domainOf(domain);
   const headingRef = useLanding('intro');
-  useEffect(() => {
-    announce(t('a11y.session.intro', { count }));
-  }, [count, t]);
   const entering = reduced
-    ? FadeIn.duration(150)
+    ? FadeIn.duration(theme.motion.fast.ms)
     : ZoomIn.springify().withInitialValues({ scale: 1.2 });
   return (
     <View style={styles.cover}>
-      <Text ref={headingRef} variant="title1" accessibilityRole="header">
+      <Text
+        ref={headingRef}
+        variant="title1"
+        accessibilityRole="header"
+        accessibilityLabel={t('a11y.session.intro', { count })}
+      >
         {t('session.intro.title')}
       </Text>
       <Text variant="body">{t('session.intro.lead', { count })}</Text>
@@ -58,6 +58,7 @@ const styles = StyleSheet.create((theme) => ({
   paper: (category: Category) => ({
     ...theme.cutPaper.hero,
     marginTop: theme.space.md,
+    // DS-04 7.5's paper.
     width: 176,
     height: 176,
     alignItems: 'center',
