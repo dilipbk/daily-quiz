@@ -1,0 +1,27 @@
+// Notes shared by the DS-13 boards.
+export const HEAD = {
+  'Role, label, state': 'The title is a heading, level 1 (“Today, heading”). Today’s date is plain text read after it. Header buttons have a label without their role (4.4): “Streak: 12 days. Not played yet today.”, “Profile”, “Enter a code”, “Settings”.',
+  'Targets': 'Every header button is 48 × 48 on both platforms (above 44 pt and 48 dp), 8 apart. The bar is at least 56 tall under the status bar; Today’s is 64 with its date line.',
+  'Thumb reach': 'The header holds no primary action: the primary of every screen stays in the lower half, in the content or pinned above the tab bar (1.6). Header buttons are secondary routes the tab bar or the content also reaches (Profile is a tab; Enter a code is also on the empty Inbox).',
+  'Largest text': 'Title, date and button labels grow with the text, capped at 1.6× as chrome (DS-03 decision 7); icons keep 24. A title wraps, never truncates, and the bar grows. When the title and the buttons do not fit on one line the buttons move to a second line, at the end (1.3d).',
+  'Status bar': 'The header’s `bg` runs up under the status bar (edge to edge on both). The app asks for dark status bar content on light and high contrast light, light content on dark and high contrast dark.',
+  'Motion': 'None at rest. Scrolling past 0: the divider fades in (opacity, `fast`); back to 0: it fades out.',
+  'Reduce Motion': 'The divider’s fade is already 150 ms and only opacity: unchanged.',
+  'Haptics and sound': 'Header buttons: `selection`. No sound.',
+  'Tokens': 'bg, text.primary, text.secondary, border (divider: 1, 2 in high contrast), border.strong (labelled button outline), surface.sunken (pressed), focus.ring; type title2 and footnote, capped 1.6×.',
+};
+export const TABN = {
+  'Tab bar': 'Read last: “Today, tab, 1 of 3, selected”, “Compete, tab, 2 of 3”, “Profile, tab, 3 of 3” (iOS adds “tab” and the position from the tab bar trait; Android from the tab role). Detail on board 3.',
+};
+export const TAB = {
+  'Role, label, state': 'The bar is a tab bar (iOS tab bar trait, Android tab list); each item a tab with its selected state: “Today, tab, 1 of 3, selected”. A badge is read after the label: “Compete, tab, 2 of 3, 2 challenges for you to play” (“1 challenge for you to play”). The icon is hidden.',
+  'Selected': 'The ink cut-paper shape behind the icon (56 × 32, radius cutPaperS 17 13 18 12), the icon in brand.contrast, the label in text.primary at 700. Unselected: outline icon and label in text.secondary at 600. Selection reads in greyscale by shape and weight, not colour (A11Y-05).',
+  'Targets': 'Each tab is its whole share of the bar × 64: about 126 × 64 with three tabs on a 402 iPhone, 93 × 64 with four. Above 44 pt and 48 dp. 4 between tabs.',
+  'Thumb reach': 'The bar is the bottom of the screen, in the natural thumb zone on both phones; nothing in it needs a stretch.',
+  'Behaviour': 'Tap another tab: shows its stack where the player left it. Tap the selected tab: pops its stack to the root; at the root, scrolls to the top. The bar never hides on scroll.',
+  'Largest text': 'Labels grow with the text, capped at 1.6× (12 to 19) as chrome, and wrap to a second line, breaking between words or at a hyphenation point, never cut; the bar grows. Icons stay 24; the badge grows to 32. No Large Content Viewer: the labels are readable at 1.6× and the full name is in the label.',
+  'Motion': 'Selecting a tab: the new shape fades in (opacity, `fast`) and scales from 0.9 to 1 (`snappy` spring); the old one fades out (`fast`). No shape slides between tabs. The screens swap at once, as both platforms do. Pressed: the shape scales to 0.94 (`snappy`), surface.sunken behind an unselected icon.',
+  'Reduce Motion': 'Fades only, at most 150 ms; no scale on press or selection.',
+  'Haptics and sound': '`selection` when the selected tab changes; none on a tap of the selected tab. No sound.',
+  'Tokens': 'surface (bar), brand (selected shape and badge), brand.contrast (icon on the shape, badge figures), text.primary, text.secondary, surface.sunken (pressed), border (2 top edge in high contrast only), focus.ring; radius cutPaperS; type caption, capped 1.6×.',
+};
