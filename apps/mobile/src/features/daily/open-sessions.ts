@@ -28,7 +28,8 @@ export function openSessions(now = Date.now()): OpenSession[] {
   return progressStore.getAllKeys().flatMap((sessionId) => {
     const session = cachedSession(sessionId);
     if (!session || session.source === 'global_daily' || session.status === 'completed') return [];
-    if (Date.parse(session.expiresAt) <= now) return [];
+    // A daily's progress is dropped at its local midnight, before its expiresAt (ADR 0119).
+    if (session.source === 'quiz' && Date.parse(session.expiresAt) <= now) return [];
     const progress = readProgress(sessionId);
     if (!progress) return [];
     const { questions } = session.set;

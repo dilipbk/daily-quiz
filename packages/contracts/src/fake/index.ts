@@ -247,30 +247,20 @@ export function createFakeServer({
     return { ...completionResultFixture, sessionId, creditedDate, progress };
   }
 
-  /** A daily ends at 12:00Z on the day after its date, everywhere (ADR 0119). */
-  const endOf = (date: string) =>
-    new Date(Date.parse(`${date}T12:00:00.000Z`) + 24 * 60 * 60 * 1000).toISOString();
-
   function createSession(create: CreateSession): Session {
     // Each date its own session, so a day can be finished and the next one is new (DLY-02).
     switch (create.source) {
       case 'global_daily': {
         const id = `session-${create.date}`;
         const { result } = ledgerOf(id);
-        const session = {
-          ...globalDailySessionFixture,
-          id,
-          date: create.date,
-          expiresAt: endOf(create.date),
-        };
+        const session = { ...globalDailySessionFixture, id, date: create.date };
         return result ? { ...session, status: 'completed', result } : session;
       }
       case 'daily_5': {
         const id = `session-daily5-${create.date}`;
-        const dated = { id, date: create.date, expiresAt: endOf(create.date) };
-        if (scenario !== 'daily5Played') return { ...daily5SessionFixture, ...dated };
+        if (scenario !== 'daily5Played') return { ...daily5SessionFixture, id, date: create.date };
         const result = { ...daily5ResultFixture, sessionId: id, creditedDate: create.date };
-        return { ...completedDaily5SessionFixture, ...dated, result };
+        return { ...completedDaily5SessionFixture, id, date: create.date, result };
       }
       case 'quiz':
         return {
