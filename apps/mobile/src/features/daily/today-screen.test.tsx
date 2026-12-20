@@ -295,3 +295,28 @@ describe('the avatar in the header (PRF-05, §9.1 item 1)', () => {
     expect(screen.getByText('QF', { includeHiddenElements: true })).toBeTruthy();
   });
 });
+
+describe('the Daily 5 (D5-01, DS-04 boards 1 to 5)', () => {
+  it('offers its five questions under More for today', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByRole('header', { name: 'More for today' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Play Daily 5. 5 questions picked for you, about 1 minute.',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('says it is done once played, on any device (daily5Played)', async () => {
+    setScenario('daily5Played');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByLabelText('Daily 5. Done for today. 4 of 5 correct.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Play Daily 5/ })).toBeNull();
+  });
+
+  it('goes on without it when it cannot load', async () => {
+    setScenario('serverErrors');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.queryByText('Daily 5')).toBeNull();
+  });
+});

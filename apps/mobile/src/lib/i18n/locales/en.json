@@ -50,7 +50,9 @@
       "serverErrors": "Server errors",
       "forcedUpdate": "Forced update",
       "rateLimited": "Rate limited",
-      "sessionExpired": "Session expired"
+      "sessionExpired": "Session expired",
+      "challenges": "Challenges",
+      "daily5Played": "Daily 5 played"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
@@ -102,6 +104,15 @@
         "spokenScore": "Next quiz in {duration}. Today: {score}.",
         "seeResult": "See today's result"
       }
+    },
+    "more": "More for today",
+    "daily5": {
+      "title": "Daily 5",
+      "meta": "{count, plural, one {# question} other {# questions}} picked for you",
+      "play": "Play Daily 5. {count, plural, one {# question} other {# questions}} picked for you, about {minutes, plural, one {# minute} other {# minutes}}.",
+      "score": "{correct, number} of {total, number} correct",
+      "done": "Done for today · {score}",
+      "doneLabel": "Daily 5. Done for today. {score}."
     },
     "streak": {
       "count": "{count, number}",

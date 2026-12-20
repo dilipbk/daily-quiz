@@ -20,6 +20,7 @@ import {
   type GlobalDailySession,
 } from '../session';
 import { OfflineNotice } from '../shell';
+import { MoreForToday } from './more-for-today';
 import { useLocalDay } from './use-local-day';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
@@ -177,6 +178,7 @@ export function TodayScreen() {
       <OfflineNotice />
       <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
       {card}
+      <MoreForToday date={date} />
     </ScrollView>
   );
 }
