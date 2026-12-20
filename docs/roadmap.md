@@ -57,7 +57,7 @@ Versions were verified on npm and vendor docs on 2026-11-14. They are a starting
 | Concern | Choice | Note |
 |---|---|---|
 | Framework | Expo SDK 58 (58.0.25), React Native 0.88, React 19.3, development builds, TypeScript ~6.0 strict | SDK 58 has been stable since 2026-10-15. It already meets Apple's April 2027 SDK rule. |
-| Navigation | Expo Router with NativeTabs (`expo-router/native-tabs`, now stable), native stack, form sheets | |
+| Navigation | Expo Router: NativeTabs (`expo-router/native-tabs`) on iPhone, JavaScript tabs with the app's own tab bar on Android (ADR 0133), native stack, form sheets | |
 | Native UI | `@expo/ui`, `expo-symbols`, `expo-glass-effect` | Native chrome, branded content (spec D9) |
 | Styling and themes | Unistyles 3.8 on Nitro 0.37 | Themes switch from C++ without re-rendering. Light, dark and high contrast come from `packages/design-tokens`. |
 | Animation and gestures | Reanimated 4.7 with Worklets 0.13, Gesture Handler at the SDK's pin | |

@@ -1124,7 +1124,7 @@ An EmptyState-like stand-in. The mascot keeps its size at the largest text setti
 
 #### 16.1 1 Tab bar
 
-**Amended 2026-12-20:** replaced by DS-13's tab bar ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
+**Amended 2026-12-20:** on Android, replaced by DS-13's tab bar ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133); build Android from DS-13. On iPhone the header and the tab bar stay native (the owner's ruling of 2026-12-20, "iPhone navigation native, Android custom", ADR 0133): build iPhone from this section. The Android half below is kept for the record.
 
 Four tabs (§8.1). iPhone: the system tab bar, floating on its material; the selected tab gets the platform’s capsule and the brand tint. Android: the Material 3 navigation bar; the selected tab gets the active pill. Labels are always shown.
 
@@ -1139,7 +1139,7 @@ Four tabs (§8.1). iPhone: the system tab bar, floating on its material; the sel
 
 #### 16.2 2 Navigation header
 
-**Amended 2026-12-20:** replaced by DS-13's header ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
+**Amended 2026-12-20:** on Android, replaced by DS-13's header ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133); build Android from DS-13. On iPhone the header and the tab bar stay native (the owner's ruling of 2026-12-20, "iPhone navigation native, Android custom", ADR 0133): build iPhone from this section, except that every screen shows only the standard (inline) title, never the large title, so Today's primary keeps its place at the largest text (ADR 0115, FE-28). Ignore what follows about the large title and its collapse. The Android half below is kept for the record.
 
 Titles come from the navigator, never drawn by a screen. iPhone: large title that collapses to an inline title, back chevron with the previous title. Android: small top app bar with the up arrow.
 
@@ -1214,7 +1214,7 @@ Compete switches between Inbox and History with a segmented control; Settings pi
 
 #### 16.7 7 Header search bar
 
-**Amended 2026-12-20:** replaced by DS-13's search field in the header (decision 10) ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133), on the owner's approval of DS-13 on 2026-12-20. Kept for the record; build from DS-13.
+**Amended 2026-12-20:** on Android, replaced by DS-13's search field in the header (decision 10) ([ds-13-header-and-tab-bar.md](ds-13-header-and-tab-bar.md), ADR 0133); build Android from DS-13. On iPhone the header and the tab bar stay native (the owner's ruling of 2026-12-20, "iPhone navigation native, Android custom", ADR 0133): build iPhone from this section, with the search field under the standard (inline) title; ignore what follows about the large title. The Android half below is kept for the record.
 
 Explore’s search (EXP-01, EXP-03). iPhone: the search field of the navigation bar under the large title. Android: the Material search bar, opening the search view. One placeholder on both: "Search quizzes and topics".
 

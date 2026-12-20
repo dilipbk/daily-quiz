@@ -7,6 +7,8 @@
 | **Ticket** | `FND-03` |
 | **Requirements** | Spec D9, §8.1, §8.2, §8.3; roadmap §3.1 (Navigation) |
 
+> Partly superseded by ADR 0133 (2026-12-20): on Android only, the tab bar and the header. On Android the app draws its own header and uses Expo Router's JavaScript tabs with its own tab bar (DS-13). On iPhone NativeTabs and the native stack's header stand, with a standard title. The native stack and form sheets stand on both platforms.
+
 ## Context
 
 Spec §8 defines the tabs, the presentation rules and a file-based route map under `src/app`. Spec D9 asks for native chrome. SDK 58 exports NativeTabs as stable from `expo-router/native-tabs` (confirmed in expo-router 58.0.31). The web share pages use the same router (ADR 0067).

@@ -75,7 +75,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0130 | FE-07 (in use) |
 | 0131 | ENG-16 (in use) |
 | 0132 | FE-26 (in use) |
-| 0133 | DS-13 (in use; Proposed, the owner asked for a new direction on 2026-12-20) |
+| 0133 | DS-13 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -324,3 +324,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0130 | A completion waits in the outbox under one key made once, sent on launch, reconnection and return, never dropped while waiting; a daily is kept per date outside the query cache and prefetched at a random time; the fake keeps a ledger of each arrival |
+
+## Header and tab bar (DS-13)
+
+| ADR | Decision |
+|---|---|
+| 0133 | On Android the app draws its own header and tab bar (DS-13); iPhone keeps NativeTabs and the native header; a standard title on both, never a large title; Compete's badge on iPhone is the system red badge |
