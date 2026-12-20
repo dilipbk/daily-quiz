@@ -1,5 +1,5 @@
 import { themes } from '@repo/design-tokens';
-import { optimisticStreak } from '@repo/game-rules';
+import { addDays, optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -62,7 +62,8 @@ function Available({ session }: { session: GlobalDailySession }) {
       <DailyCard
         state="progress"
         domain={questions[0]?.domain ?? ''}
-        at={progress.index + 1}
+        // Once answered, the open question is done: the next one is the place.
+        at={Math.min(progress.index + (progress.phase === 'explaining' ? 2 : 1), questions.length)}
         total={questions.length}
         marks={regraded(questions, rules.tunables, progress.answers).map(
           ({ grade }) => grade.status === 'correct',
@@ -174,18 +175,26 @@ export function TodayScreen() {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
   }, [shownId, seen]);
   useLeave(leave);
-  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
-  const openedOn = useRef(date);
   const focused = useIsFocused();
   const ready = !daily;
-  // A daily left unfinished closes at its midnight, and says so once (DS-04 2.4).
-  const [closed, setClosed] = useState(() => dropProgressBefore(date) > 0);
+  // Said once when the date turns with Today open onto a daily not yet played (DLY-04).
+  const openedOn = useRef(date);
+  // Once a date, with Today in view: a daily left unfinished closes at its midnight, said once
+  // for yesterday's (DS-04 2.4).
+  const droppedOn = useRef<string>(undefined);
+  const [closed, setClosed] = useState(false);
   useEffect(() => {
-    if (date === openedOn.current) return;
+    const turned = date !== openedOn.current;
     openedOn.current = date;
     if (!focused) return;
-    if (dropProgressBefore(date) > 0) setClosed(true);
-    else if (ready) announce(t('today.daily.ready'));
+    if (date !== droppedOn.current) {
+      droppedOn.current = date;
+      if (dropProgressBefore(date).includes(addDays(date, -1))) {
+        setClosed(true);
+        return;
+      }
+    }
+    if (turned && ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (

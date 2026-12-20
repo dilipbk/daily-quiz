@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import Animated, {
@@ -23,6 +23,8 @@ interface PauseCoverProps {
   lifting: boolean;
   onResume: () => void;
   onLifted: () => void;
+  /** Whether the screen reader lands on it: not behind Leave quiz's alert. */
+  land: boolean;
 }
 
 /**
@@ -30,12 +32,14 @@ interface PauseCoverProps {
  * (DS-04 board 14, decision 12). It hides the question, so time away is never time to think. It is
  * in place from its first frame, and the clock starts only once its fade has ended (decision 13).
  */
-export function PauseCover({ category, line, lifting, onResume, onLifted }: PauseCoverProps) {
+export function PauseCover({ category, line, lifting, onResume, onLifted, land }: PauseCoverProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduced = useReducedMotion();
   const large = useLargeText();
-  const headingRef = useLanding('paused');
+  // Decided as it shows: Keep playing lands on the question it uncovers instead.
+  const [lands] = useState(land);
+  const headingRef = useLanding(lands ? 'paused' : undefined);
   const opacity = useSharedValue(1);
   useEffect(() => {
     if (!lifting) {

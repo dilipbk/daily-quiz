@@ -291,16 +291,17 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
   });
 });
 
-/** The daily of `time`'s date, left after two right answers. */
-const leftOn = (time: Date) => {
+/** The daily of `time`'s date, left on its third question. */
+const leftOn = (time: Date, phase: 'presenting' | 'explaining' = 'presenting') => {
   const date = time.toLocaleDateString('sv');
   saveProgress({
     v: 1,
     sessionId: `session-${date}`,
     date,
+    startedAt: time.getTime(),
     timer: 'standard',
     index: 2,
-    phase: 'presenting',
+    phase,
     answers: [
       {
         questionId: globalDailySetFixture.questions[0]?.id ?? '',
@@ -348,5 +349,19 @@ describe('Today with the daily in progress (DLY-04, DS-04 board 2)', () => {
     await openAt(new Date(), false);
     expect(screen.getByText('Yesterday’s quiz closed at midnight.')).toBeTruthy();
     expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  it('drops an older daily without calling it yesterday’s', async () => {
+    leftOn(new Date(Date.now() - 3 * 24 * 60 * 60 * 1000));
+    await openAt(new Date(), false);
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  it('counts an answered question as done: the next one is the place', async () => {
+    const time = new Date();
+    leftOn(time, 'explaining');
+    await openAt(time, false);
+    expect(screen.getByLabelText(/^In progress\. Question 4 of 8\./)).toBeTruthy();
   });
 });

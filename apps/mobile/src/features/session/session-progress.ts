@@ -11,6 +11,8 @@ const sessionProgress = z
     v: z.literal(1),
     sessionId: z.string(),
     date: localDateSchema,
+    /** Epoch ms: when the session first started, sent with its completion. */
+    startedAt: z.number(),
     /** The setting it started with: a change waits for the next session. */
     timer: z.enum(timerSettings),
     /** The open question. */
@@ -45,9 +47,8 @@ function parse(sessionId: string, json: string | undefined) {
     const progress = sessionProgress.parse(JSON.parse(json));
     if (progress.sessionId === sessionId) return progress;
   } catch {
-    // Dropped below.
+    // Not a record of ours: readProgress drops it.
   }
-  progressStore.remove(sessionId);
   return undefined;
 }
 
@@ -55,22 +56,31 @@ export function saveProgress(progress: SessionProgress) {
   progressStore.set(progress.sessionId, JSON.stringify(progress));
 }
 
-export const readProgress = (sessionId: string) =>
-  parse(sessionId, progressStore.getString(sessionId));
+/** The session's saved progress; a record that does not parse is dropped. */
+export function readProgress(sessionId: string) {
+  const json = progressStore.getString(sessionId);
+  const progress = parse(sessionId, json);
+  if (json !== undefined && !progress) progressStore.remove(sessionId);
+  return progress;
+}
 
 export function dropProgress(sessionId: string) {
   progressStore.remove(sessionId);
 }
 
-/** Drops each session of a date before `date`, which closed at its midnight. Returns how many. */
+/** Drops each session of a date before `date`, which closed at its midnight. Returns their dates. */
 export function dropProgressBefore(date: string) {
-  const closed = progressStore
-    .getAllKeys()
-    .filter((sessionId) => (readProgress(sessionId)?.date ?? date) < date);
-  for (const sessionId of closed) progressStore.remove(sessionId);
-  return closed.length;
+  const dates: string[] = [];
+  for (const sessionId of progressStore.getAllKeys()) {
+    const closedOn = readProgress(sessionId)?.date;
+    if (closedOn === undefined || closedOn >= date) continue;
+    progressStore.remove(sessionId);
+    dates.push(closedOn);
+  }
+  return dates;
 }
 
+/** Reads only: a record that does not parse reads as none, and is dropped where it is read back. */
 export function useProgress(sessionId: string) {
   const [json] = useMMKVString(sessionId, progressStore);
   return parse(sessionId, json);

@@ -170,7 +170,11 @@ export function regraded(
 const pauseFor = (resumeTo: Resumable) => {
   const pause = {
     target: '#session.paused',
-    actions: { type: 'pauseFor', params: resumeTo },
+    // An answer in leaves no field to type in: the reveal would have closed the keyboard.
+    actions: [
+      { type: 'pauseFor', params: resumeTo },
+      ...(resumeTo === 'explaining' ? (['closeKeyboard'] as const) : []),
+    ],
   } as const;
   return { BACKGROUND: pause, QUIT_REQUESTED: pause };
 };

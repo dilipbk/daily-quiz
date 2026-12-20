@@ -109,21 +109,26 @@ export function QuestionScreen({
   const resumeTo = useSelector(actor, ({ context }) => context.resumeTo);
   const wasRestored = useSelector(actor, ({ context }) => context.restored);
   const paused = phase === 'paused';
-  // The cover fades before the clock restarts; each resume lands the screen reader again (A11Y-02).
+  // The cover fades before the clock restarts; each resume lands the screen reader again, on the
+  // explanation or else the question (A11Y-02).
   const [lifting, setLifting] = useState(false);
-  const [resumes, setResumes] = useState(0);
+  const [resumes, setResumes] = useState({ question: 0, explanation: 0 });
   const lift = () => {
     setLifting(true);
   };
   const lifted = useCallback(() => {
+    const on = actor.getSnapshot().context.resumeTo === 'explaining' ? 'explanation' : 'question';
     setLifting(false);
-    setResumes((count) => count + 1);
+    setResumes((count) => ({ ...count, [on]: count[on] + 1 }));
     actor.send({ type: 'RESUME' });
   }, [actor]);
   // Esc can arrive again while the question is open; one question at a time.
   const asking = useRef(false);
+  // Behind Leave quiz the cover keeps the screen reader off it: the alert has it.
+  const [leaving, setLeaving] = useState(false);
   const keepPlaying = () => {
     asking.current = false;
+    setLeaving(false);
     lift();
   };
   const askToLeave = () => {
@@ -132,6 +137,7 @@ export function QuestionScreen({
     actor.send({ type: 'QUIT_REQUESTED' });
     if (!actor.getSnapshot().matches('paused')) return;
     asking.current = true;
+    setLeaving(true);
     const { body, destructive } = exitMessage();
     Alert.alert(
       t('exit.title'),
@@ -260,6 +266,7 @@ export function QuestionScreen({
               })
       }
       lifting={lifting}
+      land={!leaving}
       onResume={lift}
       onLifted={lifted}
     />
@@ -318,7 +325,7 @@ export function QuestionScreen({
               domain={item.domain}
               prompt={item.prompt}
               renderings={item.renderings}
-              landing={resumes}
+              landing={resumes.question}
             />
             {explaining && (
               <ExplanationPanel
@@ -337,7 +344,7 @@ export function QuestionScreen({
                 {...item.explanation}
                 onLayout={showResult}
                 style={!onePage && styles.low}
-                landing={resumes}
+                landing={resumes.explanation}
               />
             )}
             {onePage && !explaining && answerZone}

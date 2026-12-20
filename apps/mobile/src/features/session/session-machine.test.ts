@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { globalDailySetFixture } from '@repo/contracts/fixtures';
 import { AccessibilityInfo } from 'react-native';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import { createActor } from 'xstate';
 
 import { haptics } from '../../lib/haptics';
@@ -393,6 +394,14 @@ describe('pausing (§10.2 paused, §10.3 backgrounding)', () => {
     expect(actor.getSnapshot().context.answers).toHaveLength(1);
   });
 
+  it('closes the keyboard when it paused in the lock, as the reveal would have', () => {
+    const dismiss = jest.spyOn(KeyboardController, 'dismiss');
+    const actor = start();
+    actor.send(pick('c'));
+    actor.send({ type: 'BACKGROUND' });
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
   it('starts the 3-2-1 again when it paused during it', () => {
     const actor = createActor(sessionMachine, {
       input: { questions: choices, tunables: rules.tunables, timer: 'standard' },
@@ -482,6 +491,7 @@ describe('saved progress (§10.6)', () => {
       v: 1,
       sessionId: 's',
       date: '2026-12-20',
+      startedAt: Date.now(),
       timer: 'standard',
       index: 1,
       phase: 'presenting',
@@ -514,6 +524,7 @@ describe('saved progress (§10.6)', () => {
       v: 1,
       sessionId: 's',
       date: '2026-12-20',
+      startedAt: Date.now(),
       timer: 'standard',
       index: 0,
       phase: 'explaining',

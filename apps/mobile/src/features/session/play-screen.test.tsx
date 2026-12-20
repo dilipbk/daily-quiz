@@ -18,6 +18,7 @@ import { haptics } from '../../lib/haptics';
 import { storage } from '../../lib/storage';
 import { setFontScale } from '../../set-font-scale';
 import { keyEvents, pressKey } from '../../../test-support/keys';
+import * as finished from './finished';
 import { useFinished } from './finished';
 
 jest.mock('expo-network', () => ({
@@ -37,6 +38,7 @@ const wrong = jest.spyOn(haptics, 'wrong').mockImplementation(() => undefined);
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+const saveFinished = jest.spyOn(finished, 'saveFinished');
 /** Presses a button of the alert last shown. */
 const choose = (text: string) =>
   act(() => {
@@ -606,6 +608,8 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
     await appState('background');
     expect(screen.getByRole('header', { name: 'Quiz paused' })).toBeTruthy();
     coverLine('You’re on question 1 of 8. The timer is stopped at 16 seconds.');
+    await wait(400);
+    expect(landedOn()).toBe('Quiz paused');
     // Out of the screen reader's reach under the cover.
     expect(questionShown(1)).toBeNull();
     await appState('active');
@@ -620,7 +624,11 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
 
   it('pauses behind Leave quiz, and Keep playing resumes (DS-04 ruling 4, decision 13)', async () => {
     await openQuiz();
+    focused.mockClear();
     await tap('Leave quiz');
+    // The alert has the screen reader, not the cover behind it.
+    await wait(400);
+    expect(focused).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledWith(
       'Leave quiz?',
       'Your answers are saved. You can continue this quiz until midnight.',
@@ -643,8 +651,13 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
     await wait(750);
     await appState('background');
     coverLine('You’ve answered question 1 of 8. Its explanation is waiting for you.');
+    await wait(400);
+    focused.mockClear();
     await resume();
+    await wait(400);
     expect(button('Next question')).toBeTruthy();
+    // One landing, on the verdict, not on the question above it too.
+    expect(focused).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the answers when it leaves, and Today continues the quiz paused from the disk (DLY-04, 14.2)', async () => {
@@ -653,6 +666,8 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
     await wait(5000);
     await tap('Leave quiz');
     await choose('Leave quiz');
+    const startedAt = saved().startedAt;
+    expect(startedAt).toBeLessThanOrEqual(Date.now());
     expect(screen).toHavePathname('/');
     expect(
       screen.getByLabelText(
@@ -669,6 +684,8 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
     expect(screen.getByLabelText('Question 3 of 8. 2 correct, 0 incorrect.')).toBeTruthy();
     await resume();
     expect(questionShown(3)).toBeTruthy();
+    // Its completion says when it began, not when it was continued.
+    expect(saved().startedAt).toBe(startedAt);
     for (const answer of answers.slice(2)) {
       await answer();
       await wait(750);
@@ -702,7 +719,50 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
   });
 });
 
+/** The daily's saved progress. */
+const saved = () =>
+  JSON.parse(progressStore.getString(`session-${today()}`) ?? 'null') as { startedAt: number };
+
+describe('a saved progress that no longer fits the set', () => {
+  it('starts the quiz again instead of opening on nothing', async () => {
+    await launch();
+    progressStore.set(
+      `session-${today()}`,
+      JSON.stringify({
+        v: 1,
+        sessionId: `session-${today()}`,
+        date: today(),
+        startedAt: Date.now(),
+        timer: 'standard',
+        index: 40,
+        phase: 'presenting',
+        answers: [],
+        openMs: 0,
+        pausedMs: 0,
+        savedAt: Date.now(),
+      }),
+    );
+    await act(() => {
+      router.navigate(`/play/session-${today()}`);
+    });
+    await wait(3300);
+    expect(questionShown(1)).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Quiz paused' })).toBeNull();
+  });
+});
+
 describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
+  it('does not play a daily not finished here', async () => {
+    await launch();
+    await act(() => {
+      router.navigate(`/play/session-${today()}?replay=1`);
+    });
+    await wait(3300);
+    expect(questionShown(1)).toBeNull();
+    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
   async function finishDaily() {
     await openQuiz();
     for (const answer of answers) {
@@ -713,6 +773,8 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
     }
     await tap('Back to Today');
     const kept = resultStore.getString('dailies');
+    expect(saveFinished).toHaveBeenCalledTimes(1);
+    saveFinished.mockClear();
     await act(() => {
       router.navigate(`/play/session-${today()}?replay=1`);
     });
@@ -739,6 +801,7 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
     expect(screen.getByRole('header', { name: 'Global Daily. 7 of 8. 88% correct.' })).toBeTruthy();
     expect(progressStore.getAllKeys()).toEqual([]);
     expect(resultStore.getString('dailies')).toBe(kept);
+    expect(saveFinished).not.toHaveBeenCalled();
     await tap('Back to Today');
     await act(() => {
       router.navigate(`/play/session-${today()}`);
@@ -765,5 +828,6 @@ describe('a daily replayed for practice (DLY-03, ADR 0125)', () => {
     expect(screen).toHavePathname('/');
     expect(progressStore.getAllKeys()).toEqual([]);
     expect(resultStore.getString('dailies')).toBe(kept);
+    expect(saveFinished).not.toHaveBeenCalled();
   });
 });

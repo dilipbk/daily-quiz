@@ -12,6 +12,7 @@ import { cacheStore, clearPlayerData, clearQueries } from '../../lib/api/query-c
 import { env } from '../../lib/env';
 import { flagDefaults, type FlagName } from '../../lib/flags/flags';
 import { syncLanguage } from '../../lib/i18n';
+import { deviceToday } from '../../lib/local-day';
 import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
@@ -120,15 +121,17 @@ export function DevScreen() {
         ]}
       />
       {/* shortcut: the result's "Play again for practice" button replaces this link (DLY-03). */}
-      {finished.map(({ sessionId, date }) => (
-        <Action
-          key={sessionId}
-          label={t('dev.replay', { date })}
-          onPress={() => {
-            router.push(`/play/${sessionId}?replay=1`);
-          }}
-        />
-      ))}
+      {finished
+        .filter(({ date }) => date === deviceToday())
+        .map(({ sessionId, date }) => (
+          <Action
+            key={sessionId}
+            label={t('dev.replay', { date })}
+            onPress={() => {
+              router.push(`/play/${sessionId}?replay=1`);
+            }}
+          />
+        ))}
       <Choice
         title={t('dev.language')}
         value={language}

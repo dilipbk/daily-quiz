@@ -15,6 +15,7 @@ const progress = (date = '2026-12-20', sessionId = `session-${date}`): SessionPr
   v: 1,
   sessionId,
   date,
+  startedAt: Date.parse('2026-12-20T08:58:00Z'),
   timer: 'standard',
   index: 2,
   phase: 'presenting',
@@ -61,12 +62,12 @@ describe('saved progress (§10.6, ADR 0129)', () => {
     expect(result.current).toBeUndefined();
   });
 
-  it('drops the dailies of earlier dates at midnight, and says how many (DLY-04, DS-04 2.4)', () => {
+  it('drops the dailies of earlier dates at midnight, and says which (DLY-04, DS-04 2.4)', () => {
     saveProgress(progress('2026-12-19'));
     saveProgress(progress('2026-12-20'));
-    expect(dropProgressBefore('2026-12-20')).toBe(1);
+    expect(dropProgressBefore('2026-12-20')).toEqual(['2026-12-19']);
     expect(progressStore.getAllKeys()).toEqual(['session-2026-12-20']);
-    expect(dropProgressBefore('2026-12-20')).toBe(0);
+    expect(dropProgressBefore('2026-12-20')).toEqual([]);
   });
 
   it('is cleared with the rest of the player data', () => {
