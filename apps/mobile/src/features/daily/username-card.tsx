@@ -1,5 +1,6 @@
 import { endpoints, type Profile } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { FadeOut, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
@@ -30,6 +31,7 @@ export function UsernameCard({ onKept }: { onKept: () => void }) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
+  const router = useRouter();
   const { data } = useQuery(profileQuery());
   const played = useFinished().length > 0;
   if (!data || data.usernameChosen || !played) return null;
@@ -51,6 +53,14 @@ export function UsernameCard({ onKept }: { onKept: () => void }) {
         {t('today.username.body')}
       </Text>
       <View style={styles.actions}>
+        <Button
+          variant="tertiary"
+          align="start"
+          label={t('today.username.change')}
+          onPress={() => {
+            router.navigate('/username');
+          }}
+        />
         <Button
           variant="tertiary"
           align="start"

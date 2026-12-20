@@ -81,6 +81,7 @@ async function openAt(time: Date, finished = true) {
       '(tabs)/_layout': () => <Slot />,
       '(tabs)/(today)/_layout': TodayLayout,
       '(tabs)/(today)/index': () => <TodayRoute />,
+      username: () => null,
       dev: () => null,
     },
     { initialUrl: '/' },
@@ -372,5 +373,11 @@ describe('the username card (DS-04 1.3, ONB-07)', () => {
     await act(() => queryClient.invalidateQueries({ queryKey: ['profile'] }));
     await wait(20);
     expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('opens the username screen from Change name (DS-05 board 11)', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change name' }));
+    expect(screen).toHavePathname('/username');
   });
 });

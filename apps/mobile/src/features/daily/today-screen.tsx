@@ -4,7 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, type GestureResponderEvent, type HostInstance, ScrollView } from 'react-native';
+import {
+  AppState,
+  type GestureResponderEvent,
+  type HostInstance,
+  ScrollView,
+  View,
+} from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { DailyCard, Text } from '../../design-system/components';
@@ -19,7 +25,7 @@ import {
   type FinishedDaily,
   type GlobalDailySession,
 } from '../session';
-import { OfflineNotice } from '../shell';
+import { OfflineNotice, ToastHost } from '../shell';
 import { MoreForToday } from './more-for-today';
 import { UsernameCard } from './username-card';
 import { useLocalDay } from './use-local-day';
@@ -171,22 +177,24 @@ export function TodayScreen() {
     <LoadState query={query} />
   );
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      {...touch}
-    >
-      <OfflineNotice />
-      <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
-      {card}
-      <UsernameCard
-        onKept={() => {
-          focusOn(moreRef.current);
-        }}
-      />
-      <MoreForToday date={date} headingRef={moreRef} />
-    </ScrollView>
+    <View style={styles.root}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+        {...touch}
+      >
+        <OfflineNotice />
+        <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
+        {card}
+        <UsernameCard
+          onKept={() => {
+            focusOn(moreRef.current);
+          }}
+        />
+        <MoreForToday date={date} headingRef={moreRef} />
+      </ScrollView>
+      <ToastHost />
+    </View>
   );
 }
 

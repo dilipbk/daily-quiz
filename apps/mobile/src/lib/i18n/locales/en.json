@@ -142,6 +142,25 @@
       "frozenTag": "Frozen"
     }
   },
+  "username": {
+    "title": "Username",
+    "now": "Your username now:",
+    "nowLabel": "Your username now: {username}",
+    "field": "New username",
+    "rules": "Others see this on challenges. 3 to 20 letters, numbers or underscores.",
+    "checking": "Checking…",
+    "available": "Available",
+    "taken": "Someone already has this name. Try another, or pick one below.",
+    "notAllowed": "This name can’t be used. Try a different one.",
+    "checkFailed": "We couldn’t check this name. It’s checked again when you save.",
+    "offline": "You can change your username when you’re back online.",
+    "suggestions": "Suggestions",
+    "tryThese": "Try one of these",
+    "save": "Save username",
+    "saveReason": "Choose an available name to save.",
+    "saved": "Username saved",
+    "saveFailed": "We couldn’t save your username. Try again."
+  },
   "session": {
     "leave": "Leave quiz",
     "timer": {
