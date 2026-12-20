@@ -106,6 +106,19 @@
       }
     },
     "more": "More for today",
+    "goal": {
+      "title": "Daily goal",
+      "meta": "{done, number} of {goal, number} XP today",
+      "metMeta": "Goal met · {done, number} XP today",
+      "label": "Daily goal. {done, number} of {goal, number} XP today. Opens the goal choices.",
+      "metLabel": "Daily goal. Goal met. {done, number} XP today. Goal: {goal, number} XP.",
+      "body": "XP from every quiz counts toward your goal.",
+      "tiers": { "casual": "Casual", "regular": "Regular", "serious": "Serious" },
+      "perDay": "{xp, number} XP a day",
+      "option": "{tier}, {perDay}",
+      "current": "{option} (your goal)",
+      "cancel": "Cancel"
+    },
     "daily5": {
       "title": "Daily 5",
       "meta": "{count, plural, one {# question} other {# questions}} picked for you",

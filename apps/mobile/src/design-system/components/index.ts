@@ -8,6 +8,7 @@ export { Avatar, initialsOf } from './avatar';
 export { AnswerField, type AnswerFieldProps } from './answer-field';
 export { Blocks, wordsOf, type BlocksProps } from './blocks';
 export { Button, type ButtonProps, type ButtonVariant } from './button';
+export { GoalRing } from './goal-ring';
 export { DailyCard, Fan, minutesFor, type DailyCardProps } from './daily-card';
 export { ModuleCard, type ModuleCardProps } from './module-card';
 export { type AnswerNote, ExplanationPanel, type ExplanationPanelProps } from './explanation-panel';

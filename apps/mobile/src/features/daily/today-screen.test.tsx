@@ -25,6 +25,21 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: () => Promise.resolve(),
 }));
 
+// The platform's own dialog, drawn here as plain buttons.
+jest.mock('./goal-picker', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    GoalPicker: ({ visible, onPick }: import('./goal-tiers').GoalPickerProps) =>
+      visible
+        ? (['casual', 'regular', 'serious'] as const).map((tier) => (
+            <Pressable key={tier} accessibilityRole="radio" onPress={() => { onPick(tier); }}>
+              <Text>{tier}</Text>
+            </Pressable>
+          ))
+        : null,
+  };
+});
+
 let mockZone: string | undefined;
 jest.mock('../../lib/local-day', () => {
   const actual = jest.requireActual<typeof import('../../lib/local-day')>('../../lib/local-day');
@@ -318,5 +333,27 @@ describe('the Daily 5 (D5-01, DS-04 boards 1 to 5)', () => {
     setScenario('serverErrors');
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     expect(screen.queryByText('Daily 5')).toBeNull();
+  });
+});
+
+describe('the daily goal (XP-03, DS-04 board 6)', () => {
+  it("shows today's XP against the goal, as the way to change it", async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('button', {
+        name: 'Daily goal. 0 of 50 XP today. Opens the goal choices.',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('applies a goal at once, and keeps it once the server has it', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    await fireEvent.press(screen.getByRole('button', { name: /^Daily goal/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'casual' }));
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
+    await wait(20);
+    expect(storage.getString('pendingDailyGoal')).toBeUndefined();
+    expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
   });
 });

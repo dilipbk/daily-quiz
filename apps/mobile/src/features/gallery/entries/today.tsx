@@ -1,6 +1,6 @@
 import { useUnistyles } from 'react-native-unistyles';
 
-import { Avatar, Fan, ModuleCard } from '../../../design-system/components';
+import { Avatar, Fan, GoalRing, ModuleCard } from '../../../design-system/components';
 import { noop, type GalleryEntry } from '../entry';
 
 export const avatarEntry: GalleryEntry = {
@@ -46,4 +46,10 @@ export const moduleCardEntry: GalleryEntry = {
       onPress={noop}
     />
   ),
+};
+
+export const goalRingEntry: GalleryEntry = {
+  'none yet': () => <GoalRing done={0} goal={50} />,
+  'part way': () => <GoalRing done={22} goal={50} />,
+  met: () => <GoalRing done={40} goal={20} />,
 };

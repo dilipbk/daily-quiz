@@ -96,6 +96,18 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     if (status !== undefined) expect(streak.status).toBe(status);
   });
 
+  it.each([
+    ['newPlayer', 'casual', 20],
+    ['frozenStreak', 'serious', 100],
+  ] as const)('XP-03: "%s" counts toward the goal the player changed to', (scenario, tier, target) => {
+    const { server, token } = signedIn(scenario);
+    server.handle(updateMe, { token, body: { dailyGoal: tier } });
+    const { dailyGoal } = getProgress.success.body.parse(
+      answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
+    );
+    expect(dailyGoal).toEqual({ tier, target });
+  });
+
   it('§19.6: "offline" answers nothing', () => {
     const server = createFakeServer({ scenario: 'offline' });
     expect(server.handle(getConfig)).toEqual({ offline: true });

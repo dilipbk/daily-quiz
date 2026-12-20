@@ -7,7 +7,9 @@ import type {
   UpdatePlayer,
   UpdateProfile,
 } from '../areas/identity.ts';
+import type { Progress } from '../areas/progress.ts';
 import type { CreateSession, Session } from '../areas/sessions.ts';
+import type { DailyGoalTier } from '../rules.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
@@ -22,6 +24,7 @@ import {
   finishedChallengePageFixture,
   fixtures,
   frozenStreakProgressFixture,
+  gameRulesFixture,
   globalDailySessionFixture,
   guestResponseFixture,
   hundredDayStreakProgressFixture,
@@ -109,6 +112,8 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
   const players = new Map<string, Player>();
   const profiles = new Map<string, Profile>();
   const tokens = new Map<string, string>();
+  /** The goals players changed; a scenario's progress keeps its own tier until then. */
+  const goals = new Map<string, DailyGoalTier>();
   const challengePages = {
     to_play: toPlayChallengePageFixture,
     waiting: waitingChallengePageFixture,
@@ -199,6 +204,7 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
       case endpoints.updateMe.id: {
         const updated = { ...(player ?? playerFixture), ...(sent as UpdatePlayer) };
         players.set(updated.playerId, updated);
+        goals.set(updated.playerId, updated.dailyGoal);
         return updated;
       }
       case endpoints.createSession.id:
@@ -230,10 +236,17 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
         return scenario === 'challenges'
           ? challengePages[query.status as ChallengeStatus]
           : emptyChallengePageFixture;
-      case endpoints.getProgress.id:
-        if (scenario === 'hundredDayStreak') return hundredDayStreakProgressFixture;
-        if (scenario === 'frozenStreak') return frozenStreakProgressFixture;
-        return fixtureFor(endpoint);
+      case endpoints.getProgress.id: {
+        const progress =
+          scenario === 'hundredDayStreak'
+            ? hundredDayStreakProgressFixture
+            : scenario === 'frozenStreak'
+              ? frozenStreakProgressFixture
+              : (fixtureFor(endpoint) as Progress);
+        const tier = goals.get(player?.playerId ?? '');
+        if (tier === undefined) return progress;
+        return { ...progress, dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
+      }
       default:
         return fixtureFor(endpoint);
     }

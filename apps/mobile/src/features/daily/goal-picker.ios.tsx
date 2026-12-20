@@ -1,0 +1,47 @@
+import { Host } from '@expo/ui';
+import { Button, ConfirmationDialog, Text } from '@expo/ui/swift-ui';
+import { useTranslation } from 'react-i18next';
+
+import { goalTiers, type GoalPickerProps } from './goal-tiers';
+
+/** The iOS action sheet: a choice per goal, the current one said as such. iOS has no radio rows. */
+export function GoalPicker({ visible, tier, targets, onPick, onClose }: GoalPickerProps) {
+  const { t } = useTranslation();
+  return (
+    <Host matchContents>
+      <ConfirmationDialog
+        title={t('today.goal.title')}
+        titleVisibility="visible"
+        isPresented={visible}
+        onIsPresentedChange={(presented) => {
+          if (!presented) onClose();
+        }}
+      >
+        <ConfirmationDialog.Trigger>
+          <Text> </Text>
+        </ConfirmationDialog.Trigger>
+        <ConfirmationDialog.Actions>
+          {goalTiers.map((choice) => {
+            const option = t('today.goal.option', {
+              tier: t(`today.goal.tiers.${choice}`),
+              perDay: t('today.goal.perDay', { xp: targets[choice] }),
+            });
+            return (
+              <Button
+                key={choice}
+                label={choice === tier ? t('today.goal.current', { option }) : option}
+                onPress={() => {
+                  onPick(choice);
+                }}
+              />
+            );
+          })}
+          <Button label={t('today.goal.cancel')} role="cancel" onPress={onClose} />
+        </ConfirmationDialog.Actions>
+        <ConfirmationDialog.Message>
+          <Text>{t('today.goal.body')}</Text>
+        </ConfirmationDialog.Message>
+      </ConfirmationDialog>
+    </Host>
+  );
+}
