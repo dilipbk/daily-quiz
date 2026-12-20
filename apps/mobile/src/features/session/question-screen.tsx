@@ -1,7 +1,9 @@
 import type { SessionQuestion } from '@repo/contracts';
-import type { MvpTunables } from '@repo/quiz-engine';
-import { useMachine } from '@xstate/react';
-import { useRef, useState } from 'react';
+import type { MvpTunables, ScoringConfig } from '@repo/quiz-engine';
+import { useActorRef, useSelector } from '@xstate/react';
+import type { SnapshotFrom } from 'xstate';
+import { Image } from 'expo-image';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
@@ -20,14 +22,20 @@ import { useLargeText } from '../../design-system/use-large-text';
 import { domainOf, type Category } from '../../lib/domains';
 import { useScreenReader } from '../../lib/a11y/use-screen-reader';
 import { useKey, useKeyListener } from '../../lib/keys';
+import { timerFactor, type TimerSetting } from '../../lib/timer-setting';
 import { rendererOf } from '../../question-types';
-import { LeaveHeader } from './leave-header';
-import { sessionMachine, type GivenAnswer } from './session-machine';
+import { Intro } from './intro';
+import { SessionHeader } from './session-header';
+import { limitOf, pointsOf, sessionMachine, type GivenAnswer } from './session-machine';
+import { useClock } from './use-clock';
 
 interface QuestionScreenProps {
   /** At least one, each of a type with a renderer. */
   questions: readonly SessionQuestion[];
   tunables: MvpTunables;
+  scoring: ScoringConfig;
+  /** The player's, as the session started: a change mid-quiz waits for the next one. */
+  timer: TimerSetting;
   onLeave: () => void;
   /** At See results, with every answer. */
   onFinish: (answers: readonly GivenAnswer[]) => void;
@@ -38,21 +46,59 @@ interface QuestionScreenProps {
  * thumb reach; at the accessibility text sizes (ADR 0115), or when they would leave the question
  * too little room, the page is one scroll.
  */
-export function QuestionScreen({ questions, tunables, onLeave, onFinish }: QuestionScreenProps) {
+export function QuestionScreen({
+  questions,
+  tunables,
+  scoring,
+  timer,
+  onLeave,
+  onFinish,
+}: QuestionScreenProps) {
   const { t } = useTranslation();
   const largeText = useLargeText();
   const { height } = useWindowDimensions();
   const [tallId, setTallId] = useState<string>();
   const reduceMotion = useReducedMotion();
   const scroll = useRef<ScrollViewInstance>(null);
-  const [snapshot, send] = useMachine(sessionMachine, { input: { questions, tunables } });
-  const { index, answers } = snapshot.context;
+  const finish = useRef(onFinish);
+  finish.current = onFinish;
+  const actor = useActorRef(
+    sessionMachine.provide({
+      actions: {
+        finish: ({ context }) => {
+          finish.current(context.answers);
+        },
+      },
+    }),
+    { input: { questions, tunables, timer } },
+  );
+  // Narrow slices, so a tick of the clock, which changes no state, renders nothing (§10.3).
+  const phase = useSelector(actor, phaseOf);
+  const index = useSelector(actor, ({ context }) => context.index);
+  const answers = useSelector(actor, ({ context }) => context.answers);
+  const remaining = useClock(actor);
+  const waiting = useSelector(actor, (snapshot) => snapshot.matches({ presenting: 'waiting' }));
 
-  const explaining = snapshot.matches('explaining');
+  // This question's pictures and the next one's, fetched while this one shows (§10.7). The clock
+  // waits for this one's (DS-04 ruling 7).
+  useEffect(() => {
+    for (const { id, renderings } of questions.slice(index, index + 2)) {
+      const urls = renderings.media.flatMap((asset) =>
+        asset.kind === 'image' ? asset.sources.map(({ url }) => url) : [],
+      );
+      if (urls.length === 0) continue;
+      Image.prefetch(urls)
+        .then((loaded) => {
+          if (loaded) actor.send({ type: 'MEDIA_READY', questionId: id });
+        })
+        .catch(() => undefined);
+    }
+  }, [actor, index, questions]);
+
+  const explaining = phase === 'explaining' || phase === 'finishing' || phase === 'results';
   const last = index === questions.length - 1;
   const goOn = () => {
-    if (last) onFinish(answers);
-    else send({ type: 'NEXT' });
+    actor.send({ type: 'NEXT' });
   };
   const screenReader = useScreenReader();
   // Off with a screen reader: on Android the listener's view is an empty stop (ADR 0127). Back
@@ -69,14 +115,46 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
   const renderer = rendererOf(item);
   const onePage = largeText || tallId === item.id;
   const given = answers[index];
+  // The result reaches the header at the reveal, not at the tap.
+  const shown = phase === 'locked' ? answers.slice(0, -1) : answers;
+  const limitMs = limitOf({ questions, index, timer });
+  const factor = timerFactor[timer];
+  const header = (
+    <SessionHeader
+      onLeave={onLeave}
+      total={questions.length}
+      marks={shown.map(({ grade }) => (grade.status === 'correct' ? 'correct' : 'incorrect'))}
+      domain={item.domain}
+      clock={
+        limitMs === null
+          ? undefined
+          : {
+              remaining,
+              limitMs,
+              factor: factor === 1.5 || factor === 2 ? factor : undefined,
+              paused: waiting,
+            }
+      }
+      points={pointsOf(shown, questions, scoring)}
+    />
+  );
+  const countdown = introNumbers[phase];
+  if (countdown !== undefined) {
+    return (
+      <View style={styles.root(domainOf(item.domain).category)}>
+        {header}
+        <Intro count={questions.length} at={countdown} domain={item.domain} />
+      </View>
+    );
+  }
   const answerZone = (
     <renderer.Answers
       item={item}
       given={given?.answer}
-      revealed={snapshot.matches('revealing')}
+      revealed={phase === 'revealing'}
       tunables={tunables}
       onSubmit={(answer) => {
-        send({ type: 'SUBMIT', answer });
+        actor.send({ type: 'SUBMIT', answer });
       }}
     />
   );
@@ -86,7 +164,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
   return (
     // The pinned answers and Check answer ride above the keyboard (DS-04 handoff, ADR 0127).
     <KeyboardAvoidingView behavior="padding" style={styles.root(domainOf(item.domain).category)}>
-      <LeaveHeader onLeave={onLeave} />
+      {header}
       <ScrollView
         key={item.id}
         ref={scroll}
@@ -104,10 +182,16 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
         />
         {explaining && (
           <ExplanationPanel
-            correct={given?.grade.status === 'correct'}
+            result={
+              given?.answer === null
+                ? 'timeUp'
+                : given?.grade.status === 'correct'
+                  ? 'correct'
+                  : 'incorrect'
+            }
             answer={renderer.answerText(item)}
             picture={renderer.answerPicture?.(item)}
-            note={given && renderer.answerNote?.(item, given.answer, tunables)}
+            note={given?.answer ? renderer.answerNote?.(item, given.answer, tunables) : undefined}
             {...item.explanation}
             onLayout={showResult}
             style={!onePage && styles.low}
@@ -126,7 +210,7 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
             onLayout={({ nativeEvent }) => {
               // Only as it arrives: the words of a result make the tiles taller.
               const tall = nativeEvent.layout.height > height * 0.65;
-              if (tall && snapshot.matches('presenting')) setTallId(item.id);
+              if (tall && phase === 'presenting') setTallId(item.id);
             }}
           >
             {answerZone}
@@ -135,6 +219,19 @@ export function QuestionScreen({ questions, tunables, onLeave, onFinish }: Quest
       )}
     </KeyboardAvoidingView>
   );
+}
+
+const introNumbers: Partial<Record<string, number>> = {
+  'intro.three': 3,
+  'intro.two': 2,
+  'intro.one': 1,
+};
+
+/** The machine's state as one string: the top state, and the intro's number. */
+function phaseOf({ value }: SnapshotFrom<typeof sessionMachine>): string {
+  if (typeof value === 'string') return value;
+  const [top, sub] = Object.entries(value)[0] ?? [];
+  return top === 'intro' ? `intro.${String(sub)}` : (top ?? '');
 }
 
 // Its own component, so it takes the current theme and insets when it appears.

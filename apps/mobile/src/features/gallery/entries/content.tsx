@@ -241,7 +241,7 @@ const source = [{ title: 'Dolphin', url: 'https://en.wikipedia.org/wiki/Dolphin'
 export const readMoreEntry: GalleryEntry = {
   'clamped, with Read more': () => (
     <ExplanationPanel
-      correct={false}
+      result="incorrect"
       answer="Picture 2"
       picture={riverBlock}
       blocks={[why, { type: 'quote', children: [span('Mammals feed their young on milk.')] }]}
@@ -251,7 +251,7 @@ export const readMoreEntry: GalleryEntry = {
   ),
   'short, no Read more': () => (
     <ExplanationPanel
-      correct
+      result="correct"
       answer="True"
       blocks={[paragraph(span('Sound moves faster in water.'))]}
       renderings={none}

@@ -6,6 +6,8 @@ const paths = {
   snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   clock: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
+  pause: 'M9 6v12M15 6v12',
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z',
   play: 'M8 5.5v13l10.5-6.5z',
   share: 'M12 15V4M8 7.5l4-4 4 4M6 11.5v7A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-7',
   alert: 'M12 4l9 15.5H3zM12 10v4.5M12 17.2v.1',
@@ -40,18 +42,20 @@ export function Icon({
   color,
   size = 20,
   strokeWidth = 2.4,
+  filled = false,
 }: {
   name: IconName;
   color: string;
   size?: number | `${number}%`;
   strokeWidth?: number;
+  filled?: boolean;
 }) {
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? color : 'none'}
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap="round"

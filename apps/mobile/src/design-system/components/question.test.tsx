@@ -104,7 +104,13 @@ describe('size and motion', () => {
 
   it('the explanation rises into place, and only fades under Reduce Motion (A11Y-04)', async () => {
     const panel = (
-      <ExplanationPanel correct answer="Jupiter" blocks={[]} renderings={none} sources={[]} />
+      <ExplanationPanel
+        result="correct"
+        answer="Jupiter"
+        blocks={[]}
+        renderings={none}
+        sources={[]}
+      />
     );
     // Compared as booleans: a failed toBe would try to print the stand-in, which has no end.
     const entersWith = (builder: unknown) => screen.root?.props.entering === builder;
@@ -122,7 +128,7 @@ describe('ExplanationPanel (PLAY-06, SEC-08)', () => {
   const panel = (sources: (typeof source)[]) =>
     render(
       <ExplanationPanel
-        correct={false}
+        result="incorrect"
         answer="Jupiter"
         blocks={[{ type: 'paragraph', children: [text('It turns fastest.')] }]}
         renderings={none}
@@ -145,6 +151,19 @@ describe('ExplanationPanel (PLAY-06, SEC-08)', () => {
     });
   });
 
+  it('says time ran out without blame, and the answer (DS-04 ruling 8)', async () => {
+    await render(
+      <ExplanationPanel
+        result="timeUp"
+        answer="Jupiter"
+        blocks={[]}
+        renderings={none}
+        sources={[]}
+      />,
+    );
+    expect(screen.getByRole('header', { name: 'Time’s up. The answer is Jupiter.' })).toBeTruthy();
+  });
+
   it('lists several sources under a heading', async () => {
     await panel([source, { title: 'Oceans', url: 'https://example.org/oceans' }]);
     expect(screen.getByText('Sources')).toBeTruthy();
@@ -159,7 +178,7 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
   const panel = (blocks: Block[], picture?: ImageBlock) =>
     render(
       <ExplanationPanel
-        correct
+        result="correct"
         answer="Picture 2"
         blocks={blocks}
         renderings={none}
@@ -241,7 +260,7 @@ describe('ExplanationPanel: Read more (DS-03 14.1)', () => {
     };
     await render(
       <ExplanationPanel
-        correct
+        result="correct"
         answer="Picture 2"
         blocks={[]}
         renderings={{ ...none, media: [dolphin] }}

@@ -13,3 +13,9 @@ declare module '*.ttf' {
   const source: number;
   export default source;
 }
+
+// A sound import is an asset too, which `createAudioPlayer` accepts.
+declare module '*.wav' {
+  const source: number;
+  export default source;
+}

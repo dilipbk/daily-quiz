@@ -25,7 +25,8 @@ export interface AnswerNote {
 }
 
 export interface ExplanationPanelProps {
-  correct: boolean;
+  /** `timeUp`: no answer came; said in ink, not as an error (DS-04 decision 22). */
+  result: 'correct' | 'incorrect' | 'timeUp';
   /** The right answer in words. */
   answer: string;
   /** The right picture, beside the answer: its words alone don't say which it was (DS-04 29). */
@@ -172,7 +173,7 @@ function AnswerPicture({ block, renderings }: { block: ImageBlock; renderings: R
  * heading, which is the one time it says the result (DS-03 14.1).
  */
 export function ExplanationPanel({
-  correct,
+  result,
   answer,
   picture,
   note,
@@ -187,8 +188,12 @@ export function ExplanationPanel({
   const entering = useArrival();
   const iconSize = useChromeSize(20);
   const large = useLargeText();
-  const result = correct ? 'correct' : 'incorrect';
-  const ink = correct ? theme.colors.success : theme.colors.error;
+  const correct = result === 'correct';
+  const ink = {
+    correct: theme.colors.success,
+    incorrect: theme.colors.error,
+    timeUp: theme.colors.textPrimary,
+  }[result];
   const [only] = sources.length === 1 ? sources : [];
   const said = note?.said ?? t(`explanation.${result}`, { answer });
   const label = picture ? `${said} ${picture.alt}` : said;
@@ -203,7 +208,12 @@ export function ExplanationPanel({
         style={styles.heading}
       >
         <View style={styles.result}>
-          <Icon name={correct ? 'check' : 'x'} color={ink} size={iconSize} strokeWidth={3} />
+          <Icon
+            name={({ correct: 'check', incorrect: 'x', timeUp: 'clock' } as const)[result]}
+            color={ink}
+            size={iconSize}
+            strokeWidth={3}
+          />
           <Text variant="headline" weight={700} color={ink}>
             {t(`answer.${result}`)}
           </Text>

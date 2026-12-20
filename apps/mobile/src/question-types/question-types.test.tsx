@@ -23,7 +23,7 @@ const fixture = (type: string) => {
   return item;
 };
 
-async function play(item: SessionQuestion, given?: Answer, revealed = false) {
+async function play(item: SessionQuestion, given?: Answer | null, revealed = false) {
   const renderer = rendererOf(item);
   const onSubmit = jest.fn<(answer: Answer) => void>();
   const view = await render(
@@ -533,5 +533,73 @@ describe('ordering (QT-05, A11Y-09)', () => {
     expect(
       await screen.findByText('Use the actions Move up and Move down to change the order.'),
     ).toBeTruthy();
+  });
+});
+
+describe("time's up (DS-04 ruling 8, decisions 22, 34 and 41)", () => {
+  it.each(['single_choice', 'true_false', 'image_choice'])(
+    'locks every %s answer, then shows the right one with no mark of blame',
+    async (type) => {
+      const item = fixture(type);
+      const { onSubmit, view } = await play(item, null);
+      expect(screen.queryByText('Time’s up')).toBeNull();
+      for (const tile of screen.getAllByRole('button')) await fireEvent.press(tile);
+      expect(onSubmit).not.toHaveBeenCalled();
+      const renderer = rendererOf(item);
+      await view.rerender(
+        <GestureHandlerRootView>
+          <KeyListener />
+          <renderer.Answers
+            item={item}
+            given={null}
+            revealed
+            tunables={specMvpTunables}
+            onSubmit={onSubmit}
+          />
+        </GestureHandlerRootView>,
+      );
+      expect(screen.getByText('Time’s up')).toBeTruthy();
+      const names = screen
+        .getAllByRole('button')
+        .map((tile) => tile.props.accessibilityLabel as string);
+      expect(names.filter((name) => name.startsWith('Correct answer.'))).toHaveLength(1);
+      expect(names.some((name) => name.includes('your answer'))).toBe(false);
+    },
+  );
+
+  it('keeps the text typed, read-only and not checked, beside the answer', async () => {
+    const item = fixture('type_answer');
+    const { view, onSubmit, renderer } = await play(item);
+    await fireEvent.changeText(screen.getByLabelText('Your answer'), 'Mercury');
+    await view.rerender(
+      <GestureHandlerRootView>
+        <KeyListener />
+        <renderer.Answers
+          item={item}
+          given={null}
+          revealed
+          tunables={specMvpTunables}
+          onSubmit={onSubmit}
+        />
+      </GestureHandlerRootView>,
+    );
+    expect(screen.getByLabelText('Your answer').props.value).toBe('Mercury');
+    expect(screen.getByText('Not checked. Time ran out first.')).toBeTruthy();
+    expect(screen.getByText(renderer.answerText(item))).toBeTruthy();
+    expect(screen.queryByText('Incorrect')).toBeNull();
+  });
+
+  it('shows the right order with no row marked for an ordering', async () => {
+    const item = fixture('ordering');
+    await play(item, null, true);
+    expect(screen.getByText('Time’s up')).toBeTruthy();
+    expect(
+      screen.getAllByRole('listitem').map((row) => row.props.accessibilityLabel as string),
+    ).toEqual([
+      'The Wright brothers make the first powered flight, 1 of 4, Correct order',
+      'The Second World War begins, 2 of 4, Correct order',
+      'Apollo 11 lands on the Moon, 3 of 4, Correct order',
+      'The Berlin Wall falls, 4 of 4, Correct order',
+    ]);
   });
 });

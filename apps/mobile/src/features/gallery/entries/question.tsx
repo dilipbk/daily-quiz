@@ -120,7 +120,7 @@ const why = words(
 export const explanationPanelEntry: GalleryEntry = {
   'correct, one source': () => (
     <ExplanationPanel
-      correct
+      result="correct"
       answer="Jupiter"
       blocks={why}
       renderings={none}
@@ -129,16 +129,25 @@ export const explanationPanelEntry: GalleryEntry = {
   ),
   'incorrect, two sources': () => (
     <ExplanationPanel
-      correct={false}
+      result="incorrect"
       answer="Jupiter"
       blocks={why}
       renderings={none}
       sources={sources}
     />
   ),
+  "time's up": () => (
+    <ExplanationPanel
+      result="timeUp"
+      answer="Jupiter"
+      blocks={why}
+      renderings={none}
+      sources={sources.slice(0, 1)}
+    />
+  ),
   'with code': () => (
     <ExplanationPanel
-      correct
+      result="correct"
       answer="5"
       blocks={[...words('len() counts the characters.'), long]}
       renderings={none}

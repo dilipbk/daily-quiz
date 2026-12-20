@@ -17,6 +17,7 @@ import {
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
+import { Verdict } from './verdict';
 
 function typedOf({ question }: SessionQuestion) {
   if (question.type !== 'type_answer') throw new Error(`Not a type_answer: ${question.type}`);
@@ -89,22 +90,25 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
   const screenReader = useScreenReader();
   const [draft, setDraft] = useState('');
   const sent = given?.type === 'type_answer' ? given.response.text : undefined;
+  const timedOut = given === null;
   const text = sent ?? draft;
   // Nothing but spaces is a slip of the thumb, not an answer.
-  const ready = sent === undefined && text.trim() !== '';
+  const ready = sent === undefined && !timedOut && text.trim() !== '';
   const submit = () => {
     if (ready) onSubmit({ type: 'type_answer', response: { text } });
   };
   return (
     <View style={styles.zone}>
+      {revealed && timedOut && <Verdict result="timeUp" />}
       {revealed && sent !== undefined && <Revealed item={item} text={sent} tunables={tunables} />}
       {/* Kept through the reveal, out of sight, so the keyboard stays up (DS-04 decision 32). */}
       <View
         // Never flattened: a new native parent would take the keyboard down.
         collapsable={false}
-        style={revealed && styles.away}
-        importantForAccessibility={revealed ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={revealed}
+        // A timeout keeps what was typed in sight, not checked (DS-04 decision 34).
+        style={revealed && !timedOut && styles.away}
+        importantForAccessibility={revealed && !timedOut ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={revealed && !timedOut}
       >
         <AnswerField
           value={text}
@@ -112,11 +116,19 @@ function Answers({ item, given, revealed, tunables, onSubmit }: AnswerZoneProps)
           onSubmit={submit}
           format={typedOf(item).payload.format}
           maxLength={maxResponseLength}
-          disabled={sent !== undefined}
+          disabled={sent !== undefined || timedOut}
           // With a screen reader the question is read first (A11Y-02).
           autoFocus={!screenReader}
         />
       </View>
+      {revealed && timedOut && (
+        <>
+          <Text variant="callout" weight={600}>
+            {t('session.type.notChecked')}
+          </Text>
+          <Result text={answerOf(item)} state="revealed" />
+        </>
+      )}
       <Button label={t('session.check')} disabled={!ready} onPress={submit} />
     </View>
   );

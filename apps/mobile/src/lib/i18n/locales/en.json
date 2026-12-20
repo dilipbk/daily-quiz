@@ -1,7 +1,16 @@
 {
-  "tabs": { "today": "Today", "explore": "Explore", "compete": "Compete", "profile": "Profile" },
-  "placeholder": { "body": "This screen is on its way." },
-  "profile": { "developer": "Developer" },
+  "tabs": {
+    "today": "Today",
+    "explore": "Explore",
+    "compete": "Compete",
+    "profile": "Profile"
+  },
+  "placeholder": {
+    "body": "This screen is on its way."
+  },
+  "profile": {
+    "developer": "Developer"
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This page doesn't exist.",
@@ -26,8 +35,15 @@
       "hcLight": "High contrast light",
       "hcDark": "High contrast dark"
     },
-    "languages": { "en": "English", "en-XA": "Pseudo-locale" },
-    "flagStates": { "remote": "Remote", "on": "On", "off": "Off" },
+    "languages": {
+      "en": "English",
+      "en-XA": "Pseudo-locale"
+    },
+    "flagStates": {
+      "remote": "Remote",
+      "on": "On",
+      "off": "Off"
+    },
     "build": "Build",
     "buildInfo": "{appEnv} · {version} · {apiUrl}",
     "today": "Today is {now, date, long}",
@@ -57,7 +73,9 @@
     "noPlayer": "No player yet",
     "forgetSession": "Forget the auth session",
     "forgetGuest": "Forget the device credential",
-    "clearCache": "Clear the query cache"
+    "clearCache": "Clear the query cache",
+    "timer": "Timer setting (until Settings)",
+    "timerDefault": "Default for the text size"
   },
   "skeleton": {
     "label": "Loading",
@@ -111,11 +129,19 @@
   },
   "session": {
     "leave": "Leave quiz",
+    "timer": {
+      "extended": {
+        "mark": "×{factor, number}"
+      }
+    },
     "counter": "Question {at, number} of {total, number} · {domain}",
     "question": "Question {at, number} of {total, number}. {domain}. {text}",
     "next": "Next question",
     "seeResults": "See results",
-    "answer": { "true": "True", "false": "False" },
+    "answer": {
+      "true": "True",
+      "false": "False"
+    },
     "image": {
       "optionLabel": "Picture {n, number}",
       "tile": "{label}. {alt}",
@@ -148,13 +174,35 @@
       "fullAnswer": "The full answer is {answer}.",
       "typoAccepted": "Accepted with a typo. It’s spelled {answer}.",
       "announceAlias": "Correct. The full answer is {answer}.",
-      "announceTypo": "Correct, with a typo. It’s spelled {answer}."
+      "announceTypo": "Correct, with a typo. It’s spelled {answer}.",
+      "notChecked": "Not checked. Time ran out first."
     },
     "error": {
       "title": "We couldn't load this quiz",
       "body": "Check your connection and try again.",
       "offlineTitle": "This quiz needs a connection",
       "offlineBody": "It isn't saved on this phone yet. Connect to the internet and try again."
+    },
+    "intro": {
+      "title": "Today’s quiz",
+      "lead": "{count, plural, one {# question. It starts in} other {# questions. The first one starts in}}",
+      "timer": "{count, plural, one {Starts in # second} other {Starts in # seconds}}"
+    },
+    "points": "{points, number}"
+  },
+  "a11y": {
+    "session": {
+      "timer": {
+        "label": "Timer",
+        "extended": "Extended time, {factor, number} times as long",
+        "left": "{n, plural, one {# second left} other {# seconds left}}",
+        "paused": "Paused, {n, plural, one {# second left} other {# seconds left}}",
+        "timeUp": "Time’s up"
+      },
+      "progress": "Question {at, number} of {n, number}. {correct, number} correct, {incorrect, number} incorrect.",
+      "progressDone": "{n, number} of {n, number} answered. {correct, number} correct, {incorrect, number} incorrect.",
+      "intro": "Today’s quiz. {count, plural, one {# question. It starts in 3 seconds.} other {# questions. The first one starts in 3 seconds.}}",
+      "points": "{points, plural, one {# point} other {# points}}"
     }
   },
   "answer": {
@@ -165,7 +213,8 @@
       "correct": "Correct, your answer. {answer}.",
       "incorrect": "Incorrect, your answer. {answer}.",
       "revealed": "Correct answer. {answer}."
-    }
+    },
+    "timeUp": "Time’s up"
   },
   "explanation": {
     "correct": "Correct. {answer}.",
@@ -176,9 +225,13 @@
     "sources": "Sources",
     "opensInBrowser": "Opens in the in-app browser",
     "readMore": "Read more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "timeUp": "Time’s up. The answer is {answer}."
   },
-  "code": { "label": "Code, {language}", "continued": "↪" },
+  "code": {
+    "label": "Code, {language}",
+    "continued": "↪"
+  },
   "results": {
     "kindGlobalDaily": "Global Daily",
     "heading": "{kind}. {correct, number} of {total, number}. {accuracy, number, percent} correct.",
@@ -209,7 +262,10 @@
     "failed": "We couldn't load the picture. It shows: {alt}",
     "reload": "Reload picture"
   },
-  "zoom": { "hint": "Opens it larger, to zoom", "close": "Close" },
+  "zoom": {
+    "hint": "Opens it larger, to zoom",
+    "close": "Close"
+  },
   "blocks": {
     "quote": "Quote. {text}",
     "number": "{n, number}.",

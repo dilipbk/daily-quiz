@@ -12,7 +12,8 @@ import { typeAnswer } from './type-answer';
 
 export interface AnswerZoneProps {
   item: SessionQuestion;
-  given: Answer | undefined;
+  /** `null` when the time ran out first (ADR 0084). */
+  given: Answer | null | undefined;
   /** The result shows: which answer is right, and whether the given one was. */
   revealed: boolean;
   /** The session's, as the grade used them. */

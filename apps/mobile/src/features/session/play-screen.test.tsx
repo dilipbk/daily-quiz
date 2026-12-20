@@ -95,10 +95,13 @@ const answers = [
   () => tap('Tungsten'),
 ];
 
+const introSaid = 'Today’s quiz. 8 questions. The first one starts in 3 seconds.';
+
+/** Today's quiz, open on its first question once the 3-2-1 has passed (§10.2 intro). */
 async function openQuiz() {
   await launch();
   await tap("Play today's quiz");
-  await wait(300);
+  await wait(3000 + 300);
 }
 
 beforeEach(() => {
@@ -198,7 +201,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(250);
     expect(landedOn()).toBe(score);
     expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
-    expect(announced).not.toHaveBeenCalled();
+    // The intro, once; each result is said where focus lands, never announced (A11Y-02).
+    expect(announced.mock.calls).toEqual([[introSaid]]);
     expect(correct).toHaveBeenCalledTimes(4);
     expect(wrong).toHaveBeenCalledTimes(4);
 
@@ -255,8 +259,9 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
       await tap(at === answers.length - 1 ? 'See results' : 'Next question');
       await wait(300);
     }
-    // Eight questions of about 10 seconds each, not the first one's 10.
-    expect(screen.getByLabelText(/^Time, 1 minute, 2\d seconds$/)).toBeTruthy();
+    // Eight questions of about 10 seconds each, less question 3's 5 s wait for its pictures,
+    // which never load under Jest and count as pause time (DS-04 ruling 7).
+    expect(screen.getByLabelText(/^Time, 1 minute, 1\d seconds$/)).toBeTruthy();
     const tomorrow = new Date().toLocaleDateString('sv');
     const [kept] = (await renderHook(useFinished)).result.current;
     expect(kept).toMatchObject({ date: today, creditedDate: tomorrow, domain: 'geography' });
@@ -281,11 +286,13 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await tap('Pacific Ocean');
     await wait(1000);
     expect(landedOn()).toBe('Correct. Pacific Ocean.');
-    expect(announced).not.toHaveBeenCalled();
+    // The intro, once; each result is said where focus lands, never announced (A11Y-02).
+    expect(announced.mock.calls).toEqual([[introSaid]]);
     await tap('Next question');
     await wait(250);
     expect(landedOn()).toMatch(/^Question 2 of 8\./);
-    expect(focused).toHaveBeenCalledTimes(3);
+    // The intro's heading (DS-04 7.5), question 1, its result, question 2.
+    expect(focused).toHaveBeenCalledTimes(4);
   });
 
   it('scrolls answers too tall to pin with their question, until the next one (A11Y-03)', async () => {
