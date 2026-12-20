@@ -5,7 +5,7 @@ import { avatarXl, xpBar, stat, statList, badgeGrid, BADGES, row as setRow, grou
 import { grid, listItem, RECENT } from '../ds-06/g-explore.mjs';
 import { button, keyboard, answers, QUIZ, marksAt } from '../ds-04/lib.mjs';
 import { screen as playScreen } from '../ds-04/g-choice.mjs';
-import { ann, ty, esc, ic } from './g-chrome.mjs';
+import { ann, ty, esc, ic, press } from './g-chrome.mjs';
 
 const col = (ctx, an, parts) => ann(ctx, an, `<div style="display: flex; flex-direction: column; gap: 12px">${parts.join('')}</div>`);
 export const today = (ctx, an) => col(ctx, an, [yourTurn(ctx, 0), dailyCard(ctx, 'available', { an: [0, 0] }), sectionTitle(ctx, 'More for today'), daily5(ctx, 0), goal(ctx, 0, 0, 50)]);
@@ -22,7 +22,7 @@ export const blocked = (ctx, an) => col(ctx, an, [empty(ctx, { title: 'No blocke
 export const kb = (ctx) => keyboard(ctx, { action: ic('search', 20) });
 
 // The search field in the header (Explore): a button at rest that opens the search view; a field with the caret in it there.
-export const searchField = (ctx, o = {}) => ann(ctx, o.an, `<div style="${o.inline ? 'flex: 1; min-width: 0; display: flex' : 'padding: 0 16px 8px'}"><${o.focus ? 'label' : 'button'} ${o.focus ? '' : 'aria-label="Search quizzes and topics"'} style="flex: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: ${o.focus ? `2px solid ${ctx.c('text.primary')}` : `${ctx.hc ? 2 : 1}px solid ${ctx.c('border.strong')}`}; ${o.state === 'pressed' ? `transform: scale(0.94);${ctx.hc ? ` box-shadow: inset 0 0 0 2px ${ctx.c('text.primary')};` : ''}` : ''}  border-radius: 24px; background: ${o.state === 'pressed' && !ctx.hc ? ctx.c('border') : ctx.c('surface.sunken')}; color: ${ctx.c('text.secondary')}; text-align: start; ${ty(ctx, 'body', { chrome: true })}">${ic('search', 20)}<span style="${o.focus ? `color: ${ctx.c('text.primary')}` : ''}">${o.focus ? `volc<span aria-hidden="true" style="display: inline-block; width: 2px; height: 1.1em; vertical-align: -0.15em; background: ${ctx.c('text.primary')}"></span>` : 'Search quizzes and topics'}</span></${o.focus ? 'label' : 'button'}></div>`, o.inline ? 'flex: 1; min-width: 0; display: flex' : '');
+export const searchField = (ctx, o = {}) => ann(ctx, o.an, `<div style="${o.inline ? 'flex: 1; min-width: 0; display: flex' : 'padding: 0 16px 8px'}"><${o.focus ? 'label' : 'button'} ${o.focus ? '' : 'aria-label="Search quizzes and topics"'} style="flex: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 16px; border: ${o.focus ? `2px solid ${ctx.c('text.primary')}` : `${ctx.hc ? 2 : 1}px solid ${ctx.c(o.state === 'pressed' ? 'text.primary' : 'border.strong')}`}; ${o.state === 'pressed' ? press(ctx) : ''}  border-radius: 24px; background: ${ctx.c('surface.sunken')}; color: ${ctx.c(o.state === 'pressed' ? 'text.primary' : 'text.secondary')}; text-align: start; ${ty(ctx, 'body', { chrome: true })}">${ic('search', 20)}<span style="${o.focus ? `color: ${ctx.c('text.primary')}` : ''}">${o.focus ? `volc<span aria-hidden="true" style="display: inline-block; width: 2px; height: 1.1em; vertical-align: -0.15em; background: ${ctx.c('text.primary')}"></span>` : 'Search quizzes and topics'}</span></${o.focus ? 'label' : 'button'}></div>`, o.inline ? 'flex: 1; min-width: 0; display: flex' : '');
 
 // The session (DS-04 board 8): a full-screen modal, its own header, no tab bar.
 export function play(ctx) {

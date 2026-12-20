@@ -4,7 +4,7 @@ Ticket DS-13, issue #213. UI designer, 2026-12-20. Direction A, "Cut paper", fro
 
 This is the handoff for the frontend ticket that builds the app's own header and tab bar. It replaces DS-03 16.1 (tab bar) and 16.2 (navigation header). Everything else in DS-03 board 16 stays native.
 
-The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6, version 1797758605-e459), page **Header and tab bar (DS-13)**: 4 boards in 7 files, 165 frames. The generator is [`checks/ds-13/`](checks/ds-13/README.md). The independent critique is in [ds-13-critique.md](ds-13-critique.md).
+The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6, version 1797759366-4f97), page **Header and tab bar (DS-13)**: 4 boards in 7 files, 173 frames. The generator is [`checks/ds-13/`](checks/ds-13/README.md). The independent critique is in [ds-13-critique.md](ds-13-critique.md).
 
 ## 1. The artboards
 
@@ -13,7 +13,7 @@ One board per subject, one row per state, one frame per platform × theme or tex
 | Board (canvas file) | Rows and frames | Requirements |
 |---|---|---|
 | 1 Header: the tab roots (`ds13-01-header-tab-roots.dc.html`) | 1.1 Today at rest: 1.1a–j<br>1.2 Today scrolled: 1.2a–f<br>1.3 Compete, a labelled action: 1.3a–h<br>1.4 Profile scrolled, an icon action: 1.4a–h<br>1.5 Today, the streak button's states (12, 13 played, 1 played, 0): 1.5a–f | §8.1, §9.1, §9.5, §9.6, §12.1, A11Y-01, A11Y-03, A11Y-05, A11Y-07 |
-| 2 Header: pushed screens, pressed and focus (`ds13-02-header-pushed-1.dc.html`, `-2.dc.html`, `-3.dc.html`) | 2.1 Settings, pushed over the tabs: 2.1a–j<br>2.2 Badges, pushed inside Profile, scrolled: 2.2a–h<br>2.3 A long title: 2.3a–f<br>2.4 Back pressed: 2.4a–h<br>2.5 Keyboard focus: 2.5a–h<br>2.6 Pressed: the streak button: 2.6a–h<br>2.7 Pressed: Enter a code: 2.7a–h<br>2.8 Pressed: Explore's search button: 2.8a–h | §8.2, §8.3, §12.1, A11Y-01, A11Y-03, A11Y-07, A11Y-11 |
+| 2 Header: pushed screens, pressed and focus (`ds13-02-header-pushed-1.dc.html`, `-2.dc.html`, `-3.dc.html`) | 2.1 Settings, pushed over the tabs: 2.1a–j<br>2.2 Badges, pushed inside Profile, scrolled: 2.2a–h<br>2.3 A long title: 2.3a–f<br>2.4 Back pressed: 2.4a–h<br>2.5 Keyboard focus: 2.5a–h<br>2.6 Pressed: the streak button: 2.6a–h<br>2.7 Pressed: Enter a code: 2.7a–h<br>2.8 Pressed: Explore's search button: 2.8a–h<br>2.9 Pressed: the avatar: 2.9a–h | §8.2, §8.3, §12.1, A11Y-01, A11Y-03, A11Y-07, A11Y-11 |
 | 3 Tab bar (`ds13-03-tab-bar-1.dc.html`, `-2.dc.html`) | 3.1 Today selected, a badge on Compete: 3.1a–j<br>3.2 Pressed: 3.2a–h<br>3.3 Keyboard focus: 3.3a–h<br>3.4 Compete selected, badge 1 and 9+: 3.4a–h<br>3.5 Four tabs, Explore on: 3.5a–h<br>3.6 The densest bar: German, four tabs, 9+: 3.6a–e | §8.1, §9.1, CHL-03, §12.1, §12.5, §12.6, A11Y-01, A11Y-03, A11Y-04, A11Y-05, A11Y-07, A11Y-11, L10N-02 |
 | 4 Tab bar: hidden, kept and the system bars (`ds13-04-tab-bar-hidden.dc.html`) | 4.1 Keyboard up, Explore's search view: 4.1a–f<br>4.2 The session, no tab bar: 4.2a–f<br>4.3 Android three-button navigation: 4.3a–c | §8.2, §9.2, §12.1, EXP-02, A11Y-01, A11Y-07 |
 
@@ -48,10 +48,10 @@ These need the owner's yes before the build ticket starts.
 | Top inset | the safe-area top inset (62 pt on an iPhone 17, 24 dp on the A14 class) | The header's `bg` fills it. Never a fixed number. |
 | Bar | min 56 tall, Today's with its date included | Grows when the title wraps or the buttons move to a second line. |
 | Padding | 16 at the start (4 when Back leads), 8 at the end when there are buttons, 16 without; 4 top and bottom | |
-| Back | 48 × 48 target, 24 icon, 40 pressed disc | The brand's left arrow on both platforms. |
+| Back | 48 × 48 target, 24 icon, 40 pressed veil disc | The brand's left arrow on both platforms. |
 | Title | title2 (22/28) on tab roots, title3 (20/25) on pushed screens; Figtree 800; `text.primary` | Left aligned. Wraps; never truncates. |
 | Date line (Today) | footnote 13/18, 500, `text.secondary` | Under the title. |
-| Icon button | 48 × 48 target, 24 icon, 40 pressed disc | Settings (gear), More options (dots). |
+| Icon button | 48 × 48 target, 24 icon, 40 pressed veil disc | Settings (gear), More options (dots). |
 | Labelled button | min 48 tall; 40 tall capsule, radius 20, no padding round it; 1 outline in `border.strong` (2 in high contrast); 20 icon, gap 8; callout 16/21 600; padding 12 start, 16 end | Enter a code. |
 | Streak button | min 48 tall; 32 tall chip, radius 8, 1 outline in `border.strong` (2 in high contrast); 18 flame, gap 4; footnote 13/18 600, Inter tabular figures; padding 8 start, 12 end | Solid flame in `streak` once today's session counts, outline in `text.secondary` before (DS-03 12.1). |
 | Avatar | 48 × 48 target; 36 disc, `surface.sunken`, 2 outline in `border.strong` | |
@@ -72,7 +72,7 @@ At most two buttons. A third action goes into a More options menu (the native me
 |---|---|---|---|
 | At rest | No divider | none | none |
 | Scrolled (offset > 0) | Divider | Opacity 0 to 1, `fast` (150 ms); back at offset 0 | Unchanged: an opacity change of 150 ms |
-| Button pressed | A fill of `surface.sunken` behind it (the 40 disc behind an icon button or the avatar, the chip, the capsule); the search button, already `surface.sunken`, darkens to `border`; 0.94 scale. In high contrast also a 2 inner outline of `text.primary`, and the search button keeps its fill (2.4, 2.6 to 2.8) | Fill and scale in at press (`instant`), out at lift (`fast`) | Fill only, no scale |
+| Button pressed | The 12% veil of its own ink (`text.primary`) over it, as every button in DS-03 13.1: on a 40 disc behind an icon button, on the avatar's own disc, on the chip, the capsule and the search button; 0.98 scale. The search button's icon, placeholder and outline turn `text.primary` while pressed. In high contrast also a 2 inner outline of `text.primary` (2.4, 2.6 to 2.9) | Veil and scale in at press (`instant`), out at lift (`fast`) | The veil only, no scale |
 | Button focused (hardware keyboard) | 2 outline of `focus.ring` inside the 48 target, radius 14 | none | none |
 
 Push and pop use the native stack's own transitions; the header moves with its screen.
@@ -107,7 +107,7 @@ Header buttons play `selection`. No sound.
 | Bar | 64 tall plus the bottom inset; side padding 8; 8 between tabs (rule 1.6) | `surface`. In high contrast, a 2 top edge in `border`. |
 | Tab | its share of the width × 64: about 123 wide with three tabs on a 402 iPhone, 90 with four | The whole tab is the target. |
 | Tab padding | 8 top, 4 bottom, 0 sides; 4 between shape and label (8 + 32 + 4 + 16 + 4 = 64) | |
-| Shape | 56 × 32, radius `cutPaperS` (17 13 18 12) | Selected: `brand`. Pressed: `surface.sunken`. Otherwise none. |
+| Shape | 56 × 32, radius `cutPaperS` (17 13 18 12) | Selected: `brand`. Pressed: the 12% veil of `text.primary`. Otherwise none. |
 | Icon | 24; stroke 2.2 selected, 1.9 otherwise | Today `sun`, Explore `compass`, Compete `trophy`, Profile `user`. iOS: SF Symbols `sun.max`, `safari`, `trophy`, `person`; Android: the matching Material Symbols (as the app's current tab icons). |
 | Label | caption 12/16, Inter; 700 selected, 600 otherwise | Selected `text.primary`; otherwise `text.secondary`. Always shown. |
 | Badge | 20 tall, min 20 wide, padding 0 4, pill; top −4 and left 38 inside the shape | `brand` fill, `brand.contrast` figures (caption 700, tabular), a 2 ring of `surface`. |
@@ -119,7 +119,7 @@ Header buttons play `selection`. No sound.
 |---|---|---|---|
 | Selected | Ink shape, icon in `brand.contrast`, label 700 `text.primary` | On selection the shape fades in (opacity, `fast`) and scales from 0.9 to 1 (`snappy`); the old shape fades out (`fast`). No shape slides between tabs. | Fades only, at most 150 ms |
 | Unselected | No shape, icon and label `text.secondary` | | |
-| Pressed | `surface.sunken` shape behind an unselected icon, icon `text.primary`, scale 0.94; in high contrast also a 2 outline of `text.primary` | Scale in at press, out at lift (`snappy`) | No scale; the fill only |
+| Pressed | The 12% veil of `text.primary` in the shape behind an unselected icon, icon `text.primary`, scale 0.98, as DS-03 13.1; in high contrast also a 2 outline of `text.primary` | Veil and scale in at press (`instant`), out at lift (`snappy`) | No scale; the veil only |
 | Focused (hardware keyboard) | 2 outline of `focus.ring` round the whole tab, radius 12 | none | none |
 | With a badge | As above, plus the count | The count changes in place, no motion | |
 
@@ -138,7 +138,7 @@ The screens swap at once on a tab change, as both platforms do.
 
 ### Largest text
 
-Labels scale, capped at 1.6× (12 to 19), and wrap to a second line, breaking between words or at a hyphenation point ("Entde-cken", "Wettbe-werb"), never elsewhere inside a word. They are never cut, and the bar grows. Icons stay 24; the badge grows to 32 tall. There is no Large Content Viewer: at 1.6× the labels are readable, and the full name is in the accessibility label.
+Labels scale, capped at 1.6× (12 to 19), and wrap to a second line, breaking between words or at a hyphenation point ("Entde-cken", "Wettbe-werb"), never elsewhere inside a word while it fits (`overflow-wrap: break-word`, the last resort for a word wider than its tab). Translators mark the break points of long one-word labels with soft hyphens. They are never cut, and the bar grows. Icons stay 24; the badge grows to 32 tall. There is no Large Content Viewer: at 1.6× the labels are readable, and the full name is in the accessibility label.
 
 ### Screen reader
 
@@ -163,9 +163,9 @@ No new tokens. Every pair below passes A11Y-06 in all four themes (`checks/ds-13
 | Divider; high contrast tab bar edge | `border` |
 | Outlines of the streak chip, the labelled button and the search button | `border.strong` |
 | Played and unplayed flame | `streak.lit`, `streak.inactive` |
-| Pressed search button | `border` (not in high contrast) |
+| Pressed veil, every control | `text.primary` at 12% (DS-03 13.1); no new token |
+| Pressed search button's icon, placeholder and outline | `text.primary` |
 | High contrast pressed outline | `text.primary` |
-| Pressed disc and pressed tab shape | `surface.sunken` |
 | Focus ring | `focus.ring` (= `brand`) |
 | Tab bar and the area under the home indicator or navigation bar | `surface` |
 | Selected tab shape, badge | `brand` |
@@ -201,10 +201,10 @@ Every other header string is already a key in the screens it belongs to (DS-04, 
 
 ## 8. Verification
 
-- **Layout.** All four boards were rendered in headless Chrome and probed for text outside the phone and clipped text: 0 issues on 165 frames (`checks/ds-13/out/*.json`). Every board is under the canvas's 8000 px limit.
-- **Contrast.** 15 pairs × 4 themes, all pass, the flames and the search outline included (`checks/ds-13/contrast.txt`).
+- **Layout.** All four boards were rendered in headless Chrome and probed for text outside the phone and clipped text: 0 issues on 173 frames (`checks/ds-13/out/*.json`). Every board is under the canvas's 8000 px limit.
+- **Contrast.** 16 pairs × 4 themes, all pass, the flames, the search outline and every pressed state under its veil included (`checks/ds-13/contrast.txt`).
 - **By eye.** Each board was looked at in screenshots during the build (rows 1.1, 1.3, 1.5, 2.3, 2.4, 2.5, 2.6, 3.1, 3.6 and board 4 closely).
-- **Critique.** [ds-13-critique.md](ds-13-critique.md): 11 blockers, 2 majors and 2 minors in round 1, each fixed or answered in its table; round 2 ([ds-13-critique-round-2.md](ds-13-critique-round-2.md)) found 4 blockers, 1 major and 3 minors; R1 to R7 are fixed, R8 and F1 go to the owner.
+- **Critique.** [ds-13-critique.md](ds-13-critique.md): 11 blockers, 2 majors and 2 minors in round 1, each fixed or answered in its table; round 2 ([ds-13-critique-round-2.md](ds-13-critique-round-2.md)) found 4 blockers, 1 major and 3 minors; R1 to R7 are fixed, R8 and F1 go to the owner. Round 3 ([ds-13-critique-round-3.md](ds-13-critique-round-3.md)), on the changed frames, found 2 blockers and 2 minors, all fixed.
 - **Not provable here.** How the chosen navigator hides the bar on the keyboard; what VoiceOver and TalkBack actually say for a JavaScript tab bar; and whether the Android hyphenation points ("Wettbe-werb") are those the platform picks. The build ticket proves each on device.
 
 ## 9. Amendments that follow the owner's yes

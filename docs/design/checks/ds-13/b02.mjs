@@ -9,7 +9,7 @@ const PUSH = {
   'Motion': 'Push and pop are the native stack’s own transition on each platform; the header moves with its screen. The divider as on board 1.',
   'Reduce Motion': 'The platform’s own: iOS cross-fades the push; Android’s “Remove animations” cuts it. The divider fade is unchanged.',
 };
-const PRESS = { 'Pressed': 'A fill of surface.sunken behind the control (the 40 disc behind an icon button or the avatar, the chip, the capsule; the search button, already surface.sunken, darkens to border, except in high contrast, where border is near black and the outline alone marks it) and 0.94 scale; in high contrast also a 2 inner outline of text.primary. In at press (`instant`), out at lift (`fast`). Reduce Motion: the fill only, no scale. Settings and the avatar take the disc drawn on Back (2.4).' };
+const PRESS = { 'Pressed': 'As every button in DS-03 (13.1): a 12% veil of the control’s own ink (text.primary) over it and 0.98 scale; in high contrast also a 2 inner outline of text.primary. In at press (`instant`), out at lift (`fast`). Reduce Motion: the veil only, which shows in every theme. Settings takes the disc drawn on Back (2.4).' };
 const n = (o) => ({ ...HEAD, ...PUSH, ...o });
 
 const B = { n: 2, file: 'ds13-02-header-pushed.dc.html', title: 'Header: pushed screens, pressed and focus', short: 'Header', reqs: '§8.2, §8.3, §12.1 (amended by ADR 0133), A11Y-01, A11Y-03, A11Y-07, A11Y-11',
@@ -26,17 +26,19 @@ const R = [
   row('2.3', 'A long title', 'The German title, more than twice the English (rule 4.6). At the default size it fits one line beside Back; at the largest text (1.6×) it wraps to three lines and the bar grows. It is never cut.',
     n({ 'Reading order': ['Back', 'Blocked players, heading', 'No blocked players, heading, and its line (DS-07 board 18)'] }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Blockierte Spielerinnen und Spieler', back: true, backAn: 1, an: 2 })), body: blocked(ctx, 3) }), 'L HC AX'),
-  row('2.4', 'Pressed', 'Back pressed: a 40 disc of surface.sunken behind the arrow, the arrow at 0.94 scale. The screen pops when the finger lifts inside the target.',
+  row('2.4', 'Pressed', 'Back pressed: a 40 disc of the 12% veil of text.primary behind the arrow, the button at 0.98 scale. The screen pops when the finger lifts inside the target.',
     n({ 'Pressed': 'Disc in at press (`instant`); out at lift or when the finger leaves (`fast`). In high contrast the disc also gets a 2 inner outline of text.primary. Reduce Motion: the disc only, no scale.' }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Badges', back: true, backState: 'pressed' })), body: badges(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
   row('2.5', 'Keyboard focus', 'With a hardware keyboard (tablets and the web, A11Y-11): a 2 focus.ring outline round the 48 target. Tab moves in reading order: header, content, tab bar.',
     n({ 'Keyboard': 'Tab and Shift-Tab move; Enter or Space presses. On iOS and Android with a keyboard the system focus system draws its own ring on the same element; the app draws this one where the platform draws none (the web).' }),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Profile', actions: [iconBtn(ctx, 'gear', 'Settings', { state: 'focus' })] })), body: profile(ctx), tabs: tabBar(ctx, { active: 'Profile' }) }), 'L D HC AX'),
-  row('2.6', 'Pressed: the streak button', 'The chip fills with surface.sunken and scales to 0.94; in high contrast it also gets a 2 inner outline of text.primary.', n(PRESS),
+  row('2.6', 'Pressed: the streak button', 'The veil fills the chip and it scales to 0.98; in high contrast it also gets a 2 inner outline of text.primary.', n(PRESS),
     (ctx, p) => ({ top: top(ctx, p, todayHead(ctx, { streakState: 'pressed' })), body: today(ctx), tabs: tabBar(ctx) }), 'L D HC AX'),
-  row('2.7', 'Pressed: Enter a code', 'The capsule fills with surface.sunken and scales to 0.94; in high contrast also the 2 inner outline.', n(PRESS),
+  row('2.7', 'Pressed: Enter a code', 'The veil fills the capsule and it scales to 0.98; in high contrast also the 2 inner outline.', n(PRESS),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Compete', actions: [labelBtn(ctx, 'keyboard', 'Enter a code', { state: 'pressed' })] })), body: compete(ctx), pinned: competePin(ctx), tabs: tabBar(ctx, { active: 'Compete' }) }), 'L D HC AX'),
-  row('2.8', 'Pressed: Explore’s search button', 'Its surface.sunken fill darkens to border and it scales to 0.94. In high contrast the fill stays, since border is near black there, and the 2 inner outline marks the press.', n(PRESS),
+  row('2.8', 'Pressed: Explore’s search button', 'The veil darkens its surface.sunken fill and it scales to 0.98; in high contrast also the 2 inner outline. Its icon, placeholder and outline turn text.primary while pressed, as a pressed tab’s icon does, so they keep 4.5:1 on the veiled fill (contrast.txt).', n(PRESS),
     (ctx, p) => ({ top: top(ctx, p, header(ctx, { title: 'Explore', below: searchField(ctx, { state: 'pressed' }) })), body: explore(ctx), tabs: tabBar(ctx, { active: 'Explore', explore: true }) }), 'L D HC AX'),
+  row('2.9', 'Pressed: the avatar', 'The veil covers the avatar’s own 36 disc and the button scales to 0.98; in high contrast also the 2 outline round the 40 target circle.', n(PRESS),
+    (ctx, p) => ({ top: top(ctx, p, todayHead(ctx, { avatarState: 'pressed' })), body: today(ctx), tabs: tabBar(ctx) }), 'L D HC AX'),
 ];
 parts(B, [R.slice(0, 3), R.slice(3, 5), R.slice(5)]);

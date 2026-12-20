@@ -13,7 +13,7 @@ const R = [
   row('3.1', 'Today selected, a badge on Compete', 'Two challenges are the player’s turn (CHL-03): the count sits on the corner of Compete’s icon, ink on the bar with a 2 ring of `surface` to part it from the icon. It counts Your turn challenges only, and goes when none is left.',
     n({ 'Reading order': ['Today, heading … (board 1)', 'The modules', 'Today, tab, 1 of 3, selected', `Compete, tab, 2 of 3, ${challenges(2)}`, 'Profile, tab, 3 of 3'], 'Badge': 'A count, 20 tall, at least 20 wide, caption 700 with tabular figures; 1 to 9, then “9+” (3.4). The full count is in the label. No dot without a number.' }),
     (ctx, p) => ({ top: top(ctx, p, todayHead(ctx)), body: today(ctx, 1), tabs: tabBar(ctx, { badge: { Compete: 2 }, an: 2 }) })),
-  row('3.2', 'Pressed', 'Compete pressed while Today is selected: surface.sunken in the cut-paper shape, the icon in text.primary, scaled to 0.94. Compete is selected when the finger lifts inside its target.',
+  row('3.2', 'Pressed', 'Compete pressed while Today is selected: the 12% veil of text.primary in the cut-paper shape, the icon in text.primary, scaled to 0.98. Compete is selected when the finger lifts inside its target.',
     n({}), (ctx, p) => ({ top: top(ctx, p, todayHead(ctx)), body: today(ctx), tabs: tabBar(ctx, { pressed: 'Compete', badge: { Compete: 2 } }) }), 'L D HC AX'),
   row('3.3', 'Keyboard focus', 'With a hardware keyboard (tablets and the web, A11Y-11): a 2 focus.ring outline round the whole tab. Tab moves into the bar after the content; the arrow keys move along it; Enter or Space selects.',
     n({}), (ctx, p) => ({ top: top(ctx, p, todayHead(ctx)), body: today(ctx), tabs: tabBar(ctx, { focus: 'Compete', badge: { Compete: 2 } }) }), 'L D HC AX'),
