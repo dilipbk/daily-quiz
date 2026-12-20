@@ -181,4 +181,4 @@ Edge cases for a contract ticket: empty (empty lists, `avatar: null`), error and
 3. A played Daily 5 on Today goes to the UI designer through the PM.
 4. The `apps/mobile` one-liner is in. Neither FE-03's nor FE-07's branch, committed or not, touches `src/mocks/fake-transport.ts`.
 
-Built as planned, with one addition: the fake now checks `params` and `query` against the contract as it already checked the body, so a caller that leaves out a required query is refused as the API would refuse it. The existing progress tests now send their query.
+Built as planned, with two changes. `engineering:system-design` found that the server cannot know an `in_progress` challenge's answered count, because a challenge is graded in one batch at the end (Tier B). The field is dropped, and the app takes the count from its saved session. The second change: the fake now checks `params` and `query` against the contract as it already checked the body, so a caller that leaves out a required query is refused as the API would refuse it. The existing progress tests now send their query.

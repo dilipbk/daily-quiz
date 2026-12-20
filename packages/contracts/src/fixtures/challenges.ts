@@ -40,7 +40,6 @@ export const challengeFixtures = {
     opponent: { username: 'Amira' },
     quiz: worldCapitals,
     expiresAt: '2026-11-22T08:00:00.000Z',
-    answeredCount: 3,
   },
   /** "Waiting for someone to accept" (ADR 0117). */
   waitingForAnyone: {

@@ -26,7 +26,11 @@ const challengeShape = {
 
 export const challengeSchema = z.discriminatedUnion('state', [
   z.object({ ...challengeShape, state: z.literal('your_turn') }),
-  z.object({ ...challengeShape, state: z.literal('in_progress'), answeredCount: countSchema }),
+  /**
+   * Accepted and started, not completed. The server learns nothing more until the completion
+   * (Tier B), so how far the player got comes from the session saved on the device.
+   */
+  z.object({ ...challengeShape, state: z.literal('in_progress') }),
   /** Played by this player; waiting for someone to accept, or for the one who did. */
   z.object({ ...challengeShape, state: z.literal('waiting'), mine: challengeScoreSchema }),
   z.object({

@@ -11,7 +11,7 @@ import { accepts, withValue, without } from './support.ts';
 // Challenges as Today's "Your turn" and Compete list them (CHL-01, CHL-03, ADR 0117), in the
 // states of spec §12.9's ChallengeCard.
 
-const { yourTurn, inProgress, waitingForAnyone, won, expiredUnaccepted } = challengeFixtures;
+const { yourTurn, waitingForAnyone, won, expiredUnaccepted } = challengeFixtures;
 
 describe('GET /challenges', () => {
   it('CHL-03: lists one status at a time, a page at a time, for a player session', () => {
@@ -40,10 +40,6 @@ describe('a challenge (§12.9 ChallengeCard)', () => {
     for (const challenge of Object.values(challengeFixtures)) {
       expect(challengeSchema.parse(challenge)).toEqual(challenge);
     }
-  });
-
-  it('PLAY-07: in progress says how many questions are answered', () => {
-    expect(accepts(challengeSchema, without(inProgress, 'answeredCount'))).toBe(false);
   });
 
   it('CHL-01: a finished one carries both scores, a waiting one only the player’s', () => {

@@ -91,7 +91,8 @@ export const profileSchema = z.object({
 
 /**
  * Saving a username marks it chosen, so saving the generated name again is how "Keep this name"
- * dismisses Today's card on every device. A name can be taken between its check and its save.
+ * dismisses Today's card on every device. A name can be taken between its check and its save. The
+ * player's own name is never taken, so a retry after a lost answer succeeds.
  */
 export const updateProfileSchema = z
   .strictObject({ username: usernameSchema.optional(), avatar: avatarSchema.optional() })
