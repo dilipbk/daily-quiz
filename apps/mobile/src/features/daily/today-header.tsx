@@ -61,10 +61,7 @@ export function TodayHeaderButtons({
   );
 }
 
-/**
- * Today's date line (§9.1). Android's header shows it under the title (DS-13 1.1), so the screen
- * hands it the date it shows; elsewhere it heads the content, and this returns it for that.
- */
+/** Today's date line (§9.1): Android's header shows it (DS-13 1.1); elsewhere this returns it. */
 export function useTodayDate(date: string) {
   const { t } = useTranslation();
   const navigation = useNavigation();
