@@ -13,13 +13,13 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 |---|---|---|---|
 | DLY-01 | One Global Daily per date, 8 questions, ≥ 5 domains, easy to hard | BE-05, CT-04 | todo |
 | DLY-02 | Unlocks at local midnight; same set everywhere | BE-05, FE-06 | todo |
-| DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-03, FE-06, FE-12, FE-16 | todo |
+| DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-03, FE-06, FE-12, FE-16, FE-12a | todo |
 | DLY-04 | Today card: available, in progress, completed, next unlock | FE-02c, FE-25, FE-03, FE-06 | todo |
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
 | DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | todo |
 | DLY-08 | Editorially reviewed questions only | CT-02, BE-05, CMS-01 | built |
-| D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12 | todo |
+| D5-01 | Daily 5 from interests, ~70% predicted success | BE-18, FE-12, ENG-16, FE-12a | todo |
 | D5-02 | Either daily counts toward streak and goal | BE-18, FE-12 | todo |
 | STK-01 | Streak increments once per local day on a qualifying session | ENG-03, BE-06 | built |
 | STK-02 | Server authoritative; client optimistic | BE-06, FE-07 | todo |
@@ -30,9 +30,9 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | XP-02 | Levels and level-up celebration | ENG-03, BE-11, FE-12 | todo |
 | XP-03 | Daily goal ring | ENG-03, BE-11, FE-12 | todo |
 | XP-04 | Offline XP capped until validated | ENG-03, BE-06, FE-07 | todo |
-| CHL-01 | Async 1v1 with comparison | BE-15, FE-17 | todo |
+| CHL-01 | Async 1v1 with comparison | BE-15, FE-17, ENG-16 | todo |
 | CHL-02 | Universal links with a web fallback (Android App Links now; iOS universal links with IOS-04) | WB-01, IOS-04 | todo |
-| CHL-03 | "Your turn" inbox; 72-hour expiry | BE-15, FE-17 | todo |
+| CHL-03 | "Your turn" inbox; 72-hour expiry | BE-15, FE-17, ENG-16, FE-17a | todo |
 | CHL-05 | Rematch and challenge back in one tap | BE-15, FE-17 | todo |
 | BDG-01 | Core badge set of about 15 | BE-11, BE-15, FE-12, DS-12 | todo |
 
@@ -71,7 +71,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | RES-03 | Review screen | FE-16 | todo |
 | RES-05 | Pending-sync indicator | FE-06 | todo |
 | PRF-01 | Profile basics | FE-19 | todo |
-| PRF-05 | Basic avatar builder | FE-11, DS-12 | todo |
+| PRF-05 | Basic avatar builder | FE-11, DS-12, ENG-16 | todo |
 | SOC-03 | Block user | BE-15, FE-17 | todo |
 | SOC-04 | No free text between users | Roadmap §7 guardrail | todo |
 | NTF-01 | Permission only after the first quiz, with a primer | FE-13 | todo |
