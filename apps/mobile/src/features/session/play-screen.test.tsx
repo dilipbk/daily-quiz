@@ -451,6 +451,7 @@ describe('the keys on a question (§9.2, A11Y-11)', () => {
     await wait(300);
     expect(question(2)).toBeTruthy();
     await pressKey('Escape');
+    await pressKey('Escape');
     expect(alert).toHaveBeenCalledTimes(1);
     await choose('Leave quiz');
     expect(screen).toHavePathname('/');

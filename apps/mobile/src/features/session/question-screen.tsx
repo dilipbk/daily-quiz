@@ -120,16 +120,24 @@ export function QuestionScreen({
     setResumes((count) => count + 1);
     actor.send({ type: 'RESUME' });
   }, [actor]);
+  // Esc can arrive again while the question is open; one question at a time.
+  const asking = useRef(false);
+  const keepPlaying = () => {
+    asking.current = false;
+    lift();
+  };
   const askToLeave = () => {
+    if (asking.current) return;
     setLifting(false);
     actor.send({ type: 'QUIT_REQUESTED' });
     if (!actor.getSnapshot().matches('paused')) return;
+    asking.current = true;
     const { body, destructive } = exitMessage();
     Alert.alert(
       t('exit.title'),
       body,
       [
-        { text: t('exit.keep'), style: 'cancel', onPress: lift },
+        { text: t('exit.keep'), style: 'cancel', onPress: keepPlaying },
         {
           text: t('exit.leave'),
           style: destructive ? 'destructive' : 'default',
@@ -140,7 +148,7 @@ export function QuestionScreen({
         },
       ],
       // The scrim and Android back keep playing (DS-04 decision 17).
-      { cancelable: true, onDismiss: lift },
+      { cancelable: true, onDismiss: keepPlaying },
     );
   };
   const leave = useRef(askToLeave);

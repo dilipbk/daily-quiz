@@ -119,7 +119,7 @@ export function DevScreen() {
           ...timerSettings.map((value) => ({ value, label: value })),
         ]}
       />
-      {/* shortcut: FE-16's "Play again for practice" is the real way in (DLY-03). */}
+      {/* shortcut: the result's "Play again for practice" button replaces this link (DLY-03). */}
       {finished.map(({ sessionId, date }) => (
         <Action
           key={sessionId}

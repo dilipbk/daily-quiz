@@ -65,7 +65,7 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
     marks: answers.map(({ grade }) => grade.status === 'correct'),
     elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
   });
-  // A daily left on screen past its midnight can be finished, but not resumed (DS-04 ruling 14).
+  // A daily left on screen past its midnight can be finished, but not resumed.
   const closed = () => deviceToday() !== session.date;
   return (
     <QuestionScreen
