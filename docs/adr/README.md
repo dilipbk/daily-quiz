@@ -75,7 +75,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0130 | FE-07 (in use) |
 | 0131 | ENG-16 (in use) |
 | 0132 | FE-26 (in use) |
-| 0133 | DS-13 (in use; Proposed, the owner asked for a new direction on 2026-12-20) |
+| 0133 | DS-13 (in use; Proposed, amended to the owner's ruling of 2026-12-20, "iPhone navigation native, Android custom") |
 
 ## Stack and spec-amendment decisions (FND-03)
 

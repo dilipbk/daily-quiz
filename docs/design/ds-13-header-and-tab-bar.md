@@ -2,7 +2,9 @@
 
 Ticket DS-13, issue #213. UI designer, 2026-12-20. Direction A, "Cut paper", from DS-01. Decision record: [ADR 0133](../adr/0133-the-app-draws-its-own-header-and-tab-bar.md) (Proposed). The owner approved the design on 2026-12-20 ("approve the design with F1 fix"). FE-27 (#216) builds it; FE-28 (#217) fixes F1 in Today's layout.
 
-This is the handoff for the frontend ticket that builds the app's own header and tab bar. It replaces DS-03 16.1 (tab bar) and 16.2 (navigation header). Everything else in DS-03 board 16 stays native.
+**Amended 2026-12-20: Android only.** Later that day the owner ruled "iPhone navigation native, Android custom" (ADR 0133, amended). The Android frames stand as approved. The iPhone frames are superseded: iPhone keeps NativeTabs and the native header as DS-03 16.1, 16.2 and 16.7 draw them, with a standard title and no large title. Where a section below says "both platforms" or describes iPhone, read it as Android only. The design sections are left as drawn.
+
+This is the handoff for the frontend ticket that builds the app's own header and tab bar on Android. On Android it replaces DS-03 16.1 (tab bar) and 16.2 (navigation header). Everything else in DS-03 board 16 stays native.
 
 The artboards are on the design canvas (https://claude.ai/artifact/SEaVL7SF6RDY9AsFAEK8F6, version 1797759366-4f97), page **Header and tab bar (DS-13)**: 4 boards in 7 files, 173 frames. The generator is [`checks/ds-13/`](checks/ds-13/README.md). The independent critique is in [ds-13-critique.md](ds-13-critique.md).
 
@@ -191,11 +193,12 @@ Every other header string is already a key in the screens it belongs to (DS-04, 
 
 ## 7. For the build ticket (FE-27, #216)
 
-- **Navigators stay native; only the bars change (ADR 0133).** Pushes stay on the native stack, with `header` set to the app's header component. The tabs move from NativeTabs to Expo Router's JavaScript tabs with the app's bar. Choose between `expo-router/ui`'s headless `Tabs` / `TabList` / `TabTrigger` / `TabSlot` and `Tabs` with a `tabBar` after checking both in the current docs (`mattpocock-skills:research`). Check that the choice keeps each tab's stack, deep links (`/compete`) and the re-tap behaviour.
-- **Insets** come from `react-native-safe-area-context`. Android is edge to edge, so the status bar and navigation bar contents are set per theme.
+- **Per platform (ADR 0133, amended 2026-12-20).** Android gets this design. iPhone keeps NativeTabs and the native stack header, with a standard title on every screen (no large title) and the native header search bar on Explore. Choose how to split the two, for example platform-specific layout files, after checking the current Expo Router docs. Check Today at the largest text on iPhone with the standard title (ADR 0115, FE-28).
+- **Navigators stay native; on Android only the bars change.** Pushes stay on the native stack, with `header` set to the app's header component on Android. On Android the tabs move from NativeTabs to Expo Router's JavaScript tabs with the app's bar. Choose between `expo-router/ui`'s headless `Tabs` / `TabList` / `TabTrigger` / `TabSlot` and `Tabs` with a `tabBar` after checking both in the current docs (`mattpocock-skills:research`). Check that the choice keeps each tab's stack, deep links (`/compete`) and the re-tap behaviour.
+- **Insets** (Android) come from `react-native-safe-area-context`. Android is edge to edge, so the status bar and navigation bar contents are set per theme.
 - **Hiding on the keyboard.** Check how the chosen navigator does it. On Android, with `adjustResize`, the bar must not jump above the keyboard.
 - **Font scaling.** Chrome text uses `maxFontSizeMultiplier={1.6}`. Content text is not capped.
-- **Accessibility.** Check on device that VoiceOver says "tab, 1 of 3" and TalkBack says the tab and its selected state. If a role does not give the position, add it to the label.
+- **Accessibility.** Check on device that TalkBack says the tab, its position and its selected state. If a role does not give the position, add it to the label.
 - **Motion** runs on the UI thread with Reanimated (§12.5), reading `useReducedMotion`.
 - **Do not change** sheets, menus, alerts or the session header.
 
@@ -220,3 +223,11 @@ Made in this pull request after the owner's approval of DS-13 on 2026-12-20, eac
 - **`docs/design-standards.md` 1.10:** the tab bar and headers leave the native list.
 - **DS-03 16.1, 16.2 and 16.7:** each gets a line that DS-13 replaces it (16.7, the header search bar, by decision 10).
 - **ADR 0031:** its status reads "Partly superseded by 0133". Left to the PM's fold-in, which accepts ADR 0133.
+
+Amended again on the owner's ruling of 2026-12-20, "iPhone navigation native, Android custom" (spec version 1.12):
+
+- **ADR 0133** is amended in place: Android only; iPhone keeps NativeTabs and the native header with a standard title. Custom chrome on both platforms becomes a rejected alternative.
+- **Spec D9, EXP-01, §8.3, §9.1 item 1, §12.1 and the stack table:** stated per platform.
+- **`docs/design-standards.md` 1.10:** per platform.
+- **DS-03 16.1, 16.2 and 16.7:** stand on iPhone, with the standard title in place of 16.2's large title; replaced by DS-13 on Android.
+- **ADR 0031:** "Partly superseded by 0133" now means on Android only. Still left to the PM's fold-in.
