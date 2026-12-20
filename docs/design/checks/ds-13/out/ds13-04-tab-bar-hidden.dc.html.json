@@ -1,0 +1,87 @@
+{
+ "file": "ds13-04-tab-bar-hidden.dc.html",
+ "n": 4,
+ "title": "4 Tab bar: hidden, kept and the system bars",
+ "w": 3118,
+ "h": 3726,
+ "frames": 15,
+ "ids": [
+  "4.1a",
+  "4.1b",
+  "4.1c",
+  "4.1d",
+  "4.1e",
+  "4.1f",
+  "4.2a",
+  "4.2b",
+  "4.2c",
+  "4.2d",
+  "4.2e",
+  "4.2f",
+  "4.3a",
+  "4.3b",
+  "4.3c"
+ ],
+ "reqs": "§8.2, §9.2, §12.1 (amended by ADR 0133), EXP-02, A11Y-01, A11Y-07",
+ "rows": [
+  {
+   "id": "4.1",
+   "title": "Keyboard up: Explore’s search view",
+   "ids": [
+    "4.1a",
+    "4.1b",
+    "4.1c",
+    "4.1d",
+    "4.1e",
+    "4.1f"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.2",
+   "title": "The session: no tab bar, no app header",
+   "ids": [
+    "4.2a",
+    "4.2b",
+    "4.2c",
+    "4.2d",
+    "4.2e",
+    "4.2f"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC",
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  },
+  {
+   "id": "4.3",
+   "title": "Android three-button navigation",
+   "ids": [
+    "4.3a",
+    "4.3b",
+    "4.3c"
+   ],
+   "vs": [
+    "L",
+    "D",
+    "HC"
+   ],
+   "machine": null
+  }
+ ],
+ "issues": [],
+ "pinned": []
+}
