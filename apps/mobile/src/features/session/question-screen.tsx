@@ -94,6 +94,7 @@ export function QuestionScreen({
   // This question's pictures and the next one's, fetched while this one shows (§10.7). The clock
   // waits for this one's, up to 5 s.
   useEffect(() => {
+    let live = true;
     for (const { id, renderings } of questions.slice(index, index + 2)) {
       const urls = renderings.media.flatMap((asset) =>
         asset.kind === 'image' ? asset.sources.map(({ url }) => url) : [],
@@ -101,10 +102,13 @@ export function QuestionScreen({
       if (urls.length === 0) continue;
       // Loaded or failed, waiting longer would not bring them.
       const ready = () => {
-        actor.send({ type: 'MEDIA_READY', questionId: id });
+        if (live) actor.send({ type: 'MEDIA_READY', questionId: id });
       };
       Image.prefetch(urls).then(ready, ready);
     }
+    return () => {
+      live = false;
+    };
   }, [actor, index, questions]);
 
   const explaining = phase === 'explaining' || phase === 'finishing' || phase === 'results';
