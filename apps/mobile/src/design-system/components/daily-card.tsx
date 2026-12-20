@@ -11,6 +11,7 @@ import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { Mascot } from './mascot';
 import { ResultMarks } from './result-marks';
+import { StatusTag } from './status-tag';
 import { StreakFlame } from './streak-flame';
 import { Text } from './text';
 
@@ -74,11 +75,18 @@ function Paper(props: {
   action?: ReactNode;
   art: (large: boolean) => ReactNode;
   label?: string;
+  /** The words read as one, for the screen reader to land on. */
+  labelRef?: Ref<HostInstance>;
 }) {
-  const { category, compact = false, lead, rest, action, art, label } = props;
+  const { category, compact = false, lead, rest, action, art, label, labelRef } = props;
   const largeText = useLargeText();
   const words = (
-    <View accessible={label !== undefined} accessibilityLabel={label} style={styles.words}>
+    <View
+      ref={labelRef}
+      accessible={label !== undefined}
+      accessibilityLabel={label}
+      style={styles.words}
+    >
       {lead}
       {!largeText && rest}
     </View>
@@ -147,6 +155,60 @@ function Available({ domains, onPlay }: { domains: readonly string[]; onPlay: ()
           {!large && <Fan domains={domains} edge={onFill} />}
         </View>
       )}
+    />
+  );
+}
+
+function InProgress(props: {
+  domain: string;
+  at: number;
+  total: number;
+  marks: readonly boolean[];
+  onContinue: () => void;
+  headingRef?: Ref<HostInstance>;
+}) {
+  const { domain, at, total, marks, onContinue, headingRef } = props;
+  const { t } = useTranslation();
+  const { category } = domainOf(domain);
+  const { fill, onFill } = useInk(category);
+  const correct = marks.filter(Boolean).length;
+  return (
+    <Paper
+      category={category}
+      labelRef={headingRef}
+      label={t('today.daily.progress.spoken', {
+        at,
+        total,
+        count: marks.length,
+        correct,
+        incorrect: marks.length - correct,
+      })}
+      lead={
+        <>
+          <StatusTag label={t('today.daily.progress.tag')} color={onFill} />
+          <Text variant="title1" color={onFill}>
+            {t('today.daily.progress.title', { at, total })}
+          </Text>
+        </>
+      }
+      rest={
+        <>
+          <Line category={category}>{t('today.daily.progress.until')}</Line>
+          <ResultMarks marks={marks} total={total} size={24} ink={onFill} ground={fill} />
+          <Text variant="callout" weight={600} color={onFill} style={styles.figures}>
+            {t('today.daily.progress.answered', { count: marks.length, total })}
+          </Text>
+        </>
+      }
+      action={
+        <Button
+          icon="play"
+          paper={category}
+          label={t('today.daily.continue')}
+          onPress={onContinue}
+        />
+      }
+      art={() => null}
     />
   );
 }
@@ -269,6 +331,18 @@ function Unlock(props: {
 export type DailyCardProps =
   | { state: 'available'; domains: readonly string[]; onPlay: () => void }
   | {
+      state: 'progress';
+      domain: string;
+      /** The question it resumes on, counted from 1. */
+      at: number;
+      total: number;
+      /** Whether each answer so far was right. */
+      marks: readonly boolean[];
+      onContinue: () => void;
+      /** The card's words, for the screen reader to land on after Leave quiz. */
+      headingRef?: Ref<HostInstance>;
+    }
+  | {
       state: 'completed';
       domain: string;
       marks: readonly boolean[];
@@ -286,13 +360,15 @@ export type DailyCardProps =
     };
 
 /**
- * Today's Global Daily on its paper (DS-03 10.1, DLY-04): available, completed in the visit that
- * finished it, then the countdown to the next. Each state mounts afresh, so a theme change reaches it.
+ * Today's Global Daily on its paper (DS-03 10.1, DLY-04): available, in progress, completed in the
+ * visit that finished it, then the countdown to the next. Each state mounts afresh, so a theme change reaches it.
  */
 export function DailyCard(props: DailyCardProps) {
   switch (props.state) {
     case 'available':
       return <Available {...props} />;
+    case 'progress':
+      return <InProgress {...props} />;
     case 'completed':
       return <Completed {...props} />;
     case 'unlock':

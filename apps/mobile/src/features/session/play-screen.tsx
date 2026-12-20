@@ -8,15 +8,27 @@ import { StyleSheet } from 'react-native-unistyles';
 import { ErrorState } from '../../design-system/components';
 import { deviceToday } from '../../lib/local-day';
 import { useTimerSetting } from '../../lib/timer-setting';
-import { saveFinished, useFinished } from './finished';
+import { saveFinished, useFinished, type FinishedDaily } from './finished';
 import { LoadError, LoadState } from './load-state';
 import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
 import { QuestionScreen } from './question-screen';
 import { ResultScreen } from './result-screen';
 import type { GivenAnswer } from './session-machine';
+import { dropProgress, readProgress, saveProgress } from './session-progress';
 
-function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () => void }) {
+interface PlayProps {
+  session: GlobalDailySession;
+  /** The finished daily this replays for practice: nothing is saved or sent (ADR 0125). */
+  practiceOf?: FinishedDaily;
+  onLeave: () => void;
+}
+
+function Play({ session, practiceOf, onLeave }: PlayProps) {
+  const { t } = useTranslation();
   const query = useQuery(globalDailySetQuery(session));
+  const [restored] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
+  // Practice's result lives here, and is gone once it closes.
+  const [practiced, setPracticed] = useState<FinishedDaily>();
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
   const [timer] = useState(setting);
@@ -44,34 +56,66 @@ function Play({ session, onLeave }: { session: GlobalDailySession; onLeave: () =
       </View>
     );
   }
-  const finish = (answers: readonly GivenAnswer[]) => {
-    saveFinished({
-      sessionId: session.id,
-      date: session.date,
-      creditedDate: deviceToday(),
-      domain: first.domain,
-      marks: answers.map(({ grade }) => grade.status === 'correct'),
-      elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
-    });
-  };
+  if (practiced) return <ResultScreen daily={practiced} onLeave={onLeave} />;
+  const resultOf = (answers: readonly GivenAnswer[]): FinishedDaily => ({
+    sessionId: session.id,
+    date: session.date,
+    creditedDate: practiceOf?.creditedDate ?? deviceToday(),
+    domain: first.domain,
+    marks: answers.map(({ grade }) => grade.status === 'correct'),
+    elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+  });
+  // A daily left on screen past its midnight can be finished, but not resumed (DS-04 ruling 14).
+  const closed = () => deviceToday() !== session.date;
   return (
     <QuestionScreen
       questions={questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
       timer={timer}
-      onLeave={onLeave}
-      onFinish={finish}
+      restored={restored}
+      exitMessage={() =>
+        practiceOf
+          ? { body: t('exit.body.practice'), destructive: true }
+          : closed()
+            ? { body: t('exit.body.dailyClosed'), destructive: true }
+            : { body: t('exit.body.daily'), destructive: false }
+      }
+      onLeave={() => {
+        if (closed()) dropProgress(session.id);
+        onLeave();
+      }}
+      onProgress={
+        practiceOf
+          ? undefined
+          : (progress) => {
+              saveProgress({
+                v: 1,
+                sessionId: session.id,
+                date: session.date,
+                ...progress,
+                savedAt: Date.now(),
+              });
+            }
+      }
+      onFinish={(answers) => {
+        if (practiceOf) {
+          setPracticed(resultOf(answers));
+          return;
+        }
+        saveFinished(resultOf(answers));
+        dropProgress(session.id);
+      }}
     />
   );
 }
 
 /**
  * A quiz from its session: loading, what went wrong, the questions (§9.2), then its result, which
- * is all a finished session shows. The session is held from the start. One this device doesn't
- * have can't be asked for, so there is only a way out.
+ * is all a finished session shows, unless it is replayed for practice (DLY-03). The session is held
+ * from the start. One this device doesn't have can't be asked for, so there is only a way out.
  */
-export function PlayScreen({ sessionId }: { sessionId: string }) {
+export function PlayScreen({ sessionId, replay = false }: { sessionId: string; replay?: boolean }) {
   const router = useRouter();
   const { t } = useTranslation();
   const [session] = useState(() => cachedSession(sessionId));
@@ -79,8 +123,10 @@ export function PlayScreen({ sessionId }: { sessionId: string }) {
   const leave = () => {
     router.dismissTo('/');
   };
-  if (finished) return <ResultScreen daily={finished} onLeave={leave} />;
-  if (session) return <Play session={session} onLeave={leave} />;
+  // Held, so the replay's own finish can't turn it into the kept result.
+  const [practiceOf] = useState(replay ? finished : undefined);
+  if (finished && !practiceOf) return <ResultScreen daily={finished} onLeave={leave} />;
+  if (session) return <Play session={session} practiceOf={practiceOf} onLeave={leave} />;
   return (
     <View style={styles.safe}>
       <ErrorState

@@ -16,6 +16,7 @@ import { supportedLanguages } from '../../lib/i18n/resolve-language';
 import { reportError } from '../../lib/reporter';
 import { storage } from '../../lib/storage';
 import { timerSettingKey, timerSettings } from '../../lib/timer-setting';
+import { useFinished } from '../session';
 import { runHermesChecks, type CheckResult } from './checks';
 
 interface ChoiceProps {
@@ -75,6 +76,7 @@ export function DevScreen() {
   const [theme, setTheme] = useMMKVString('theme', storage);
   const [language, setLanguage] = useMMKVString('language', storage);
   const [timer, setTimer] = useMMKVString(timerSettingKey, storage);
+  const finished = useFinished();
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
   const [scenario] = useMMKVString('scenario', storage);
   const [playerId] = useMMKVString('playerId', cacheStore);
@@ -117,6 +119,16 @@ export function DevScreen() {
           ...timerSettings.map((value) => ({ value, label: value })),
         ]}
       />
+      {/* shortcut: FE-16's "Play again for practice" is the real way in (DLY-03). */}
+      {finished.map(({ sessionId, date }) => (
+        <Action
+          key={sessionId}
+          label={t('dev.replay', { date })}
+          onPress={() => {
+            router.push(`/play/${sessionId}?replay=1`);
+          }}
+        />
+      ))}
       <Choice
         title={t('dev.language')}
         value={language}

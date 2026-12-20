@@ -25,6 +25,14 @@ export const cacheStore = createStore('query-cache');
 /** The player's finished results, kept until they are sent. It survives a cleared cache. */
 export const resultStore = createStore('results');
 
+/** Each unfinished session's saved progress, by session id (§10.6). */
+export const progressStore = createStore('sessions');
+
+// Key by key, so the screens reading a key hear of it, which `clearAll` doesn't tell them.
+const clearProgress = () => {
+  for (const key of progressStore.getAllKeys()) progressStore.remove(key);
+};
+
 // The shape of an answer can change with the JavaScript bundle, so each bundle starts empty.
 const bundle = Updates.updateId ?? Application.nativeBuildVersion ?? '';
 const clears = () => cacheStore.getNumber('clears') ?? 0;
@@ -97,6 +105,7 @@ export function keepPlayer(playerId: string) {
     reportError(new Error('The device plays as another player than the one it kept.'));
     clearQueries();
     resultStore.clearAll();
+    clearProgress();
   }
   cacheStore.set('playerId', playerId);
 }
@@ -105,5 +114,6 @@ export function keepPlayer(playerId: string) {
 export function clearPlayerData() {
   clearQueries();
   resultStore.clearAll();
+  clearProgress();
   cacheStore.remove('playerId');
 }

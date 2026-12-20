@@ -4,18 +4,27 @@ import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, type GestureResponderEvent, type HostInstance, ScrollView } from 'react-native';
+import {
+  AppState,
+  type GestureResponderEvent,
+  type HostInstance,
+  ScrollView,
+  View,
+} from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { DailyCard, Text } from '../../design-system/components';
+import { DailyCard, Text, Toast } from '../../design-system/components';
 import { announce } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
 import {
   globalDailySessionQuery,
   globalDailySetQuery,
   LoadState,
+  dropProgressBefore,
   progressQuery,
+  regraded,
   useFinished,
+  useProgress,
   type FinishedDaily,
   type GlobalDailySession,
 } from '../session';
@@ -40,16 +49,31 @@ function useLeave(onLeave: () => void) {
 function Available({ session }: { session: GlobalDailySession }) {
   const router = useRouter();
   const query = useQuery(globalDailySetQuery(session));
+  const progress = useProgress(session.id);
+  const headingRef = useLandingOnFocus(progress !== undefined);
   if (!query.data) return <LoadState query={query} />;
+  const { questions, rules } = query.data;
+  // Not `push`: a double tap would open two.
+  const play = () => {
+    router.navigate(`/play/${session.id}`);
+  };
+  if (progress) {
+    return (
+      <DailyCard
+        state="progress"
+        domain={questions[0]?.domain ?? ''}
+        at={progress.index + 1}
+        total={questions.length}
+        marks={regraded(questions, rules.tunables, progress.answers).map(
+          ({ grade }) => grade.status === 'correct',
+        )}
+        onContinue={play}
+        headingRef={headingRef}
+      />
+    );
+  }
   return (
-    <DailyCard
-      state="available"
-      domains={query.data.questions.map(({ domain }) => domain)}
-      onPlay={() => {
-        // Not `push`: a double tap would open two.
-        router.navigate(`/play/${session.id}`);
-      }}
-    />
+    <DailyCard state="available" domains={questions.map(({ domain }) => domain)} onPlay={play} />
   );
 }
 
@@ -154,10 +178,14 @@ export function TodayScreen() {
   const openedOn = useRef(date);
   const focused = useIsFocused();
   const ready = !daily;
+  // A daily left unfinished closes at its midnight, and says so once (DS-04 2.4).
+  const [closed, setClosed] = useState(() => dropProgressBefore(date) > 0);
   useEffect(() => {
     if (date === openedOn.current) return;
     openedOn.current = date;
-    if (focused && ready) announce(t('today.daily.ready'));
+    if (!focused) return;
+    if (dropProgressBefore(date) > 0) setClosed(true);
+    else if (ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
   const card = daily ? (
@@ -168,16 +196,27 @@ export function TodayScreen() {
     <LoadState query={query} />
   );
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      {...touch}
-    >
-      <OfflineNotice />
-      <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
-      {card}
-    </ScrollView>
+    <View style={styles.root}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.root}
+        contentContainerStyle={styles.content}
+        {...touch}
+      >
+        <OfflineNotice />
+        <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
+        {card}
+      </ScrollView>
+      {closed && (
+        <Toast
+          message={t('today.dailyClosed')}
+          icon="clock"
+          onDismiss={() => {
+            setClosed(false);
+          }}
+        />
+      )}
+    </View>
   );
 }
 

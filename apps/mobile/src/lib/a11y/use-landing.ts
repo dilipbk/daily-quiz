@@ -4,8 +4,11 @@ import type { HostInstance } from 'react-native';
 
 import { focusOn } from './focus-on';
 
-/** A ref for a heading that the screen reader lands on as it appears, and again when `words` change. */
-export function useLanding(words: string) {
+/**
+ * A ref for a heading that the screen reader lands on as it appears, and again when `words` or
+ * `again` change.
+ */
+export function useLanding(words: string, again = 0) {
   const ref = useRef<HostInstance>(null);
   useEffect(() => {
     // VoiceOver skips a view at zero opacity, so this waits for the fade.
@@ -15,6 +18,6 @@ export function useLanding(words: string) {
     return () => {
       clearTimeout(timer);
     };
-  }, [words]);
+  }, [words, again]);
   return ref;
 }

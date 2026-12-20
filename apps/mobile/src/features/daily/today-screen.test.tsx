@@ -14,6 +14,9 @@ import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { saveFinished } from '../session/finished';
+import { globalDailySetFixture } from '@repo/contracts/fixtures';
+import { saveProgress } from '../session/session-progress';
+import { progressStore } from '../../lib/api/query-client';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -285,5 +288,64 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
       screen.getByRole('image', { name: 'Streak: 12 days. Streak freeze used.' }),
     ).toBeTruthy();
     expect(screen.getByText('Frozen')).toBeTruthy();
+  });
+});
+
+/** The daily of `time`'s date, left after two right answers. */
+const leftOn = (time: Date) => {
+  const date = time.toLocaleDateString('sv');
+  saveProgress({
+    v: 1,
+    sessionId: `session-${date}`,
+    date,
+    index: 2,
+    phase: 'presenting',
+    answers: [
+      {
+        questionId: globalDailySetFixture.questions[0]?.id ?? '',
+        answer: { type: 'single_choice', response: { optionId: 'c' } },
+        elapsedMs: 3000,
+        pausedMs: 0,
+      },
+    ],
+    openMs: 0,
+    pausedMs: 0,
+    savedAt: time.getTime(),
+  });
+};
+
+describe('Today with the daily in progress (DLY-04, DS-04 board 2)', () => {
+  it('offers Continue quiz, with the answers so far read as one item (2.1)', async () => {
+    const time = new Date(2026, 11, 18, 9, 0);
+    leftOn(time);
+    await openAt(time, false);
+    expect(
+      screen.getByLabelText(
+        /^In progress\. Question 3 of 8\. Open until midnight\. Your answers are saved\. 1 of 8 answered: 1 correct, 0 incorrect\.$/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue quiz' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "Play today's quiz" })).toBeNull();
+  });
+
+  it('closes it at midnight, with one toast and no other words (2.4)', async () => {
+    const time = new Date(2026, 11, 18, 23, 59, 30);
+    leftOn(time);
+    await openAt(time, false);
+    expect(screen.getByRole('button', { name: 'Continue quiz' })).toBeTruthy();
+    await wait(60_000);
+    await wait(20);
+    await wait(20);
+    expect(screen.getByText('Yesterday’s quiz closed at midnight.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(announced.mock.calls).toEqual([['Yesterday’s quiz closed at midnight.']]);
+  });
+
+  it('says so on the next launch when the app was closed over midnight', async () => {
+    leftOn(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    await openAt(new Date(), false);
+    expect(screen.getByText('Yesterday’s quiz closed at midnight.')).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
   });
 });
