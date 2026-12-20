@@ -52,6 +52,10 @@ function parse(sessionId: string, json: string | undefined) {
   return undefined;
 }
 
+/** The question to pick up at, from 1: once answered, the open question is done. */
+export const placeOf = ({ index, phase }: SessionProgress, total: number) =>
+  Math.min(index + (phase === 'explaining' ? 2 : 1), total);
+
 export function saveProgress(progress: SessionProgress) {
   progressStore.set(progress.sessionId, JSON.stringify(progress));
 }

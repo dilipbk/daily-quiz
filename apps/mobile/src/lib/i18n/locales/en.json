@@ -153,6 +153,30 @@
       "done": "Done for today · {score}",
       "doneLabel": "Daily 5. Done for today. {score}."
     },
+    "turn": {
+      "title": "Your turn",
+      "row": "Your turn. {count, plural, one {# challenge} other {# challenges}}.",
+      "count": "{count, number}",
+      "challenged": "{name} challenged you",
+      "playing": "You’re playing {name}’s challenge",
+      "inProgress": "In progress",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "answered": "{answered, number} of {total, number} answered",
+      "ends": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
+      "meta": "{domain} · {detail} · {ends}",
+      "play": "Play {name}’s challenge",
+      "continue": "Continue {name}’s challenge",
+      "label": "{action}. {domain}, {detail}, {ends}.",
+      "words": "{title}. {domain}, {detail}, {ends}."
+    },
+    "continue": {
+      "title": "Pick up where you left off",
+      "tag": "In progress",
+      "meta": "{domain} · question {at, number} of {total, number}",
+      "label": "Continue {title}. {domain}, question {at, number} of {total, number}.",
+      "words": "{title}. {domain}, question {at, number} of {total, number}.",
+      "action": "Continue {title}"
+    },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
       "count": "{count, number}",
