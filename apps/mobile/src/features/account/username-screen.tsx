@@ -1,6 +1,7 @@
 import { endpoints, usernameSchema, type UsernameCheck } from '@repo/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -73,6 +74,7 @@ export function UsernameScreen() {
   const router = useRouter();
   const online = useOnline();
   const reduceMotion = useReducedMotion();
+  const headerHeight = useHeaderHeight();
   const { data: profile } = useQuery(profileQuery());
   const [name, setName] = useState('');
   const [refused, setRefused] = useState<{ name: string; check: UsernameCheck }>();
@@ -128,7 +130,11 @@ export function UsernameScreen() {
     not_allowed: theme.colors.error,
   }[status as string];
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.root}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={styles.root}
+    >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
