@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { Icon, Text } from '../design-system/components';
-import { useChromeSize } from '../design-system/use-large-text';
+import { useChromeSize } from '../use-large-text';
+import { Icon } from './icon';
+import { Text } from './text';
 
 /**
- * The result in a word above the answers, where the answers don't carry it in words: an ordering's
- * rows, and any type whose time ran out, in ink, not as an error.
+ * The result in a word: above the answers where they don't carry it in words, and at the head of the
+ * explanation. Time's up is in ink, not as an error.
  */
 export function Verdict({ result }: { result: 'correct' | 'incorrect' | 'timeUp' }) {
   const { t } = useTranslation();

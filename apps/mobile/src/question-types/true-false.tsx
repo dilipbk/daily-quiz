@@ -9,11 +9,11 @@ import {
   Text,
   useAnswerInk,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 import { stateOf, useChoiceKeys } from './choice';
-import { Verdict } from './verdict';
 
 function keyOf({ question }: SessionQuestion) {
   if (question.type !== 'true_false') throw new Error(`Not a true_false: ${question.type}`);

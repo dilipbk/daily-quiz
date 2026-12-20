@@ -20,6 +20,7 @@ import {
   Text,
   wordsOf,
   type OrderingRowState,
+  Verdict,
 } from '../design-system/components';
 import { useLargeText } from '../design-system/use-large-text';
 import { announce } from '../lib/a11y/announce';
@@ -28,7 +29,6 @@ import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { haptics } from '../lib/haptics';
 import { useKey } from '../lib/keys';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
-import { Verdict } from './verdict';
 import { moved, placesOf } from './ordering-moves';
 
 function orderingOf({ question }: SessionQuestion) {

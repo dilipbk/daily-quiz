@@ -16,12 +16,12 @@ import {
   usePictureStatus,
   type AnswerState,
   type PictureStatus,
+  Verdict,
 } from '../design-system/components';
 import { useLargeText } from '../design-system/use-large-text';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 import { stateOf, useChoiceKeys } from './choice';
-import { Verdict } from './verdict';
 
 function choiceOf({ question }: SessionQuestion) {
   if (question.type !== 'image_choice') throw new Error(`Not an image_choice: ${question.type}`);

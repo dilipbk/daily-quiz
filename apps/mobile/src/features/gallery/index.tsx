@@ -21,6 +21,7 @@ import {
   codeEntry,
   explanationPanelEntry,
   questionViewEntry,
+  verdictEntry,
 } from './entries/question';
 import { skeletonEntry } from './entries/skeleton';
 import { emptyStateEntry, errorStateEntry } from './entries/states';
@@ -41,6 +42,7 @@ export const entries: Record<string, GalleryEntry> = {
   code: codeEntry,
   'answer-button': answerButtonEntry,
   'explanation-panel': explanationPanelEntry,
+  verdict: verdictEntry,
   'daily-card': dailyCardEntry,
   'result-summary': resultSummaryEntry,
   'streak-flame': streakFlameEntry,

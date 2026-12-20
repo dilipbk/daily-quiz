@@ -9,10 +9,10 @@ import {
   useAnswerInk,
   wordsOf,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
 import { stateOf, useChoiceKeys } from './choice';
-import { Verdict } from './verdict';
 
 function choiceOf({ question }: SessionQuestion) {
   if (question.type !== 'single_choice') throw new Error(`Not a single_choice: ${question.type}`);

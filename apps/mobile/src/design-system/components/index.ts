@@ -28,3 +28,4 @@ export { TimerBar } from './timer-bar';
 export { TimerRing, type TimerRingProps } from './timer-ring';
 export { Text, type TextProps, type TextVariant } from './text';
 export { Toast, toastLifetime, type ToastProps } from './toast';
+export { Verdict } from './verdict';

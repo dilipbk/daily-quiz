@@ -9,6 +9,7 @@ import {
   QuestionView,
   Text,
   useAnswerInk,
+  Verdict,
   type AnswerButtonProps,
   type AnswerState,
 } from '../../../design-system/components';
@@ -159,3 +160,9 @@ export const explanationPanelEntry: GalleryEntry = {
 const styles = StyleSheet.create((theme) => ({
   ground: { padding: theme.space.sm, backgroundColor: theme.category.science.tint },
 }));
+
+export const verdictEntry: GalleryEntry = {
+  correct: () => <Verdict result="correct" />,
+  incorrect: () => <Verdict result="incorrect" />,
+  "time's up": () => <Verdict result="timeUp" />,
+};

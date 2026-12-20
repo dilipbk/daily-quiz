@@ -13,11 +13,11 @@ import {
   useAnswerInk,
   type AnswerNote,
   type AnswerState,
+  Verdict,
 } from '../design-system/components';
 import { useScreenReader } from '../lib/a11y/use-screen-reader';
 import { i18n } from '../lib/i18n';
 import type { AnswerZoneProps, QuestionRenderer } from '.';
-import { Verdict } from './verdict';
 
 function typedOf({ question }: SessionQuestion) {
   if (question.type !== 'type_answer') throw new Error(`Not a type_answer: ${question.type}`);
