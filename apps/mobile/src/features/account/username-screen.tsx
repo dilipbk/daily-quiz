@@ -17,7 +17,7 @@ import { ApiError } from '../../lib/api/api-error';
 import { useOnline } from '../../lib/api/online';
 import { queryClient } from '../../lib/api/query-client';
 import { profileQuery } from './queries';
-import { OfflineNotice, showToast } from '../shell';
+import { OfflineNotice, showToast, useHeaderDivider } from '../shell';
 
 const CHECK_AFTER_MS = 500;
 const CHECK_TIMEOUT_MS = 10_000;
@@ -77,6 +77,7 @@ export function UsernameScreen() {
   const online = useOnline();
   const reduceMotion = useReducedMotion();
   const headerHeight = useHeaderHeight();
+  const onScroll = useHeaderDivider();
   const largeText = useLargeText();
   const { data: profile } = useQuery(profileQuery());
   const [name, setName] = useState('');
@@ -144,6 +145,8 @@ export function UsernameScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={styles.content}
       >
         <OfflineNotice />

@@ -1,8 +1,7 @@
 import { Stack } from 'expo-router/stack';
 import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
 
-import { TodayHeader, TodayHeaderRight } from '../../../features/daily';
+import { TodayHeaderRight } from '../../../features/daily';
 import { stackScreenOptions } from '../../../features/shell';
 import { useFlag } from '../../../lib/flags/flags';
 
@@ -18,7 +17,6 @@ export default function TodayLayout() {
         options={{
           title: t('tabs.today'),
           headerRight: globalDaily ? () => <TodayHeaderRight /> : undefined,
-          ...(Platform.OS === 'android' && { header: (props) => <TodayHeader {...props} /> }),
         }}
       />
     </Stack>

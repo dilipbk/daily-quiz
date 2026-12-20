@@ -10,7 +10,6 @@ import {
   AppState,
   type GestureResponderEvent,
   type HostInstance,
-  Platform,
   ScrollView,
   View,
 } from 'react-native';
@@ -33,6 +32,7 @@ import {
 } from '../session';
 import { OfflineNotice, ToastHost, useHeaderDivider } from '../shell';
 import { MoreForToday } from './more-for-today';
+import { useTodayDate } from './today-header';
 import { UsernameCard } from './username-card';
 import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
@@ -171,6 +171,7 @@ export function TodayScreen() {
   const { t } = useTranslation();
   const online = useOnline();
   const { date, minutesLeft, touch } = useDayAfterTouch();
+  const dateLine = useTodayDate(date);
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
   const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
@@ -240,10 +241,7 @@ export function TodayScreen() {
         {...touch}
       >
         <OfflineNotice />
-        {/* On Android the date sits under the header's title (DS-13 §3). */}
-        {Platform.OS !== 'android' && (
-          <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
-        )}
+        {dateLine && <Text variant="headline">{dateLine}</Text>}
         {card}
         {!slow && (
           <>

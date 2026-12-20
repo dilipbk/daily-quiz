@@ -10,7 +10,7 @@ import { fade } from '../motion';
 import { useLargeText } from '../use-large-text';
 import { HeaderButton } from './header-button';
 import { Icon } from './icon';
-import { Tappable } from './tappable';
+import { Tappable, type TappablePreview } from './tappable';
 import { Text } from './text';
 
 export interface HeaderSearch {
@@ -32,10 +32,20 @@ export interface AppHeaderProps {
   /** The content has scrolled under the header: the divider shows. */
   scrolled?: boolean;
   search?: HeaderSearch;
+  /** Gallery only: holds Back or the search button in a state. */
+  preview?: { target: 'back' | 'search'; state: TappablePreview };
 }
 
 /** Android's header (DS-13 §3, ADR 0133): one bar on the page's ground, never a large title. */
-export function AppHeader({ title, subtitle, onBack, actions, scrolled, search }: AppHeaderProps) {
+export function AppHeader({
+  title,
+  subtitle,
+  onBack,
+  actions,
+  scrolled,
+  search,
+  preview,
+}: AppHeaderProps) {
   const { t } = useTranslation();
   const { top } = useSafeAreaInsets();
   const { theme } = useUnistyles();
@@ -44,12 +54,21 @@ export function AppHeader({ title, subtitle, onBack, actions, scrolled, search }
   const titleRef = useLanding(onBack ? title : undefined);
   const searching = search?.active === true;
   const close = searching ? search.onClose : onBack;
+  const held = (target: 'back' | 'search') =>
+    preview?.target === target ? preview.state : undefined;
 
   return (
     <View style={[styles.header, { paddingTop: top }]}>
       <View style={[styles.bar(!!close), largeText && styles.wrapped]}>
         <View style={styles.row}>
-          {close && <HeaderButton icon="back" label={t('header.back')} onPress={close} />}
+          {close && (
+            <HeaderButton
+              icon="back"
+              label={t('header.back')}
+              onPress={close}
+              preview={held('back')}
+            />
+          )}
           {searching ? (
             <TextInput
               autoFocus
@@ -87,6 +106,7 @@ export function AppHeader({ title, subtitle, onBack, actions, scrolled, search }
           label={search.placeholder}
           onPress={search.onOpen}
           ink={theme.colors.textPrimary}
+          preview={held('search')}
           style={styles.searchButton}
         >
           <Icon name="search" color={theme.colors.textSecondary} strokeWidth={2} />

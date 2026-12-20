@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { focusManager, onlineManager } from '@tanstack/react-query';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout from '../../app/_layout';
@@ -231,7 +231,7 @@ describe('the offline strip (OFF-06, DS-03 13.5)', () => {
 
   it('OFF-06: a placeholder screen shows the strip', async () => {
     onlineManager.setOnline(false);
-    await render(<PlaceholderScreen />);
+    await renderRouter({ index: () => <PlaceholderScreen /> });
     expect(screen.getByLabelText(strip.name)).toBeOnTheScreen();
   });
 });

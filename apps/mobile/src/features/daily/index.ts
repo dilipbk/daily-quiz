@@ -1,2 +1,3 @@
 export { TodayScreen } from './today-screen';
-export { TodayHeader, TodayHeaderRight } from './today-header';
+export { TodayHeaderButtons, TodayHeaderRight } from './today-header';
+export { StreakChip } from './streak-header';

@@ -27,7 +27,7 @@ export { Skeleton, useSlowLoad, type SkeletonProps, type SlowStage } from './ske
 export { EmptyState, ErrorState } from './state-layout';
 export { Tappable, type TappablePreview, type TappableProps } from './tappable';
 export { StatusTag } from './status-tag';
-export { StreakFlame } from './streak-flame';
+export { StreakFlame, type StreakState } from './streak-flame';
 export { ProgressSegments, type ProgressSegmentsProps } from './progress-segments';
 export { TabBar, type TabBarProps, type TabItem } from './tab-bar';
 export { TimerBar } from './timer-bar';
