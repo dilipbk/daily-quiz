@@ -32,7 +32,13 @@ jest.mock('./goal-picker', () => {
     GoalPicker: ({ visible, onPick }: import('./goal-tiers').GoalPickerProps) =>
       visible
         ? (['casual', 'regular', 'serious'] as const).map((tier) => (
-            <Pressable key={tier} accessibilityRole="radio" onPress={() => { onPick(tier); }}>
+            <Pressable
+              key={tier}
+              accessibilityRole="radio"
+              onPress={() => {
+                onPick(tier);
+              }}
+            >
               <Text>{tier}</Text>
             </Pressable>
           ))
@@ -355,5 +361,24 @@ describe('the daily goal (XP-03, DS-04 board 6)', () => {
     await wait(20);
     expect(storage.getString('pendingDailyGoal')).toBeUndefined();
     expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
+  });
+});
+
+describe('the username card (DS-04 1.3, ONB-07)', () => {
+  it('waits for the first finished quiz', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('offers the generated name, and Keep this name saves it for good', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep this name' }));
+    await wait(1);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+    await wait(20);
+    await act(() => queryClient.invalidateQueries({ queryKey: ['profile'] }));
+    await wait(20);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import {
 } from '../session';
 import { OfflineNotice } from '../shell';
 import { MoreForToday } from './more-for-today';
+import { UsernameCard } from './username-card';
 import { useLocalDay } from './use-local-day';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
@@ -161,6 +162,7 @@ export function TodayScreen() {
     if (focused && ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
   const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const moreRef = useRef<HostInstance>(null);
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
   ) : query.data ? (
@@ -178,7 +180,12 @@ export function TodayScreen() {
       <OfflineNotice />
       <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
       {card}
-      <MoreForToday date={date} />
+      <UsernameCard
+        onKept={() => {
+          focusOn(moreRef.current);
+        }}
+      />
+      <MoreForToday date={date} headingRef={moreRef} />
     </ScrollView>
   );
 }

@@ -119,6 +119,13 @@
       "current": "{option} (your goal)",
       "cancel": "Cancel"
     },
+    "username": {
+      "section": "Your name",
+      "title": "You’re {username}",
+      "body": "We picked this name for you. Friends see it when you challenge them.",
+      "change": "Change name",
+      "keep": "Keep this name"
+    },
     "daily5": {
       "title": "Daily 5",
       "meta": "{count, plural, one {# question} other {# questions}} picked for you",
