@@ -70,6 +70,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0125 | BE-25 (in use) |
 | 0126 | FE-02c (in use) |
 | 0127 | FE-04b (in use) |
+| 0129 | FE-03 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -298,3 +299,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0127 | `react-native-keyboard-controller` keeps the pinned answers above the keyboard; `expo-key-event`, one listener in the question screen, gives the §9.2 keys; the typed answer is React Native's `TextInput` on both platforms |
+
+## The timed session (FE-03)
+
+| ADR | Decision |
+|---|---|
+| 0129 | The session machine owns each deadline, one delayed transition per moment, and the UI thread draws the clock from a shared value, so no tick renders React; `loading` and `error` stay with the query; a question with pictures holds its clock up to 5 s; the snapshot is our own record |
