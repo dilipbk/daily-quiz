@@ -277,7 +277,7 @@ Strings that carry a number or a date, with their singular and plural forms (rul
 | `a11y.today.daily.unlock` | Next quiz in {duration} | Next quiz in 1 hour, 1 minute | Next quiz in 7 hours, 42 minutes |
 | `today.daily.unlock.lastMinute` | Less than 1 min | Less than 1 min (read "less than 1 minute") | no plural |
 | `today.daily5.meta` | {count} questions picked for you | 1 question picked for you | 5 questions picked for you |
-| `a11y.today.daily5` | Play Daily 5. {count} questions picked for you, about {minutes} minute. | Play Daily 5. 1 question picked for you, about 1 minute. | Play Daily 5. 5 questions picked for you, about 2 minutes. |
+| `a11y.today.daily5` | Play Daily 5. {count} questions picked for you, about {minutes} minute. | Play Daily 5. 1 question picked for you, about 1 minute. | Play Daily 5. 5 questions picked for you, about 1 minute. |
 | `today.challenge.meta` | {domain} · {count} questions · ends in {days} days | {domain} · 1 question · ends in 1 day | {domain} · 8 questions · ends in 2 days (zero: ends today) |
 | `a11y.today.streak.notPlayed` | Streak: {count} days. Not played yet today. | Streak: 1 day. Not played yet today. | Streak: 12 days. Not played yet today. (zero: 0 days) |
 | `a11y.today.streak.played` | Streak: {count} days. Played today. | Streak: 1 day. Played today. | Streak: 12 days. Played today. |
@@ -407,7 +407,7 @@ Where two builders' notes contradict each other, both statements are kept here w
 - Accessibility settings in the session (the settings themselves are FE-20's): Lexend swaps both families but not tabular figures (timer seconds, points, countdown); larger answers set `size.answerLarger` and title3 and switch the header to TimerBar alone. The key hint line shows only while a hardware keyboard is attached.
 
 **FE-06 (Today and the Global Daily loop)**
-- Module order: header, daily card, "Your turn", Daily 5, goal ring, Continue. The daily card has five drawings: available, in progress, completed, next unlock (compact) and error. Completed shows only in the visit that finished the daily; from the next visit it is next unlock. The primary follows §4.3 decision 4. Cards are groups with stops as the "Role, label, state" notes say.
+- Module order: spec §9.1's: header, "Your turn", daily card, Daily 5, goal ring, Continue (PM ruling, 2026-12-20: the spec wins). The daily card has five drawings: available, in progress, completed, next unlock (compact) and error. Completed shows only in the visit that finished the daily; from the next visit it is next unlock. The primary follows §4.3 decision 4. Cards are groups with stops as the "Role, label, state" notes say.
 - After `abandoned`, return to the opener and move accessibility focus to the card that was played (7.8). After 00:00 a left daily is gone and the card is the new date's.
 - Countdown from the real instant of local 00:00, updated each minute; "Less than 1 min" under a minute; the change at 00:00 happens in place. The countdown is plain text, not a timer role.
 - Sync: three drawings on the card (3.2 to 3.4) and on the results (17.16 to 17.18). `sync.waiting` while the session is in the outbox; the toast once the outbox is empty; `sync.failed` with Try now (busy while sending) after three failed sends. The banner has two strings. The countdown and the goal dialog need no network.

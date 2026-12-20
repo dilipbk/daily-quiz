@@ -16,7 +16,7 @@ import { StreakFlame } from './streak-flame';
 import { Text } from './text';
 
 /** A daily's minutes: 15 seconds a question, rounded, at least one. */
-const minutesFor = (questions: number) => Math.max(1, Math.round(questions / 4));
+export const minutesFor = (questions: number) => Math.max(1, Math.round(questions / 4));
 
 function useInk(category: Category) {
   return useUnistyles().theme.category[category];
@@ -46,12 +46,28 @@ function LineIcon({ category, name }: { category: Category; name: IconName }) {
   return <Icon name={name} color={useInk(category).onFill} size={useChromeSize(20)} />;
 }
 
-/** The fan of the day's papers behind the mascot. */
-function Fan({ domains, edge }: { domains: readonly string[]; edge: string }) {
+/** A fan of a set's papers, one in each question's colour: behind the mascot, or a Daily 5's mark. */
+export function Fan({
+  domains,
+  edge,
+  width = 112,
+  tucked = false,
+}: {
+  domains: readonly string[];
+  edge: string;
+  width?: number;
+  /** Tucked up under the mascot. */
+  tucked?: boolean;
+}) {
   const { theme } = useUnistyles();
   const step = 70 / (domains.length - 1 || 1);
   return (
-    <Svg width={112} height={48} viewBox="0 0 150 64" style={styles.fan}>
+    <Svg
+      width={width}
+      height={(width * 64) / 150}
+      viewBox="0 0 150 64"
+      style={[styles.fan, tucked && styles.tucked]}
+    >
       {domains.map((domain, at) => (
         <Path
           key={at}
@@ -152,7 +168,7 @@ function Available({ domains, onPlay }: { domains: readonly string[]; onPlay: ()
       art={(large) => (
         <View style={styles.art}>
           <Mascot size={large ? 96 : 81} body={onFill} eyes={fill} />
-          {!large && <Fan domains={domains} edge={onFill} />}
+          {!large && <Fan domains={domains} edge={onFill} tucked />}
         </View>
       )}
     />
@@ -328,6 +344,54 @@ function Unlock(props: {
   );
 }
 
+function Failed({
+  onRetry,
+  retrying,
+  offline,
+  headingRef,
+}: {
+  onRetry: () => void;
+  retrying: boolean;
+  offline: boolean;
+  headingRef?: Ref<HostInstance>;
+}) {
+  const { t } = useTranslation();
+  const { fill, onFill } = useInk('science');
+  const message = t(offline ? 'today.daily.offline' : 'today.daily.error');
+  return (
+    <Paper
+      category="science"
+      lead={
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityLabel={t('today.daily.failedLabel', { message })}
+        >
+          <Text variant="title1" color={onFill}>
+            {t('today.daily.title')}
+          </Text>
+          <Text variant="callout" color={onFill}>
+            {message}
+          </Text>
+        </View>
+      }
+      action={
+        <Button
+          paper="science"
+          label={t(retrying ? 'today.daily.retrying' : 'errors.retry')}
+          loading={retrying}
+          onPress={onRetry}
+        />
+      }
+      art={() => (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Mascot size={64} body={onFill} eyes={fill} pose="sad" />
+        </View>
+      )}
+    />
+  );
+}
+
 export type DailyCardProps =
   | { state: 'available'; domains: readonly string[]; onPlay: () => void }
   | {
@@ -340,6 +404,15 @@ export type DailyCardProps =
       marks: readonly boolean[];
       onContinue: () => void;
       /** The card's words, for the screen reader to land on after Leave quiz. */
+      headingRef?: Ref<HostInstance>;
+    }
+  | {
+      state: 'error';
+      onRetry: () => void;
+      retrying: boolean;
+      /** Offline with no daily kept (DS-04 5.5). */
+      offline: boolean;
+      /** The card's words, for the screen reader to land on. */
       headingRef?: Ref<HostInstance>;
     }
   | {
@@ -361,7 +434,7 @@ export type DailyCardProps =
 
 /**
  * Today's Global Daily on its paper (DS-03 10.1, DLY-04): available, in progress, completed in the
- * visit that finished it, then the countdown to the next. Each state mounts afresh, so a theme change reaches it.
+ * visit that finished it, then the countdown to the next, or that it couldn't load (DS-04 5.3). Each state mounts afresh, so a theme change reaches it.
  */
 export function DailyCard(props: DailyCardProps) {
   switch (props.state) {
@@ -373,6 +446,8 @@ export function DailyCard(props: DailyCardProps) {
       return <Completed {...props} />;
     case 'unlock':
       return <Unlock {...props} />;
+    case 'error':
+      return <Failed {...props} />;
   }
 }
 
@@ -392,6 +467,7 @@ const styles = StyleSheet.create((theme) => ({
   figures: { fontVariant: ['tabular-nums'] },
   art: { alignItems: 'center', width: 112 },
   // The mascot stands in front of the fan.
-  fan: { marginTop: -theme.space['2xl'], overflow: 'visible' },
+  fan: { overflow: 'visible' },
+  tucked: { marginTop: -theme.space['2xl'] },
   largeArt: { alignSelf: 'center' },
 }));

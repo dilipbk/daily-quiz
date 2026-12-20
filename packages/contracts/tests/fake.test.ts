@@ -97,6 +97,21 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     if (status !== undefined) expect(streak.status).toBe(status);
   });
 
+  it.each([
+    ['newPlayer', 'casual', 20],
+    ['frozenStreak', 'serious', 100],
+  ] as const)(
+    'XP-03: "%s" counts toward the goal the player changed to',
+    (scenario, tier, target) => {
+      const { server, token } = signedIn(scenario);
+      server.handle(updateMe, { token, body: { dailyGoal: tier } });
+      const { dailyGoal } = getProgress.success.body.parse(
+        answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
+      );
+      expect(dailyGoal).toEqual({ tier, target });
+    },
+  );
+
   it('§19.6: "offline" answers nothing', () => {
     const server = createFakeServer({ scenario: 'offline' });
     expect(server.handle(getConfig)).toEqual({ offline: true });
@@ -260,6 +275,31 @@ describe('the fake server (§19.6, ADR 0042)', () => {
       ).body,
     );
     expect(result).toMatchObject({ sessionId: session.id, percentile: null });
+  });
+
+  it('XP-03: "goalMet" answers XP past the daily goal', () => {
+    const { server, token } = signedIn('goalMet');
+    const progress = answered(
+      server.handle(endpoints.getProgress, {
+        token,
+        query: { timeZone: 'Europe/London', utcOffsetMinutes: 0 },
+      }),
+    ).body as { xp: { today: number }; dailyGoal: { target: number } };
+    expect(progress.xp.today).toBeGreaterThan(progress.dailyGoal.target);
+  });
+
+  it('XP-03: a changed goal holds in "goalMet"', () => {
+    const { server, token } = signedIn('goalMet');
+    const query = { timeZone: 'Europe/London', utcOffsetMinutes: 0 };
+    const goal = () =>
+      (
+        answered(server.handle(endpoints.getProgress, { token, query })).body as {
+          dailyGoal: { tier: string };
+        }
+      ).dailyGoal.tier;
+    expect(goal()).toBe('regular');
+    server.handle(endpoints.updateMe, { token, body: { dailyGoal: 'serious' } });
+    expect(goal()).toBe('serious');
   });
 
   it('§19.6: "daily5Played" answers the Daily 5 completed, with its result', () => {

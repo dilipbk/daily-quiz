@@ -31,10 +31,13 @@ export const keptStore = createStore('kept');
 /** Each unfinished session's saved progress, by session id (§10.6). */
 export const progressStore = createStore('sessions');
 
+/** A daily goal the player picked and the server hasn't confirmed. */
+export const goalStore = createStore('goal');
+
 /** The player's own data that a cleared cache keeps and a change of player does not. */
 function clearPlayerStores() {
   // Key by key: `clearAll` tells the stores' readers nothing.
-  for (const store of [outboxStore, keptStore, progressStore]) {
+  for (const store of [outboxStore, keptStore, progressStore, goalStore]) {
     for (const key of store.getAllKeys()) store.remove(key);
   }
 }

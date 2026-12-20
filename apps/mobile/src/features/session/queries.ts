@@ -1,5 +1,5 @@
 import { endpoints, type Session } from '@repo/contracts';
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import { api } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
@@ -30,29 +30,31 @@ export const globalDailySessionQuery = (date: string) =>
     initialDataUpdatedAt: () => keptSession(date)?.keptAt,
   });
 
-/** The questions a session plays. They never change under one content version. */
-export const globalDailySetQuery = (session: GlobalDailySession) =>
+/** The questions a session plays, once there is one. They never change under one content version. */
+export const globalDailySetQuery = (session: GlobalDailySession | undefined) =>
   queryOptions({
-    queryKey: ['dailySet', session.date, session.contentVersion],
-    queryFn: async ({ signal }) => {
-      const { date, contentVersion } = session;
-      const set = await api.call(
-        endpoints.getGlobalDailySet,
-        { params: { date, contentVersion } },
-        { signal },
-      );
-      keepSet(session, set);
-      return set;
-    },
+    queryKey: ['dailySet', session?.date, session?.contentVersion],
+    queryFn: session
+      ? async ({ signal }) => {
+          const { date, contentVersion } = session;
+          const set = await api.call(
+            endpoints.getGlobalDailySet,
+            { params: { date, contentVersion } },
+            { signal },
+          );
+          keepSet(session, set);
+          return set;
+        }
+      : skipToken,
     staleTime: Infinity,
-    initialData: () => keptSet(session)?.set,
-    initialDataUpdatedAt: () => keptSet(session)?.keptAt,
+    initialData: () => (session ? keptSet(session)?.set : undefined),
+    initialDataUpdatedAt: () => (session ? keptSet(session)?.keptAt : undefined),
   });
 
 /** A session this device has asked for. No endpoint returns one by its id. */
 export const cachedSession = (sessionId: string) =>
   queryClient
-    .getQueriesData<GlobalDailySession>({ queryKey: ['session'] })
+    .getQueriesData<Session>({ queryKey: ['session'] })
     .map(([, session]) => session)
     .find((session) => session?.id === sessionId);
 

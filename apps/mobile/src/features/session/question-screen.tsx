@@ -43,6 +43,8 @@ import type { SessionProgress } from './session-progress';
 import { useClock } from './use-clock';
 
 interface QuestionScreenProps {
+  /** Shown on the intro: the quiz's name. */
+  title: string;
   /** At least one, each of a type with a renderer. */
   questions: readonly SessionQuestion[];
   tunables: MvpTunables;
@@ -67,6 +69,7 @@ interface QuestionScreenProps {
  * too little room, the page is one scroll.
  */
 export function QuestionScreen({
+  title,
   questions,
   tunables,
   scoring,
@@ -284,7 +287,7 @@ export function QuestionScreen({
         {header}
         <View style={styles.body}>
           <View {...hidden} style={styles.body}>
-            <Intro count={questions.length} at={countdown} domain={item.domain} />
+            <Intro title={title} count={questions.length} at={countdown} domain={item.domain} />
           </View>
           {cover}
         </View>

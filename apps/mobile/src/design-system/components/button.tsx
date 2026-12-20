@@ -54,7 +54,8 @@ function inksFor(theme: Theme, { variant = 'primary', disabled, paper }: ButtonP
   }[variant];
 }
 
-function Spinner({ color }: { color: string }) {
+/** A turning mark as tall as a headline line, over its parent; with Reduce Motion it breathes. */
+export function Spinner({ color }: { color: string }) {
   const reduceMotion = useReducedMotion();
   return (
     <View style={styles.spinnerBox}>

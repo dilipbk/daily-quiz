@@ -1,3 +1,4 @@
+import type { QuestionSet } from '@repo/contracts';
 import { themes } from '@repo/design-tokens';
 import { addDays, optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
@@ -13,14 +14,14 @@ import {
 } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { DailyCard, Text, Toast } from '../../design-system/components';
+import { DailyCard, Skeleton, Text, Toast } from '../../design-system/components';
 import { announce } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
+import { useOnline } from '../../lib/api/online';
 import {
+  dropProgressBefore,
   globalDailySessionQuery,
   globalDailySetQuery,
-  LoadState,
-  dropProgressBefore,
   progressQuery,
   regraded,
   useFinished,
@@ -28,7 +29,10 @@ import {
   type FinishedDaily,
   type GlobalDailySession,
 } from '../session';
-import { OfflineNotice } from '../shell';
+import { OfflineNotice, ToastHost } from '../shell';
+import { MoreForToday } from './more-for-today';
+import { UsernameCard } from './username-card';
+import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
@@ -43,38 +47,6 @@ function useLeave(onLeave: () => void) {
         onLeave();
       };
     }, [onLeave]),
-  );
-}
-
-function Available({ session }: { session: GlobalDailySession }) {
-  const router = useRouter();
-  const query = useQuery(globalDailySetQuery(session));
-  const progress = useProgress(session.id);
-  const headingRef = useLandingOnFocus(progress !== undefined);
-  if (!query.data) return <LoadState query={query} />;
-  const { questions, rules } = query.data;
-  // Not `push`: a double tap would open two.
-  const play = () => {
-    router.navigate(`/play/${session.id}`);
-  };
-  if (progress) {
-    return (
-      <DailyCard
-        state="progress"
-        domain={questions[0]?.domain ?? ''}
-        // Once answered, the open question is done: the next one is the place.
-        at={Math.min(progress.index + (progress.phase === 'explaining' ? 2 : 1), questions.length)}
-        total={questions.length}
-        marks={regraded(questions, rules.tunables, progress.answers).map(
-          ({ grade }) => grade.status === 'correct',
-        )}
-        onContinue={play}
-        headingRef={headingRef}
-      />
-    );
-  }
-  return (
-    <DailyCard state="available" domains={questions.map(({ domain }) => domain)} onPlay={play} />
   );
 }
 
@@ -122,6 +94,36 @@ function useLandingOnFocus(active: boolean) {
   return ref;
 }
 
+function Available({ session, set }: { session: GlobalDailySession; set: QuestionSet }) {
+  const router = useRouter();
+  const progress = useProgress(session.id);
+  const headingRef = useLandingOnFocus(progress !== undefined);
+  const { questions, rules } = set;
+  // Not `push`: a double tap would open two.
+  const play = () => {
+    router.navigate(`/play/${session.id}`);
+  };
+  if (progress) {
+    return (
+      <DailyCard
+        state="progress"
+        domain={questions[0]?.domain ?? ''}
+        // Once answered, the open question is done: the next one is the place.
+        at={Math.min(progress.index + (progress.phase === 'explaining' ? 2 : 1), questions.length)}
+        total={questions.length}
+        marks={regraded(questions, rules.tunables, progress.answers).map(
+          ({ grade }) => grade.status === 'correct',
+        )}
+        onContinue={play}
+        headingRef={headingRef}
+      />
+    );
+  }
+  return (
+    <DailyCard state="available" domains={questions.map(({ domain }) => domain)} onPlay={play} />
+  );
+}
+
 function Finished({
   daily,
   fresh,
@@ -165,6 +167,7 @@ function Finished({
  */
 export function TodayScreen() {
   const { t } = useTranslation();
+  const online = useOnline();
   const { date, minutesLeft, touch } = useDayAfterTouch();
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
@@ -196,13 +199,28 @@ export function TodayScreen() {
     }
     if (turned && ready) announce(t('today.daily.ready'));
   }, [date, focused, ready, t]);
-  const query = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const sessionQuery = useQuery({ ...globalDailySessionQuery(date), enabled: !daily });
+  const session = sessionQuery.data;
+  const setQuery = useQuery({ ...globalDailySetQuery(session), enabled: !daily });
+  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !daily);
+  const moreRef = useRef<HostInstance>(null);
+  // The skeleton's stage while the daily loads, then nothing.
+  const slow =
+    !daily && load.stage !== 'failed' && !(session && setQuery.data) ? load.stage : undefined;
   const card = daily ? (
     <Finished daily={daily} fresh={!seen.has(daily.sessionId)} minutesLeft={minutesLeft} />
-  ) : query.data ? (
-    <Available session={query.data} />
+  ) : slow ? (
+    <Skeleton shape="today" slow={slow} onRetry={load.retry} />
+  ) : session && setQuery.data ? (
+    <Available session={session} set={setQuery.data} />
   ) : (
-    <LoadState query={query} />
+    <DailyCard
+      state="error"
+      onRetry={load.retry}
+      retrying={load.retrying}
+      offline={!online}
+      headingRef={load.errorRef}
+    />
   );
   return (
     <View style={styles.root}>
@@ -215,6 +233,16 @@ export function TodayScreen() {
         <OfflineNotice />
         <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
         {card}
+        {!slow && (
+          <>
+            <UsernameCard
+              onKept={() => {
+                focusOn(moreRef.current);
+              }}
+            />
+            <MoreForToday date={date} headingRef={moreRef} />
+          </>
+        )}
       </ScrollView>
       {closed && (
         <Toast
@@ -225,6 +253,7 @@ export function TodayScreen() {
           }}
         />
       )}
+      <ToastHost />
     </View>
   );
 }

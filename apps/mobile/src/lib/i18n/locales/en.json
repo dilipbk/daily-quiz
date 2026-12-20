@@ -50,7 +50,10 @@
       "serverErrors": "Server errors",
       "forcedUpdate": "Forced update",
       "rateLimited": "Rate limited",
-      "sessionExpired": "Session expired"
+      "sessionExpired": "Session expired",
+      "challenges": "Challenges",
+      "daily5Played": "Daily 5 played",
+      "goalMet": "Goal met"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
@@ -89,6 +92,10 @@
     "daily": {
       "title": "Today's quiz",
       "ready": "Today's quiz is ready.",
+      "error": "We couldn’t load today’s quiz. Check your connection and try again.",
+      "retrying": "Trying again",
+      "offline": "Today’s quiz isn’t on this phone yet. Connect to the internet to get it.",
+      "failedLabel": "Today's quiz. {message}",
       "play": "Play today's quiz",
       "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
       "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
@@ -116,6 +123,36 @@
       },
       "continue": "Continue quiz"
     },
+    "more": "More for today",
+    "goal": {
+      "title": "Daily goal",
+      "meta": "{done, number} of {goal, number} XP today",
+      "metMeta": "Goal met · {done, number} XP today",
+      "label": "Daily goal. {done, number} of {goal, number} XP today. Opens the goal choices.",
+      "metLabel": "Daily goal. Goal met. {done, number} XP today. Goal: {goal, number} XP.",
+      "body": "XP from every quiz counts toward your goal.",
+      "tiers": { "casual": "Casual", "regular": "Regular", "serious": "Serious" },
+      "perDay": "{xp, number} XP a day",
+      "option": "{tier}, {perDay}",
+      "current": "{option} (your goal)",
+      "cancel": "Cancel",
+      "saveFailed": "We couldn’t change your goal. Try again."
+    },
+    "username": {
+      "section": "Your name",
+      "title": "You’re {username}",
+      "body": "We picked this name for you. Friends see it when you challenge them.",
+      "change": "Change name",
+      "keep": "Keep this name"
+    },
+    "daily5": {
+      "title": "Daily 5",
+      "meta": "{count, plural, one {# question} other {# questions}} picked for you",
+      "play": "Play Daily 5. {count, plural, one {# question} other {# questions}} picked for you, about {minutes, plural, one {# minute} other {# minutes}}.",
+      "score": "{correct, number} of {total, number} correct",
+      "done": "Done for today · {score}",
+      "doneLabel": "Daily 5. Done for today. {score}."
+    },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
       "count": "{count, number}",
@@ -124,6 +161,25 @@
       "frozen": "Streak: {count, plural, one {# day} other {# days}}. Streak freeze used.",
       "frozenTag": "Frozen"
     }
+  },
+  "username": {
+    "title": "Username",
+    "now": "Your username now:",
+    "nowLabel": "Your username now: {username}",
+    "field": "New username",
+    "rules": "Others see this on challenges. 3 to 20 letters, numbers or underscores.",
+    "checking": "Checking…",
+    "available": "Available",
+    "taken": "Someone already has this name. Try another, or pick one below.",
+    "notAllowed": "This name can’t be used. Try a different one.",
+    "checkFailed": "We couldn’t check this name. It’s checked again when you save.",
+    "offline": "You can change your username when you’re back online.",
+    "suggestions": "Suggestions",
+    "tryThese": "Try one of these",
+    "save": "Save username",
+    "saveReason": "Choose an available name to save.",
+    "saved": "Username saved",
+    "saveFailed": "We couldn’t save your username. Try again."
   },
   "pause": {
     "title": "Quiz paused",
@@ -142,7 +198,8 @@
     "body": {
       "daily": "Your answers are saved. You can continue this quiz until midnight.",
       "dailyClosed": "This quiz closed at midnight. If you leave now, you can’t continue it.",
-      "practice": "Your practice answers won’t be saved. Practice doesn’t change your daily score or your streak."
+      "practice": "Your practice answers won’t be saved. Practice doesn’t change your daily score or your streak.",
+      "notSaved": "Your answers won’t be saved."
     }
   },
   "session": {
@@ -216,7 +273,7 @@
       },
       "progress": "Question {at, number} of {n, number}. {correct, number} correct, {incorrect, number} incorrect.",
       "progressDone": "{n, number} of {n, number} answered. {correct, number} correct, {incorrect, number} incorrect.",
-      "intro": "Today’s quiz. {count, plural, one {# question. It starts in 3 seconds.} other {# questions. The first one starts in 3 seconds.}}",
+      "intro": "{title}. {count, plural, one {# question. It starts in 3 seconds.} other {# questions. The first one starts in 3 seconds.}}",
       "points": "{points, plural, one {# point} other {# points}}"
     }
   },

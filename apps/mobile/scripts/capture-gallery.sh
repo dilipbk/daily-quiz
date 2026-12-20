@@ -7,7 +7,7 @@
 set -euo pipefail
 
 platform=$1 device=$2 out=$3
-pages="button:34:7:2 skeleton:7:2:1 empty-state:3:1:1 error-state:3:1:1 toast:8:3:1 offline-banner:3:3:2 parts:17:9:4 question-view:3:3:1 code:2:2:1 answer-button:11:6:3 explanation-panel:4:2:1 verdict:3:3:3 daily-card:7:2:1 result-summary:2:1:1 streak-flame:3:3:3 status-tag:2:2:2 blocks:7:3:1 picture:3:3:1 answer-picture:5:3:1 read-more:2:2:1 ordering-row:11:6:3 answer-field:4:4:2 key-hint:2:2:2 timer-ring:4:4:2 timer-bar:3:3:3 progress-segments:3:3:3"
+pages="button:34:7:2 skeleton:7:2:1 empty-state:3:1:1 error-state:3:1:1 toast:8:3:1 offline-banner:3:3:2 parts:17:9:4 question-view:3:3:1 code:2:2:1 answer-button:11:6:3 explanation-panel:4:2:1 verdict:3:3:3 daily-card:7:2:1 result-summary:2:1:1 streak-flame:3:3:3 status-tag:2:2:2 blocks:7:3:1 picture:3:3:1 answer-picture:5:3:1 read-more:2:2:1 ordering-row:11:6:3 answer-field:4:4:2 key-hint:2:2:2 timer-ring:4:4:2 timer-bar:3:3:3 progress-segments:3:3:3 avatar:3:3:3 module-card:3:3:2 goal-ring:3:3:3"
 themes="light dark hcLight hcDark"
 mkdir -p "$out"
 

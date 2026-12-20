@@ -30,6 +30,7 @@ async function play(timer: TimerSetting = 'standard', set = choices) {
       }}
     >
       <QuestionScreen
+        title="Today’s quiz"
         questions={set}
         tunables={rules.tunables}
         scoring={rules.scoring}

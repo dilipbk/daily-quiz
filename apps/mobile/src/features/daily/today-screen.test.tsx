@@ -15,12 +15,14 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
-import { setScenario } from '../../lib/api';
-import { progressStore, queryClient } from '../../lib/api/query-client';
+import { endpoints } from '@repo/contracts';
+import { api, setScenario } from '../../lib/api';
+import { goalStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
 import { saveProgress } from '../session/session-progress';
+import { showToast } from '../shell';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -31,6 +33,27 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: () => Promise.resolve(),
   deleteItemAsync: () => Promise.resolve(),
 }));
+
+// The platform's own dialog, drawn here as plain buttons.
+jest.mock('./goal-picker', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    GoalPicker: ({ visible, onPick }: import('./goal-tiers').GoalPickerProps) =>
+      visible
+        ? (['casual', 'regular', 'serious'] as const).map((tier) => (
+            <Pressable
+              key={tier}
+              accessibilityRole="radio"
+              onPress={() => {
+                onPick(tier);
+              }}
+            >
+              <Text>{tier}</Text>
+            </Pressable>
+          ))
+        : null,
+  };
+});
 
 let mockZone: string | undefined;
 jest.mock('../../lib/local-day', () => {
@@ -76,6 +99,7 @@ async function openAt(time: Date, finished = true) {
       '(tabs)/_layout': () => <Slot />,
       '(tabs)/(today)/_layout': TodayLayout,
       '(tabs)/(today)/index': () => <TodayRoute />,
+      username: () => null,
       dev: () => null,
     },
     { initialUrl: '/' },
@@ -105,6 +129,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   mockZone = undefined;
+  showToast(undefined);
   await act(() => {
     focusManager.setFocused(undefined);
   });
@@ -114,6 +139,32 @@ afterEach(async () => {
 });
 
 describe('Today after the daily (DLY-04)', () => {
+  it('orders its sections as §9.1 lists them', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    const order: string[] = [];
+    const walk = (node: unknown) => {
+      if (typeof node === 'string') order.push(node);
+      if (Array.isArray(node)) node.forEach(walk);
+      if (typeof node !== 'object' || node === null || !('props' in node)) return;
+      const { props, children } = node as { props: Record<string, unknown>; children?: unknown };
+      if (typeof props.accessibilityLabel === 'string') order.push(props.accessibilityLabel);
+      walk(children);
+    };
+    walk(screen.toJSON());
+    const at = (start: string) => order.findIndex((words) => words.startsWith(start));
+    // Your turn (1) and Continue (6) come with FE-26's second pull request.
+    const sections = [
+      'Friday, December 18',
+      'Next quiz in',
+      'You’re QuietFalcon42',
+      'More for today',
+      'Play Daily 5.',
+      'Daily goal.',
+    ].map(at);
+    expect(sections).not.toContain(-1);
+    expect(sections).toEqual([...sections].sort((a, b) => a - b));
+  });
+
   it('heads the screen with the date (§9.1)', async () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     expect(screen.getByText('Friday, December 18')).toBeTruthy();
@@ -301,6 +352,146 @@ describe('the streak in the header (STK-02, DS-03 12.1)', () => {
       screen.getByRole('image', { name: 'Streak: 12 days. Streak freeze used.' }),
     ).toBeTruthy();
     expect(screen.getByText('Frozen')).toBeTruthy();
+  });
+});
+
+describe('the Daily 5 (D5-01, DS-04 boards 1 to 5)', () => {
+  it('offers its five questions under More for today', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByRole('header', { name: 'More for today' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Play Daily 5. 5 questions picked for you, about 1 minute.',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('says it is done once played, on any device (daily5Played)', async () => {
+    setScenario('daily5Played');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByLabelText('Daily 5. Done for today. 4 of 5 correct.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Play Daily 5/ })).toBeNull();
+  });
+
+  it('goes on without it when it cannot load', async () => {
+    setScenario('serverErrors');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.queryByText('Daily 5')).toBeNull();
+  });
+});
+
+describe('Today while the daily loads (DS-04 5.1 to 5.3)', () => {
+  const couldNot = 'We couldn’t load today’s quiz. Check your connection and try again.';
+
+  it('stands in with blocks in Today’s shape, then says it is slow (5.1, 5.2)', async () => {
+    setScenario('slowNetwork');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    expect(screen.queryByText('More for today')).toBeNull();
+    await wait(3000);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await wait(3000);
+    expect(screen.getByText('Still loading. Check your connection.')).toBeTruthy();
+    expect(announced).toHaveBeenCalledWith('Still loading. Check your connection.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('says so on the card when the daily can’t load, and Try again fetches it (5.3)', async () => {
+    setScenario('serverErrors');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByLabelText(`Today's quiz. ${couldNot}`)).toBeTruthy();
+    expect(announced).not.toHaveBeenCalledWith(couldNot);
+    setScenario('newPlayer');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await wait(20);
+    await wait(20);
+    expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+  });
+
+  it('hands the skeleton over to the error at 10 seconds, and says it (5.2, 5.3)', async () => {
+    const call = api.call.bind(api);
+    const hanging = jest
+      .spyOn(api, 'call')
+      .mockImplementation((to, ...rest) =>
+        to === endpoints.createSession ? new Promise(() => undefined) : call(to, ...rest),
+      );
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    await wait(9900);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    await wait(200);
+    expect(screen.getByLabelText(`Today's quiz. ${couldNot}`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    hanging.mockRestore();
+  });
+});
+
+describe('the daily goal (XP-03, DS-04 board 6)', () => {
+  it('says the goal is met once today’s XP passes it (goalMet)', async () => {
+    setScenario('goalMet');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('button', { name: 'Daily goal. Goal met. 60 XP today. Goal: 50 XP.' }),
+    ).toBeTruthy();
+  });
+
+  it("shows today's XP against the goal, as the way to change it", async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('button', {
+        name: 'Daily goal. 0 of 50 XP today. Opens the goal choices.',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('applies a goal at once, and keeps it once the server has it', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    await fireEvent.press(screen.getByRole('button', { name: /^Daily goal/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'casual' }));
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
+    await wait(20);
+    expect(goalStore.getString('pendingDailyGoal')).toBeUndefined();
+    expect(screen.getByRole('button', { name: /^Daily goal. 0 of 20 XP today/ })).toBeTruthy();
+  });
+});
+
+describe('the username card (DS-04 1.3, ONB-07)', () => {
+  it('waits for the first finished quiz', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('offers the generated name, and Keep this name saves it for good', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep this name' }));
+    await wait(1);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+    await wait(20);
+    await act(() => queryClient.invalidateQueries({ queryKey: ['profile'] }));
+    await wait(20);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('brings the card back and says so when Keep this name fails', async () => {
+    const call = api.call.bind(api);
+    const refused = jest
+      .spyOn(api, 'call')
+      .mockImplementation((to, ...rest) =>
+        to === endpoints.updateProfile ? Promise.reject(new Error('down')) : call(to, ...rest),
+      );
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep this name' }));
+    await wait(20);
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    expect(screen.getByText('We couldn’t save your username. Try again.')).toBeTruthy();
+    refused.mockRestore();
+  });
+
+  it('opens the username screen from Change name (DS-05 board 11)', async () => {
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change name' }));
+    expect(screen).toHavePathname('/username');
   });
 });
 

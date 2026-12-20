@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-20 |
 | **Ticket** | `FE-07` (issue #67) |
 | **Requirements** | OFF-01 (in part), OFF-03, OFF-04, STK-02, STK-03, XP-04, DLY-07, roadmap §7, spec §15.4; ADRs 0040, 0121, 0122, 0125, 0128 |

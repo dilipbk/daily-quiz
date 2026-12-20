@@ -140,6 +140,63 @@ afterEach(async () => {
   storage.remove('flagOverrides');
 });
 
+describe('playing the Daily 5 (D5-01)', () => {
+  const openDaily5 = async () => {
+    await launch();
+    // Then the Daily 5's own session.
+    await wait(20);
+    await tap(/^Play Daily 5\./);
+    await wait(250);
+    expect(landedOn()).toBe('Daily 5. 5 questions. The first one starts in 3 seconds.');
+    await wait(3000 + 300);
+  };
+
+  it('plays the set its session carries, shows its result, and touches nothing of the daily', async () => {
+    await openDaily5();
+    expect(
+      screen.getByRole('header', {
+        name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
+      }),
+    ).toBeTruthy();
+    for (const [at, answer] of answers.slice(0, 5).entries()) {
+      await answer();
+      await wait(750);
+      expect(progressStore.getAllKeys()).toEqual([]);
+      await tap(at === 4 ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    // Shown here and gone once it closes: nothing is kept or sent, so no streak or XP.
+    expect(screen.getByText('Daily 5')).toBeTruthy();
+    await tap('Back to Today');
+    expect(screen).toHavePathname('/');
+    await wait(250);
+    expect(button("Play today's quiz")).toBeTruthy();
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outboxStore.getAllKeys()).toEqual([]);
+    expect((await renderHook(() => useFinished())).result.current).toEqual([]);
+  });
+
+  it('says its answers aren’t saved when left midway, and keeps none', async () => {
+    await openDaily5();
+    await answers[0]?.();
+    await wait(750);
+    await tap('Leave quiz');
+    expect(alert).toHaveBeenLastCalledWith(
+      'Leave quiz?',
+      'Your answers won’t be saved.',
+      [
+        expect.objectContaining({ text: 'Keep playing' }),
+        expect.objectContaining({ text: 'Leave quiz', style: 'destructive' }),
+      ],
+      expect.anything(),
+    );
+    await choose('Leave quiz');
+    expect(screen).toHavePathname('/');
+    expect(progressStore.getAllKeys()).toEqual([]);
+    expect(outboxStore.getAllKeys()).toEqual([]);
+  });
+});
+
 describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
   it('goes from Today through every question to the result, and back to Today (DLY-04)', async () => {
     await openQuiz();
@@ -527,7 +584,9 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('a server error offers Try again, which works once the server does', async () => {
     setScenario('serverErrors');
     await launch();
-    expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
+    expect(
+      screen.getByText('We couldn’t load today’s quiz. Check your connection and try again.'),
+    ).toBeTruthy();
     setScenario('newPlayer');
     await tap('Try again');
     await wait(20);
@@ -561,7 +620,9 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('offline says what is needed', async () => {
     onlineManager.setOnline(false);
     await launch();
-    expect(screen.getByText('This quiz needs a connection')).toBeTruthy();
+    expect(
+      screen.getByText('Today’s quiz isn’t on this phone yet. Connect to the internet to get it.'),
+    ).toBeTruthy();
   });
 
   it('an id this device never asked for has a way out', async () => {

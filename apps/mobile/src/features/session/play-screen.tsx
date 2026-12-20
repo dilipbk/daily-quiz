@@ -1,3 +1,4 @@
+import type { QuestionSet, Session } from '@repo/contracts';
 import { sessionXp } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -18,13 +19,25 @@ import { regraded, type GivenAnswer } from './session-machine';
 import { dropProgress, readProgress, saveProgress } from './session-progress';
 
 interface PlayProps {
-  session: GlobalDailySession;
+  session: Session;
   /** The finished daily this replays for practice: nothing is saved or sent (ADR 0125). */
   practiceOf?: FinishedDaily;
   onLeave: () => void;
 }
 
+/** A Global Daily's set comes on its own; every other session carries its set. */
 function Play({ session, practiceOf, onLeave }: PlayProps) {
+  if (session.source === 'global_daily')
+    return <GlobalDaily session={session} practiceOf={practiceOf} onLeave={onLeave} />;
+  // shortcut: an unranked quiz is neither kept nor sent; keep it once the outbox takes every source.
+  return <Quiz session={session} set={session.set} onLeave={onLeave} />;
+}
+
+function GlobalDaily({
+  session,
+  practiceOf,
+  onLeave,
+}: PlayProps & { session: GlobalDailySession }) {
   const { t } = useTranslation();
   const query = useQuery(globalDailySetQuery(session));
   const [saved] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
@@ -100,6 +113,7 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
   const closed = () => deviceToday() !== session.date;
   return (
     <QuestionScreen
+      title={t('session.intro.title')}
       questions={questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
@@ -131,6 +145,49 @@ function Play({ session, practiceOf, onLeave }: PlayProps) {
             }
       }
       onFinish={finish}
+    />
+  );
+}
+
+function Quiz({
+  session,
+  set,
+  onLeave,
+}: {
+  session: Session;
+  set: QuestionSet;
+  onLeave: () => void;
+}) {
+  const { t } = useTranslation();
+  // As the session starts: a change of setting mid-quiz waits for the next one.
+  const setting = useTimerSetting();
+  const [timer] = useState(setting);
+  // Its result lives here, as practice's does, and is gone once it closes.
+  const [result, setResult] = useState<PracticeResult>();
+  const title = t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title');
+  if (result) return <ResultScreen daily={result} kind={title} onLeave={onLeave} />;
+  if (set.questions.length === 0) {
+    return (
+      <View style={styles.safe}>
+        <LoadError onRetry={onLeave} onClose={onLeave} />
+      </View>
+    );
+  }
+  return (
+    <QuestionScreen
+      title={title}
+      questions={set.questions}
+      tunables={set.rules.tunables}
+      scoring={set.rules.scoring}
+      timer={timer}
+      exitMessage={() => ({ body: t('exit.body.notSaved'), destructive: true })}
+      onLeave={onLeave}
+      onFinish={(answers) => {
+        setResult({
+          marks: answers.map(({ grade }) => grade.status === 'correct'),
+          elapsedMs: answers.reduce((sum, { elapsedMs }) => sum + elapsedMs, 0),
+        });
+      }}
     />
   );
 }

@@ -9,6 +9,7 @@ import type {
 } from '../areas/identity.ts';
 import type { Progress } from '../areas/progress.ts';
 import type { Completion, CompletionResult, CreateSession, Session } from '../areas/sessions.ts';
+import type { DailyGoalTier } from '../rules.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
@@ -24,6 +25,7 @@ import {
   finishedChallengePageFixture,
   fixtures,
   frozenStreakProgressFixture,
+  gameRulesFixture,
   globalDailySessionFixture,
   guestResponseFixture,
   hundredDayStreakProgressFixture,
@@ -61,6 +63,8 @@ export const scenarios = [
   'challenges',
   /** The Daily 5 comes back completed, as on a second device. */
   'daily5Played',
+  /** Today's XP is past the daily goal. */
+  'goalMet',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -169,6 +173,8 @@ export function createFakeServer({
   const players = new Map<string, Player>();
   const profiles = new Map<string, Profile>();
   const tokens = new Map<string, string>();
+  /** The goals players changed; a scenario's progress keeps its own tier until then. */
+  const goals = new Map<string, DailyGoalTier>();
   const challengePages = {
     to_play: toPlayChallengePageFixture,
     waiting: waitingChallengePageFixture,
@@ -298,6 +304,7 @@ export function createFakeServer({
       case endpoints.updateMe.id: {
         const updated = { ...(player ?? playerFixture), ...(sent as UpdatePlayer) };
         players.set(updated.playerId, updated);
+        goals.set(updated.playerId, updated.dailyGoal);
         return updated;
       }
       case endpoints.createSession.id:
@@ -312,8 +319,15 @@ export function createFakeServer({
         return scenario === 'challenges'
           ? challengePages[query.status as ChallengeStatus]
           : emptyChallengePageFixture;
-      case endpoints.getProgress.id:
-        return progressOf();
+      case endpoints.getProgress.id: {
+        const tier = goals.get(player?.playerId ?? '');
+        const progress =
+          tier === undefined
+            ? progressOf()
+            : { ...progressOf(), dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
+        if (scenario !== 'goalMet') return progress;
+        return { ...progress, xp: { ...progress.xp, today: progress.dailyGoal.target + 10 } };
+      }
       default:
         return fixtureFor(endpoint);
     }

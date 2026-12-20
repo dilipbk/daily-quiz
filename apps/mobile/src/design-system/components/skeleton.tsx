@@ -39,7 +39,7 @@ export function useSlowLoad(loading: boolean, attempt: number): SlowStage {
 }
 
 export interface SkeletonProps {
-  shape: 'card' | 'quiz' | 'rows' | 'text';
+  shape: 'card' | 'quiz' | 'rows' | 'text' | 'today';
   slow?: Exclude<SlowStage, 'timedOut'>;
   onRetry?: () => void;
 }
@@ -86,6 +86,15 @@ export function Skeleton({ shape, slow = 'none', onRetry }: SkeletonProps) {
             {loadingLine}
             {line('70%')}
             {line('40%')}
+          </>
+        )}
+        {shape === 'today' && (
+          <>
+            <Block style={styles.daily} />
+            {loadingLine}
+            {line('45%')}
+            <Block style={styles.module} />
+            <Block style={styles.module} />
           </>
         )}
         {shape === 'quiz' && (
@@ -137,6 +146,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   fill: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.colors.surfaceSunken },
   picture: { height: theme.size.avatarXl, borderRadius: theme.radius.md },
+  // DS-04 5.1: the daily card, a section title and two module cards.
+  daily: { height: 268, ...theme.cutPaper.hero },
+  module: { height: 72, ...theme.cutPaper.card },
   answer: { height: theme.size.answerSessionIphone, borderRadius: theme.radius.lg },
   avatar: {
     width: theme.size.avatarMd,
