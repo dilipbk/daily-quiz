@@ -16,7 +16,9 @@ import {
   completedGlobalDailySessionFixture,
   completionFixture,
   completionResultFixture,
+  completedDaily5SessionFixture,
   createDaily5Fixture,
+  daily5CompletionFixture,
   createGlobalDailyFixture,
   createQuizFixture,
   daily5SessionFixture,
@@ -234,6 +236,26 @@ describe('from a snapshot and a completion to the engine', () => {
 
     expect(evaluation).toEqual(completionResultFixture.evaluation);
     expect(completionResultSchema.parse(completionResultFixture)).toEqual(completionResultFixture);
+  });
+
+  it('D5-01: the same holds for the Daily 5, whose result has no rank (DLY-06)', () => {
+    if (completedDaily5SessionFixture.result === null) throw new Error('Not completed.');
+    const { set } = daily5SessionFixture;
+    const built = sessionItemsOf(set, daily5CompletionFixture);
+    if (!built.ok) throw new Error(`The fixtures do not fit: ${built.reason}.`);
+
+    const evaluation = evaluateSession(
+      mvpRegistry,
+      built.items,
+      set.rules.tunables,
+      set.rules.scoring,
+    );
+
+    expect(evaluation).toEqual(completedDaily5SessionFixture.result.evaluation);
+    expect(completedDaily5SessionFixture.result.percentile).toBeNull();
+    expect(sessionSchema.parse(completedDaily5SessionFixture)).toEqual(
+      completedDaily5SessionFixture,
+    );
   });
 
   it('items come in the order answered, each with the snapshot’s locale, multiplier and limit', () => {

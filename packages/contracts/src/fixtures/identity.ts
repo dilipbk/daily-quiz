@@ -1,9 +1,13 @@
 import type {
+  Avatar,
   Device,
   GuestRequest,
   GuestResponse,
   Player,
+  Profile,
   UpdatePlayer,
+  UpdateProfile,
+  UsernameCheck,
 } from '../areas/identity.ts';
 
 // The secret and the token below are fixtures, spelled so that nobody mistakes them for real ones.
@@ -46,3 +50,41 @@ export const deviceFixture: Device = {
   timeZone: 'Asia/Kathmandu',
   pushToken: null,
 };
+
+/** A new player's profile: the generated name (ONB-07), not chosen yet, and no avatar. */
+export const newPlayerProfileFixture: Profile = {
+  username: 'QuietFalcon42',
+  usernameChosen: false,
+  avatar: null,
+};
+
+/** DS-05 12.1: the stand-in parts until DS-12. */
+export const avatarFixture: Avatar = {
+  skinTone: 'medium-brown',
+  hair: 'curly',
+  hairColour: 'black',
+  face: 'smile',
+  glasses: 'none',
+};
+
+/** A player who chose a name and built an avatar. */
+export const chosenProfileFixture: Profile = {
+  username: 'SamR',
+  usernameChosen: true,
+  avatar: avatarFixture,
+};
+
+export const updateProfileFixture: UpdateProfile = { username: 'SamR', avatar: avatarFixture };
+
+export const usernameQueryFixture = { username: 'SamR' };
+
+/** DS-05 11.4 and 11.5: the names the fake answers as taken or refused; any other is free. */
+export const takenUsernameFixture = 'Sam';
+export const refusedUsernameFixture = 'Sam_xx';
+
+export const usernameAvailableFixture: UsernameCheck = { result: 'available' };
+export const usernameTakenFixture: UsernameCheck = {
+  result: 'taken',
+  suggestions: ['SamRivera_7', 'SamQuizzes', 'Sam_R'],
+};
+export const usernameNotAllowedFixture: UsernameCheck = { result: 'not_allowed' };

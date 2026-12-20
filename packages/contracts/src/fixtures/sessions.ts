@@ -1,7 +1,7 @@
 import type { Completion, CompletionResult, CreateSession, Session } from '../areas/sessions.ts';
 import { warmUpQuizFixture } from './content.ts';
 import { globalSetParamsFixture } from './dailies.ts';
-import { firstDailyProgressFixture } from './progress.ts';
+import { daily5ProgressFixture, firstDailyProgressFixture } from './progress.ts';
 import { questionFixtures, questionSetFixture } from './questions.ts';
 
 // One player's Global Daily, from start to result: a phone in Kathmandu (UTC+05:45) plays the
@@ -23,7 +23,7 @@ export const createQuizFixture: CreateSession = {
 export const sessionParamsFixture = { sessionId: 'session-0001' };
 
 /** Open, and pointing at the daily's body. It expires when the date has ended everywhere. */
-export const globalDailySessionFixture: Session = {
+export const globalDailySessionFixture: Extract<Session, { source: 'global_daily' }> = {
   id: sessionParamsFixture.sessionId,
   source: 'global_daily',
   mode: 'standard',
@@ -211,7 +211,7 @@ export const completedGlobalDailySessionFixture: Session = {
 };
 
 /** A Daily 5 prefetched for tomorrow: five questions, carried in the session. */
-export const daily5SessionFixture: Session = {
+export const daily5SessionFixture: Extract<Session, { source: 'daily_5' }> = {
   id: 'session-0002',
   source: 'daily_5',
   mode: 'standard',
@@ -224,8 +224,44 @@ export const daily5SessionFixture: Session = {
   set: { rules: questionSetFixture.rules, questions: questionFixtures.slice(0, 5) },
 };
 
+/** The Daily 5 played the next morning: the daily's answers to the same five questions. */
+export const daily5CompletionFixture: Completion = {
+  ...completionFixture,
+  startedAt: '2026-11-22T02:40:10.000Z',
+  completedAt: '2026-11-22T02:41:52.500Z',
+  answers: completionFixture.answers.filter(({ questionId }) =>
+    questionFixtures.slice(0, 5).some((question) => question.id === questionId),
+  ),
+};
+
+/** The Daily 5 once completed. It counts for the streak and the goal (D5-02) but has no rank (DLY-06). */
+export const completedDaily5SessionFixture: Extract<Session, { source: 'daily_5' }> = {
+  ...daily5SessionFixture,
+  status: 'completed',
+  serverTime: '2026-11-22T02:41:54.120Z',
+  result: {
+    sessionId: daily5SessionFixture.id,
+    serverTime: '2026-11-22T02:41:54.120Z',
+    creditedDate: '2026-11-22',
+    // The daily's first five grades and scores: the same answers to the same questions.
+    evaluation: {
+      grades: completionResultFixture.evaluation.grades.slice(0, 5),
+      score: {
+        answers: completionResultFixture.evaluation.score.answers.slice(0, 5),
+        totalPoints: 553,
+        correctCount: 4,
+        questionCount: 5,
+      },
+    },
+    // 10 for the session and 2 for each of four correct answers.
+    xpEarned: 18,
+    percentile: null,
+    progress: daily5ProgressFixture,
+  },
+};
+
 /** A quiz played in Relaxed mode (PLAY-02): no timer, so no answer earns a speed bonus. */
-export const quizSessionFixture: Session = {
+export const quizSessionFixture: Extract<Session, { source: 'quiz' }> = {
   id: 'session-0003',
   source: 'quiz',
   mode: 'relaxed',

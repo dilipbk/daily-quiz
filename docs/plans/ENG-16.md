@@ -173,3 +173,12 @@ Edge cases for a contract ticket: empty (empty lists, `avatar: null`), error and
 
 - The rest of the challenge contract for FE-17 (question 1), if kept out.
 - BE-17 to keep the username out of request logs: the check carries it in the query string.
+
+## 10. Rulings (owner, 2026-12-20: "go as you recommend")
+
+1. Challenges: only the list. The rest of the challenge contract is proposed as its own ticket.
+2. The username check and `PATCH /me/profile` stay in.
+3. A played Daily 5 on Today goes to the UI designer through the PM.
+4. The `apps/mobile` one-liner is in. Neither FE-03's nor FE-07's branch, committed or not, touches `src/mocks/fake-transport.ts`.
+
+Built as planned, with one addition: the fake now checks `params` and `query` against the contract as it already checked the body, so a caller that leaves out a required query is refused as the API would refuse it. The existing progress tests now send their query.

@@ -27,7 +27,6 @@ describe('GET /daily/global/:date/:contentVersion', () => {
 
   it('a daily session points at exactly this body', () => {
     const session = globalDailySessionFixture;
-    if (session.source !== 'global_daily') throw new Error('Expected a Global Daily session.');
 
     expect(
       globalSetParamsSchema.parse({ date: session.date, contentVersion: session.contentVersion }),

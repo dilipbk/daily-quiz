@@ -14,8 +14,8 @@ const wait = (ms: number, signal: AbortSignal) =>
 /** The fake server (ADR 0042) where the HTTP transport would be. It waits and fails as a network does. */
 export function fakeTransport(scenario?: Scenario): Transport {
   const server = createFakeServer({ scenario });
-  return async ({ endpoint, body, token, ifNoneMatch, signal }) => {
-    const answer = server.handle(endpoint, { body, token, ifNoneMatch });
+  return async ({ endpoint, params, query, body, token, ifNoneMatch, signal }) => {
+    const answer = server.handle(endpoint, { params, query, body, token, ifNoneMatch });
     if ('offline' in answer) throw new TypeError('Network request failed');
     if (answer.delayMs !== undefined) await wait(answer.delayMs, signal);
     return answer;
