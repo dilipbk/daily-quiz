@@ -143,7 +143,7 @@ New scenarios, added to `scenarios` so the app's dev menu lists them:
 
 ## 5. Two edits outside `packages/contracts`
 
-- `apps/api/tests/registry.test.ts:54` and `:68`: `expect(personal).toHaveLength(6)` becomes 10. Nothing else in the API changes; the new endpoints answer 404 until BE-15 and BE-17 mount them.
+- `apps/api/tests/registry.test.ts:54` and `:68`: `expect(personal).toHaveLength(6)` becomes 10; `apps/api/tests/openapi.test.ts:73`: the registry count goes from 15 to 19. Nothing else in the API changes; the new endpoints answer 404 until BE-15 and BE-17 mount them.
 - `apps/mobile/src/mocks/fake-transport.ts`: the fake transport drops `params` and `query` today. The challenge list needs its `status`, and the percentile needs the `sessionId`. `FakeRequest` gains both, optional, and the transport passes them through. FE-03 and FE-07 don't touch this file as far as I can see; the PM should confirm.
 
 ## 6. How each done-when line is proven
