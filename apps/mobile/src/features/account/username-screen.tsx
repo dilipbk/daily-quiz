@@ -114,9 +114,11 @@ export function UsernameScreen() {
       router.back();
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : undefined;
-      if (code === 'username_taken')
-        setRefused({ name, check: { result: 'taken', suggestions: [] } });
-      else if (code === 'username_not_allowed')
+      if (code === 'username_taken') {
+        // Taken since its check: ask again, for names to try instead.
+        const check = await checkName(name, new AbortController().signal).catch(() => undefined);
+        setRefused({ name, check: check ?? { result: 'taken', suggestions: [] } });
+      } else if (code === 'username_not_allowed')
         setRefused({ name, check: { result: 'not_allowed' } });
       else setSaveFailed(true);
     } finally {

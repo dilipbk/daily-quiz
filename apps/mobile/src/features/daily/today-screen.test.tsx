@@ -15,6 +15,7 @@ import { api, setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { saveFinished } from '../session/finished';
+import { showToast } from '../shell';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -112,6 +113,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   mockZone = undefined;
+  showToast(undefined);
   await act(() => {
     focusManager.setFocused(undefined);
   });
@@ -408,6 +410,14 @@ describe('Today while the daily loads (DS-04 5.1 to 5.3)', () => {
 });
 
 describe('the daily goal (XP-03, DS-04 board 6)', () => {
+  it('says the goal is met once today’s XP passes it (goalMet)', async () => {
+    setScenario('goalMet');
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(
+      screen.getByRole('button', { name: 'Daily goal. Goal met. 60 XP today. Goal: 50 XP.' }),
+    ).toBeTruthy();
+  });
+
   it("shows today's XP against the goal, as the way to change it", async () => {
     await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
     expect(
@@ -445,6 +455,21 @@ describe('the username card (DS-04 1.3, ONB-07)', () => {
     await act(() => queryClient.invalidateQueries({ queryKey: ['profile'] }));
     await wait(20);
     expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('brings the card back and says so when Keep this name fails', async () => {
+    const call = api.call.bind(api);
+    const refused = jest
+      .spyOn(api, 'call')
+      .mockImplementation((to, ...rest) =>
+        to === endpoints.updateProfile ? Promise.reject(new Error('down')) : call(to, ...rest),
+      );
+    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep this name' }));
+    await wait(20);
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    expect(screen.getByText('We couldn’t save your username. Try again.')).toBeTruthy();
+    refused.mockRestore();
   });
 
   it('opens the username screen from Change name (DS-05 board 11)', async () => {

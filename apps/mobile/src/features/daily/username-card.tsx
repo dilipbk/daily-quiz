@@ -8,8 +8,10 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Button, Text } from '../../design-system/components';
 import { api } from '../../lib/api';
+import { i18n } from '../../lib/i18n';
 import { queryClient } from '../../lib/api/query-client';
 import { useFinished } from '../session';
+import { showToast } from '../shell';
 import { profileQuery } from './queries';
 
 /** "Keep this name": saving the generated name marks it chosen on every device (ADR 0131). */
@@ -20,6 +22,7 @@ async function keepName(profile: Profile) {
   } catch {
     // The card comes back, so the player can try again.
     queryClient.setQueryData(profileQuery().queryKey, profile);
+    showToast({ kind: 'error', icon: 'alert', message: i18n.t('username.saveFailed') });
   }
 }
 

@@ -276,6 +276,17 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     expect(result).toMatchObject({ sessionId: session.id, percentile: null });
   });
 
+  it('XP-03: "goalMet" answers XP past the daily goal', () => {
+    const { server, token } = signedIn('goalMet');
+    const progress = answered(
+      server.handle(endpoints.getProgress, {
+        token,
+        query: { timeZone: 'Europe/London', utcOffsetMinutes: 0 },
+      }),
+    ).body as { xp: { today: number }; dailyGoal: { target: number } };
+    expect(progress.xp.today).toBeGreaterThan(progress.dailyGoal.target);
+  });
+
   it('§19.6: "daily5Played" answers the Daily 5 completed, with its result', () => {
     const { server, token } = signedIn('daily5Played');
     const session = createSession.success.body.parse(

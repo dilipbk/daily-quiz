@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints } from '@repo/contracts';
+import { usernameTakenFixture } from '@repo/contracts/fixtures';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
@@ -172,6 +173,25 @@ describe('the username screen (DS-05 board 11, ONB-07)', () => {
     expect(field().props.value).toBe('SamR');
     expect(screen.getByText('We couldn’t save your username. Try again.')).toBeTruthy();
     expect(screen.getByText('Available')).toBeTruthy();
+  });
+
+  it('offers other names when the name was taken since its check', async () => {
+    let saved = false;
+    const call = api.call.bind(api);
+    jest.spyOn(api, 'call').mockImplementation((to, ...rest) => {
+      if (to === endpoints.updateProfile) {
+        saved = true;
+        return refusal('username_taken')();
+      }
+      if (to === endpoints.checkUsername && saved) return Promise.resolve(usernameTakenFixture);
+      return call(to, ...rest);
+    });
+    await open();
+    await typeName('SamR');
+    await fireEvent.press(save());
+    await wait(20);
+    expect(screen.getByRole('button', { name: 'Sam_R' })).toBeTruthy();
+    expect(save().props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('shows the filter’s answer when the save is refused', async () => {

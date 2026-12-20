@@ -62,6 +62,8 @@ export const scenarios = [
   'challenges',
   /** The Daily 5 comes back completed, as on a second device. */
   'daily5Played',
+  /** Today's XP is past the daily goal. */
+  'goalMet',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -243,6 +245,10 @@ export function createFakeServer({ scenario = 'newPlayer' }: { scenario?: Scenar
             : scenario === 'frozenStreak'
               ? frozenStreakProgressFixture
               : (fixtureFor(endpoint) as Progress);
+        if (scenario === 'goalMet') {
+          const today = progress.dailyGoal.target + 10;
+          return { ...progress, xp: { ...progress.xp, today } };
+        }
         const tier = goals.get(player?.playerId ?? '');
         if (tier === undefined) return progress;
         return { ...progress, dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
