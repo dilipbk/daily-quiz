@@ -148,10 +148,10 @@ afterEach(() => {
 describe('sending the outbox (OFF-03)', () => {
   it('writes the record before the first send, then keeps the result and the server progress', async () => {
     const call = answerCompletions(first, 1, credit);
-    call.mockImplementationOnce((() => {
+    call.mockImplementationOnce(() => {
       expect(queryClientModule.outboxStore.getAllKeys()).toEqual(['session-2026-12-20']);
       return credit('session-2026-12-20');
-    }));
+    });
     finish(first, '2026-12-20');
     await flush();
     expect(call).toHaveBeenCalledTimes(1);
@@ -268,12 +268,12 @@ describe('sending the outbox (OFF-03)', () => {
 
     let answer: () => void = () => undefined;
     jest.spyOn(apiModule.api, 'call').mockImplementationOnce(
-      (() =>
+      () =>
         new Promise((resolve) => {
           answer = () => {
             resolve(credit('session-2026-12-20'));
           };
-        })),
+        }),
     );
     const sent = sendModule.retryNow();
     await flush();

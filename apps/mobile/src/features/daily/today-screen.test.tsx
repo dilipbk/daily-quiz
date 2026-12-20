@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { completionFixture } from '@repo/contracts/fixtures';
+import {
+  completionFixture,
+  globalDailySessionFixture,
+  globalDailySetFixture,
+} from '@repo/contracts/fixtures';
 import { focusManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
@@ -14,6 +18,8 @@ import TodayRoute from '../../app/(tabs)/(today)/index';
 import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
+import type { GlobalDailySession } from '../session/queries';
+import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
 
 jest.mock('expo-network', () => ({
@@ -208,6 +214,15 @@ describe('Today after the daily (DLY-04)', () => {
     expect(screen.getByText('7 hr, 42 min')).toBeTruthy();
     expect(screen.getByText('Today: 2 of 3 correct')).toBeTruthy();
     expect(screen.queryByLabelText(/^Streak/)).toBeNull();
+  });
+
+  it('offline, opens a daily kept on the phone, even after an app update cleared the cache (OFF-01, 5.4)', async () => {
+    const session = { ...(globalDailySessionFixture as GlobalDailySession), date: '2026-12-18' };
+    setScenario('offline');
+    keepSession(session);
+    keepSet(session, globalDailySetFixture);
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), false);
+    expect(screen.getByText("Play today's quiz")).toBeTruthy();
   });
 
   it('offers the next daily when a flight east moves the date on', async () => {

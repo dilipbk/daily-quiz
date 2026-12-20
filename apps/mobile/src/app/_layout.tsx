@@ -13,7 +13,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useAppFonts } from '../design-system/theme/fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
 import { useGuest, useOfflineAnnouncement } from '../features/shell';
-import { useOutboxSync } from '../features/sync';
+import { useOutboxSync, usePrefetch } from '../features/sync';
 import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
 import { refreshFlags } from '../lib/flags/flags';
@@ -35,6 +35,7 @@ function RootLayout() {
   useOfflineAnnouncement();
   useGuest();
   useOutboxSync();
+  usePrefetch();
 
   // After the first frame and on each return to the app: never ahead of rendering (roadmap §7).
   useEffect(() => {
