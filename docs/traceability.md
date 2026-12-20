@@ -14,7 +14,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | DLY-01 | One Global Daily per date, 8 questions, ≥ 5 domains, easy to hard | BE-05, CT-04 | todo |
 | DLY-02 | Unlocks at local midnight; same set everywhere | BE-05, FE-06 | todo |
 | DLY-03 | One scored attempt; practice replay with no XP | BE-25, FE-03, FE-06, FE-12, FE-16 | todo |
-| DLY-04 | Today card: available, in progress, completed, next unlock | FE-02c, FE-03, FE-06 | todo |
+| DLY-04 | Today card: available, in progress, completed, next unlock | FE-02c, FE-25, FE-03, FE-06 | todo |
 | DLY-05 | Spoiler-free share card, image and text | FE-18 | todo |
 | DLY-06 | Global percentile after completion | BE-06, FE-06 | todo |
 | DLY-07 | Today and tomorrow prefetched | BE-05, FE-07 | todo |
@@ -59,13 +59,13 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | PLAY-02 | Standard, Relaxed, Practice | BE-13b, FE-15 | todo |
 | PLAY-03 | Sessions follow spec §10 | FE-02b, FE-03 | todo |
 | PLAY-05 | Report a question from its explanation | BE-14, FE-16 | todo |
-| PLAY-06 | Explanation and sources on every question | FE-02b, FE-04, CT-02 | todo |
+| PLAY-06 | Explanation and sources on every question | FE-02b, FE-04, CT-02 | built |
 | PLAY-07 | Leave confirmation; resume | FE-03, FE-15, FE-17 | todo |
-| QT-01 | Question types as registry modules | ENG-02, FE-04 | todo |
+| QT-01 | Question types as registry modules | ENG-02, FE-04 | built |
 | QT-02 | Deterministic graders on shared fixtures | ENG-02, FND-05b | todo |
 | QT-03 | `type_answer` normalization; exact by default | ENG-02, CT-02 | built |
-| QT-04 | Rich content blocks everywhere | ENG-01, FE-04 | todo |
-| QT-05 | Keyboard and screen-reader operation | FE-04 | todo |
+| QT-04 | Rich content blocks everywhere | ENG-01, FE-04 | built |
+| QT-05 | Keyboard and screen-reader operation | FE-04 | built |
 | RES-01 | Results sequence | FE-12 | todo |
 | RES-02 | Next quiz, Review, Share, Challenge | FE-16 | todo |
 | RES-03 | Review screen | FE-16 | todo |
@@ -97,17 +97,17 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 
 | Requirement | MVP scope | Tickets | Status |
 |---|---|---|---|
-| A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c | built |
+| A11Y-01 | Role, label and state on every control | FE-02a, FE-02b, FE-02c, FE-25 | built |
 | A11Y-02 | Focus moves to the question; result spoken once | FE-02b, FE-03 | todo |
-| A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c | todo |
+| A11Y-03 | Reflow to the largest text sizes | DS-09, FE-01b, FE-02a, FE-02b, FE-02c, FE-25 | todo |
 | A11Y-04 | Reduce Motion; timer as text | FE-02a, FE-02b, FE-02c, FE-03 | todo |
 | A11Y-05 | Colour never the only signal | DS-03, FE-02a, FE-02b, FE-02c | built |
 | A11Y-06 | Contrast in all three themes | DS-03, FE-01b, FE-02a, FE-02b, FE-02c, FE-23, FE-24 | todo |
 | A11Y-07 | Touch target sizes | DS-03, FE-02a, FE-02b, FE-02c | built |
 | A11Y-08 | Untimed and Extended timing | FE-03, FE-20 | todo |
-| A11Y-09 | Alternatives to drag | FE-04 | todo |
+| A11Y-09 | Alternatives to drag | FE-04 | built |
 | A11Y-10 | Alt text and transcripts enforced | CT-02, CMS-01 | built |
-| A11Y-11 | Hardware keyboard | FE-04 | todo |
+| A11Y-11 | Hardware keyboard | FE-04 | built |
 | A11Y-12 | Dyslexia font, high contrast, larger buttons | DS-03, FE-20 | todo |
 | A11Y-13 | Sound never essential alone | FE-03 | todo |
 | A11Y-14 | Release checklist (Android now; iOS with IOS-06) | QA-04, IOS-06 | todo |
@@ -133,7 +133,7 @@ Every requirement the spec marks for the MVP, and the ticket or tickets in `docs
 | SEC-05 | Plausibility checks on Tier B | BE-06 | built |
 | SEC-06 | 429 and `Retry-After` handled | FE-05a | built |
 | SEC-07 | Deep links validated; never act without a tap | WB-01, QA-08 | todo |
-| SEC-08 | Structured blocks only; https links | ENG-01, FE-04 | todo |
+| SEC-08 | Structured blocks only; https links | ENG-01, FE-04 | built |
 | PRIV-01 | Age gate 13+ | BE-10, FE-10 | todo |
 | PRIV-02 | Account deletion in the app | BE-17, FE-11 | todo |
 | PRIV-04 | Analytics consent | FE-20, FE-21 | todo |

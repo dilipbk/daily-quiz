@@ -82,6 +82,7 @@ function Answer({ state, ...props }: Partial<AnswerButtonProps> & { state: Answe
 /** Typed against the states, so a new one with no panel fails the type check. */
 const answerStates: Record<AnswerState, string> = {
   idle: 'idle',
+  selected: 'selected: key 1 to 4',
   locked: 'locked',
   correct: 'correct',
   incorrect: 'incorrect',
@@ -102,6 +103,7 @@ export const answerButtonEntry: GalleryEntry = {
   ),
   pressed: () => <Answer state="idle" preview="pressed" />,
   focused: () => <Answer state="idle" preview="focused" />,
+  'result, read only': () => <Answer state="correct" label="van Gogh" onPress={undefined} />,
   'long answer': () => (
     <Answer state="correct" label="The gravitational constant multiplied by the planet's mass" />
   ),

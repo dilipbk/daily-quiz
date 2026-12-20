@@ -9,6 +9,7 @@ import * as engine from '../src/index.ts';
 describe('public API', () => {
   it('the package exports what the plan lists and nothing else', () => {
     expect(Object.keys(engine).sort()).toEqual([
+      'acceptedAs',
       'correct',
       'createRegistry',
       'defineQuestionType',

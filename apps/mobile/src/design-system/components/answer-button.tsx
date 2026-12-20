@@ -9,14 +9,19 @@ import { Icon } from './icon';
 import { Tappable, type TappablePreview } from './tappable';
 import { Text } from './text';
 
-/** `revealed` is the right answer when another was chosen; `disabled` is every answer left over. */
-export type AnswerState = 'idle' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
+/**
+ * `selected` is chosen by key 1 to 4 and waits for Enter (§9.2). `revealed` is the right answer
+ * when another was chosen; `disabled` is every answer left over.
+ */
+export type AnswerState =
+  'idle' | 'selected' | 'locked' | 'correct' | 'incorrect' | 'revealed' | 'disabled';
 
 export interface AnswerButtonProps {
   /** The answer in words, for the screen reader. */
   label: string;
   state: AnswerState;
-  onPress: () => void;
+  /** Left out for a result that is only read, such as a typed answer's: then it is text, not a control. */
+  onPress?: () => void;
   preview?: TappablePreview;
   /** A picture answer: drawn above the words, and framed by the tile's ink when locked (DS-03 8.2). */
   picture?: ReactNode;
@@ -27,6 +32,7 @@ type Theme = UnistylesThemes['light'];
 const inksFor = ({ colors }: Theme, state: AnswerState) =>
   ({
     idle: { bg: colors.surfaceRaised, fg: colors.textPrimary, mark: colors.borderStrong },
+    selected: { bg: colors.surfaceRaised, fg: colors.textPrimary, mark: colors.brand },
     locked: { bg: colors.brand, fg: colors.brandContrast, mark: colors.brandContrast },
     correct: { bg: colors.successFill, fg: colors.successOnFill, mark: colors.successOnFill },
     incorrect: { bg: colors.errorFill, fg: colors.errorOnFill, mark: colors.errorOnFill },
@@ -63,7 +69,7 @@ function Mark({ state, ink, ground }: { state: AnswerState; ink: string; ground:
       }
       style={styles.mark(size, ink, filled)}
     >
-      {state === 'locked' && <View style={styles.dot(ink)} />}
+      {(state === 'locked' || state === 'selected') && <View style={styles.dot(ink)} />}
       {result && (
         <Icon
           name={state === 'incorrect' ? 'x' : 'check'}
@@ -90,16 +96,10 @@ export function AnswerButton({
   const large = useLargeText();
   const { bg, fg, mark } = inksFor(theme, state);
   const result = isResult(state);
-  return (
-    <Tappable
-      label={result ? t(`answer.labels.${state}`, { answer: label }) : label}
-      onPress={onPress}
-      ink={fg}
-      disabled={state !== 'idle'}
-      selected={state === 'locked' || state === 'correct' || state === 'incorrect' || undefined}
-      preview={preview}
-      style={styles.tile(result ? inksFor(theme, before[state]).bg : bg)}
-    >
+  const said = result ? t(`answer.labels.${state}`, { answer: label }) : label;
+  const tile = styles.tile(result ? inksFor(theme, before[state]).bg : bg);
+  const content = (
+    <>
       {/* The edge is drawn over the tile, so a thicker one never moves the words. */}
       <Animated.View
         key={result ? state : 'plain'}
@@ -123,6 +123,32 @@ export function AnswerButton({
         </View>
         {!large && <Mark state={state} ink={mark} ground={bg} />}
       </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={said} style={tile}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Tappable
+      label={said}
+      onPress={onPress}
+      ink={fg}
+      disabled={state !== 'idle' && state !== 'selected'}
+      selected={
+        state === 'selected' ||
+        state === 'locked' ||
+        state === 'correct' ||
+        state === 'incorrect' ||
+        undefined
+      }
+      preview={preview}
+      style={tile}
+    >
+      {content}
     </Tappable>
   );
 }
@@ -151,6 +177,7 @@ const styles = StyleSheet.create((theme) => ({
   }),
   edge: (state: AnswerState) => {
     if (state === 'revealed') return { borderWidth: 3, borderColor: theme.colors.success };
+    if (state === 'selected') return { borderWidth: 3, borderColor: theme.colors.brand };
     if (state === 'disabled')
       return { borderWidth: 2, borderStyle: 'dashed', borderColor: theme.colors.borderStrong };
     if (state === 'idle' && theme.highContrast)

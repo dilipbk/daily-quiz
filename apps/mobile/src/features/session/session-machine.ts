@@ -6,6 +6,7 @@ import {
   type Grade,
   type MvpTunables,
 } from '@repo/quiz-engine';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import { assign, setup } from 'xstate';
 
 import { haptics } from '../../lib/haptics';
@@ -46,6 +47,11 @@ export const sessionMachine = setup({
     playResult: ({ context }) => {
       haptics[context.answers.at(-1)?.grade.status === 'correct' ? 'correct' : 'wrong']();
     },
+    // Up through the reveal, down for the explanation (DS-04 decision 32). Not `Keyboard.dismiss`:
+    // on Android its blur reaches the field after the field is gone, and the keyboard stays.
+    closeKeyboard: () => {
+      void KeyboardController.dismiss();
+    },
   },
 }).createMachine({
   id: 'session',
@@ -79,7 +85,7 @@ export const sessionMachine = setup({
       },
     },
     locked: { after: { lock: { target: 'revealing', actions: 'playResult' } } },
-    revealing: { after: { reveal: 'explaining' } },
+    revealing: { after: { reveal: 'explaining' }, exit: 'closeKeyboard' },
     explaining: {
       on: {
         NEXT: [

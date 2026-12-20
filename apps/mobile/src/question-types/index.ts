@@ -1,17 +1,22 @@
 import type { SessionQuestion } from '@repo/contracts';
-import type { Answer, QuestionType } from '@repo/quiz-engine';
+import type { Answer, MvpTunables, QuestionType } from '@repo/quiz-engine';
 import type { ImageBlock } from '@repo/content-blocks';
+import type { AnswerNote } from '../design-system/components';
 import type { ComponentType } from 'react';
 
 import { imageChoice } from './image-choice';
+import { ordering } from './ordering';
 import { singleChoice } from './single-choice';
 import { trueFalse } from './true-false';
+import { typeAnswer } from './type-answer';
 
 export interface AnswerZoneProps {
   item: SessionQuestion;
   given: Answer | undefined;
   /** The result shows: which answer is right, and whether the given one was. */
   revealed: boolean;
+  /** The session's, as the grade used them. */
+  tunables: MvpTunables;
   onSubmit: (answer: Answer) => void;
 }
 
@@ -22,13 +27,22 @@ export interface QuestionRenderer {
   answerText: (item: SessionQuestion) => string;
   /** The right answer's picture, for a type whose answers are pictures. */
   answerPicture?: (item: SessionQuestion) => ImageBlock | undefined;
+  /** How a right answer was accepted, for the explanation, if that needs saying. */
+  answerNote?: (
+    item: SessionQuestion,
+    answer: Answer,
+    tunables: MvpTunables,
+  ) => AnswerNote | undefined;
 }
 
-// shortcut: partial until every type is drawn; then `satisfies Record<QuestionType, QuestionRenderer>`.
-const renderers: Partial<Record<QuestionType, QuestionRenderer>> = {
+// A type with no renderer fails the build (ADR 0020).
+const renderers = {
   single_choice: singleChoice,
   true_false: trueFalse,
   image_choice: imageChoice,
-};
+  type_answer: typeAnswer,
+  ordering,
+} satisfies Record<QuestionType, QuestionRenderer>;
 
-export const rendererOf = ({ question }: SessionQuestion) => renderers[question.type];
+export const rendererOf = ({ question }: SessionQuestion): QuestionRenderer =>
+  renderers[question.type];
