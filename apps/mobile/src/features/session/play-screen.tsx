@@ -137,6 +137,7 @@ function GlobalDaily({
               saveProgress({
                 v: 1,
                 sessionId: session.id,
+                source: session.source,
                 date: session.date,
                 startedAt,
                 ...progress,

@@ -67,7 +67,8 @@
     "clearCache": "Clear the query cache",
     "timer": "Timer setting (until Settings)",
     "timerDefault": "Default for the text size",
-    "replay": "Replay the daily of {date} for practice"
+    "replay": "Replay the daily of {date} for practice",
+    "leaveQuiz": "Leave a quiz midway"
   },
   "skeleton": {
     "label": "Loading",
@@ -88,6 +89,7 @@
     "detail": "Your answers are saved on this device."
   },
   "today": {
+    "inProgress": "In progress",
     "date": "{date, date, ::EEEEMMMMd}",
     "daily": {
       "title": "Today's quiz",
@@ -115,7 +117,6 @@
         "seeResult": "See today's result"
       },
       "progress": {
-        "tag": "In progress",
         "title": "Question {at, number} of {total, number}",
         "until": "Open until midnight. Your answers are saved.",
         "answered": "{count, number} of {total, number} answered",
@@ -152,6 +153,29 @@
       "score": "{correct, number} of {total, number} correct",
       "done": "Done for today · {score}",
       "doneLabel": "Daily 5. Done for today. {score}."
+    },
+    "turn": {
+      "title": "Your turn",
+      "row": "Your turn. {count, plural, one {# challenge} other {# challenges}}.",
+      "count": "{count, number}",
+      "challenged": "{name} challenged you",
+      "playing": "You’re playing {name}’s challenge",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "answered": "{answered, number} of {total, number} answered",
+      "ends": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
+      "meta": "{domain} · {detail} · {ends}",
+      "play": "Play {name}’s challenge",
+      "continue": "Continue {name}’s challenge",
+      "label": "{action}. {domain}, {detail}, {ends}.",
+      "words": "{title}. {domain}, {detail}, {ends}."
+    },
+    "continue": {
+      "title": "Pick up where you left off",
+      "quiz": "{domain} quiz",
+      "meta": "{domain} · question {at, number} of {total, number}",
+      "label": "Continue {title}. {domain}, question {at, number} of {total, number}.",
+      "words": "{title}. {domain}, question {at, number} of {total, number}.",
+      "action": "Continue {title}"
     },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
