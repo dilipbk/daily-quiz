@@ -46,6 +46,18 @@ export const moduleCardEntry: GalleryEntry = {
       onPress={noop}
     />
   ),
+  'holds the primary': () => (
+    <ModuleCard
+      tag="Your turn"
+      title="Sam challenged you"
+      meta="History · 5 questions · ends in 2 days"
+      label="Sam challenged you. History, 5 questions, ends in 2 days."
+      art={<Avatar username="Sam" />}
+      trailing="play"
+      primary="Play Sam’s challenge"
+      onPress={noop}
+    />
+  ),
 };
 
 export const goalRingEntry: GalleryEntry = {

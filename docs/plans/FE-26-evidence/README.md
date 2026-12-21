@@ -47,3 +47,39 @@ Found and fixed here: the goal dialog's empty anchor was a blank element after t
 
 - Username card 1.3 on Today: it appears only after the daily is finished, so it wasn't captured on a device. Jest covers it (`today-screen.test.tsx`).
 - The dev-only LogBox toast "multiple navigation containers" appears after deep links and was dismissed before each shot.
+
+# FE-26 PR 2 device evidence (2026-12-20)
+
+"Your turn" and "Pick up where you left off". Development build, the fake server's `challenges` scenario, Metro from `feat/FE-26-your-turn` on port 8086. A quiz left midway comes from the developer screen's "Leave a quiz midway": no quiz but the Global Daily saves its progress yet.
+
+Devices: iPhone 17 simulator (iOS 26.5) and Android emulator `FE07_Phone` (API 36, `emulator-5560`). Largest text: iOS accessibility XXXL, Android font scale 2.0.
+
+| Board | State | Files |
+|---|---|---|
+| 1.1 | Two challenges waiting: Amira's in progress, Sam's your turn; one button each | `*-1.1-yourturn-light`, `*-1.1-yourturn-dark` |
+| 1.1d | Largest text: one row "Your turn. 2 challenges.", count tag, chevron down | `*-1.1d-row-closed-largest`, `*-1.1d-row-closed-largest-dark` |
+| 1.4a | The row opened: chevron up, the cards under it | `*-1.4a-row-open-largest`, `*-1.4a-row-open-largest-dark` |
+| 2.3 | Scrolled to "Pick up where you left off" with the quiz left midway | `*-2.3-continue-light`, `*-2.3-continue-dark`, `android-2.3-continue-largest` |
+| 4.1 | The daily done: "Your turn" holds the primary, "Continue Amira's challenge" under its words | `ios-4.1-primary-light`, `ios-4.1-primary-dark` |
+| 4.1d | Largest text: the module stays open; title, button, then meta | `ios-4.1d-primary-largest`, `ios-4.1d-primary-largest-dark` |
+| 5.4 | Offline (wifi and data off): "Your turn" hidden, Continue kept | `android-5.4-offline-yourturn-hidden` |
+
+Screen reader, from the platform's accessibility tree:
+- iOS 1.4a: "Your turn. 2 challenges." button, value "expanded"; next, "Continue Amira’s challenge. Geography, 8 questions, ends today." button.
+- iOS 4.1: "Your turn" heading; "You’re playing Amira’s challenge. Geography, 8 questions, ends today." one item; "Continue Amira’s challenge" button; "Play Sam’s challenge. History, 5 questions, ends today." button; then the daily card.
+- Android 1.1d: "Your turn. 2 challenges." clickable, then "Play today's quiz".
+
+Also checked: a challenge's tap opens the Compete tab (Android, the tab reads selected); the iOS goal dialog still opens with its anchor out of the section's flow.
+
+Not captured: 4.1 on Android (a scripted play-through lost its place at the typed answers); a spoken TalkBack or VoiceOver walk (TalkBack took injected taps as clicks, so it was turned off again); Reduce Motion on a device. "ends today" on every card: the fixture's challenges end in November 2026 and the fake has no clock.
+
+## After the PM review (2026-12-21)
+
+iPhone 17 simulator, the same build and scenario.
+
+| Check | Result | File |
+|---|---|---|
+| The goal dialog's anchor at the section's bottom | The popover's arrow points at the goal card's lower edge | `ios-6.2-goal-popover-anchor` |
+| "Leave a quiz midway", then Today | "Pick up where you left off" lists the quiz, question 2 of 2; the daily card's tag reads "In progress" from the one shared key | `ios-2.2-continue-seeded` |
+
+The seeded session stays open for 30 days. Jest proves it in `the dev seeds`. On the device the fixture's expiresAt had not passed yet, so the screenshot shows only that Continue appears.

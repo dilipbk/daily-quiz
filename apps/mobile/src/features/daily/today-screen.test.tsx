@@ -3,8 +3,10 @@ import {
   completionFixture,
   globalDailySessionFixture,
   globalDailySetFixture,
+  daily5SessionFixture,
+  quizSessionFixture,
 } from '@repo/contracts/fixtures';
-import { focusManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
 
@@ -23,6 +25,7 @@ import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
 import { saveProgress } from '../session/session-progress';
 import { showToast } from '../shell';
+import { setFontScale } from '../../set-font-scale';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -101,6 +104,7 @@ async function openAt(time: Date, finished = true) {
       '(tabs)/(today)/index': () => <TodayRoute />,
       username: () => null,
       dev: () => null,
+      '(tabs)/(compete)/compete': () => null,
     },
     { initialUrl: '/' },
   );
@@ -134,12 +138,16 @@ afterEach(async () => {
     focusManager.setFocused(undefined);
   });
   queryClient.clear();
+  for (const key of progressStore.getAllKeys()) progressStore.remove(key);
   setScenario(undefined);
   storage.remove('flagOverrides');
 });
 
 describe('Today after the daily (DLY-04)', () => {
   it('orders its sections as §9.1 lists them', async () => {
+    setScenario('challenges');
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     const order: string[] = [];
     const walk = (node: unknown) => {
@@ -152,14 +160,15 @@ describe('Today after the daily (DLY-04)', () => {
     };
     walk(screen.toJSON());
     const at = (start: string) => order.findIndex((words) => words.startsWith(start));
-    // Your turn (1) and Continue (6) come with FE-26's second pull request.
     const sections = [
       'Friday, December 18',
+      'Your turn',
       'Next quiz in',
       'You’re QuietFalcon42',
       'More for today',
       'Play Daily 5.',
       'Daily goal.',
+      'Pick up where you left off',
     ].map(at);
     expect(sections).not.toContain(-1);
     expect(sections).toEqual([...sections].sort((a, b) => a - b));
@@ -496,6 +505,38 @@ describe('the username card (DS-04 1.3, ONB-07)', () => {
 });
 
 /** The daily of `time`'s date, left on its third question. */
+/** A quiz session this device made, left after `answered` questions. */
+const realDate = (daysAgo = 0) =>
+  new Date(jest.getRealSystemTime() - daysAgo * 24 * 60 * 60 * 1000).toLocaleDateString('sv');
+const leftQuiz = (
+  quizId: string,
+  answered: number,
+  expiresAt = '2099-01-01T00:00:00.000Z',
+  date = realDate(),
+) => {
+  const session = { ...quizSessionFixture, id: `session-quiz-${quizId}`, quizId, expiresAt };
+  queryClient.setQueryData(['session', 'quiz', quizId], session);
+  saveProgress({
+    v: 1,
+    sessionId: session.id,
+    source: 'quiz',
+    date,
+    startedAt: Date.now(),
+    timer: 'standard',
+    index: answered,
+    phase: 'presenting',
+    answers: Array.from({ length: answered }, (_, index) => ({
+      questionId: `q${String(index)}`,
+      answer: null,
+      elapsedMs: 1000,
+      pausedMs: 0,
+    })),
+    openMs: 0,
+    pausedMs: 0,
+    savedAt: Date.now(),
+  });
+};
+
 const leftOn = (time: Date, phase: 'presenting' | 'explaining' = 'presenting') => {
   const date = time.toLocaleDateString('sv');
   saveProgress({
@@ -567,5 +608,245 @@ describe('Today with the daily in progress (DLY-04, DS-04 board 2)', () => {
     leftOn(time, 'explaining');
     await openAt(time, false);
     expect(screen.getByLabelText(/^In progress\. Question 4 of 8\./)).toBeTruthy();
+  });
+});
+
+describe('"Your turn" (CHL-03, DS-04 boards 1.1, 1.4, 4.1)', () => {
+  // The challenges fixture's noon: Sam's ends in 2 days, Amira's tomorrow.
+  const noon = new Date('2026-11-21T12:00:00Z');
+  beforeEach(() => {
+    mockZone = 'UTC';
+    setScenario('challenges');
+  });
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it('lists each challenge waiting on the player, one button each, under the date (1.1)', async () => {
+    setFontScale(1);
+    await openAt(noon, false);
+    expect(screen.getByRole('header', { name: 'Your turn' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Play Sam’s challenge. History, 5 questions, ends in 2 days.',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Sam challenged you')).toBeTruthy();
+    expect(screen.getByText('History · 5 questions · ends in 2 days')).toBeTruthy();
+  });
+
+  it('offers to continue one started on another device, with no count it doesn’t have', async () => {
+    setFontScale(1);
+    await openAt(noon, false);
+    expect(screen.getByText('You’re playing Amira’s challenge')).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Continue Amira’s challenge. Geography, 8 questions, ends in 1 day.',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('takes the answered count from the session saved on the device (ADR 0131 d3)', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-world-capitals', 3);
+    await openAt(noon, false);
+    expect(
+      screen.getByRole('button', {
+        name: 'Continue Amira’s challenge. Geography, 3 of 8 answered, ends in 1 day.',
+      }),
+    ).toBeTruthy();
+    // The challenge's session is the challenge's, not one to pick up below.
+    expect(screen.queryByRole('header', { name: 'Pick up where you left off' })).toBeNull();
+  });
+
+  it('opens the Compete tab from a challenge until FE-17 plays it', async () => {
+    setFontScale(1);
+    await openAt(noon, false);
+    await fireEvent.press(screen.getByRole('button', { name: /^Play Sam’s challenge\./ }));
+    expect(screen).toHavePathname('/compete');
+  });
+
+  it('holds the primary once the daily is done: its words, then the button (4.1)', async () => {
+    setFontScale(1);
+    await openAt(noon);
+    expect(
+      screen.getByLabelText(
+        'You’re playing Amira’s challenge. Geography, 8 questions, ends in 1 day.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue Amira’s challenge' })).toBeTruthy();
+    // The next one stays a module card.
+    expect(screen.getByRole('button', { name: /^Play Sam’s challenge\./ })).toBeTruthy();
+  });
+
+  it('closes to one line at the largest text, and a tap opens it (1.1d, 1.4a, ADR 0115)', async () => {
+    setFontScale(2);
+    await openAt(noon, false);
+    const row = screen.getByRole('button', { name: 'Your turn. 2 challenges.' });
+    expect(row.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.queryByRole('button', { name: /^Play Sam’s challenge/ })).toBeNull();
+    await fireEvent.press(row);
+    expect(row.props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByRole('button', { name: /^Play Sam’s challenge/ })).toBeTruthy();
+    await fireEvent.press(row);
+    expect(screen.queryByRole('button', { name: /^Play Sam’s challenge/ })).toBeNull();
+  });
+
+  it('stays open at the largest text while it holds the primary (4.1d)', async () => {
+    setFontScale(2);
+    await openAt(noon);
+    expect(screen.queryByRole('button', { name: /^Your turn\./ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue Amira’s challenge' })).toBeTruthy();
+  });
+
+  it('hides offline (5.4, DS-04 decision 10)', async () => {
+    setFontScale(1);
+    await openAt(noon, false);
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(screen.queryByText('Your turn')).toBeNull();
+  });
+
+  it('shows nothing when nothing waits (1.2)', async () => {
+    setScenario('newPlayer');
+    await openAt(noon, false);
+    expect(screen.queryByText(/^Your turn/)).toBeNull();
+  });
+});
+
+describe('"Pick up where you left off" (PLAY-07, DS-04 boards 2.2, 2.3)', () => {
+  // Today's noon: Today's first render, on the real clock, drops progress of an earlier date.
+  const time = new Date(new Date().setHours(12, 0, 0, 0));
+  it('lists a quiz left midway, at its place, last on Today (2.2)', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time, false);
+    expect(screen.getByRole('header', { name: 'Pick up where you left off' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Continue The periodic table in ten questions. Science, question 2 of 2.',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Science · question 2 of 2')).toBeTruthy();
+  });
+
+  it('opens the session’s play route', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time, false);
+    await fireEvent.press(screen.getByRole('button', { name: /^Continue The periodic table/ }));
+    expect(screen).toHavePathname('/play/session-quiz-quiz-periodic-table');
+  });
+
+  it('moves a Daily 5 left midway here, off its card (§9.1 item 6)', async () => {
+    setFontScale(1);
+    const date = time.toLocaleDateString('sv');
+    saveProgress({
+      v: 1,
+      sessionId: `session-daily5-${date}`,
+      date,
+      startedAt: time.getTime(),
+      timer: 'standard',
+      index: 1,
+      phase: 'explaining',
+      answers: [{ questionId: 'q0', answer: null, elapsedMs: 1000, pausedMs: 0 }],
+      openMs: 0,
+      pausedMs: 0,
+      savedAt: time.getTime(),
+    });
+    await openAt(time, false);
+    expect(
+      screen.getByRole('button', { name: /^Continue Daily 5\. .*, question 3 of 5\.$/ }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Play Daily 5/ })).toBeNull();
+  });
+
+  it('keeps a quiz whose challenge is not started yet: only a started one has a session', async () => {
+    setScenario('challenges');
+    leftQuiz('quiz-famous-firsts', 1);
+    await openAt(time, false);
+    expect(screen.getByRole('header', { name: 'Pick up where you left off' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Continue .*, question 2 of 2\.$/ })).toBeTruthy();
+  });
+
+  it('names a quiz by its domain when its title can’t load, and keeps the primary (ADR 0132 d1)', async () => {
+    setFontScale(1);
+    setScenario('serverErrors');
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time);
+    expect(screen.getByRole('button', { name: 'Continue Science quiz' })).toBeTruthy();
+  });
+
+  it('stays offline, and holds the primary there (5.4)', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time);
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(
+      screen.getByRole('button', { name: 'Continue The periodic table in ten questions' }),
+    ).toBeTruthy();
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+  });
+
+  it('keeps a quiz saved yesterday, past midnight, until its own expiresAt', async () => {
+    leftQuiz('quiz-periodic-table', 1, undefined, realDate(1));
+    await openAt(time, false);
+    expect(screen.getByRole('header', { name: 'Pick up where you left off' })).toBeTruthy();
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+  });
+
+  it('drops yesterday’s Daily 5 at midnight, with no toast: that is the Global Daily’s', async () => {
+    const date = realDate(1);
+    const sessionId = `session-daily5-${date}`;
+    queryClient.setQueryData(['session', 'daily_5', date], {
+      ...daily5SessionFixture,
+      id: sessionId,
+      date,
+    });
+    saveProgress({
+      v: 1,
+      sessionId,
+      source: 'daily_5',
+      date,
+      startedAt: time.getTime(),
+      timer: 'standard',
+      index: 1,
+      phase: 'presenting',
+      answers: [{ questionId: 'q0', answer: null, elapsedMs: 1000, pausedMs: 0 }],
+      openMs: 0,
+      pausedMs: 0,
+      savedAt: time.getTime(),
+    });
+    await openAt(time, false);
+    expect(screen.queryByText('Pick up where you left off')).toBeNull();
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+
+  it('lets a session go once its expiresAt passes', async () => {
+    leftQuiz('quiz-periodic-table', 1, '2026-12-01T00:00:00.000Z');
+    await openAt(time, false);
+    expect(screen.queryByText('Pick up where you left off')).toBeNull();
+  });
+
+  it('leaves the Global Daily to its own card', async () => {
+    leftOn(time);
+    await openAt(time, false);
+    expect(screen.getByRole('button', { name: 'Continue quiz' })).toBeTruthy();
+    expect(screen.queryByText('Pick up where you left off')).toBeNull();
+  });
+
+  it('holds the primary when the daily is done and no challenge waits', async () => {
+    setFontScale(1);
+    leftQuiz('quiz-periodic-table', 1);
+    await openAt(time);
+    expect(
+      screen.getByRole('button', { name: 'Continue The periodic table in ten questions' }),
+    ).toBeTruthy();
   });
 });
