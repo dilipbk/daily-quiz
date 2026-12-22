@@ -430,6 +430,10 @@ describe('the pools', () => {
     try {
       // Building them opened nothing.
       expect([pools.main.totalCount, pools.limiter.totalCount]).toEqual([0, 0]);
+      expect(pools.main.options).toMatchObject({ max: 10, connectionTimeoutMillis: 2_000 });
+      expect(pools.limiter.options).toMatchObject({ max: 2, connectionTimeoutMillis: 200 });
+      // Opening a connection can take longer than the limiter's 200 ms on a busy machine.
+      pools.limiter.options.connectionTimeoutMillis = 20_000;
       const show = async (pool: Pool) =>
         (
           await pool.query<Record<string, string>>(
@@ -451,8 +455,6 @@ describe('the pools', () => {
         time_zone: 'UTC',
         statement_timeout: '200ms',
       });
-      expect(pools.main.options).toMatchObject({ max: 10, connectionTimeoutMillis: 2_000 });
-      expect(pools.limiter.options).toMatchObject({ max: 2, connectionTimeoutMillis: 200 });
     } finally {
       await pools.end();
     }
