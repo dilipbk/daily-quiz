@@ -3,14 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { useHeaderDivider } from './navigation';
 import { OfflineNotice } from './offline-notice';
 
 /** Stands in for a tab's screen until its ticket builds it. */
 export function PlaceholderScreen({ children }: PropsWithChildren) {
   const { t } = useTranslation();
+  const onScroll = useHeaderDivider();
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       style={styles.root}
       contentContainerStyle={styles.content}
     >

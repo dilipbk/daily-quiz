@@ -10,6 +10,12 @@ export const press = {
   transitionDuration: motion.instant.ms,
 } as const;
 
+/** A small state change that fades: the header's divider, the selected tab's shape (DS-13). */
+export const fade = {
+  transitionProperty: ['opacity', 'transform'],
+  transitionDuration: motion.fast.ms,
+};
+
 /** The spinner's turn, and its Reduce Motion form. */
 export const turn = {
   animationName: {

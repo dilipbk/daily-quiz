@@ -1,0 +1,190 @@
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+
+import { fade, press } from '../motion';
+import { Icon, type IconName } from './icon';
+import type { TappablePreview } from './tappable';
+import { Text } from './text';
+
+export interface TabItem {
+  key: string;
+  label: string;
+  /** What the screen reader says for the tab, when it isn't the label alone. */
+  spoken?: string;
+  icon: IconName;
+  /** What the badge shows: "1" to "9", or "9+". */
+  badge?: string;
+  /** What the screen reader says after the label. */
+  badgeLabel?: string;
+}
+
+export interface TabBarProps {
+  tabs: readonly TabItem[];
+  selected: number;
+  onSelect: (index: number) => void;
+  /** Gallery only: holds one tab in a state. */
+  preview?: { index: number; state: TappablePreview };
+}
+
+/** Android's tab bar (DS-13 §4, ADR 0133): a flush shelf, the selected tab a piece of cut ink paper. */
+export function TabBar({ tabs, selected, onSelect, preview }: TabBarProps) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottom }]}>
+      {tabs.map((tab, index) => (
+        <Tab
+          key={tab.key}
+          tab={tab}
+          selected={index === selected}
+          onPress={() => {
+            onSelect(index);
+          }}
+          preview={preview?.index === index ? preview.state : undefined}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Tab({
+  tab,
+  selected,
+  onPress,
+  preview,
+}: {
+  tab: TabItem;
+  selected: boolean;
+  onPress: () => void;
+  preview?: TappablePreview;
+}) {
+  const { colors } = useUnistyles().theme;
+  const reduceMotion = useReducedMotion();
+  const [held, setHeld] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const pressed = (held || preview === 'pressed') && !selected;
+  const focused = hasFocus || preview === 'focused';
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={tab.spoken ?? tab.label}
+      accessibilityState={{ selected }}
+      accessibilityValue={tab.badgeLabel ? { text: tab.badgeLabel } : undefined}
+      onPress={onPress}
+      onPressIn={() => {
+        setHeld(true);
+      }}
+      onPressOut={() => {
+        setHeld(false);
+      }}
+      onFocus={() => {
+        setHasFocus(true);
+      }}
+      onBlur={() => {
+        setHasFocus(false);
+      }}
+      style={[styles.tab, focused && styles.focused]}
+    >
+      <Animated.View
+        style={[
+          styles.content,
+          press,
+          { transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }] },
+        ]}
+      >
+        <View style={styles.shape}>
+          <Animated.View
+            style={[
+              styles.ink,
+              fade,
+              {
+                opacity: selected ? 1 : 0,
+                transform: [{ scale: selected || reduceMotion ? 1 : 0.9 }],
+              },
+            ]}
+          />
+          {pressed && <View style={styles.veil} />}
+          <Icon
+            name={tab.icon}
+            size={24}
+            strokeWidth={selected ? 2.2 : 1.9}
+            color={
+              selected ? colors.brandContrast : pressed ? colors.textPrimary : colors.textSecondary
+            }
+          />
+          {tab.badge && (
+            <View style={styles.badge}>
+              <Text
+                variant="caption"
+                weight={700}
+                chrome
+                color={colors.brandContrast}
+                style={styles.figures}
+              >
+                {tab.badge}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text
+          variant="caption"
+          weight={selected ? 700 : 600}
+          chrome
+          color={selected ? colors.textPrimary : colors.textSecondary}
+          style={styles.label}
+        >
+          {tab.label}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  bar: {
+    flexDirection: 'row',
+    gap: theme.space.sm,
+    paddingHorizontal: theme.space.sm,
+    backgroundColor: theme.colors.surface,
+    borderTopWidth: theme.highContrast ? 2 : 0,
+    borderTopColor: theme.colors.border,
+  },
+  tab: { flex: 1, minHeight: 64, borderRadius: theme.radius.md },
+  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: theme.colors.brand },
+  content: {
+    alignItems: 'center',
+    gap: theme.space.xs,
+    paddingTop: theme.space.sm,
+    paddingBottom: theme.space.xs,
+  },
+  shape: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
+  ink: {
+    ...StyleSheet.absoluteFillObject,
+    ...theme.cutPaper.band,
+    backgroundColor: theme.colors.brand,
+  },
+  veil: {
+    ...StyleSheet.absoluteFillObject,
+    ...theme.cutPaper.band,
+    backgroundColor: theme.colors.textPrimary,
+    opacity: 0.12,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    left: 38,
+    minWidth: 20,
+    minHeight: 20,
+    paddingHorizontal: theme.space.xs,
+    borderRadius: theme.radius.pill,
+    borderWidth: 2,
+    borderColor: theme.colors.surface,
+    backgroundColor: theme.colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  figures: { fontVariant: ['tabular-nums'] },
+  label: { textAlign: 'center' },
+}));
