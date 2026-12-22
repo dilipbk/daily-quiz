@@ -77,6 +77,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0132 | FE-26 (in use) |
 | 0133 | DS-13 (in use) |
 | 0134 | FE-27 (in use) |
+| 0136 | the owner's decision of 2026-12-22 on player types (in use) |
 | 0135 | ENG-18 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
@@ -334,3 +335,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 |---|---|
 | 0133 | On Android the app draws its own header and tab bar (DS-13); iPhone keeps NativeTabs and the native header; a standard title on both, never a large title; Compete's badge on iPhone is the system red badge |
 | 0134 | Android's tabs are `expo-router/js-tabs` with the app's bar, in `(tabs)/_layout.android.tsx`; one set of screen options drives both headers; Explore's Android search is a mode of the app's header |
+
+## Player types (the owner's decision of 2026-12-22)
+
+| ADR | Decision |
+|---|---|
+| 0136 | Today sorts players into five types by habit (First day, Building, Regular, Occasional, Returning), once per local date; the words, mood and modules change, the layout never does |
