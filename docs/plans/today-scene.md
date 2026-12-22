@@ -1,7 +1,7 @@
 # Today as one full-page scene: the plan
 
 **Status:** approved by the owner on 2026-12-23. No issue is open yet, no code is written, and `docs/roadmap.md` is unchanged.
-**Builds:** ADR 0137, on ADR 0136. **Design:** the canvas "Octoday home, from zero" (private to the owner), read on 2026-12-22 at version `1797962159-60ac`.
+**Builds:** ADR 0137, on ADR 0136. **Design:** the canvas "Octoday home, from zero" (private to the owner), version `1797964311-dcb5` (2026-12-23).
 **Changed on 2026-12-23:** the owner asked for the whole Today screen to be built in one go. The first version of this plan split it into seven tickets; this one doesn't.
 
 ## 1. In short
@@ -97,7 +97,9 @@ Steps 4 to 9 run in order. Steps 1 to 3 touch different files, so their order is
 **Largest text.** The page scrolls, and Play stays pinned above the bar with the seabed objects in one column behind it. Play is still read before the seabed objects.
 
 **Details that are easy to miss.**
-- A challenge shows points, not correct answers: "Beat Maya's 640 points", and both players' points once it is played. The boards still say "6 of 8" and "7 against 6"; this plan wins. Check the longer words in German and at the largest text.
+- A challenge shows points, not correct answers. On screen the bottle says only "Beat Maya"; "Beat Maya's 640 points" is its spoken name. The one visible line with points is "790 points to 640. Your Daily 5 is next", under "You beat Maya".
+- "You beat Maya" is drawn in German (`German`). The designer also tried it in English at the largest text on both platforms and it fits, but `LargeText` and `AndroidText` don't show it. German at the largest text is not drawn. The builder checks both.
+- On a small phone the sea rises 36 units, not 70, before the goal is met, so its number never meets the words. When the line under the headline wraps to two lines, the picture moves down and Octo shrinks a little more (`SmallPhones`, `Rules`; step 5).
 - When the sea covers the page in the light theme, the phone's own clock and battery icons must turn white.
 - "You beat Maya" shows once. It needs a played challenge, so until FE-17 it is reached only from a fake scenario.
 - If yesterday's result has no rank (fewer than 20 other players, ADR 0121), the line gives the score: "You got 6 of 8 yesterday".
@@ -216,6 +218,8 @@ In `docs/traceability.md`, FE-30 joins the rows for DLY-04, D5-01, CHL-03, PLAY-
 - **Everything Today needs is inside,** also the Continue row on Explore and sending the Daily 5. Each could land alone, but Today would then have a gap.
 - **Tablets:** no board shows one. The picture fills the screen, and the text and buttons stay in the 640-point column of §12.4.
 - **Left out:** the league line and the event banner (V1 and V2). ADR 0137 gives them no place, so they need a design when their time comes.
+
+**Open design point:** no board says what Today shows after a challenge the player lost or drew. Only the win is drawn. It needs a design before step 6 builds the challenge headline.
 
 ## 12. The owner's decisions, 2026-12-23
 
