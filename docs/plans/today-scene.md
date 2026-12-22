@@ -53,9 +53,9 @@ Branch `feat/FE-30-today-scene`, opened early as a draft pull request. Each step
 | Step | What it adds | Proven by |
 |---|---|---|
 | 0 | **The phone test,** on a throwaway branch that is never merged (section 7) | The measured numbers, in the ADR on how the scene is drawn |
-| 1 | **Art and colours:** the drawings, the script that turns them into data, the ten `today` tokens for 11 subjects and four themes, `motion.idle`, `motion.stagger` | A script compares all 440 `today` values with the `Colours` board; `contrast.txt` holds the new pairs and all pass; three boards drawn again from the data look the same |
-| 2 | **Data and rules:** `GET /me/today` and the opponent's points in `packages/contracts`, with fixtures; one fake player for each type; the player-type rule in `packages/game-rules`; a finished Daily 5 sent through the outbox | Test-first. Any history and date gives exactly one type (property test); the limits of 7 days, 4 of 7 and 30 days are tested on both sides; a Daily 5 is sent once, also after a retry or a restart, counts toward the goal and leaves the streak alone |
-| 3 | **Android's floating bar** on all four tabs, solid on Explore, Compete and Profile | The emulator with both navigation styles and at 200%: the bar keeps one place, nothing hides behind it, it still hides with the keyboard. iPhone is unchanged |
+| 1 ✓ | **Art and colours:** the drawings, the script that turns them into data, the ten `today` tokens for 11 subjects and four themes, `motion.idle`, `motion.stagger` | A script compares all 440 `today` values with the `Colours` board; `contrast.txt` holds the new pairs and all pass; three boards drawn again from the data look the same |
+| 2 ✓ | **Data and rules:** `GET /me/today` and the opponent's points in `packages/contracts`, with fixtures; one fake player for each type; the player-type rule in `packages/game-rules`; a finished Daily 5 sent through the outbox | Test-first. Any history and date gives exactly one type (property test); the limits of 7 days, 4 of 7 and 30 days are tested on both sides; a Daily 5 is sent once, also after a retry or a restart, counts toward the goal and leaves the streak alone |
+| 3 ✓ | **Android's floating bar** on all four tabs, solid on Explore, Compete and Profile | The emulator with both navigation styles and at 200%: the bar keeps one place, nothing hides behind it, it still hides with the keyboard. iPhone is unchanged |
 | | **Review 1:** data, rules, sending, tokens, bar | |
 | 4 | **What Play and the seabed hold,** as one pure function; "At risk"; the goal as a sea level | One test for each line of the `Rules` board's order table; Play never repeats an object |
 | 5 | **The still picture and the Global Daily:** scene, Octo, sea, streak, your picture, headline, Play; before, part way, after, later that day; loading, slow, couldn't load, offline. It replaces the old Today | Board beside app, both platforms, three themes |
@@ -65,7 +65,7 @@ Branch `feat/FE-30-today-scene`, opened early as a draft pull request. Each step
 | 8 | **Movement and touch:** breathing, blinking, swaying; tapping and pulling Octo; the name of what it holds; things arriving; the sea rising | Every row of the `Rules` board's motion table, with its Reduce Motion version; no React render while Today waits; the phone numbers again, on the real screen |
 | 9 | **The full pass and the documents:** every board again at the final commit, the edge cases of the team guide, the amendments of section 9 | Section 7's table, filled in. **Review 3:** the whole diff |
 
-Steps 4 to 9 run in order. Steps 1 to 3 touch different files, so their order is free.
+Steps 4 to 9 run in order. Steps 1 to 3 touch different files, so their order is free. ✓ marks a step that is built, with its proof in the pull request; it waits for its review.
 
 **Sessions.** The ticket is too long for one session. Several sessions follow each other on the one branch, one writer at a time. Each ends with a green commit and ticks its step in this file.
 
