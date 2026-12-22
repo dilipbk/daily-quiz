@@ -160,7 +160,8 @@ function stateOf(record: Envelope): SyncState {
 }
 
 let snapshot: { version: number; finished: readonly FinishedDaily[] } | undefined;
-function finished(): readonly FinishedDaily[] {
+/** Every finished daily the outbox holds, with its sync state (RES-05). */
+export function finishedDailies(): readonly FinishedDaily[] {
   if (snapshot?.version !== version) {
     snapshot = {
       version,
@@ -187,5 +188,5 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Every finished daily the outbox holds, with its sync state (RES-05). */
-export const useFinished = () => useSyncExternalStore(subscribe, finished, finished);
+/** `finishedDailies`, kept up to date. */
+export const useFinished = () => useSyncExternalStore(subscribe, finishedDailies, finishedDailies);

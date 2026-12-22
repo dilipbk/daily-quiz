@@ -19,7 +19,7 @@ ADR 0128 says a missing shape lands first, in its own small ticket. The owner ap
 
 1. **`GET /me/today` sends facts, not the player type.** They are the local dates played in the last 30 days, the number of days ever played, whether a Global Daily was ever finished, yesterday's Global Daily (score and rank, or `null`), and the player's interests as domain slugs. The query is the device's zone and offset, as for `/me/progress`.
 2. **`playerTypeOf` in `packages/game-rules` turns them into a player type,** for any local date. Yesterday's answer gives the same type today as a new answer does, if nothing was played in between, so the app doesn't need to ask at midnight. A property test holds this.
-3. **The app works the type out once per local date and keeps it with that date.** It counts the days finished on the device that the server hasn't been told of. Another player empties it.
+3. **The app works the type out once per local date and keeps it with that date.** It counts the days finished on the device that the server hasn't been told of. When a completion syncs, its day is added to the kept answer and the answer is asked for again, so the day still counts if no new answer comes. A refused completion is not a day played. Another player empties it.
 4. **The window is 30 days back from `asOfDate`, that date included,** so it holds up to 31 dates, and up to two later ones that travel can credit.
 5. **A challenge still to play carries `theirs`,** the opponent's points and correct answers, in the shape a finished one already has. Whoever sent it has played it (CHL-01), so there is always a score.
 6. **ADR 0136's limits (7 days, 4 of 7, 30 days) are constants in code,** not `/config` tunables, as ADR 0130 did for its backoff.

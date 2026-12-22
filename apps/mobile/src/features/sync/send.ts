@@ -9,6 +9,7 @@ import { cacheStore, queryClient } from '../../lib/api/query-client';
 import { reportError } from '../../lib/reporter';
 import { useWake } from '../../lib/use-wake';
 import {
+  finishedDailies,
   isSettled,
   keepRecord,
   type NewRecord,
@@ -19,6 +20,7 @@ import {
   settle,
 } from './outbox';
 import { progressQuery } from './progress';
+import { keepDay, todayQuery } from './today';
 
 // Sending the outbox (OFF-03, ADR 0130). The outbox is the retry: each call is sent once
 // (ADR 0122 d3), and a record is sent again on the next trigger once its backoff has passed.
@@ -54,9 +56,19 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
       { idempotencyKey },
     );
     sendAfter.delete(sessionId);
-    if (!ownedHere() || !settle(sessionId, { result }, idempotencyKey)) return;
+    if (!ownedHere()) return;
     const { queryKey } = progressQuery();
-    await queryClient.cancelQueries({ queryKey });
+    const today = { queryKey: todayQuery().queryKey };
+    await Promise.all([queryClient.cancelQueries({ queryKey }), queryClient.cancelQueries(today)]);
+    // From here in one tick: a render between the record and the progress would show old figures.
+    if (!ownedHere() || !settle(sessionId, { result }, idempotencyKey)) {
+      // The answer came too late to use, so what it cancelled loads again.
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries(today);
+      return;
+    }
+    if (record.shown) keepDay(result.creditedDate, record.shown.source);
+    void queryClient.invalidateQueries(today);
     // A repeat answers with the progress of its first credit, which may be older than ours.
     const cached = queryClient.getQueryData(queryKey);
     if (!cached || result.progress.serverTime >= cached.serverTime) {
@@ -84,6 +96,10 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
 }
 
 async function sendDue() {
+  // Again before the records go: a kill can come before the kept answer is written.
+  for (const { sync, result, source } of finishedDailies()) {
+    if (sync === 'synced' && result) keepDay(result.creditedDate, source);
+  }
   pruneOutbox();
   const waiting = readRecords().filter((record) => !isSettled(record));
   // A record answered or cleared needs no backoff.

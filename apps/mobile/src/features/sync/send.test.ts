@@ -6,15 +6,16 @@ import {
   completionResultFixture,
   newPlayerProgressFixture,
 } from '@repo/contracts/fixtures';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
+import { createElement, type ReactNode } from 'react';
 
 import * as apiModule from '../../lib/api';
 import { ApiError } from '../../lib/api/api-error';
 import * as queryClientModule from '../../lib/api/query-client';
 import * as reporter from '../../lib/reporter';
 import * as outboxModule from './outbox';
-import { progressQuery } from './progress';
+import { progressQuery, useOptimisticProgress } from './progress';
 import * as sendModule from './send';
 
 // One store per id for every copy of the modules, as the disk is for every launch of the app.
@@ -375,6 +376,36 @@ describe('sending the outbox (OFF-03)', () => {
       answer(resultFor('session-2026-12-20'));
     });
     expect(queryClientModule.outboxStore.getAllKeys()).toEqual([]);
+  });
+
+  it('never shows the old streak and XP while an answer lands (STK-02, XP-04)', async () => {
+    // React renders an outbox change in a microtask, so those stay real.
+    jest.useFakeTimers({ now: Date.now(), doNotFake: ['queueMicrotask'] });
+    const { queryClient } = queryClientModule;
+    queryClient.setQueryData(progressQuery().queryKey, newPlayerProgressFixture);
+    let land: (result: CompletionResult) => void = () => undefined;
+    answerCompletions(first, 1, () => new Promise((resolve) => (land = resolve)));
+    finish(first, '2026-12-20');
+    const seen: string[] = [];
+    await renderHook(
+      () => {
+        const { xp, streak } = useOptimisticProgress('2026-12-20') ?? newPlayerProgressFixture;
+        seen.push(`${String(xp.total)} XP, ${String(streak.current)} days`);
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(QueryClientProvider, { client: queryClient }, children),
+      },
+    );
+    const result = resultFor('session-2026-12-20');
+    const { progress } = result;
+    // Outside `act`, which would show only the last of several renders.
+    const { IS_REACT_ACT_ENVIRONMENT: was } = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+    land({ ...result, progress: { ...progress, xp: { total: 25, today: 25 } } });
+    await jest.advanceTimersByTimeAsync(50);
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: was });
+    expect([...new Set(seen)]).toEqual(['24 XP, 1 days', '25 XP, 12 days']);
   });
 
   it("puts the server's progress over a refetch that was already under way", async () => {
