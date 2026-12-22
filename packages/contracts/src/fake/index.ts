@@ -143,22 +143,17 @@ function hashOf(value: unknown): string {
 }
 
 /** Progress with a session's XP credited on a date: no grading, that is the API's (ADR 0130). */
-const creditXp = (progress: Progress, date: string, xp: number): Progress => ({
-  ...progress,
-  asOfDate: date,
-  xp: {
-    total: progress.xp.total + xp,
-    today: (progress.asOfDate === date ? progress.xp.today : 0) + xp,
-  },
-});
-
-/** The same, with the date credited to the streak. */
 function credit(progress: Progress, date: string, xp: number): Progress {
   const { streak } = progress;
   // shortcut: each new day credited counts as the next in a row; grade gaps if a scenario needs them.
   const current = streak.lastCreditedDate === date ? streak.current : streak.current + 1;
   return {
-    ...creditXp(progress, date, xp),
+    ...progress,
+    asOfDate: date,
+    xp: {
+      total: progress.xp.total + xp,
+      today: (progress.asOfDate === date ? progress.xp.today : 0) + xp,
+    },
     streak: {
       ...streak,
       current,
@@ -258,10 +253,10 @@ export function createFakeServer({
     return { ...progress, asOfDate, xp: { ...progress.xp, today: 0 } };
   }
 
-  /** The dates of the Global Dailies finished here. */
+  /** The dates of the daily sets finished here. */
   const finishedDates = () => JSON.parse(ledger.get('finishedDates') ?? '[]') as string[];
 
-  /** The scenario's days, moved to the caller's today, with the Global Dailies finished here. */
+  /** The scenario's days, moved to the caller's today, with the daily sets finished here. */
   function todayOf(): Today {
     if (dateBefore === undefined) return fakePlayer.today;
     const { asOfDate, playedDates, ...rest } = fakePlayer.today;
@@ -274,7 +269,9 @@ export function createFakeServer({
       asOfDate: dateBefore(0),
       playedDates: [...before, ...added].filter((played) => played >= dateBefore(30)),
       daysPlayed: rest.daysPlayed + added.length,
-      globalDailyFinished: rest.globalDailyFinished || finished.length > 0,
+      globalDailyFinished:
+        rest.globalDailyFinished ||
+        finished.some((date) => ledgerOf(`session-${date}`).result !== undefined),
       yesterday: score
         ? {
             correctCount: score.evaluation.score.correctCount,
@@ -299,25 +296,21 @@ export function createFakeServer({
   }
 
   function resultOf(sessionId: string): CompletionResult {
-    // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
-    if (sessionId.startsWith('session-daily5-')) {
-      // Issue #219: its XP counts toward the goal, and it leaves the streak alone.
-      const creditedDate = sessionId.slice('session-daily5-'.length);
-      const progress = creditXp(progressOf(), creditedDate, daily5ResultFixture.xpEarned);
-      ledger.set('progress', JSON.stringify(progress));
-      return { ...daily5ResultFixture, sessionId, creditedDate, progress };
-    }
     if (sessionId.startsWith('session-quiz-')) {
       // shortcut: a quiz gets the daily's eight-question result, unranked; add a quiz result fixture when a screen shows one.
       return { ...completionResultFixture, sessionId, percentile: null };
     }
+    // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
+    const fixture = sessionId.startsWith('session-daily5-')
+      ? daily5ResultFixture
+      : completionResultFixture;
     // shortcut: credited on the session's date, not the date it was finished (STK-03); the fake reads no clock.
     const creditedDate =
-      /^session-(\d{4}-\d{2}-\d{2})$/.exec(sessionId)?.[1] ?? completionResultFixture.creditedDate;
-    const progress = credit(progressOf(), creditedDate, completionResultFixture.xpEarned);
+      /^session-(?:daily5-)?(\d{4}-\d{2}-\d{2})$/.exec(sessionId)?.[1] ?? fixture.creditedDate;
+    const progress = credit(progressOf(), creditedDate, fixture.xpEarned);
     ledger.set('progress', JSON.stringify(progress));
-    ledger.set('finishedDates', JSON.stringify([...finishedDates(), creditedDate]));
-    return { ...completionResultFixture, sessionId, creditedDate, progress };
+    ledger.set('finishedDates', JSON.stringify([...new Set([...finishedDates(), creditedDate])]));
+    return { ...fixture, sessionId, creditedDate, progress };
   }
 
   function createSession(create: CreateSession): Session {

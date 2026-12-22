@@ -76,10 +76,12 @@ describe('the player type on this device (ADR 0136)', () => {
     expect(await typeOn('2026-11-22')).toBe('building');
   });
 
-  it('counts no day for a Daily 5, which leaves the streak alone', async () => {
+  it('counts a day for a Daily 5, but no finished Global Daily (D5-02)', async () => {
     answer(todayFixtures.firstDay);
     finishDaily('2026-11-21', 'daily_5');
     expect(await typeOn('2026-11-22')).toBe('first_day');
+    answer({ ...todayFixtures.occasional, playedDates: [] });
+    expect(await typeOn('2026-11-23')).toBe('occasional');
   });
 
   it('goes with the player it was worked out for', async () => {

@@ -1,4 +1,5 @@
-// Holds the repository to the design canvas "Octoday home, from zero" (version 1797962159-60ac):
+// Holds the repository to the design canvas "Octoday home, from zero" (drawn from version
+// 1797962159-60ac, and equal to 1797964825-5c08):
 //   1. the 440 `today` colours of tokens.json against the table on the board Colours;
 //   2. armGeo against the arm outlines drawn on Regular, Returning and Week;
 //   3. those 16 pictures drawn again from today-art.ts, written to compare.html beside the boards.

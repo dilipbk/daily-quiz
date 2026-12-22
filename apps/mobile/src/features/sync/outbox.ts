@@ -60,10 +60,6 @@ export type FinishedDaily = Shown & {
   readonly result: CompletionResult | undefined;
 };
 
-/** Whether it adds a day to the streak: a Daily 5 only counts toward the goal (issue #219). */
-export const creditsStreak = ({ source }: Pick<FinishedDaily, 'source'>) =>
-  source === 'global_daily';
-
 /** The failed sends after which a record shows "Couldn't sync yet" (DS-04 §4.3). */
 const failuresShown = 3;
 

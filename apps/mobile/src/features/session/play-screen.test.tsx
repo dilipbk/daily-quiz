@@ -151,7 +151,7 @@ describe('playing the Daily 5 (D5-01)', () => {
     await wait(3000 + 300);
   };
 
-  it('plays the set its session carries, then sends it once: XP for the goal, no streak', async () => {
+  it('plays the set its session carries, then sends it once: XP for the goal, a day for the streak', async () => {
     await openDaily5();
     expect(
       screen.getByRole('header', {
@@ -166,7 +166,7 @@ describe('playing the Daily 5 (D5-01)', () => {
       await wait(300);
     }
     expect(screen.getByRole('header', { name: 'Daily 5. 5 of 5. 100% correct.' })).toBeTruthy();
-    expect(screen.queryByText(/streak/i)).toBeNull();
+    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
     await wait(250);
@@ -183,7 +183,7 @@ describe('playing the Daily 5 (D5-01)', () => {
     expect(progressStore.getAllKeys()).toEqual([]);
   });
 
-  it('counts toward the goal at once when finished offline (XP-04)', async () => {
+  it('counts toward the goal and the streak at once when finished offline (XP-04, STK-02)', async () => {
     await openDaily5();
     await act(() => {
       onlineManager.setOnline(false);
@@ -194,6 +194,7 @@ describe('playing the Daily 5 (D5-01)', () => {
       await tap(at === 4 ? 'See results' : 'Next question');
       await wait(300);
     }
+    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
     await tap('Back to Today');
     await wait(250);
     // 10 for the quiz, 2 for each right answer and 10 for a perfect five.

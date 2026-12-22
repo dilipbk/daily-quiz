@@ -33,12 +33,6 @@ describe('optimisticProgress (STK-02, XP-04)', () => {
     );
   });
 
-  it('counts the XP of a session that leaves the streak alone, and adds no day for it', () => {
-    const shown = optimisticProgress(progress, [{ date: monday, xp: 20, streak: false }]);
-    expect(shown.streak).toEqual(progress.streak);
-    expect(shown.xp).toEqual({ total: 520, today: 30 });
-  });
-
   it('adds the capped XP to the total, and to today only what today earned', () => {
     const cap = DEFAULT_GAME_RULES.xp.offlineDailyCap;
     const shown = optimisticProgress(progress, [

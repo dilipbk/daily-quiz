@@ -495,9 +495,8 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     expect(new Set(arrivals.map(({ bodyHash }) => bodyHash)).size).toBe(1);
   });
 
-  it('D5-01: credits a Daily 5 once, to the XP and not to the streak', () => {
+  it('D5-02: credits a Daily 5 once, to the XP and the streak', () => {
     const { server, token } = signedIn('newPlayer');
-    complete(server, token, 'key-1');
     const progress = () =>
       getProgress.success.body.parse(
         answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
@@ -514,8 +513,8 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     expect(send('key-3')).toEqual(result);
     expect(result).toMatchObject({ creditedDate: '2026-12-20', percentile: null });
     expect(progress()).toEqual(result.progress);
-    expect(result.progress.streak).toEqual(before.streak);
-    expect(result.progress.xp.today).toBe(before.xp.today + result.xpEarned);
+    expect(result.progress.streak).toMatchObject({ current: 1, lastCreditedDate: '2026-12-20' });
+    expect(result.progress.xp.total).toBe(before.xp.total + result.xpEarned);
     const session = answered(
       server.handle(createSession, { token, body: { source: 'daily_5', date: '2026-12-20' } }),
     ).body;
@@ -592,11 +591,10 @@ describe('the fake server knows the player’s days (ADR 0139)', () => {
       getToday.success.body.parse(
         answered(server.handle(getToday, { token, query: progressQueryFixture })).body,
       );
-    if (playDaily) {
-      const params = { sessionId: `session-${date}` };
-      server.handle(completeSession, { token, params, body: completionFixture });
-    }
-    return { read, turnTo: (next: string) => (now = next) };
+    const finish = (sessionId: string) =>
+      server.handle(completeSession, { token, params: { sessionId }, body: completionFixture });
+    if (playDaily) finish(`session-${date}`);
+    return { read, finish, turnTo: (next: string) => (now = next) };
   }
 
   it.each([
@@ -628,6 +626,15 @@ describe('the fake server knows the player’s days (ADR 0139)', () => {
       asOfDate: '2026-12-24',
       yesterday: { correctCount: 6, questionCount: 8 },
     });
+  });
+
+  it('D5-02: a finished Daily 5 is a day played, and the Global Daily adds none to it', () => {
+    const { read, finish } = todayOn('newPlayer', '2026-12-23');
+    finish('session-daily5-2026-12-23');
+    const day = { playedDates: ['2026-12-23'], daysPlayed: 1 };
+    expect(read()).toMatchObject({ ...day, globalDailyFinished: false });
+    finish('session-2026-12-23');
+    expect(read()).toMatchObject({ ...day, globalDailyFinished: true });
   });
 
   it('a day already played is not played twice', () => {

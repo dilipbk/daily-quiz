@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { Button, ResultSummary } from '../../design-system/components';
-import { creditsStreak, type FinishedDaily } from '../sync';
+import type { FinishedDaily } from '../sync';
 import { progressQuery } from './queries';
 
 /** A Practice replay's result: it earns no XP, counts for no streak and is never sent (17.15). */
@@ -25,9 +25,7 @@ export function ResultScreen({
   const { t } = useTranslation();
   const { data } = useQuery(progressQuery());
   const streak =
-    data && 'source' in daily && creditsStreak(daily)
-      ? optimisticStreak(data.streak, daily.creditedDate)
-      : undefined;
+    data && 'creditedDate' in daily ? optimisticStreak(data.streak, daily.creditedDate) : undefined;
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
