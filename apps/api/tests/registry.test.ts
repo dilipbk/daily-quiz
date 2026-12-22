@@ -51,7 +51,7 @@ describe('the registry on the real app', () => {
   it('every non-public endpoint answers 401 unauthenticated to a request with no credentials (roadmap §7)', async () => {
     const app = createApp({ commit: 'abc1234' });
 
-    expect(personal).toHaveLength(10);
+    expect(personal).toHaveLength(11);
     for (const endpoint of personal) {
       await expectUnauthenticated(await send(app, endpoint), endpoint);
     }
@@ -65,7 +65,7 @@ describe('the registry on the real app', () => {
       'X-Player-Id': '1',
     };
 
-    expect(personal).toHaveLength(10);
+    expect(personal).toHaveLength(11);
     for (const endpoint of personal) {
       await expectUnauthenticated(await send(app, endpoint, forged), endpoint);
     }

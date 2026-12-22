@@ -174,6 +174,9 @@ export type { DailySet } from './areas/dailies.ts';
 export { progressQuerySchema, progressSchema, streakStatusSchema } from './areas/progress.ts';
 export type { Progress, StreakStatus } from './areas/progress.ts';
 
+export { todaySchema } from './areas/today.ts';
+export type { Today } from './areas/today.ts';
+
 export {
   completionResultSchema,
   completionSchema,

@@ -1,3 +1,4 @@
+import { addDays, parseLocalDate, playerTypeOf } from '@repo/game-rules';
 import { describe, expect, it } from 'vitest';
 import type { Endpoint } from '../src/endpoint.ts';
 import { endpointList, endpoints } from '../src/endpoints.ts';
@@ -23,6 +24,7 @@ const {
   getMe,
   getProfile,
   getProgress,
+  getToday,
   listChallenges,
   updateMe,
   updateProfile,
@@ -518,5 +520,66 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     const arrivals = after.arrivals(sessionId);
     expect(arrivals).toHaveLength(2);
     expect(arrivals.map(({ launchId }) => launchId)).toEqual(['first', 'second']);
+  });
+});
+
+describe('the fake server knows the player’s days (ADR 0139)', () => {
+  /** What Today reads on a date: the fake has no calendar, so its caller gives the dates. */
+  function todayOn(scenario: Scenario, date: string, playDaily = false) {
+    let now = date;
+    const server = createFakeServer({
+      scenario,
+      dateBefore: (days) => addDays(parseLocalDate(now), -days),
+    });
+    const { session } = authGuest.success.body.parse(
+      answered(server.handle(authGuest, { body: guestRequestFixture })).body,
+    );
+    const { token } = session;
+    const read = () =>
+      getToday.success.body.parse(
+        answered(server.handle(getToday, { token, query: progressQueryFixture })).body,
+      );
+    if (playDaily) {
+      const params = { sessionId: `session-${date}` };
+      server.handle(completeSession, { token, params, body: completionFixture });
+    }
+    return { read, turnTo: (next: string) => (now = next) };
+  }
+
+  it.each([
+    ['newPlayer', 'first_day'],
+    ['building', 'building'],
+    ['hundredDayStreak', 'regular'],
+    ['frozenStreak', 'regular'],
+    ['occasional', 'occasional'],
+    ['returning', 'returning'],
+  ] as const)('ADR 0136: on any date, "%s" is of the type %s', (scenario, type) => {
+    for (const date of ['2026-12-23', '2027-03-01']) {
+      const today = todayOn(scenario, date).read();
+      const history = { ...today, playedDates: today.playedDates.map(parseLocalDate) };
+      expect(today.asOfDate).toBe(date);
+      expect(playerTypeOf(history, parseLocalDate(date))).toBe(type);
+    }
+  });
+
+  it('a finished Global Daily is a day played, and yesterday’s result the next day', () => {
+    const { read, turnTo } = todayOn('newPlayer', '2026-12-23', true);
+    expect(read()).toMatchObject({
+      playedDates: ['2026-12-23'],
+      daysPlayed: 1,
+      globalDailyFinished: true,
+      yesterday: null,
+    });
+    turnTo('2026-12-24');
+    expect(read()).toMatchObject({
+      asOfDate: '2026-12-24',
+      yesterday: { correctCount: 6, questionCount: 8 },
+    });
+  });
+
+  it('a day already played is not played twice', () => {
+    const { daysPlayed, playedDates } = todayOn('hundredDayStreak', '2026-12-23').read();
+    const after = todayOn('hundredDayStreak', '2026-12-23', true).read();
+    expect(after).toMatchObject({ daysPlayed, playedDates });
   });
 });

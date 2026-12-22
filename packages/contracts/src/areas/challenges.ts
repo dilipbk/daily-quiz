@@ -31,6 +31,8 @@ export const challengeSchema = z.discriminatedUnion('state', [
     state: z.literal('your_turn'),
     sentByMe: sentBy.other,
     opponent: opponentSchema,
+    /** The score to beat: whoever sent it has played it (CHL-01). */
+    theirs: challengeScoreSchema,
   }),
   /**
    * Accepted and started, not completed. The server learns nothing more until the completion
@@ -41,6 +43,7 @@ export const challengeSchema = z.discriminatedUnion('state', [
     state: z.literal('in_progress'),
     sentByMe: sentBy.other,
     opponent: opponentSchema,
+    theirs: challengeScoreSchema,
   }),
   /** Played by this player; `opponent` is `null` until someone accepts (ADR 0117). */
   z.object({

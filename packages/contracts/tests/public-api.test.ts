@@ -98,6 +98,7 @@ describe('public API', () => {
       'svgProblem',
       'timeZoneSchema',
       'toPlayerQuestionItem',
+      'todaySchema',
       'topicParamsSchema',
       'topicSchema',
       'unrenderedBlocks',
@@ -118,8 +119,9 @@ describe('public API', () => {
       'challengeFixtures',
       'problemFixtures',
       'questionFixtures',
+      'todayFixtures',
     ]);
-    expect(names).toHaveLength(60);
+    expect(names).toHaveLength(64);
   });
 
   it('@repo/contracts/openapi exports the generator and nothing else', () => {

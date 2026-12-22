@@ -96,6 +96,15 @@ describe('the fake server in the app (§19.6, ADR 0042)', () => {
     cache.queryClient.clear();
   });
 
+  it('ADR 0139: the fake’s days are the device’s, so a player keeps their type on any date', async () => {
+    jest.setSystemTime(new Date('2027-03-01T12:00:00'));
+    const { data } = launch('building');
+    await expect(data.api.call(endpoints.getToday, { query })).resolves.toMatchObject({
+      asOfDate: '2027-03-01',
+      playedDates: ['2027-02-27', '2027-02-28'],
+    });
+  });
+
   it('a sign-in that ends after the scenario changed does not name the player', async () => {
     const { cache, data } = launch('slowNetwork');
     const late = data.api.ensureGuest();

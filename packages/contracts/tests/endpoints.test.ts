@@ -30,6 +30,7 @@ describe('the endpoint registry', () => {
       'POST /sessions',
       'POST /sessions/:sessionId/complete',
       'GET /me/progress',
+      'GET /me/today',
       'GET /challenges',
     ]);
     expect(Object.values(endpoints)).toEqual(endpointList);

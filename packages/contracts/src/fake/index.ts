@@ -8,12 +8,14 @@ import type {
   UpdateProfile,
 } from '../areas/identity.ts';
 import type { Progress } from '../areas/progress.ts';
+import type { Today } from '../areas/today.ts';
 import type { Completion, CompletionResult, CreateSession, Session } from '../areas/sessions.ts';
 import type { DailyGoalTier } from '../rules.ts';
 import type { Endpoint } from '../endpoint.ts';
 import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
 import {
+  buildingProgressFixture,
   chosenProfileFixture,
   completedDaily5SessionFixture,
   completionResultFixture,
@@ -30,11 +32,14 @@ import {
   guestResponseFixture,
   hundredDayStreakProgressFixture,
   newPlayerProfileFixture,
+  occasionalProgressFixture,
   playerFixture,
   problemFixtures,
   quizSessionFixture,
   refusedUsernameFixture,
+  returningProgressFixture,
   takenUsernameFixture,
+  todayFixtures,
   toPlayChallengePageFixture,
   usernameAvailableFixture,
   usernameNotAllowedFixture,
@@ -52,6 +57,10 @@ export const scenarios = [
   'newPlayer',
   'hundredDayStreak',
   'frozenStreak',
+  /** With `newPlayer` and `hundredDayStreak`, a player of each type (ADR 0136). */
+  'building',
+  'occasional',
+  'returning',
   'offline',
   'slowNetwork',
   'serverErrors',
@@ -155,6 +164,19 @@ function credit(progress: Progress, date: string, xp: number): Progress {
   };
 }
 
+/** Whose progress and days a scenario answers with: a new player's unless it is listed. */
+const newPlayer = { progress: newPlayerProgressFixture, today: todayFixtures.firstDay };
+const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }>> = {
+  hundredDayStreak: { progress: hundredDayStreakProgressFixture, today: todayFixtures.regular },
+  frozenStreak: { progress: frozenStreakProgressFixture, today: todayFixtures.frozen },
+  building: { progress: buildingProgressFixture, today: todayFixtures.building },
+  occasional: { progress: occasionalProgressFixture, today: todayFixtures.occasional },
+  returning: { progress: returningProgressFixture, today: todayFixtures.returning },
+};
+
+/** The day of the month of a fixture's date: `todayFixtures` keeps to one month. */
+const dayOf = (date: string) => Number(date.slice(8));
+
 /** Whether the contract refuses this part of a request. */
 const refuses = (schema: z.ZodType | null, value: unknown): boolean =>
   schema !== null && !schema.safeParse(value).success;
@@ -168,7 +190,15 @@ export function createFakeServer({
   scenario = 'newPlayer',
   ledger = memoryStore(),
   launchId = 'launch',
-}: { scenario?: Scenario; ledger?: LedgerStore; launchId?: string } = {}) {
+  dateBefore,
+}: {
+  scenario?: Scenario;
+  ledger?: LedgerStore;
+  launchId?: string;
+  /** The date so many days before the player's today. Without it, the fixtures' own dates stay. */
+  dateBefore?: (days: number) => string;
+} = {}) {
+  const fakePlayer = fakePlayers[scenario] ?? newPlayer;
   const devices = new Map<string, { readonly secret: string; readonly playerId: string }>();
   const players = new Map<string, Player>();
   const profiles = new Map<string, Profile>();
@@ -214,9 +244,34 @@ export function createFakeServer({
   function progressOf(): Progress {
     const kept = ledger.get('progress');
     if (kept !== undefined) return JSON.parse(kept) as Progress;
-    if (scenario === 'hundredDayStreak') return hundredDayStreakProgressFixture;
-    if (scenario === 'frozenStreak') return frozenStreakProgressFixture;
-    return newPlayerProgressFixture;
+    return fakePlayer.progress;
+  }
+
+  /** The dates of the Global Dailies finished here. */
+  const finishedDates = () => JSON.parse(ledger.get('finishedDates') ?? '[]') as string[];
+
+  /** The scenario's days, moved to the caller's today, with the Global Dailies finished here. */
+  function todayOf(): Today {
+    if (dateBefore === undefined) return fakePlayer.today;
+    const { asOfDate, playedDates, ...rest } = fakePlayer.today;
+    const before = playedDates.map((played) => dateBefore(dayOf(asOfDate) - dayOf(played)));
+    const finished = finishedDates();
+    const added = finished.filter((played) => !before.includes(played));
+    const score = ledgerOf(`session-${dateBefore(1)}`).result;
+    return {
+      ...rest,
+      asOfDate: dateBefore(0),
+      playedDates: [...before, ...added].filter((played) => played >= dateBefore(30)),
+      daysPlayed: rest.daysPlayed + added.length,
+      globalDailyFinished: rest.globalDailyFinished || finished.length > 0,
+      yesterday: score
+        ? {
+            correctCount: score.evaluation.score.correctCount,
+            questionCount: score.evaluation.score.questionCount,
+            percentile: score.percentile,
+          }
+        : rest.yesterday,
+    };
   }
 
   /** The first completion is credited; a repeat under any key gets its result (ADR 0121). */
@@ -244,6 +299,7 @@ export function createFakeServer({
       /^session-(\d{4}-\d{2}-\d{2})$/.exec(sessionId)?.[1] ?? completionResultFixture.creditedDate;
     const progress = credit(progressOf(), creditedDate, completionResultFixture.xpEarned);
     ledger.set('progress', JSON.stringify(progress));
+    ledger.set('finishedDates', JSON.stringify([...finishedDates(), creditedDate]));
     return { ...completionResultFixture, sessionId, creditedDate, progress };
   }
 
@@ -319,6 +375,8 @@ export function createFakeServer({
         return scenario === 'challenges'
           ? challengePages[query.status as ChallengeStatus]
           : emptyChallengePageFixture;
+      case endpoints.getToday.id:
+        return todayOf();
       case endpoints.getProgress.id: {
         const tier = goals.get(player?.playerId ?? '');
         const progress =

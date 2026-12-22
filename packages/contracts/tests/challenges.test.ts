@@ -11,7 +11,7 @@ import { accepts, withValue, without } from './support.ts';
 // Challenges as Today's "Your turn" and Compete list them (CHL-01, CHL-03, ADR 0117), in the
 // states of spec §12.9's ChallengeCard.
 
-const { yourTurn, waitingForAnyone, won, expiredUnaccepted } = challengeFixtures;
+const { yourTurn, inProgress, waitingForAnyone, won, expiredUnaccepted } = challengeFixtures;
 
 describe('GET /challenges', () => {
   it('CHL-03: lists one status at a time, a page at a time, for a player session', () => {
@@ -45,6 +45,13 @@ describe('a challenge (§12.9 ChallengeCard)', () => {
   it('CHL-01: a finished one carries both scores, a waiting one only the player’s', () => {
     expect(accepts(challengeSchema, without(won, 'theirs'))).toBe(false);
     expect(accepts(challengeSchema, without(waitingForAnyone, 'mine'))).toBe(false);
+  });
+
+  it('CHL-03: one still to play carries the points to beat', () => {
+    for (const challenge of [yourTurn, inProgress]) {
+      expect(challenge.theirs.points, challenge.state).toBeGreaterThan(0);
+      expect(accepts(challengeSchema, without(challenge, 'theirs')), challenge.state).toBe(false);
+    }
   });
 
   it('a challenge waiting on this player, or finished, always has an opponent', () => {
