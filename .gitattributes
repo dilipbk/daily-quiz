@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Written by docs/design/checks/today/build-art.mjs
+apps/mobile/src/features/daily/scene/today-art.ts linguist-generated

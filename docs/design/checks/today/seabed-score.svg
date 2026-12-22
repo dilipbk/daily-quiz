@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <!-- Main, canvas 1797962159-60ac: the score card. The app writes the score, centred on 0 -1, and the eight dots, 10 apart from -15 11, before the rotation. Right: a disc of 3.8. Wrong: a ring of 2.8 with a line of 2 -->
+  <path d="M-16 -37h32a15 15 0 0 1 15 15v44a15 15 0 0 1 -15 15h-32a15 15 0 0 1 -15 -15v-44a15 15 0 0 1 15 -15Z" fill="#FFFFFF" transform="rotate(-8)"/>
+  <path d="M-16 -32h32a10 10 0 0 1 10 10v44a10 10 0 0 1 -10 10h-32a10 10 0 0 1 -10 -10v-44a10 10 0 0 1 10 -10Z" fill="#FFC1D3" transform="rotate(-8)"/>
+  <path d="M-26 22V22Q-26 32-16 32H16Q26 32 26 22V27Q26 32 16 32H-16Q-26 32-26 27Z" fill="#FF6A9E" transform="rotate(-8)"/>
+</svg>

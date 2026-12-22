@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">
+  <!-- Main, canvas 1797962159-60ac. Over octo-eyes and octo-pupils -->
+  <path d="M129 300C128 262 188 262 187 300L185 301Q158 292 131 301Z" fill="var(--today-octo, #FF6A9E)"/>
+  <path d="M132 301Q158 292 184 301" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M203 300C202 262 262 262 261 300L259 281.28Q232 272.28 205 281.28Z" fill="var(--today-octo, #FF6A9E)"/>
+  <path d="M206 281.28Q232 272.28 258 281.28" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M137 272Q152 266 169 271" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="5.5" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M221 252Q239 242 255 253" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="5.5" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M114 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z" fill="var(--today-octoShade, #CE2D6C)" fill-opacity="0.6"/>
+  <path d="M252 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z" fill="var(--today-octoShade, #CE2D6C)" fill-opacity="0.6"/>
+  <path d="M181 342Q196 352 209 339" fill="none" stroke="#17161C" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

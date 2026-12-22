@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 32 32">
+  <!-- Main, canvas 1797962159-60ac: the mark of Challenge a friend -->
+  <path d="M-3.5 12a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0Z" fill="#FFFFFF"/>
+  <path d="M0 12a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" fill="#17161C"/>
+  <path d="M12 6V18M6 12H18" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

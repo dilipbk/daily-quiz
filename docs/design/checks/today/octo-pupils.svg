@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">
+  <!-- Main, canvas 1797962159-60ac. Moves by up to 8 points as Octo looks around -->
+  <path d="M144 304a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z" fill="var(--today-octoIris, #0050C1)"/>
+  <path d="M149.5 304a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0 -23 0Z" fill="#17161C"/>
+  <path d="M149 311A14 14 0 0 0 173 311A17 17 0 0 1 149 311Z" fill="var(--today-octoIrisLight, #80B6FF)"/>
+  <path d="M161.5 296a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z" fill="#FFFFFF"/>
+  <path d="M152.5 310a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z" fill="#FFFFFF"/>
+  <path d="M212 304a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z" fill="var(--today-octoIris, #0050C1)"/>
+  <path d="M217.5 304a11.5 11.5 0 1 0 23 0a11.5 11.5 0 1 0 -23 0Z" fill="#17161C"/>
+  <path d="M217 311A14 14 0 0 0 241 311A17 17 0 0 1 217 311Z" fill="var(--today-octoIrisLight, #80B6FF)"/>
+  <path d="M229.5 296a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z" fill="#FFFFFF"/>
+  <path d="M220.5 310a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z" fill="#FFFFFF"/>
+</svg>

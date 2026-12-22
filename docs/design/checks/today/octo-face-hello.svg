@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">
+  <!-- Main, canvas 1797962159-60ac. Over octo-eyes and octo-pupils -->
+  <path d="M135 256Q151 244 169 252" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="5.5" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M221 252Q239 244 255 256" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="5.5" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M114 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z" fill="var(--today-octoShade, #CE2D6C)" fill-opacity="0.6"/>
+  <path d="M252 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z" fill="var(--today-octoShade, #CE2D6C)" fill-opacity="0.6"/>
+  <path d="M178 336Q195 341 212 336Q210 357 195 357Q180 357 178 336Z" fill="#17161C" stroke="#17161C" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M184.46 352Q195 344 205.54 352Q195 360 184.46 352Z" fill="#FF716A"/>
+</svg>

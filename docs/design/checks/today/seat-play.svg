@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 32 32">
+  <!-- Main, canvas 1797962159-60ac: the mark of a seabed object that starts a quiz -->
+  <path d="M-3.5 12a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0Z" fill="#FFFFFF"/>
+  <path d="M0 12a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" fill="#17161C"/>
+  <path d="M9 6.5L18.5 12L9 17.5Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+</svg>

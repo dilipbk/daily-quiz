@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -34 68 68">
+  <!-- Week, canvas 1797962159-60ac -->
+  <path d="M0-25L22-13V12L0 25L-22 12V-13Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0-25L22-13L0-1L-22-13Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0-1L22-13V12L0 25Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0-25L22-13V12L0 25L-22 12V-13Z" fill="#8C45F0"/>
+  <path d="M0-25L22-13L0-1L-22-13Z" fill="#BDA6FF"/>
+  <path d="M0-1L22-13V12L0 25Z" fill="#7422D3"/>
+  <path d="M-5 -13a5 2.8 0 1 0 10 0a5 2.8 0 1 0 -10 0Z" fill="#FFFFFF"/>
+  <path d="M-16.8 1a2.8 3.8 0 1 0 5.6 0a2.8 3.8 0 1 0 -5.6 0Z" fill="#FFFFFF"/>
+  <path d="M-10.8 12a2.8 3.8 0 1 0 5.6 0a2.8 3.8 0 1 0 -5.6 0Z" fill="#FFFFFF"/>
+  <path d="M8.2 6a2.8 3.8 0 1 0 5.6 0a2.8 3.8 0 1 0 -5.6 0Z" fill="#FFFFFF"/>
+</svg>
