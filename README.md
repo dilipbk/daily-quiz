@@ -105,13 +105,13 @@ The `apps/` folders arrive with the tickets shown. Apps depend on packages; pack
 
 ## CI
 
-Every pull request runs `pnpm verify` and checks its commit messages ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). The job is named `verify`, and the ruleset on `main` requires it: a failing typecheck, lint rule, format check or test blocks the merge.
+Every pull request runs `pnpm verify` and checks its commit messages ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). The job is named `verify`. CI is optional to merge ([ADR 0135](docs/adr/0135-ci-is-optional-to-merge.md)): `scripts/merge-pr.sh` warns about a check that isn't green, and still merges.
 
-A second job, `api-smoke`, runs the API smoke script (see [Run the API locally](#run-the-api-locally)) on every pull request and on `main`. It isn't a required check yet.
+A second job, `api-smoke`, runs the API smoke script (see [Run the API locally](#run-the-api-locally)) on every pull request and on `main`.
 
-`main` takes changes through pull requests only. A branch must be up to date with `main` before it merges, and `main` can't be force-pushed or deleted.
+`main` takes changes through pull requests only. `scripts/merge-pr.sh` refuses a branch that is behind `main`, and `main` can't be force-pushed or deleted.
 
-The ruleset is kept in [`.github/rulesets/main.json`](.github/rulesets/main.json). To apply it to a new repository, after the workflow has run once on a pull request:
+The ruleset is kept in [`.github/rulesets/main.json`](.github/rulesets/main.json). To apply it to a new repository:
 
 ```bash
 gh api -X POST "repos/{owner}/{repo}/rulesets" --input .github/rulesets/main.json

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# G2 (ENG-08, ADR 0101): the merge gate while `main` has no branch protection.
+# G2 (ENG-08, ADR 0101): the PM's merge command. CI is optional (ADR 0135).
 #
 # Usage: scripts/merge-pr.sh <pr-number> <reviewed-head-sha, full 40 characters> [--dry-run]
 #
 # Merges only when, read from GitHub at this moment: the pull request is open, not a draft and
-# based on main; its head is the reviewed SHA; it doesn't conflict; it is not behind main; and
-# `verify`, `api-smoke` and `adr-numbers` passed on that exact head (posted by GitHub Actions),
-# with no other check failed or still running. Then it runs one command:
+# based on main; its head is the reviewed SHA; it doesn't conflict; and it is not behind main.
+# It warns about every check on that head that failed, is still running or never ran.
+# Then it runs one command:
 #   gh pr merge <pr> --merge --match-head-commit <sha>
-# so GitHub itself refuses if the head moves in between. It has no way to skip a check.
+# so GitHub itself refuses if the head moves in between.
 set -euo pipefail
 
-readonly REQUIRED_CHECKS=(verify api-smoke adr-numbers)
-readonly ACTIONS_APP_ID=15368 # GitHub Actions, as in .github/rulesets/main.json
+readonly EXPECTED_CHECKS=(verify api-smoke adr-numbers)
+readonly ACTIONS_APP_ID=15368 # GitHub Actions
 readonly BASE=main
 
 usage() {
@@ -54,21 +54,21 @@ base_sha=$(jq -r '.base_commit.sha' <<<"$compare")
 [[ $behind =~ ^[0-9]+$ ]] || refuse "couldn't read how far $short is behind $BASE."
 [[ $base_sha =~ ^[0-9a-f]{40}$ ]] || refuse "couldn't read $BASE's head from the compare."
 [ "$behind" -eq 0 ] ||
-  refuse "$short is $behind commits behind $BASE. Run 'gh pr update-branch $pr', wait for CI, review what changed, then pass the new head."
+  refuse "$short is $behind commits behind $BASE. Run 'gh pr update-branch $pr', review what changed, then pass the new head."
 echo "Up to date with $BASE at ${base_sha:0:12}."
 
-# 3. Checks on this exact head. A required check counts only from GitHub Actions, and one that
-# never ran counts as a failure. A run from another app under a required name is judged with
+# 3. Checks on this exact head: warnings only. An expected check counts only from GitHub Actions,
+# and one that never ran is reported. A run from another app under an expected name is judged with
 # the other checks, so its failure isn't hidden. Commit statuses (the older API) count too.
 runs=$(gh api "repos/{owner}/{repo}/commits/$sha/check-runs?per_page=100")
 statuses=$(gh api "repos/{owner}/{repo}/commits/$sha/status")
 problems=$(jq -r --argjson app "$ACTIONS_APP_ID" --arg short "$short" '
-  ($ARGS.positional) as $required
+  ($ARGS.positional) as $expected
   | .check_runs as $all
   | if .total_count > ($all | length)
     then "\(.total_count) check runs on \($short), only \($all | length) read: check them by hand"
     else empty end,
-    ($required[] as $name
+    ($expected[] as $name
       | [$all[] | select(.name == $name and .app.id == $app)] as $mine
       | if ($mine | length) == 0 then "\($name): never ran on \($short)"
         else $mine[]
@@ -76,22 +76,23 @@ problems=$(jq -r --argjson app "$ACTIONS_APP_ID" --arg short "$short" '
             elif .conclusion != "success" then "\($name): concluded \(.conclusion)"
             else empty end
         end),
-    ($all[] | select((.name as $n | $required | index($n)) and .app.id == $app | not)
+    ($all[] | select((.name as $n | $expected | index($n)) and .app.id == $app | not)
       | (if .app.id == $app then .name else "\(.name) (\(.app.slug))" end) as $label
       | if .status != "completed" then "\($label): still \(.status)"
         elif (.conclusion | IN("success", "neutral", "skipped")) then empty
         else "\($label): concluded \(.conclusion)" end)
-  ' --args "${REQUIRED_CHECKS[@]}" <<<"$runs")
+  ' --args "${EXPECTED_CHECKS[@]}" <<<"$runs")
 problems+=$(jq -r '.statuses[] | select(.state != "success") | "\n\(.context) (status): \(.state)"' <<<"$statuses")
 problems=$(sed '/^$/d' <<<"$problems")
 if [ -n "$problems" ]; then
+  echo "WARNING: the checks on $short are not all green (optional, ADR 0135):" >&2
   echo "$problems" | sed 's/^/  /' >&2
-  refuse "the checks on $short are not all green."
+else
+  echo "Checks green on $short: ${EXPECTED_CHECKS[*]}."
 fi
-echo "Checks green on $short: ${REQUIRED_CHECKS[*]}."
 
 if [ "$mode" = --dry-run ]; then
-  echo "Dry run: every check passed; would run: gh pr merge $pr --merge --match-head-commit $sha"
+  echo "Dry run: would run: gh pr merge $pr --merge --match-head-commit $sha"
   exit 0
 fi
 
