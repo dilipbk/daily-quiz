@@ -18,7 +18,7 @@ function FrozenTag() {
  */
 export function StreakHeader() {
   const { date } = useLocalDay();
-  const progress = useOptimisticProgress();
+  const progress = useOptimisticProgress(date);
   if (!progress) return null;
   const { streak } = progress;
   const played = streak.lastCreditedDate === date;

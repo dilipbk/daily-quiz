@@ -8,9 +8,9 @@ import { goalTargets as targets, pickGoal, sendPendingGoal, usePendingGoal } fro
 import { GoalPicker } from './goal-picker';
 
 /** Today's XP against the daily goal, and the way to change it (XP-03, DS-04 board 6). */
-export function GoalCard() {
+export function GoalCard({ date }: { date: string }) {
   const { t } = useTranslation();
-  const data = useOptimisticProgress();
+  const data = useOptimisticProgress(date);
   const pending = usePendingGoal();
   const online = useOnline();
   const [picking, setPicking] = useState(false);

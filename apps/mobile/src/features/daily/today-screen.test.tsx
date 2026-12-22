@@ -23,6 +23,7 @@ import { goalStore, progressStore, queryClient } from '../../lib/api/query-clien
 import { storage } from '../../lib/storage';
 import { keepSession, keepSet } from '../sync/kept';
 import { keepRecord, type NewRecord } from '../sync/outbox';
+import { progressQuery } from '../sync/progress';
 import { saveProgress } from '../session/session-progress';
 import { showToast } from '../shell';
 import { setFontScale } from '../../set-font-scale';
@@ -456,6 +457,35 @@ describe('the daily goal (XP-03, DS-04 board 6)', () => {
     expect(
       screen.getByRole('button', { name: 'Daily goal. Goal met. 60 XP today. Goal: 50 XP.' }),
     ).toBeTruthy();
+  });
+
+  it('starts again at midnight with Today left open, and counts what the new day earns offline', async () => {
+    await openAt(new Date(2026, 11, 18, 23, 59, 30), false);
+    const { queryKey } = progressQuery();
+    await act(() => {
+      onlineManager.setOnline(false);
+      queryClient.setQueryData(queryKey, (progress) =>
+        progress ? { ...progress, xp: { total: 18, today: 18 } } : progress,
+      );
+    });
+    await wait(20);
+    expect(screen.getByText('18 of 50 XP today')).toBeTruthy();
+    await wait(60_000);
+    expect(screen.getByText('0 of 50 XP today')).toBeTruthy();
+    await act(() => {
+      keep({
+        sessionId: 'session-2026-12-19',
+        date: '2026-12-19',
+        creditedDate: '2026-12-19',
+        domain: 'geography',
+        marks: [true],
+        elapsedMs: 41_000,
+      });
+    });
+    expect(screen.getByText('24 of 50 XP today')).toBeTruthy();
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
   });
 
   it("shows today's XP against the goal, as the way to change it", async () => {

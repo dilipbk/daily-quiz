@@ -43,8 +43,8 @@ export function gameRules(): GameRules {
   }
 }
 
-/** The server's progress with the sessions it hasn't answered yet (STK-02, XP-04). */
-export function useOptimisticProgress(): Progress | undefined {
+/** The server's progress on the device's `date`, with the sessions it hasn't answered (STK-02, XP-04). */
+export function useOptimisticProgress(date: string): Progress | undefined {
   const { data } = useQuery(progressQuery());
   const unsent = useFinished().filter(({ sync }) => sync === 'waiting' || sync === 'failed');
   if (!data) return undefined;
@@ -52,5 +52,5 @@ export function useOptimisticProgress(): Progress | undefined {
     date: parseLocalDate(creditedDate),
     xp,
   }));
-  return optimisticProgress(data, pending, gameRules());
+  return optimisticProgress(data, pending, parseLocalDate(date), gameRules());
 }

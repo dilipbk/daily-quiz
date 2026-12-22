@@ -28,7 +28,7 @@ export function MoreForToday({
         {t('today.more')}
       </Text>
       <Daily5Card date={date} />
-      <GoalCard />
+      <GoalCard date={date} />
     </View>
   );
 }
