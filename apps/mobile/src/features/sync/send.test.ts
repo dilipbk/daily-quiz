@@ -111,8 +111,13 @@ function answerCompletions({ api }: Modules, launch: number, ...answers: Answer[
   }) as never);
 }
 
-const finish = ({ send }: Modules, date: string) => {
+const finish = (
+  { send }: Modules,
+  date: string,
+  source: 'global_daily' | 'daily_5' = 'global_daily',
+) => {
   send.enqueue({
+    source,
     sessionId: `session-${date}`,
     completion: completionFixture,
     date,
@@ -203,41 +208,45 @@ describe('sending the outbox (OFF-03)', () => {
     expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced' });
   });
 
-  it('syncs exactly once when the app is killed mid-send (OFF-03)', async () => {
-    // Before the kill the server credits it, and the answer never arrives.
-    let lost: () => void = () => undefined;
-    answerCompletions(first, 1, (sessionId) =>
-      credit(sessionId).then(
-        () =>
-          new Promise((_, reject) => {
-            lost = () => {
-              reject(new ApiError('network_error', 'network_error'));
-            };
-          }),
-      ),
-    );
-    finish(first, '2026-12-20');
-    await flush();
-    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'waiting', sending: true });
+  const sources = ['global_daily', 'daily_5'] as const;
+  it.each(sources)(
+    'syncs a %s exactly once when the app is killed mid-send (OFF-03)',
+    async (source) => {
+      // Before the kill the server credits it, and the answer never arrives.
+      let lost: () => void = () => undefined;
+      answerCompletions(first, 1, (sessionId) =>
+        credit(sessionId).then(
+          () =>
+            new Promise((_, reject) => {
+              lost = () => {
+                reject(new ApiError('network_error', 'network_error'));
+              };
+            }),
+        ),
+      );
+      finish(first, '2026-12-20', source);
+      await flush();
+      expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'waiting', sending: true });
 
-    const second = relaunch();
-    answerCompletions(second, 2, credit);
-    second.queries.cacheStore.set('playerId', 'player-1');
-    await act(() => second.send.syncOutbox());
+      const second = relaunch();
+      answerCompletions(second, 2, credit);
+      second.queries.cacheStore.set('playerId', 'player-1');
+      await act(() => second.send.syncOutbox());
 
-    expect(server.arrivals.map(({ launch }) => launch)).toEqual([1, 2]);
-    expect(new Set(server.arrivals.map(({ key }) => key)).size).toBe(1);
-    expect(new Set(server.arrivals.map(({ body }) => body)).size).toBe(1);
-    expect(server.credited.size).toBe(1);
-    // The relaunch has its own React, so it is read without a hook.
-    const synced = () => second.outbox.readRecords().map(({ result }) => result);
-    expect(synced()).toEqual([resultFor('session-2026-12-20')]);
-    // The killed launch's call ends with it, and changes nothing.
-    await act(() => {
-      lost();
-    });
-    expect(synced()).toEqual([resultFor('session-2026-12-20')]);
-  });
+      expect(server.arrivals.map(({ launch }) => launch)).toEqual([1, 2]);
+      expect(new Set(server.arrivals.map(({ key }) => key)).size).toBe(1);
+      expect(new Set(server.arrivals.map(({ body }) => body)).size).toBe(1);
+      expect(server.credited.size).toBe(1);
+      // The relaunch has its own React, so it is read without a hook.
+      const synced = () => second.outbox.readRecords().map(({ result }) => result);
+      expect(synced()).toEqual([resultFor('session-2026-12-20')]);
+      // The killed launch's call ends with it, and changes nothing.
+      await act(() => {
+        lost();
+      });
+      expect(synced()).toEqual([resultFor('session-2026-12-20')]);
+    },
+  );
 
   it('sends each record once when launch, reconnection and return to the app come together', async () => {
     answerCompletions(first, 1, credit);
@@ -266,54 +275,57 @@ describe('sending the outbox (OFF-03)', () => {
     expect((await stateOf(first, '2026-12-20'))?.sync).toBe('waiting');
   });
 
-  it('backs off after a failure, shows it failed after three, and Try now sends at once', async () => {
-    answerCompletions(
-      first,
-      1,
-      refuse('service_unavailable', 503),
-      refuse('timeout', 0),
-      refuse('invalid_response', 404),
-      credit,
-    );
-    // The jitter at its longest: 2 s, then 4 s.
-    jest.spyOn(Math, 'random').mockReturnValue(1);
-    finish(first, '2026-12-20');
-    await flush();
-    expect(server.arrivals).toHaveLength(1);
-    // A trigger before the backoff has passed sends nothing.
-    await act(() => jest.advanceTimersByTimeAsync(1999));
-    await act(() => sendModule.syncOutbox());
-    expect(server.arrivals).toHaveLength(1);
-    // The backoff's own timer sends again.
-    await act(() => jest.advanceTimersByTimeAsync(1));
-    expect(server.arrivals).toHaveLength(2);
-    expect((await stateOf(first, '2026-12-20'))?.sync).toBe('waiting');
-    await act(() => jest.advanceTimersByTimeAsync(3999));
-    expect(server.arrivals).toHaveLength(2);
-    await act(() => jest.advanceTimersByTimeAsync(1));
-    expect(server.arrivals).toHaveLength(3);
-    // A proxy's 404 is not the API's refusal: it is the third failure, not a refusal.
-    expect((await stateOf(first, '2026-12-20'))?.sync).toBe('failed');
-    expect(reported).not.toHaveBeenCalled();
+  it.each(sources)(
+    'backs off after a failure of a %s, shows it failed after three, and Try now sends at once',
+    async (source) => {
+      answerCompletions(
+        first,
+        1,
+        refuse('service_unavailable', 503),
+        refuse('timeout', 0),
+        refuse('invalid_response', 404),
+        credit,
+      );
+      // The jitter at its longest: 2 s, then 4 s.
+      jest.spyOn(Math, 'random').mockReturnValue(1);
+      finish(first, '2026-12-20', source);
+      await flush();
+      expect(server.arrivals).toHaveLength(1);
+      // A trigger before the backoff has passed sends nothing.
+      await act(() => jest.advanceTimersByTimeAsync(1999));
+      await act(() => sendModule.syncOutbox());
+      expect(server.arrivals).toHaveLength(1);
+      // The backoff's own timer sends again.
+      await act(() => jest.advanceTimersByTimeAsync(1));
+      expect(server.arrivals).toHaveLength(2);
+      expect((await stateOf(first, '2026-12-20'))?.sync).toBe('waiting');
+      await act(() => jest.advanceTimersByTimeAsync(3999));
+      expect(server.arrivals).toHaveLength(2);
+      await act(() => jest.advanceTimersByTimeAsync(1));
+      expect(server.arrivals).toHaveLength(3);
+      // A proxy's 404 is not the API's refusal: it is the third failure, not a refusal.
+      expect((await stateOf(first, '2026-12-20'))?.sync).toBe('failed');
+      expect(reported).not.toHaveBeenCalled();
 
-    let answer: () => void = () => undefined;
-    jest.spyOn(apiModule.api, 'call').mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          answer = () => {
-            resolve(credit('session-2026-12-20'));
-          };
-        }),
-    );
-    const sent = sendModule.retryNow();
-    await flush();
-    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'failed', sending: true });
-    await act(() => {
-      answer();
-      return sent;
-    });
-    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced', sending: false });
-  });
+      let answer: () => void = () => undefined;
+      jest.spyOn(apiModule.api, 'call').mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = () => {
+              resolve(credit('session-2026-12-20'));
+            };
+          }),
+      );
+      const sent = sendModule.retryNow();
+      await flush();
+      expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'failed', sending: true });
+      await act(() => {
+        answer();
+        return sent;
+      });
+      expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced', sending: false });
+    },
+  );
 
   it('waits as long as Retry-After says, whatever the device clock does', async () => {
     answerCompletions(first, 1, refuse('rate_limited', 429, 30), credit);

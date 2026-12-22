@@ -7,7 +7,7 @@ import { useMMKVString } from 'react-native-mmkv';
 import { api } from '../../lib/api';
 import { playerTypeStore } from '../../lib/api/query-client';
 import { deviceZone } from '../../lib/local-day';
-import { useFinished } from '../sync';
+import { creditsStreak, useFinished } from '../sync';
 
 /** The player's days played, yesterday's result and interests (ADR 0139). */
 export const todayQuery = () =>
@@ -32,7 +32,7 @@ export const todayQuery = () =>
  */
 export function usePlayerType(date: string): PlayerType | undefined {
   const { data } = useQuery(todayQuery());
-  const finished = useFinished();
+  const finished = useFinished().filter(creditsStreak);
   const [kept] = useMMKVString(date, playerTypeStore);
   let type = kept as PlayerType | undefined;
   if (!type && data) {

@@ -70,6 +70,13 @@ describe("the app's own streak and XP before the server's (STK-02, XP-04)", () =
     });
   });
 
+  it('counts a Daily 5 toward the goal, and leaves the streak alone (issue #219)', async () => {
+    keepRecord({ ...pending('2026-11-22', 20), source: 'daily_5' });
+    const shown = await optimistic();
+    expect(shown?.streak).toEqual(server.streak);
+    expect(shown?.xp.total).toBe(server.xp.total + 20);
+  });
+
   it('adds at most 100 XP to a local day while its sessions wait (XP-04)', async () => {
     keepRecord(pending('2026-11-21', 80));
     keepRecord(pending('2026-11-21', 81));

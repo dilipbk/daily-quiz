@@ -151,49 +151,78 @@ describe('playing the Daily 5 (D5-01)', () => {
     await wait(3000 + 300);
   };
 
-  it('plays the set its session carries, shows its result, and touches nothing of the daily', async () => {
+  it('plays the set its session carries, then sends it once: XP for the goal, no streak', async () => {
     await openDaily5();
     expect(
       screen.getByRole('header', {
         name: 'Question 1 of 5. Geography. Which is the largest ocean on Earth?',
       }),
     ).toBeTruthy();
+    const completions = requestsTo(endpoints.completeSession);
     for (const [at, answer] of answers.slice(0, 5).entries()) {
       await answer();
       await wait(750);
-      expect(progressStore.getAllKeys()).toEqual([]);
       await tap(at === 4 ? 'See results' : 'Next question');
       await wait(300);
     }
-    // Shown here and gone once it closes: nothing is kept or sent, so no streak or XP.
-    expect(screen.getByText('Daily 5')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Daily 5. 5 of 5. 100% correct.' })).toBeTruthy();
+    expect(screen.queryByText(/streak/i)).toBeNull();
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
     await wait(250);
+    // The Global Daily is untouched.
     expect(button("Play today's quiz")).toBeTruthy();
+    expect(screen.getByLabelText('Daily 5. Done for today. 5 of 5 correct.')).toBeTruthy();
+    // The fake server's figure for it: 10 for the quiz, 2 for each of its four right answers.
+    expect(screen.getByText('18 of 50 XP today')).toBeTruthy();
+    await act(() => send.syncOutbox());
+    expect(completions()).toHaveLength(1);
+    expect((await renderHook(() => useFinished())).result.current).toMatchObject([
+      { source: 'daily_5', sync: 'synced', xp: 30 },
+    ]);
     expect(progressStore.getAllKeys()).toEqual([]);
-    expect(outboxStore.getAllKeys()).toEqual([]);
-    expect((await renderHook(() => useFinished())).result.current).toEqual([]);
   });
 
-  it('says its answers aren’t saved when left midway, and keeps none', async () => {
+  it('counts toward the goal at once when finished offline (XP-04)', async () => {
+    await openDaily5();
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    for (const [at, answer] of answers.slice(0, 5).entries()) {
+      await answer();
+      await wait(750);
+      await tap(at === 4 ? 'See results' : 'Next question');
+      await wait(300);
+    }
+    await tap('Back to Today');
+    await wait(250);
+    // 10 for the quiz, 2 for each right answer and 10 for a perfect five.
+    expect(screen.getByText('30 of 50 XP today')).toBeTruthy();
+    await act(() => {
+      onlineManager.setOnline(true);
+      return send.syncOutbox();
+    });
+    await wait(20);
+    expect(screen.getByText('18 of 50 XP today')).toBeTruthy();
+  });
+
+  it('keeps its answers when left midway, and continues from there (FE-29, PLAY-07)', async () => {
     await openDaily5();
     await answers[0]?.();
     await wait(750);
     await tap('Leave quiz');
     expect(alert).toHaveBeenLastCalledWith(
       'Leave quiz?',
-      'Your answers won’t be saved.',
-      [
-        expect.objectContaining({ text: 'Keep playing' }),
-        expect.objectContaining({ text: 'Leave quiz', style: 'destructive' }),
-      ],
+      'Your answers are saved. You can continue this quiz until midnight.',
+      expect.anything(),
       expect.anything(),
     );
     await choose('Leave quiz');
     expect(screen).toHavePathname('/');
-    expect(progressStore.getAllKeys()).toEqual([]);
     expect(outboxStore.getAllKeys()).toEqual([]);
+    await tap(/^Continue Daily 5\. .*, question 2 of 5\.$/);
+    await wait(300);
+    expect(screen.getByText(/^You’ve answered question 1 of 5\./)).toBeTruthy();
   });
 });
 

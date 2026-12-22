@@ -142,18 +142,23 @@ function hashOf(value: unknown): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Progress with a Global Daily credited on a date: no grading, that is the API's (ADR 0130). */
+/** Progress with a session's XP credited on a date: no grading, that is the API's (ADR 0130). */
+const creditXp = (progress: Progress, date: string, xp: number): Progress => ({
+  ...progress,
+  asOfDate: date,
+  xp: {
+    total: progress.xp.total + xp,
+    today: (progress.asOfDate === date ? progress.xp.today : 0) + xp,
+  },
+});
+
+/** The same, with the date credited to the streak. */
 function credit(progress: Progress, date: string, xp: number): Progress {
   const { streak } = progress;
   // shortcut: each new day credited counts as the next in a row; grade gaps if a scenario needs them.
   const current = streak.lastCreditedDate === date ? streak.current : streak.current + 1;
   return {
-    ...progress,
-    asOfDate: date,
-    xp: {
-      total: progress.xp.total + xp,
-      today: (progress.asOfDate === date ? progress.xp.today : 0) + xp,
-    },
+    ...creditXp(progress, date, xp),
     streak: {
       ...streak,
       current,
@@ -243,8 +248,14 @@ export function createFakeServer({
 
   function progressOf(): Progress {
     const kept = ledger.get('progress');
-    if (kept !== undefined) return JSON.parse(kept) as Progress;
-    return fakePlayer.progress;
+    const asOfDate = dateBefore?.(0);
+    if (kept === undefined) {
+      const { progress } = fakePlayer;
+      return asOfDate === undefined ? progress : { ...progress, asOfDate };
+    }
+    const progress = JSON.parse(kept) as Progress;
+    if (asOfDate === undefined || asOfDate === progress.asOfDate) return progress;
+    return { ...progress, asOfDate, xp: { ...progress.xp, today: 0 } };
   }
 
   /** The dates of the Global Dailies finished here. */
@@ -289,7 +300,13 @@ export function createFakeServer({
 
   function resultOf(sessionId: string): CompletionResult {
     // DLY-06: only the Global Daily has a rank. Any id this fake did not make is taken as one.
-    if (sessionId.startsWith('session-daily5-')) return { ...daily5ResultFixture, sessionId };
+    if (sessionId.startsWith('session-daily5-')) {
+      // Issue #219: its XP counts toward the goal, and it leaves the streak alone.
+      const creditedDate = sessionId.slice('session-daily5-'.length);
+      const progress = creditXp(progressOf(), creditedDate, daily5ResultFixture.xpEarned);
+      ledger.set('progress', JSON.stringify(progress));
+      return { ...daily5ResultFixture, sessionId, creditedDate, progress };
+    }
     if (sessionId.startsWith('session-quiz-')) {
       // shortcut: a quiz gets the daily's eight-question result, unranked; add a quiz result fixture when a screen shows one.
       return { ...completionResultFixture, sessionId, percentile: null };
@@ -314,8 +331,9 @@ export function createFakeServer({
       }
       case 'daily_5': {
         const id = `session-daily5-${create.date}`;
-        if (scenario !== 'daily5Played') return { ...daily5SessionFixture, id, date: create.date };
-        const result = { ...daily5ResultFixture, sessionId: id, creditedDate: create.date };
+        const played = { ...daily5ResultFixture, sessionId: id, creditedDate: create.date };
+        const result = ledgerOf(id).result ?? (scenario === 'daily5Played' ? played : undefined);
+        if (!result) return { ...daily5SessionFixture, id, date: create.date };
         return { ...completedDaily5SessionFixture, id, date: create.date, result };
       }
       case 'quiz':

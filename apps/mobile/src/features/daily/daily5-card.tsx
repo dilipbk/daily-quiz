@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { Fan, minutesFor, ModuleCard } from '../../design-system/components';
-import { useProgress } from '../session';
+import { useFinished, useProgress } from '../session';
 import { daily5SessionQuery } from './queries';
 
 /**
@@ -17,12 +17,15 @@ export function Daily5Card({ date }: { date: string }) {
   const { theme } = useUnistyles();
   const { data } = useQuery(daily5SessionQuery(date));
   const left = useProgress(data?.id ?? '');
+  const finished = useFinished().find(({ sessionId }) => sessionId === data?.id);
   if (!data || left) return null;
   const domains = data.set.questions.map(({ domain }) => domain);
   const art = <Fan domains={domains} edge={theme.colors.surface} width={52} />;
-  if (data.result) {
-    const { correctCount, questionCount } = data.result.evaluation.score;
-    const score = t('today.daily5.score', { correct: correctCount, total: questionCount });
+  // Finished here, and perhaps not sent yet; or on any device, as the server says.
+  const correct =
+    finished?.marks.filter(Boolean).length ?? data.result?.evaluation.score.correctCount;
+  if (correct !== undefined) {
+    const score = t('today.daily5.score', { correct, total: domains.length });
     return (
       <ModuleCard
         title={t('today.daily5.title')}

@@ -196,7 +196,7 @@ export function DevScreen() {
       />
       {/* shortcut: the result's "Play again for practice" button replaces this link (DLY-03). */}
       {finished
-        .filter(({ date }) => date === deviceToday())
+        .filter(({ source, date }) => source === 'global_daily' && date === deviceToday())
         .map(({ sessionId, date }) => (
           <Action
             key={sessionId}

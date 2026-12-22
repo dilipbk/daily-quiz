@@ -14,16 +14,22 @@ interface ShownProgress {
   };
 }
 
+/** `streak: false` is a session that earns XP and leaves the streak alone. */
+interface PendingSession extends PendingXp {
+  readonly streak?: boolean;
+}
+
 /**
  * The server's progress with the sessions it hasn't answered yet: a day added for each day they
  * credit (STK-02), and their XP capped per local day (XP-04). The server's figures replace them.
  */
 export function optimisticProgress<P extends ShownProgress>(
   progress: P,
-  pending: readonly PendingXp[],
+  pending: readonly PendingSession[],
   rules: GameRules = DEFAULT_GAME_RULES,
 ): P {
-  const days = [...new Set(pending.map(({ date }) => date))].sort();
+  const crediting = pending.filter(({ streak }) => streak !== false);
+  const days = [...new Set(crediting.map(({ date }) => date))].sort();
   const streak = days.reduce((streak, date) => {
     const current = optimisticStreak(streak, date);
     const last = streak.lastCreditedDate;

@@ -29,8 +29,17 @@ interface PlayProps {
 function Play({ session, practiceOf, onLeave }: PlayProps) {
   if (session.source === 'global_daily')
     return <GlobalDaily session={session} practiceOf={practiceOf} onLeave={onLeave} />;
-  // shortcut: an unranked quiz is neither kept nor sent; keep it once the outbox takes every source.
-  return <Quiz session={session} set={session.set} onLeave={onLeave} />;
+  if (session.set.questions.length === 0) {
+    return (
+      <View style={styles.safe}>
+        <LoadError onRetry={onLeave} onClose={onLeave} />
+      </View>
+    );
+  }
+  if (session.source === 'daily_5')
+    return <Daily session={session} set={session.set} onLeave={onLeave} />;
+  // shortcut: a quiz is neither kept nor sent; keep it once the outbox takes every source.
+  return <Quiz set={session.set} onLeave={onLeave} />;
 }
 
 function GlobalDaily({
@@ -38,15 +47,7 @@ function GlobalDaily({
   practiceOf,
   onLeave,
 }: PlayProps & { session: GlobalDailySession }) {
-  const { t } = useTranslation();
   const query = useQuery(globalDailySetQuery(session));
-  const [saved] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
-  const [mountedAt] = useState(Date.now);
-  // Practice's result lives here, and is gone once it closes.
-  const [practiced, setPracticed] = useState<PracticeResult>();
-  // As the session starts: a change of setting mid-quiz waits for the next one.
-  const setting = useTimerSetting();
-  const [timer] = useState(saved?.timer ?? setting);
   // Held, as the session is, so a dropped cache doesn't restart the quiz.
   const [set, setSet] = useState(query.data);
   if (!set && query.data) setSet(query.data);
@@ -57,17 +58,7 @@ function GlobalDaily({
       </View>
     );
   }
-  const { questions } = set;
-  // A record that no longer fits the set starts the quiz again, and the first save replaces it.
-  const restored =
-    saved &&
-    saved.index < questions.length &&
-    regraded(questions, set.rules.tunables, saved.answers).length ===
-      saved.index + (saved.phase === 'explaining' ? 1 : 0)
-      ? saved
-      : undefined;
-  const [first] = questions;
-  if (!first) {
+  if (set.questions.length === 0) {
     return (
       <View style={styles.safe}>
         <LoadError
@@ -79,6 +70,33 @@ function GlobalDaily({
       </View>
     );
   }
+  return <Daily session={session} set={set} practiceOf={practiceOf} onLeave={onLeave} />;
+}
+
+/** Either daily set: its place is saved as it is played, and its completion sent once. */
+function Daily({
+  session,
+  set,
+  practiceOf,
+  onLeave,
+}: PlayProps & { session: Extract<Session, { date: string }>; set: QuestionSet }) {
+  const { t } = useTranslation();
+  const [saved] = useState(() => (practiceOf ? undefined : readProgress(session.id)));
+  const [mountedAt] = useState(Date.now);
+  // Practice's result lives here, and is gone once it closes.
+  const [practiced, setPracticed] = useState<PracticeResult>();
+  // As the session starts: a change of setting mid-quiz waits for the next one.
+  const setting = useTimerSetting();
+  const [timer] = useState(saved?.timer ?? setting);
+  const { questions } = set;
+  // A record that no longer fits the set starts the quiz again, and the first save replaces it.
+  const restored =
+    saved &&
+    saved.index < questions.length &&
+    regraded(questions, set.rules.tunables, saved.answers).length ===
+      saved.index + (saved.phase === 'explaining' ? 1 : 0)
+      ? saved
+      : undefined;
   if (practiced) return <ResultScreen daily={practiced} onLeave={onLeave} />;
   const startedAt = restored?.startedAt ?? mountedAt;
   const finish = (answers: readonly GivenAnswer[]) => {
@@ -91,15 +109,16 @@ function GlobalDaily({
     const { completion, creditedDate } = completionOf(answers, startedAt);
     enqueue({
       sessionId: session.id,
+      source: session.source,
       completion,
       date: session.date,
       creditedDate,
-      domain: first.domain,
+      domain: questions[0]?.domain ?? '',
       marks,
       elapsedMs,
       xp: sessionXp(
         {
-          source: 'global_daily',
+          source: session.source,
           mode: 'standard',
           correctAnswers: marks.filter(Boolean).length,
           totalQuestions: answers.length,
@@ -113,7 +132,7 @@ function GlobalDaily({
   const closed = () => deviceToday() !== session.date;
   return (
     <QuestionScreen
-      title={t('session.intro.title')}
+      title={t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title')}
       questions={questions}
       tunables={set.rules.tunables}
       scoring={set.rules.scoring}
@@ -150,30 +169,15 @@ function GlobalDaily({
   );
 }
 
-function Quiz({
-  session,
-  set,
-  onLeave,
-}: {
-  session: Session;
-  set: QuestionSet;
-  onLeave: () => void;
-}) {
+function Quiz({ set, onLeave }: { set: QuestionSet; onLeave: () => void }) {
   const { t } = useTranslation();
   // As the session starts: a change of setting mid-quiz waits for the next one.
   const setting = useTimerSetting();
   const [timer] = useState(setting);
   // Its result lives here, as practice's does, and is gone once it closes.
   const [result, setResult] = useState<PracticeResult>();
-  const title = t(session.source === 'daily_5' ? 'today.daily5.title' : 'session.intro.title');
+  const title = t('session.intro.title');
   if (result) return <ResultScreen daily={result} kind={title} onLeave={onLeave} />;
-  if (set.questions.length === 0) {
-    return (
-      <View style={styles.safe}>
-        <LoadError onRetry={onLeave} onClose={onLeave} />
-      </View>
-    );
-  }
   return (
     <QuestionScreen
       title={title}
@@ -207,8 +211,14 @@ export function PlayScreen({ sessionId, replay = false }: { sessionId: string; r
     router.dismissTo('/');
   };
   // Held, so the replay's own finish can't turn it into the kept result.
-  const [practiceOf] = useState(replay ? finished : undefined);
-  if (finished && !practiceOf) return <ResultScreen daily={finished} onLeave={leave} />;
+  const [practiceOf] = useState(
+    // shortcut: only the Global Daily is replayed; the Daily 5's replay comes with FE-12.
+    replay && finished?.source === 'global_daily' ? finished : undefined,
+  );
+  if (finished && !practiceOf) {
+    const kind = finished.source === 'daily_5' ? t('today.daily5.title') : undefined;
+    return <ResultScreen daily={finished} kind={kind} onLeave={leave} />;
+  }
   // A replay of a daily not finished here must not play, and save, the daily itself.
   if (session && (practiceOf || !replay))
     return <Play session={session} practiceOf={practiceOf} onLeave={leave} />;

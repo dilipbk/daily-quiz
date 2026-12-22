@@ -21,8 +21,9 @@ const answer = (today: Today) => {
   queryClient.setQueryData(['today'], today);
 };
 /** A Global Daily finished on this device, not sent yet. */
-const finishDaily = (date: string) =>
+const finishDaily = (date: string, source: 'global_daily' | 'daily_5' = 'global_daily') =>
   keepRecord({
+    source,
     sessionId: `session-${date}`,
     idempotencyKey: `key-${date}`,
     completion: completionFixture,
@@ -73,6 +74,12 @@ describe('the player type on this device (ADR 0136)', () => {
     answer(todayFixtures.firstDay);
     finishDaily('2026-11-21');
     expect(await typeOn('2026-11-22')).toBe('building');
+  });
+
+  it('counts no day for a Daily 5, which leaves the streak alone', async () => {
+    answer(todayFixtures.firstDay);
+    finishDaily('2026-11-21', 'daily_5');
+    expect(await typeOn('2026-11-22')).toBe('first_day');
   });
 
   it('goes with the player it was worked out for', async () => {

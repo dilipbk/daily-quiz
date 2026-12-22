@@ -1,17 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GoalRing, ModuleCard } from '../../design-system/components';
 import { useOnline } from '../../lib/api/online';
-import { progressQuery } from '../session';
+import { useOptimisticProgress } from '../sync';
 import { goalTargets as targets, pickGoal, sendPendingGoal, usePendingGoal } from './goal';
 import { GoalPicker } from './goal-picker';
 
 /** Today's XP against the daily goal, and the way to change it (XP-03, DS-04 board 6). */
 export function GoalCard() {
   const { t } = useTranslation();
-  const { data } = useQuery(progressQuery());
+  const data = useOptimisticProgress();
   const pending = usePendingGoal();
   const online = useOnline();
   const [picking, setPicking] = useState(false);

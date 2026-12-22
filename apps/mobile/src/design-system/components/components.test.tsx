@@ -421,7 +421,7 @@ describe('Toast (DS-03 13.4)', () => {
     const toast = <Toast message="Saved" icon="check" onDismiss={() => undefined} />;
     const bottom = () => {
       const bar = screen.root;
-      return bar && styleOf(bar)['bottom'];
+      return bar && styleOf(bar).bottom;
     };
     const view = await render(toast);
     expect(bottom()).toBe(8);

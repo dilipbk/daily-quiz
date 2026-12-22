@@ -30,6 +30,8 @@ const envelopeSchema = z.object({
 });
 
 const shownSchema = z.object({
+  /** Missing from records kept before the Daily 5 was sent: only Global Dailies were kept then. */
+  source: z.enum(['global_daily', 'daily_5']).default('global_daily'),
   date: localDateSchema,
   /** The device's date at the finish: the day the streak counts (STK-03). */
   creditedDate: localDateSchema,
@@ -44,12 +46,12 @@ const shownSchema = z.object({
 
 type Envelope = z.infer<typeof envelopeSchema>;
 type Shown = z.infer<typeof shownSchema>;
-export type NewRecord = Omit<Envelope, 'result' | 'refusal'> & Shown;
+export type NewRecord = Omit<Envelope, 'result' | 'refusal'> & z.input<typeof shownSchema>;
 
 /** Waiting to be sent; sent and answered; refused for good; or failed 3 times in this launch. */
 export type SyncState = 'waiting' | 'failed' | 'refused' | 'synced';
 
-/** A finished Global Daily, as Today, the header and the result draw it. */
+/** A finished Global Daily or Daily 5, as Today, the header and the result draw it. */
 export type FinishedDaily = Shown & {
   readonly sessionId: string;
   readonly sync: SyncState;
@@ -57,6 +59,10 @@ export type FinishedDaily = Shown & {
   readonly sending: boolean;
   readonly result: CompletionResult | undefined;
 };
+
+/** Whether it adds a day to the streak: a Daily 5 only counts toward the goal (issue #219). */
+export const creditsStreak = ({ source }: Pick<FinishedDaily, 'source'>) =>
+  source === 'global_daily';
 
 /** The failed sends after which a record shows "Couldn't sync yet" (DS-04 §4.3). */
 const failuresShown = 3;

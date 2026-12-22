@@ -181,7 +181,7 @@ export function TodayScreen() {
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
   const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
-  const daily = finished.find((kept) => kept.date === date);
+  const daily = finished.find((kept) => kept.source === 'global_daily' && kept.date === date);
   const shownId = daily?.sessionId;
   const leave = useCallback(() => {
     if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));

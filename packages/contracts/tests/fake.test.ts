@@ -495,6 +495,59 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     expect(new Set(arrivals.map(({ bodyHash }) => bodyHash)).size).toBe(1);
   });
 
+  it('D5-01: credits a Daily 5 once, to the XP and not to the streak', () => {
+    const { server, token } = signedIn('newPlayer');
+    complete(server, token, 'key-1');
+    const progress = () =>
+      getProgress.success.body.parse(
+        answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
+      );
+    const before = progress();
+    const params = { sessionId: 'session-daily5-2026-12-20' };
+    const send = (idempotencyKey: string) =>
+      completeSession.success.body.parse(
+        answered(
+          server.handle(completeSession, { token, params, body: completion, idempotencyKey }),
+        ).body,
+      );
+    const result = send('key-2');
+    expect(send('key-3')).toEqual(result);
+    expect(result).toMatchObject({ creditedDate: '2026-12-20', percentile: null });
+    expect(progress()).toEqual(result.progress);
+    expect(result.progress.streak).toEqual(before.streak);
+    expect(result.progress.xp.today).toBe(before.xp.today + result.xpEarned);
+    const session = answered(
+      server.handle(createSession, { token, body: { source: 'daily_5', date: '2026-12-20' } }),
+    ).body;
+    expect(session).toMatchObject({ status: 'completed', result });
+  });
+
+  it('XP-03: answers progress as of the date it is given, and a new day starts at 0 XP', () => {
+    const ledger = memory();
+    const on = (today: string) => {
+      const dateBefore = (days: number) => addDays(parseLocalDate(today), -days);
+      const server = createFakeServer({ ledger, dateBefore });
+      const guest = authGuest.success.body.parse(
+        answered(server.handle(authGuest, { body: guestRequestFixture })).body,
+      );
+      const { token } = guest.session;
+      const progress = () =>
+        getProgress.success.body.parse(
+          answered(server.handle(getProgress, { token, query: progressQueryFixture })).body,
+        );
+      return { server, token, progress };
+    };
+    const first = on('2026-12-20');
+    expect(first.progress()).toMatchObject({ asOfDate: '2026-12-20', xp: { total: 0, today: 0 } });
+    complete(first.server, first.token, 'key-1');
+    const { xp } = first.progress();
+    expect(xp.today).toBeGreaterThan(0);
+    expect(on('2026-12-21').progress()).toMatchObject({
+      asOfDate: '2026-12-21',
+      xp: { total: xp.total, today: 0 },
+    });
+  });
+
   it('refuses the same key with another body: idempotency_key_reused', () => {
     const { server, token } = signedIn('newPlayer');
     complete(server, token, 'key-1');
