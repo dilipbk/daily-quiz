@@ -201,7 +201,7 @@ function InProgress(props: {
       })}
       lead={
         <>
-          <StatusTag label={t('today.daily.progress.tag')} color={onFill} />
+          <StatusTag label={t('today.inProgress')} color={onFill} />
           <Text variant="title1" color={onFill}>
             {t('today.daily.progress.title', { at, total })}
           </Text>

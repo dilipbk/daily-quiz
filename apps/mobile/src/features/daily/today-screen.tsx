@@ -23,6 +23,7 @@ import {
   dropProgressBefore,
   globalDailySessionQuery,
   globalDailySetQuery,
+  placeOf,
   progressQuery,
   regraded,
   useFinished,
@@ -32,10 +33,15 @@ import {
 } from '../session';
 import { OfflineNotice, ToastHost, useHeaderDivider } from '../shell';
 import { MoreForToday } from './more-for-today';
+import { useOpenSessions } from './open-sessions';
+import { PickUp } from './pick-up';
+import { primaryOf } from './primary';
+import { challengesQuery } from './queries';
 import { useTodayDate } from './today-header';
 import { UsernameCard } from './username-card';
 import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
+import { YourTurn } from './your-turn';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
 function useLeave(onLeave: () => void) {
@@ -110,8 +116,7 @@ function Available({ session, set }: { session: GlobalDailySession; set: Questio
       <DailyCard
         state="progress"
         domain={questions[0]?.domain ?? ''}
-        // Once answered, the open question is done: the next one is the place.
-        at={Math.min(progress.index + (progress.phase === 'explaining' ? 2 : 1), questions.length)}
+        at={placeOf(progress, questions.length)}
         total={questions.length}
         marks={regraded(questions, rules.tunables, progress.answers).map(
           ({ grade }) => grade.status === 'correct',
@@ -211,6 +216,15 @@ export function TodayScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const onScroll = useHeaderDivider();
+  const challenges = useQuery(challengesQuery('to_play')).data?.items ?? [];
+  // shortcut: a challenge's session is told by its quiz until a challenge names its session.
+  const isChallenge = (quizId?: string) =>
+    challenges.some(({ state, quiz }) => state === 'in_progress' && quiz.id === quizId);
+  const sessions = useOpenSessions();
+  const continuing = sessions.filter(({ quizId }) => !isChallenge(quizId));
+  // Offline, "Your turn" hides (DS-04 decision 10).
+  const turn = online ? challenges : [];
+  const primary = primaryOf({ daily: !daily, turn: turn.length, continuing: continuing.length });
   // The skeleton's stage while the daily loads, then nothing.
   const slow =
     !daily && load.stage !== 'failed' && !(session && setQuery.data) ? load.stage : undefined;
@@ -242,6 +256,9 @@ export function TodayScreen() {
       >
         <OfflineNotice />
         {dateLine && <Text variant="headline">{dateLine}</Text>}
+        {!slow && (
+          <YourTurn challenges={turn} sessions={sessions} holdsPrimary={primary === 'turn'} />
+        )}
         {card}
         {!slow && (
           <>
@@ -251,6 +268,7 @@ export function TodayScreen() {
               }}
             />
             <MoreForToday date={date} headingRef={moreRef} />
+            <PickUp sessions={continuing} holdsPrimary={primary === 'continue'} />
           </>
         )}
       </ScrollView>

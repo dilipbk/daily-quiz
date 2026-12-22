@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useChromeSize, useLargeText } from '../use-large-text';
+import { Button } from './button';
 import { Icon } from './icon';
 import { StatusTag } from './status-tag';
 import { Tappable } from './tappable';
@@ -19,6 +20,11 @@ export interface ModuleCardProps {
   tag?: string;
   /** Leave out for a card that only tells. */
   onPress?: () => void;
+  /**
+   * The action's words when the card holds Today's one primary (DS-04 4.1): its words become one
+   * item, then Button primary L. At the largest text the button sits directly under the title.
+   */
+  primary?: string;
 }
 
 function Trailing({ kind }: { kind: NonNullable<ModuleCardProps['trailing']> }) {
@@ -33,31 +39,73 @@ function Trailing({ kind }: { kind: NonNullable<ModuleCardProps['trailing']> }) 
 }
 
 /** One of Today's modules (DS-04 `moduleCard`): art, title and meta, and one action. */
-export function ModuleCard({ title, meta, label, art, trailing, tag, onPress }: ModuleCardProps) {
+export function ModuleCard({
+  title,
+  meta,
+  label,
+  art,
+  trailing,
+  tag,
+  onPress,
+  primary,
+}: ModuleCardProps) {
   const { colors } = useUnistyles().theme;
   const large = useLargeText();
-  const body = (
-    <>
-      {art !== undefined && !large && (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.art}
-        >
-          {art}
+  const metaText = (
+    <Text variant="callout" color={colors.textSecondary} style={styles.meta}>
+      {meta}
+    </Text>
+  );
+  const artView = art !== undefined && !large && (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.art}
+    >
+      {art}
+    </View>
+  );
+  const words = (
+    <View style={styles.words}>
+      {tag !== undefined && (
+        <View style={styles.tag}>
+          <StatusTag label={tag} />
         </View>
       )}
-      <View style={styles.words}>
-        {tag !== undefined && (
-          <View style={styles.tag}>
-            <StatusTag label={tag} />
+      <Text variant="headline">{title}</Text>
+      {metaText}
+    </View>
+  );
+  if (primary !== undefined && onPress) {
+    const button = (
+      <Button label={primary} icon="play" variant="primary" size="L" onPress={onPress} />
+    );
+    if (large)
+      return (
+        <View style={[styles.card, styles.section]}>
+          <View accessible accessibilityLabel={label}>
+            <Text variant="headline">{title}</Text>
           </View>
-        )}
-        <Text variant="headline">{title}</Text>
-        <Text variant="callout" color={colors.textSecondary} style={styles.meta}>
-          {meta}
-        </Text>
+          {button}
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {metaText}
+          </View>
+        </View>
+      );
+    return (
+      <View style={[styles.card, styles.section]}>
+        <View accessible accessibilityLabel={label} style={styles.row}>
+          {artView}
+          {words}
+        </View>
+        {button}
       </View>
+    );
+  }
+  const body = (
+    <>
+      {artView}
+      {words}
       {trailing && <Trailing kind={trailing} />}
     </>
   );
@@ -87,6 +135,8 @@ const styles = StyleSheet.create((theme, rt) => ({
     borderWidth: theme.highContrast ? 2 : 0,
     borderColor: theme.colors.border,
   },
+  section: { flexDirection: 'column', alignItems: 'stretch', gap: theme.space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.lg },
   art: { width: 56, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, minWidth: 0, gap: theme.space.xs },
   tag: { flexDirection: 'row' },

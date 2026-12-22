@@ -70,6 +70,16 @@ describe('saved progress (§10.6, ADR 0129)', () => {
     expect(dropProgressBefore('2026-12-20')).toEqual([]);
   });
 
+  it('keeps quizzes and challenges past midnight, and says only of a Global Daily (PLAY-07)', () => {
+    saveProgress({ ...progress('2026-12-19', 'quiz'), source: 'quiz' });
+    saveProgress({ ...progress('2026-12-19', 'challenge'), source: 'challenge' });
+    saveProgress({ ...progress('2026-12-19', 'daily5'), source: 'daily_5' });
+    expect(dropProgressBefore('2026-12-20')).toEqual([]);
+    saveProgress({ ...progress('2026-12-19'), source: 'global_daily' });
+    expect(dropProgressBefore('2026-12-20')).toEqual(['2026-12-19']);
+    expect(progressStore.getAllKeys().sort()).toEqual(['challenge', 'quiz']);
+  });
+
   it('is cleared with the rest of the player data', () => {
     saveProgress(progress());
     clearPlayerData();

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { Fan, minutesFor, ModuleCard } from '../../design-system/components';
+import { useProgress } from '../session';
 import { daily5SessionQuery } from './queries';
 
 /**
@@ -15,7 +16,8 @@ export function Daily5Card({ date }: { date: string }) {
   const router = useRouter();
   const { theme } = useUnistyles();
   const { data } = useQuery(daily5SessionQuery(date));
-  if (!data) return null;
+  const left = useProgress(data?.id ?? '');
+  if (!data || left) return null;
   const domains = data.set.questions.map(({ domain }) => domain);
   const art = <Fan domains={domains} edge={theme.colors.surface} width={52} />;
   if (data.result) {
