@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import tokens from '../../../docs/design/tokens.json';
-import { colorKey, themeNames, themes } from './index.ts';
+import { colorKey, primitiveColor, themeNames, themes } from './index.ts';
 
 const hex = /^#[0-9A-F]{6}$/;
 const domains = Object.keys(tokens.category);
@@ -22,16 +22,20 @@ describe('themes built from DS-03 tokens (ADR 0118)', () => {
     const all = [
       ...Object.values(theme.colors),
       ...Object.values(theme.category).flatMap((c) => Object.values(c)),
+      ...Object.values(theme.today).flatMap((c) => Object.values(c)),
     ];
-    expect(all).toHaveLength(Object.keys(tokens.semantic[name]).length);
+    const octoShades = domains.length * Object.keys(tokens.octo['rose.500']).length;
+    expect(all).toHaveLength(Object.keys(tokens.semantic[name]).length + octoShades);
     for (const value of all) expect(value).toMatch(hex);
   });
 
   // A component token or a contrast pair names a semantic token; `<domain>` stands for each category.
   const lookup = (theme: (typeof themes)['light'], ref: string): string | undefined => {
-    const [, domain, part] = /^category\.(\w+)\.(\w+)$/.exec(ref) ?? [];
-    if (domain && part)
-      return (theme.category as Record<string, Record<string, string>>)[domain]?.[part];
+    const [, group, domain, part] = /^(category|today)\.(\w+)\.(\w+)$/.exec(ref) ?? [];
+    if (domain && part) {
+      const groups: Record<string, Record<string, string>> = theme[group as 'category' | 'today'];
+      return groups[domain]?.[part];
+    }
     return (theme.colors as Record<string, string>)[colorKey(ref)];
   };
   const refs = [
@@ -53,6 +57,19 @@ describe('themes built from DS-03 tokens (ADR 0118)', () => {
     for (const ref of refs) expect(lookup(themes[name], ref), ref).toMatch(hex);
   });
 
+  it("gives Today the first subject's colours and Octo's shading (ADR 0137)", () => {
+    expect(themes.light.today.science).toMatchObject({
+      sky: '#F7CE3B',
+      sea: '#003B99',
+      octo: '#FF6A9E',
+      octoShade: '#CE2D6C',
+      octoBackUnder: '#EA729E',
+    });
+    expect(themes.dark.today.words.octo).toBe('#CAA1FF');
+    expect(primitiveColor('cobalt.600')).toBe('#0068EF');
+    expect(() => primitiveColor('cobalt.650')).toThrow('names no primitive');
+  });
+
   it('maps each type token to the embedded family of its weight', () => {
     expect(themes.light.type.title1).toEqual({
       fontFamily: 'Figtree-ExtraBold',
@@ -70,5 +87,7 @@ describe('themes built from DS-03 tokens (ADR 0118)', () => {
     expect(themes.dark.radius.md).toBe(12);
     expect(themes.dark.size.targetAndroid).toBe(48);
     expect(themes.dark.motion.base.ms).toBe(250);
+    expect(themes.dark.motion.idle.ms).toBe(4000);
+    expect(themes.dark.motion.stagger.ms).toBe(60);
   });
 });

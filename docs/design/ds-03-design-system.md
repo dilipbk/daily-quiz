@@ -167,7 +167,7 @@ So a category fill and a state differ in lightness before they differ in hue, wh
 
 A status colour has four parts. The bare name (`success`) is the step for text and icons on the ground. `.fill` is the field, `.onFill` the ink on that field, `.tint` the pale wash. `streak` is an icon colour only.
 
-**Today's scene (ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. The `Colours` board of the canvas "Octoday home, from zero" lists them for all 11 subjects and four themes, and is the source until `tokens.json` has them. A bright sea is one whose category fill takes dark ink. `tokens.json` gets them in the ticket that builds Today.
+**Today's scene (ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. `tokens.json` has them for all 11 subjects and four themes, as `today.<domain>.<part>`; they come from the `Colours` board of the canvas "Octoday home, from zero". A bright sea is one whose category fill takes dark ink. Octo's shading is worked out from `today.octo` in the same file, under `octo`: five steps of existing ramps and six mixes.
 
 | Token | Where the value comes from | Why it is needed |
 |---|---|---|

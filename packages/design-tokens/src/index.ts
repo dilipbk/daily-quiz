@@ -9,10 +9,19 @@ type Camel<S extends string> = S extends `${infer Head}.${infer Tail}`
   ? `${Head}${Capitalize<Camel<Tail>>}`
   : S;
 type SemanticKey = keyof typeof tokens.semantic.light;
-type ColorKey = Camel<Exclude<SemanticKey, `category.${string}`>>;
+type ColorKey = Camel<Exclude<SemanticKey, `category.${string}` | `today.${string}`>>;
 type CategoryName = keyof typeof tokens.category;
 type CategoryPart = 'fill' | 'onFill' | 'ink' | 'tint';
+type TodayPart = SemanticKey extends infer Key
+  ? Key extends `today.science.${infer Part}`
+    ? Part
+    : never
+  : never;
+type OctoShade = `octo${Capitalize<keyof (typeof tokens.octo)['rose.500']>}`;
 type TypeName = keyof typeof tokens.type.scale;
+
+/** Today's colours for one subject: the ten `today` tokens, and Octo's shading (ADR 0137). */
+export type TodayColors = Record<TodayPart | OctoShade, string>;
 
 /** `text.primary` is `theme.colors.textPrimary`. */
 export const colorKey = (token: string) =>
@@ -25,6 +34,20 @@ function hex(reference: string): string {
   const value = hue && step ? primitives[hue]?.[step] : undefined;
   if (!value) throw new Error(`tokens.json: ${reference} names no primitive`);
   return value;
+}
+
+/** `cobalt.600`, as the drawings of Today name it. */
+export const primitiveColor = (name: string) => hex(`{${name}}`);
+
+/** Octo's shading for its colour, a reference such as `{rose.500}`; six of the shades are mixes. */
+function octoShades(reference: string) {
+  const shades = Object.entries(tokens.octo[reference.slice(1, -1) as keyof typeof tokens.octo]);
+  return Object.fromEntries(
+    shades.map(([shade, value]) => [
+      colorKey(`octo.${shade}`),
+      value.startsWith('#') ? value : hex(value),
+    ]),
+  );
 }
 
 // One embedded font file per weight, named the same on every platform, so no style sets fontWeight.
@@ -74,14 +97,18 @@ const { cutPaper, cutPaperM, cutPaperS, sm, md, lg, xl, pill } = tokens.radius;
 function buildTheme(name: ThemeName) {
   const colors: Record<string, string> = {};
   const category: Record<string, Record<string, string>> = {};
+  const today: Record<string, Record<string, string>> = {};
   for (const [token, reference] of Object.entries(tokens.semantic[name])) {
-    const [, domain, part] = /^category\.(\w+)\.(\w+)$/.exec(token) ?? [];
-    if (domain && part) (category[domain] ??= {})[part] = hex(reference);
+    const [, group, domain, part] = /^(category|today)\.(\w+)\.(\w+)$/.exec(token) ?? [];
+    if (domain && part)
+      ((group === 'today' ? today : category)[domain] ??= {})[part] = hex(reference);
     else colors[colorKey(token)] = hex(reference);
+    if (domain && part === 'octo') Object.assign(today[domain] ?? {}, octoShades(reference));
   }
   return {
     colors: colors as Record<ColorKey, string>,
     category: category as Record<CategoryName, Record<CategoryPart, string>>,
+    today: today as Record<CategoryName, TodayColors>,
     type,
     space: tokens.space,
     radius: { sm, md, lg, xl, pill },
