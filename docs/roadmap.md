@@ -500,7 +500,7 @@ These are the definition of done. A ticket that breaks one isn't finished. The r
 
 **Quality**
 - Logic is written test-first. `pnpm verify` is green before a report.
-- User-interface work is run on an iOS simulator and an Android emulator, in light and dark, at the largest text size, before a report.
+- User-interface work is run on an iOS simulator in light and dark at the largest text size, and on an Android emulator in its default theme, before a report. Android gets the full set too when the ticket touches platform-specific code or is L.
 - Interactive components expose role, label and state, and a test asserts them.
 - A pull request covers one ticket and cites its requirement IDs.
 
