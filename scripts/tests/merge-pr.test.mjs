@@ -1,4 +1,4 @@
-// G2 (ENG-08, ADR 0101): scripts/merge-pr.sh, the merge gate while `main` is unprotected.
+// G2 (ENG-08, ADR 0101): scripts/merge-pr.sh, the PM's merge command.
 // Each test runs the real script against a fake `gh` (fixtures/gh) that answers from JSON
 // and logs every call, so a refusal is proven by the absence of a `pr merge` call.
 import assert from 'node:assert/strict';
@@ -72,6 +72,14 @@ function refuses(result, reason) {
   assert.deepEqual(result.merges, [], 'a refusal must never call gh pr merge');
 }
 
+function warns(result, reason) {
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /WARNING: the checks on aaaaaaaaaaaa are not all green/);
+  assert.match(result.stderr, reason);
+  assert.doesNotMatch(result.stdout, /Checks green/);
+  assert.equal(result.merges.length, 1);
+}
+
 describe('merge-pr.sh merges', () => {
   test('an open, up-to-date, green pull request at the reviewed head, with exactly one call', () => {
     const result = mergePr(['42', SHA]);
@@ -90,18 +98,94 @@ describe('merge-pr.sh merges', () => {
     assert.equal(mergePr(['42', SHA], answers).status, 0);
   });
 
-  test('skipped and neutral checks beside the required ones do not block', () => {
+  test('skipped and neutral checks do not warn', () => {
     const answers = good();
     answers.checks.check_runs.push(run('optional', 'skipped'), run('info', 'neutral'));
-    assert.equal(mergePr(['42', SHA], answers).status, 0);
+    const result = mergePr(['42', SHA], answers);
+    assert.equal(result.status, 0);
+    assert.doesNotMatch(result.stderr, /WARNING/);
   });
 
   test('--dry-run says it would merge and does not', () => {
     const result = mergePr(['42', SHA, '--dry-run']);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Dry run: every check passed; would run: gh pr merge 42 --merge/);
+    assert.match(result.stdout, /Dry run: would run: gh pr merge 42 --merge/);
     assert.deepEqual(result.merges, []);
   });
+});
+
+describe('merge-pr.sh warns and still merges (ADR 0135)', () => {
+  for (const name of ['verify', 'api-smoke', 'adr-numbers']) {
+    test(`an expected check, ${name}, that never ran on this head`, () => {
+      const answers = good();
+      answers.checks.check_runs = answers.checks.check_runs.filter((r) => r.name !== name);
+      warns(mergePr(['42', SHA], answers), new RegExp(`${name}: never ran on aaaaaaaaaaaa`));
+    });
+
+    test(`an expected check, ${name}, that failed`, () => {
+      const answers = good();
+      answers.checks.check_runs = answers.checks.check_runs.map((r) =>
+        r.name === name ? run(name, 'failure') : r,
+      );
+      warns(mergePr(['42', SHA], answers), new RegExp(`${name}: concluded failure`));
+    });
+  }
+
+  test('an expected check still running', () => {
+    const answers = good();
+    answers.checks.check_runs = answers.checks.check_runs.map((r) =>
+      r.name === 'verify' ? run('verify', null) : r,
+    );
+    warns(mergePr(['42', SHA], answers), /verify: still in_progress/);
+  });
+
+  test('an expected check named the same but posted by another app', () => {
+    const answers = good();
+    answers.checks.check_runs = answers.checks.check_runs.map((r) =>
+      r.name === 'verify' ? run('verify', 'success', { app: { id: 1, slug: 'someone-else' } }) : r,
+    );
+    warns(mergePr(['42', SHA], answers), /verify: never ran on aaaaaaaaaaaa/);
+  });
+
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'action_required']) {
+    test(`any other check that concluded ${conclusion}`, () => {
+      const answers = good();
+      answers.checks.check_runs.push(run('lint-extra', conclusion));
+      warns(mergePr(['42', SHA], answers), new RegExp(`lint-extra: concluded ${conclusion}`));
+    });
+  }
+
+  test('any other check still running', () => {
+    const answers = good();
+    answers.checks.check_runs.push(run('slow-one', null));
+    warns(mergePr(['42', SHA], answers), /slow-one: still in_progress/);
+  });
+
+  test('a head with more check runs than one page holds', () => {
+    const answers = good();
+    answers.checks.total_count = 101;
+    warns(mergePr(['42', SHA], answers), /101 check runs.*only 4 read/);
+  });
+
+  test('an expected check that passed, beside a failing run of the same name from another app', () => {
+    const answers = good();
+    answers.checks.check_runs.push(
+      run('verify', 'failure', { app: { id: 1, slug: 'someone-else' } }),
+    );
+    warns(mergePr(['42', SHA], answers), /verify \(someone-else\): concluded failure/);
+  });
+
+  for (const state of ['failure', 'error', 'pending']) {
+    test(`a commit status that is ${state}`, () => {
+      const answers = good();
+      answers.status = {
+        state,
+        total_count: 1,
+        statuses: [{ context: 'ci/external', state }],
+      };
+      warns(mergePr(['42', SHA], answers), new RegExp(`ci/external \\(status\\): ${state}`));
+    });
+  }
 });
 
 describe('merge-pr.sh refuses', () => {
@@ -158,78 +242,6 @@ describe('merge-pr.sh refuses', () => {
     answers.compare = { status: 'diverged', ahead_by: 3, behind_by: 2, base_commit: { sha: MAIN } };
     refuses(mergePr(['42', SHA], answers), /2 commits behind main.*gh pr update-branch 42/);
   });
-
-  for (const name of ['verify', 'api-smoke', 'adr-numbers']) {
-    test(`a required check, ${name}, that never ran on this head`, () => {
-      const answers = good();
-      answers.checks.check_runs = answers.checks.check_runs.filter((r) => r.name !== name);
-      refuses(mergePr(['42', SHA], answers), new RegExp(`${name}: never ran on aaaaaaaaaaaa`));
-    });
-
-    test(`a required check, ${name}, that failed`, () => {
-      const answers = good();
-      answers.checks.check_runs = answers.checks.check_runs.map((r) =>
-        r.name === name ? run(name, 'failure') : r,
-      );
-      refuses(mergePr(['42', SHA], answers), new RegExp(`${name}: concluded failure`));
-    });
-  }
-
-  test('a required check still running', () => {
-    const answers = good();
-    answers.checks.check_runs = answers.checks.check_runs.map((r) =>
-      r.name === 'verify' ? run('verify', null) : r,
-    );
-    refuses(mergePr(['42', SHA], answers), /verify: still in_progress/);
-  });
-
-  test('a required check named the same but posted by another app', () => {
-    const answers = good();
-    answers.checks.check_runs = answers.checks.check_runs.map((r) =>
-      r.name === 'verify' ? run('verify', 'success', { app: { id: 1, slug: 'someone-else' } }) : r,
-    );
-    refuses(mergePr(['42', SHA], answers), /verify: never ran on aaaaaaaaaaaa/);
-  });
-
-  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'action_required']) {
-    test(`any other check that concluded ${conclusion}`, () => {
-      const answers = good();
-      answers.checks.check_runs.push(run('lint-extra', conclusion));
-      refuses(mergePr(['42', SHA], answers), new RegExp(`lint-extra: concluded ${conclusion}`));
-    });
-  }
-
-  test('any other check still running', () => {
-    const answers = good();
-    answers.checks.check_runs.push(run('slow-one', null));
-    refuses(mergePr(['42', SHA], answers), /slow-one: still in_progress/);
-  });
-
-  test('a head with more check runs than one page holds', () => {
-    const answers = good();
-    answers.checks.total_count = 101;
-    refuses(mergePr(['42', SHA], answers), /101 check runs.*only 4 read/);
-  });
-
-  test('a required check that passed, beside a failing run of the same name from another app', () => {
-    const answers = good();
-    answers.checks.check_runs.push(
-      run('verify', 'failure', { app: { id: 1, slug: 'someone-else' } }),
-    );
-    refuses(mergePr(['42', SHA], answers), /verify \(someone-else\): concluded failure/);
-  });
-
-  for (const state of ['failure', 'error', 'pending']) {
-    test(`a commit status that is ${state}`, () => {
-      const answers = good();
-      answers.status = {
-        state,
-        total_count: 1,
-        statuses: [{ context: 'ci/external', state }],
-      };
-      refuses(mergePr(['42', SHA], answers), new RegExp(`ci/external \\(status\\): ${state}`));
-    });
-  }
 
   for (const answer of ['pr', 'compare', 'checks', 'status']) {
     test(`when gh fails to read ${answer}`, () => {
