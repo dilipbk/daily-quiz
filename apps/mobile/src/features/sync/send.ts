@@ -61,7 +61,7 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
     const today = { queryKey: todayQuery().queryKey };
     await Promise.all([queryClient.cancelQueries({ queryKey }), queryClient.cancelQueries(today)]);
     // From here in one tick: a render between the record and the progress would show old figures.
-    if (!ownedHere() || !settle(sessionId, { result }, idempotencyKey)) {
+    if (!settle(sessionId, { result }, idempotencyKey)) {
       // The answer came too late to use, so what it cancelled loads again.
       void queryClient.invalidateQueries({ queryKey });
       void queryClient.invalidateQueries(today);
@@ -96,9 +96,15 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
 }
 
 async function sendDue() {
-  // Again before the records go: a kill can come before the kept answer is written.
+  // Again before the records go: a kill can come before the query cache is written.
+  const { queryKey } = progressQuery();
   for (const { sync, result, source } of finishedDailies()) {
-    if (sync === 'synced' && result) keepDay(result.creditedDate, source);
+    if (sync !== 'synced' || !result) continue;
+    keepDay(result.creditedDate, source);
+    const cached = queryClient.getQueryData(queryKey);
+    if (!cached || result.progress.serverTime > cached.serverTime) {
+      queryClient.setQueryData(queryKey, result.progress);
+    }
   }
   pruneOutbox();
   const waiting = readRecords().filter((record) => !isSettled(record));

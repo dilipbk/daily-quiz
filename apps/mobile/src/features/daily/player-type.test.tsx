@@ -129,6 +129,29 @@ describe('the player type on this device (ADR 0136)', () => {
     });
   });
 
+  describe('a day the server already counts', () => {
+    // Six days played, one of them yesterday: a seventh would end "building".
+    const six = { ...todayFixtures.building, playedDates: ['2026-11-20'], daysPlayed: 6 };
+    const sync = (creditedDate: string) => {
+      finishDaily('2026-11-21');
+      const result = { ...completionResultFixture, creditedDate };
+      settle('session-2026-11-21', { result }, 'key-2026-11-21');
+      answer(six);
+    };
+
+    it('is not counted again when it is more than 30 days old (ADR 0139)', async () => {
+      sync('2026-10-10');
+      expect(await typeOn('2026-11-21')).toBe('building');
+      await act(() => syncOutbox());
+      expect(queryClient.getQueryData(['today'])).toEqual(six);
+    });
+
+    it('is the date the server credited, not the device’s', async () => {
+      sync('2026-11-20');
+      expect(await typeOn('2026-11-21')).toBe('building');
+    });
+  });
+
   it('counts no day for a completion the server refused', async () => {
     answer(todayFixtures.firstDay);
     finishDaily('2026-11-21');

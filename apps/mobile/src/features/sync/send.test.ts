@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { Completion, CompletionResult, Endpoint, Progress } from '@repo/contracts';
+import type { Completion, CompletionResult, Endpoint, Progress, Today } from '@repo/contracts';
 import { endpoints } from '@repo/contracts';
 import {
   completionFixture,
   completionResultFixture,
   newPlayerProgressFixture,
+  todayFixtures,
 } from '@repo/contracts/fixtures';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
@@ -376,6 +377,75 @@ describe('sending the outbox (OFF-03)', () => {
       answer(resultFor('session-2026-12-20'));
     });
     expect(queryClientModule.outboxStore.getAllKeys()).toEqual([]);
+  });
+
+  it('loads progress and today again after an answer that came too late to use', async () => {
+    const { queryClient, outboxStore } = queryClientModule;
+    const { queryKey } = progressQuery();
+    queryClient.setQueryData(queryKey, newPlayerProgressFixture);
+    queryClient.setQueryData(['today'], todayFixtures.firstDay);
+    let answer: (result: CompletionResult) => void = () => undefined;
+    answerCompletions(first, 1, () => new Promise((resolve) => (answer = resolve)));
+    finish(first, '2026-12-20');
+    await flush();
+    outboxStore.remove('session-2026-12-20');
+    await act(() => {
+      answer(resultFor('session-2026-12-20'));
+    });
+    for (const key of [queryKey, ['today']]) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+    expect(queryClient.getQueryData(queryKey)).toEqual(newPlayerProgressFixture);
+  });
+
+  it('keeps the synced day over an older answer of today that was under way (STK-01)', async () => {
+    const { queryClient } = queryClientModule;
+    queryClient.setQueryData(['today'], todayFixtures.firstDay);
+    let stale: (today: Today) => void = () => undefined;
+    void queryClient
+      .query({
+        queryKey: ['today'],
+        queryFn: () => new Promise<Today>((resolve) => (stale = resolve)),
+      })
+      .catch(() => undefined);
+    answerCompletions(first, 1, credit);
+    finish(first, '2026-12-20');
+    await flush();
+    await act(() => {
+      stale(todayFixtures.firstDay);
+    });
+    expect(queryClient.getQueryData(['today'])).toMatchObject({ daysPlayed: 1 });
+  });
+
+  describe('a kill after an answer, before the query cache was written (OFF-03)', () => {
+    const { progress } = resultFor('session-2026-12-20');
+    const at = (serverTime: string) => ({ ...progress, serverTime });
+    const cachedAfterRestart = async (cached?: Progress) => {
+      onlineManager.setOnline(false);
+      finish(first, '2026-12-20');
+      const [record] = outboxModule.readRecords();
+      const result = {
+        ...resultFor('session-2026-12-20'),
+        progress: at('2026-12-20T12:00:00.000Z'),
+      };
+      outboxModule.settle('session-2026-12-20', { result }, record?.idempotencyKey ?? '');
+      const { queryClient } = queryClientModule;
+      if (cached) queryClient.setQueryData(progressQuery().queryKey, cached);
+      await act(() => sendModule.syncOutbox());
+      return queryClient.getQueryData(progressQuery().queryKey);
+    };
+
+    it('takes the progress from the record, offline too', async () => {
+      const kept = at('2026-12-20T12:00:00.000Z');
+      expect(await cachedAfterRestart()).toEqual(kept);
+      const old = { ...newPlayerProgressFixture, serverTime: '2026-12-20T11:00:00.000Z' };
+      expect(await cachedAfterRestart(old)).toEqual(kept);
+    });
+
+    it('keeps newer progress than the record has', async () => {
+      const newer = { ...newPlayerProgressFixture, serverTime: '2026-12-20T13:00:00.000Z' };
+      expect(await cachedAfterRestart(newer)).toEqual(newer);
+    });
   });
 
   it('never shows the old streak and XP while an answer lands (STK-02, XP-04)', async () => {

@@ -3,5 +3,5 @@ export { completionOf } from './completion';
 export { useFinished, type FinishedDaily, type SyncState } from './outbox';
 export { gameRules, progressQuery, useOptimisticProgress } from './progress';
 export { enqueue, retryNow, useOutboxSync } from './send';
-export { todayQuery } from './today';
+export { isNewDay, todayQuery } from './today';
 export { prefetchDailies, usePrefetch } from './prefetch';

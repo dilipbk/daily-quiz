@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useMMKVString } from 'react-native-mmkv';
 
 import { playerTypeStore } from '../../lib/api/query-client';
-import { todayQuery, useFinished } from '../sync';
+import { isNewDay, todayQuery, useFinished } from '../sync';
 
 /**
  * The player type of a date (ADR 0136): worked out once, from the last answer and the days
@@ -17,11 +17,11 @@ export function usePlayerType(date: string): PlayerType | undefined {
   let type = kept as PlayerType | undefined;
   if (!type && data) {
     const days = finished.map(({ creditedDate, result }) => result?.creditedDate ?? creditedDate);
-    const dates = [...new Set([...data.playedDates, ...days])];
+    const added = new Set(days.filter((day) => isNewDay(data, day)));
     type = playerTypeOf(
       {
-        playedDates: dates.map(parseLocalDate),
-        daysPlayed: data.daysPlayed + dates.length - data.playedDates.length,
+        playedDates: [...data.playedDates, ...added].map(parseLocalDate),
+        daysPlayed: data.daysPlayed + added.size,
         globalDailyFinished:
           data.globalDailyFinished || finished.some(({ source }) => source === 'global_daily'),
       },
