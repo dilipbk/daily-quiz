@@ -5,6 +5,7 @@ import Animated, { FadeIn, ReduceMotion, useReducedMotion } from 'react-native-r
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useLanding } from '../../lib/a11y/use-landing';
+import { useTabBarHeight } from '../../lib/tab-bar-height';
 import { Button } from './button';
 import { Mascot, type MascotPose } from './mascot';
 import { Text } from './text';
@@ -36,7 +37,7 @@ function StateLayout({
   // The fade is the Reduce Motion form too, only shorter.
   const fade = FadeIn.duration(reduceMotion ? theme.motion.fast.ms : theme.motion.base.ms);
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.root} contentContainerStyle={styles.content(useTabBarHeight())}>
       <Animated.View entering={fade.reduceMotion(ReduceMotion.Never)} style={styles.column}>
         <Mascot pose={pose} />
         <Text
@@ -77,12 +78,13 @@ export function ErrorState(props: StateProps & { onClose?: () => void }) {
 
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg },
-  content: {
+  content: (barHeight: number) => ({
     flexGrow: 1,
     justifyContent: 'center',
     gap: theme.size.targetGap,
     padding: theme.space.xl,
-  },
+    paddingBottom: theme.space.xl + barHeight,
+  }),
   column: { alignItems: 'center', gap: theme.space.md, paddingBottom: theme.space.lg },
   centred: { textAlign: 'center' },
 }));

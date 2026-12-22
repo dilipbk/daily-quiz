@@ -19,6 +19,7 @@ import { DailyCard, Skeleton, Text, Toast } from '../../design-system/components
 import { announce } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
 import { useOnline } from '../../lib/api/online';
+import { useTabBarHeight } from '../../lib/tab-bar-height';
 import {
   dropProgressBefore,
   globalDailySessionQuery,
@@ -216,6 +217,7 @@ export function TodayScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
   const onScroll = useHeaderDivider();
+  const barHeight = useTabBarHeight();
   const challenges = useQuery(challengesQuery('to_play')).data?.items ?? [];
   // shortcut: a challenge's session is told by its quiz until a challenge names its session.
   const isChallenge = (quizId?: string) =>
@@ -251,7 +253,7 @@ export function TodayScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         style={styles.root}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.content(barHeight)}
         {...touch}
       >
         <OfflineNotice />
@@ -288,5 +290,9 @@ export function TodayScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg },
-  content: { gap: theme.space.lg, padding: theme.space.gutterPhone },
+  content: (barHeight: number) => ({
+    gap: theme.space.lg,
+    padding: theme.space.gutterPhone,
+    paddingBottom: theme.space.gutterPhone + barHeight,
+  }),
 }));

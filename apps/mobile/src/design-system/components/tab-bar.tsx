@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { fade, press } from '../motion';
@@ -29,11 +28,13 @@ export interface TabBarProps {
   preview?: { index: number; state: TappablePreview };
 }
 
-/** Android's tab bar (DS-13 §4, ADR 0133): a flush shelf, the selected tab a piece of cut ink paper. */
+/**
+ * Android's tab bar (DS-13 §4, ADR 0137): a floating pill, the selected tab a piece of cut ink
+ * paper. Its caller places it over the screen.
+ */
 export function TabBar({ tabs, selected, onSelect, preview }: TabBarProps) {
-  const { bottom } = useSafeAreaInsets();
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottom }]}>
+    <View accessibilityRole="tablist" style={styles.bar}>
       {tabs.map((tab, index) => (
         <Tab
           key={tab.key}
@@ -146,19 +147,17 @@ const styles = StyleSheet.create((theme) => ({
   bar: {
     flexDirection: 'row',
     gap: theme.space.sm,
-    paddingHorizontal: theme.space.sm,
-    backgroundColor: theme.colors.surface,
-    borderTopWidth: theme.highContrast ? 2 : 0,
-    borderTopColor: theme.colors.border,
+    padding: theme.space.xs,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceRaised,
+    boxShadow: theme.shadow.float,
+    outlineWidth: theme.highContrast ? 2 : 0,
+    outlineStyle: 'solid',
+    outlineColor: theme.colors.border,
   },
-  tab: { flex: 1, minHeight: 64, borderRadius: theme.radius.md },
+  tab: { flex: 1, minHeight: 56, justifyContent: 'center', borderRadius: theme.radius.pill },
   focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: theme.colors.brand },
-  content: {
-    alignItems: 'center',
-    gap: theme.space.xs,
-    paddingTop: theme.space.sm,
-    paddingBottom: theme.space.xs,
-  },
+  content: { alignItems: 'center', paddingVertical: theme.space.xs },
   shape: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
   ink: {
     ...StyleSheet.absoluteFillObject,
@@ -180,11 +179,12 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space.xs,
     borderRadius: theme.radius.pill,
     borderWidth: 2,
-    borderColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceRaised,
     backgroundColor: theme.colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
   figures: { fontVariant: ['tabular-nums'] },
-  label: { textAlign: 'center' },
+  // Half the gap between tabs on each side, so "Compete" keeps to one line at the largest text.
+  label: { textAlign: 'center', marginHorizontal: -theme.space.xs },
 }));
