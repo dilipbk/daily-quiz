@@ -26,6 +26,7 @@ describe('@repo/game-rules', () => {
       'optimisticStreak',
       'optimisticXp',
       'parseLocalDate',
+      'playerTypeOf',
       'sessionXp',
       'streakFromCompletions',
       'xpToReachLevel',
