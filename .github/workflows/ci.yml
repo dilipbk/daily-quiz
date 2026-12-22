@@ -14,9 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    # The `main` ruleset (.github/rulesets/main.json) requires the check named `verify`.
-    # Rename this job and the ruleset together. Never add path filters here:
-    # a required check that doesn't run leaves every pull request blocked.
+    # scripts/merge-pr.sh looks for the check named `verify`: rename this job and the script together.
     name: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 15

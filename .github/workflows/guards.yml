@@ -1,9 +1,8 @@
 name: Guards
 
 # The Phase 0 retro guards (ENG-08, ADR 0101), kept out of ci.yml so they need no install.
-# scripts/merge-pr.sh requires the check named `adr-numbers` beside `verify` and `api-smoke`:
-# rename this job and the script together. Never add path filters: a required check that
-# doesn't run leaves every pull request unmergeable.
+# scripts/merge-pr.sh looks for the check named `adr-numbers` beside `verify` and `api-smoke`:
+# rename this job and the script together.
 on:
   pull_request:
   push:

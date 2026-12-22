@@ -77,6 +77,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0132 | FE-26 (in use) |
 | 0133 | DS-13 (in use) |
 | 0134 | FE-27 (in use) |
+| 0135 | ENG-18 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -181,6 +182,7 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0101 | Merges are gated by `scripts/merge-pr.sh` while `main` is unprotected |
+| 0135 | CI is optional to merge: `main` requires no checks, and `scripts/merge-pr.sh` warns about them instead of refusing |
 | 0102 | Local lint rules keep styles to tokens and text to i18n |
 
 ## Running cost (ENG-10)
