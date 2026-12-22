@@ -7,6 +7,8 @@
 | **Ticket** | `FE-26` (issue #212) |
 | **Requirements** | §9.1, D5-01, XP-03, CHL-03, PLAY-07, ONB-07, EXP-05, OFF-06, OFF-07; DS-04 boards 1 to 6 (decisions 4, 8 and 10); ADRs 0122, 0123, 0128, 0131 |
 
+> Partly superseded by ADR 0137 (2026-12-22): decision 3's order. After the Global Daily, Play takes a friend's challenge, the Daily 5, an unfinished quiz, then Find another quiz. Modules still load and fail alone. It takes effect with the ticket that builds the new Today.
+
 ## Context
 
 Today stacks several modules under the native header (§9.1): "Your turn", the Global Daily's card, the username card, "More for today" with the Daily 5, the daily goal, and "Pick up where you left off". Each module reads its own endpoint. DS-04 decision 8 says one failure never empties the screen. DS-04 decision 4 says Today has one primary action, and which module holds it depends on what the player has left to do.

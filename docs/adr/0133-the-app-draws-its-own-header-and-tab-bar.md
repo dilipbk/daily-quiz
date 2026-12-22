@@ -7,6 +7,8 @@
 | **Ticket** | `DS-13` |
 | **Requirements** | Spec D9, §8.1, §8.3, §9.1, §12.1, EXP-01, A11Y-01, A11Y-03, A11Y-05, A11Y-07; supersedes ADR 0031 in part, on Android only |
 
+> Partly superseded by ADR 0137 (2026-12-22): Today has no header on either platform, and Android's tab bar floats. The header on every other screen stands, and so does iPhone's NativeTabs. It takes effect with the ticket that builds the new Today.
+
 ## Context
 
 ADR 0031 chose NativeTabs for the tab bar and the native stack's header, because spec D9 and §12.1 put the tab bar and headers in the native chrome. DS-03 drew them that way (16.1, 16.2).

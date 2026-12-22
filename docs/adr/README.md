@@ -77,8 +77,9 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0132 | FE-26 (in use) |
 | 0133 | DS-13 (in use) |
 | 0134 | FE-27 (in use) |
-| 0136 | the owner's decision of 2026-12-22 on player types (in use) |
 | 0135 | ENG-18 (in use) |
+| 0136 | the owner's decision of 2026-12-22 on player types (in use) |
+| 0137 | the owner's decisions of 2026-12-22 on Today's full-page scene (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -341,3 +342,9 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0136 | Today sorts players into five types by habit (First day, Building, Regular, Occasional, Returning), once per local date; the words, mood and modules change, the layout never does |
+
+## Today's scene (the owner's decisions of 2026-12-22)
+
+| ADR | Decision |
+|---|---|
+| 0137 | Today is one full-page scene: Play is the only button, at most two other things lie on the seabed, the daily goal is the sea level, Android's tab bar floats, and Octo moves while Today waits |

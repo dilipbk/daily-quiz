@@ -7,6 +7,8 @@
 | **Ticket** | `DS-04` (issue #50) |
 | **Requirements** | §9.1, §9.2, PLAY-02, D13, DLY-06, A11Y-03, A11Y-08, DLY-04; design standards 1.3 and 1.6; DS-04 critique findings 1, 2 and 3 |
 
+> Partly superseded by ADR 0137 (2026-12-22): Today has no "Your turn" row and no header. The session's rules and the Untimed default stand. It takes effect with the ticket that builds the new Today.
+
 ## Context
 
 DS-04 drew Today and the quiz session at the largest text size (iOS AX5, Android 200%) and its critique found three places where the spec as written could not be drawn. The owner answered two as grilling questions on 2026-12-13; the PM had ruled the third on DS-04's plan (question 12) the same day, and no ADR or spec line recorded it. On 2026-12-14, after the review of PR #165, the owner changed the session's default from Relaxed to the Untimed setting and kept the Android threshold.
