@@ -547,6 +547,52 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     });
   });
 
+  describe('STK-03: the date of a completion, and not of its session, is credited', () => {
+    const at = (today: string, completedOn: string) => {
+      const server = createFakeServer({
+        dateBefore: (days) => addDays(parseLocalDate(today), -days),
+        completedOn: () => completedOn,
+      });
+      const guest = authGuest.success.body.parse(
+        answered(server.handle(authGuest, { body: guestRequestFixture })).body,
+      );
+      const { token } = guest.session;
+      const result = completeSession.success.body.parse(
+        answered(complete(server, token, 'key-1')).body,
+      );
+      const days = getToday.success.body.parse(
+        answered(server.handle(getToday, { token, query: progressQueryFixture })).body,
+      );
+      return { result, today: days };
+    };
+
+    it('finished past midnight', () => {
+      const { result, today } = at('2026-12-21', '2026-12-21');
+      expect(result).toMatchObject({
+        creditedDate: '2026-12-21',
+        progress: {
+          asOfDate: '2026-12-21',
+          xp: { today: result.xpEarned },
+          streak: { current: 1, status: 'lit', lastCreditedDate: '2026-12-21' },
+        },
+      });
+      expect(today).toMatchObject({ playedDates: ['2026-12-21'], globalDailyFinished: true });
+      expect(today.yesterday).not.toBeNull();
+    });
+
+    it('sent the day after it was finished', () => {
+      const { result } = at('2026-12-21', '2026-12-20');
+      expect(result).toMatchObject({
+        creditedDate: '2026-12-20',
+        progress: {
+          asOfDate: '2026-12-21',
+          xp: { total: result.xpEarned, today: 0 },
+          streak: { current: 1, status: 'at_risk', lastCreditedDate: '2026-12-20' },
+        },
+      });
+    });
+  });
+
   it('refuses the same key with another body: idempotency_key_reused', () => {
     const { server, token } = signedIn('newPlayer');
     complete(server, token, 'key-1');

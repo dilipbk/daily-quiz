@@ -1,6 +1,6 @@
 import { endpoints } from '@repo/contracts';
 import { createFakeServer, type Scenario } from '@repo/contracts/fake';
-import { addDays } from '@repo/game-rules';
+import { addDays, localDateOrOffset } from '@repo/game-rules';
 import { onlineManager } from '@tanstack/react-query';
 
 import type { Transport } from '../lib/api/http-transport';
@@ -39,6 +39,9 @@ export function fakeTransport(scenario?: Scenario): Transport {
     ledger,
     launchId,
     dateBefore: (days) => addDays(deviceToday(), -days),
+    // Not corrected by `serverOffsetMs`: the fake's `serverTime` stands still.
+    completedOn: ({ completedAt, timeZone, utcOffsetMinutes }) =>
+      localDateOrOffset(Date.parse(completedAt), timeZone, utcOffsetMinutes),
   });
   return async ({ endpoint, params, query, body, token, idempotencyKey, ifNoneMatch, signal }) => {
     // Airplane mode on a device is offline for the fake too.
