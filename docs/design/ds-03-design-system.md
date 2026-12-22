@@ -167,6 +167,23 @@ So a category fill and a state differ in lightness before they differ in hue, wh
 
 A status colour has four parts. The bare name (`success`) is the step for text and icons on the ground. `.fill` is the field, `.onFill` the ink on that field, `.tint` the pale wash. `streak` is an icon colour only.
 
+**Today's scene (proposed, ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. The `Colours` board of the canvas "Octoday home, from zero" lists them for all 11 subjects and four themes, and is the source until `tokens.json` has them. A bright sea is one whose category fill takes dark ink. `tokens.json` gets them in the ticket that builds Today.
+
+| Token | Where the value comes from | Why it is needed |
+|---|---|---|
+| `today.sky` | Step 200 or 300 of a second hue; dark: 950 of the sea's hue; high contrast: `bg` | No token means a sky |
+| `today.sun` | Step 50 or 100 of the sky's hue; dark: 900 of the sea's hue; high contrast: `surface.sunken` | Lifts Octo off the sky |
+| `today.sea` | The subject's category fill; dark: step 800 of a deep hue, so a bright sea never glares | Its height is the daily goal |
+| `today.wave` | One or two steps lighter than the sea | The water line, which shows the goal's level |
+| `today.seabed` | One step darker than the sea. The same as `today.wave` for Words & Language and Entertainment in light, and for every bright sea in high contrast | The ground Play and the tab bar stand on |
+| `today.onSea` | `neutral.0`; on a bright sea `neutral.950`, or `neutral.1100` in high contrast | Text and icons on the sea and the seabed |
+| `today.play` | Step 300 or 400 of a bright hue; on a bright sea step 800 of a deep hue, or `neutral.1100` in high contrast | `button.primary.bg` is neutral and does not stand out here |
+| `today.playLip` | Step 600 of the same hue; 950 under step 800; `neutral.700` under `neutral.1100` | The edge Play sinks into when pressed |
+| `today.onPlay` | `neutral.950`; `neutral.0` on step 800 and on `neutral.1100` | Play's label |
+| `today.octo` | A hue far from the sea's, on a step from 300 to 800 | Octo stays the first thing seen, in every subject |
+
+Values of the scene that are on no scale: the floating bar is white at 16% (selected tab 20%), and at 45% (55%) on a bright sea; in high contrast the selected tab is 10% on a dark sea. A seabed object is 64 points, 88 at the largest text. A pressed object shrinks to 94%.
+
 ### 2.4 Category tokens
 
 Each domain has `fill` (the paper), `onFill` (its ink), `ink` (the hue as text or a line on the ground) and `tint` (the pale ground of its screens). Each also has a fixed icon and label.
@@ -467,6 +484,8 @@ Lexend, proposed. It replaces both families when the setting is on. It has no ta
 | `snappy` | damping 20, stiffness 300 | Buttons, selection |
 | `gentle` | damping 18, stiffness 150 | Cards, sheets content |
 | `bouncy` | damping 10, stiffness 180 | Rewards, badges |
+| `idle` (proposed, ADR 0137) | 4000 ms, repeated | Octo breathing on Today: no other token repeats slowly. Reduce Motion: still |
+| `stagger` (proposed, ADR 0137) | 60 ms | The wait between one answer mark and the next on Octo's arms. Reduce Motion: all together |
 
 Only transform and opacity change. Motion explains a change of state. It celebrates only named rewards: a perfect score, a streak milestone, a level up, a badge. **Reduce Motion:** Movement becomes a fade of at most 150 ms; no parallax, no particles. Each component states its own Reduce Motion version in the table in section 6 and on its board.
 
