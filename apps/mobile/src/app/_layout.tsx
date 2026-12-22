@@ -12,7 +12,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAppFonts } from '../design-system/theme/fonts';
 import { useThemeSync } from '../design-system/theme/use-theme-sync';
-import { useGuest, useOfflineAnnouncement } from '../features/shell';
+import { stackScreenOptions, useGuest, useOfflineAnnouncement } from '../features/shell';
 import { useOutboxSync, usePrefetch } from '../features/sync';
 import { queryClient } from '../lib/api/query-client';
 import { env } from '../lib/env';
@@ -77,7 +77,7 @@ function RootLayout() {
               fonts: DefaultTheme.fonts,
             }}
           >
-            <Stack>
+            <Stack screenOptions={stackScreenOptions}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen
                 name="play/[sessionId]"

@@ -3,7 +3,8 @@ import { themes } from '@repo/design-tokens';
 import { addDays, optimisticStreak } from '@repo/game-rules';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useScrollToTop } from 'expo-router/react-navigation';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AppState,
@@ -30,12 +31,13 @@ import {
   type FinishedDaily,
   type GlobalDailySession,
 } from '../session';
-import { OfflineNotice, ToastHost } from '../shell';
+import { OfflineNotice, ToastHost, useHeaderDivider } from '../shell';
 import { MoreForToday } from './more-for-today';
 import { useOpenSessions } from './open-sessions';
 import { PickUp } from './pick-up';
 import { primaryOf } from './primary';
 import { challengesQuery } from './queries';
+import { useTodayDate } from './today-header';
 import { UsernameCard } from './username-card';
 import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
@@ -174,6 +176,7 @@ export function TodayScreen() {
   const { t } = useTranslation();
   const online = useOnline();
   const { date, minutesLeft, touch } = useDayAfterTouch();
+  const dateLine = useTodayDate(date);
   const finished = useFinished();
   // The results already seen: those kept at the start, and each one Today has since been left on.
   const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
@@ -209,6 +212,10 @@ export function TodayScreen() {
   const setQuery = useQuery({ ...globalDailySetQuery(session), enabled: !daily });
   const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !daily);
   const moreRef = useRef<HostInstance>(null);
+  // A tap on the selected tab scrolls Today to the top (DS-13 §4).
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
+  const onScroll = useHeaderDivider();
   const challenges = useQuery(challengesQuery('to_play')).data?.items ?? [];
   // shortcut: a challenge's session is told by its quiz until a challenge names its session.
   const isChallenge = (quizId?: string) =>
@@ -239,13 +246,16 @@ export function TodayScreen() {
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         style={styles.root}
         contentContainerStyle={styles.content}
         {...touch}
       >
         <OfflineNotice />
-        <Text variant="headline">{t('today.date', { date: new Date(`${date}T12:00:00`) })}</Text>
+        {dateLine && <Text variant="headline">{dateLine}</Text>}
         {!slow && (
           <YourTurn challenges={turn} sessions={sessions} holdsPrimary={primary === 'turn'} />
         )}

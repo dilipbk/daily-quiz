@@ -76,6 +76,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0131 | ENG-16 (in use) |
 | 0132 | FE-26 (in use) |
 | 0133 | DS-13 (in use) |
+| 0134 | FE-27 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -330,3 +331,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0133 | On Android the app draws its own header and tab bar (DS-13); iPhone keeps NativeTabs and the native header; a standard title on both, never a large title; Compete's badge on iPhone is the system red badge |
+| 0134 | Android's tabs are `expo-router/js-tabs` with the app's bar, in `(tabs)/_layout.android.tsx`; one set of screen options drives both headers; Explore's Android search is a mode of the app's header |

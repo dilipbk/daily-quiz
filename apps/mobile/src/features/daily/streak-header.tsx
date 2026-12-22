@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { StatusTag, StreakFlame, Text } from '../../design-system/components';
+import { StatusTag, StreakFlame, type StreakState, Text } from '../../design-system/components';
 import { useChromeSize } from '../../design-system/use-large-text';
 import { useOptimisticProgress } from '../sync';
 import { useLocalDay } from './use-local-day';
@@ -17,15 +17,19 @@ function FrozenTag() {
  * today is played. A daily waiting in the outbox counts before the server has it (STK-02).
  */
 export function StreakHeader() {
-  const { t } = useTranslation();
   const { date } = useLocalDay();
   const progress = useOptimisticProgress();
-  const flameSize = useChromeSize(18);
   if (!progress) return null;
   const { streak } = progress;
   const played = streak.lastCreditedDate === date;
-  const count = streak.current;
   const state = played ? 'lit' : streak.status === 'frozen' ? 'frozen' : 'inactive';
+  return <StreakChip count={streak.current} state={state} />;
+}
+
+/** The chip StreakHeader draws, from its count and state alone: the gallery draws it too. */
+export function StreakChip({ count, state }: { count: number; state: StreakState }) {
+  const { t } = useTranslation();
+  const flameSize = useChromeSize(18);
   return (
     <View
       accessible

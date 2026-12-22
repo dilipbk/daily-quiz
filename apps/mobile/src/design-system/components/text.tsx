@@ -13,7 +13,7 @@ export interface TextProps extends NativeTextProps {
   ref?: Ref<HostInstance>;
   variant?: TextVariant;
   /** A weight the scale lacks for this variant, such as caption at 700. */
-  weight?: 500 | 600 | 700;
+  weight?: 500 | 600 | 700 | 800;
   /** Dense chrome (a number in a ring, a badge) stops growing at 1.6×; content never does. */
   chrome?: boolean;
   color?: string;

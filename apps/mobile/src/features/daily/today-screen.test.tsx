@@ -8,7 +8,7 @@ import {
 } from '@repo/contracts/fixtures';
 import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, Platform } from 'react-native';
 
 // Before the router's testing library, which replaces jest-setup's Reanimated with an empty object.
 import RootLayout, { unstable_settings } from '../../app/_layout';
@@ -132,6 +132,7 @@ beforeEach(() => {
   setScenario('newPlayer');
 });
 afterEach(async () => {
+  jest.restoreAllMocks();
   mockZone = undefined;
   showToast(undefined);
   await act(() => {
@@ -266,6 +267,20 @@ describe('Today after the daily (DLY-04)', () => {
     await wait(20);
     await wait(20);
     expect(screen.getByRole('button', { name: "Play today's quiz" })).toBeTruthy();
+  });
+
+  it("on Android, the header's date holds with the card under a press across midnight (DLY-04, DS-13 §3)", async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    const seeResult = screen.getByRole('button', { name: "See today's result" });
+    await fireEvent(seeResult, 'touchStart', fingers([1], [1]));
+    await wait(60_000);
+    await wait(20);
+    expect(screen.getByText('Friday, December 18')).toBeTruthy();
+    await fireEvent(seeResult, 'touchEnd', fingers([1], []));
+    await wait(20);
+    await wait(20);
+    expect(screen.getByText('Saturday, December 19')).toBeTruthy();
   });
 
   it('offline, shows the countdown, and leaves out the streak it cannot load', async () => {
