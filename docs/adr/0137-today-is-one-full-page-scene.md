@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-22 |
 | **Ticket** | none (the owner's decisions of 2026-12-22, made on the "Octoday home, from zero" canvas) |
-| **Requirements** | §9.1, §9.4, §12.1, §12.2, §12.8, §12.9, DLY-03, DLY-04, DLY-05, D5-01, CHL-03, PLAY-07, STK-04, XP-03, A11Y-04, A11Y-05, A11Y-06; amends ADR 0115, 0132 and 0133 in part; builds on ADR 0136 |
+| **Requirements** | §9.1, §9.4, §12.1, §12.2, §12.8, §12.9, DLY-03, DLY-04, DLY-05, D5-01, CHL-03, PLAY-07, STK-04, XP-03, A11Y-04, A11Y-05, A11Y-06; supersedes ADR 0115, 0132 and 0133 in part; builds on ADR 0136 |
 
 ## Context
 
@@ -60,8 +60,8 @@ The first new version put the Daily 5 and a friend's challenge on two cards betw
   - §12.8 and `docs/design-standards.md` 3.3 and 3.6: Octo's idle is a transform loop at MVP, still under Reduce Motion;
   - §12.9: adds the scene, Play and the seabed object; removes `DailyGoalRing`, and Today's use of `DailyCard` and `ChallengeCard`;
   - `docs/design/tokens.json`: the ten `today` tokens, `motion.idle` (4 s) and `motion.stagger` (60 ms);
-  - `docs/design/ds-03-design-system.md`: the three new components and the floating bar. Its §2.3 and §5 already list the new tokens and the values that are not on a scale, marked proposed;
-  - ADR 0132 decision 3 (`primaryOf`'s order), ADR 0115 (the "Your turn" row and the header items) and ADR 0133 (its header on Today, and its rejection of a floating bar).
+  - `docs/design/ds-03-design-system.md`: the three new components and the floating bar. Its §2.3 and §5 already list the new tokens and the values that are not on a scale.
+- It supersedes parts of three ADRs, and each carries a note: ADR 0132 decision 3 (`primaryOf`'s order), ADR 0115 (the "Your turn" row and the header items) and ADR 0133 (its header on Today, and its rejection of a floating bar).
 
 ### Revisit if
 

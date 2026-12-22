@@ -167,7 +167,7 @@ So a category fill and a state differ in lightness before they differ in hue, wh
 
 A status colour has four parts. The bare name (`success`) is the step for text and icons on the ground. `.fill` is the field, `.onFill` the ink on that field, `.tint` the pale wash. `streak` is an icon colour only.
 
-**Today's scene (proposed, ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. The `Colours` board of the canvas "Octoday home, from zero" lists them for all 11 subjects and four themes, and is the source until `tokens.json` has them. A bright sea is one whose category fill takes dark ink. `tokens.json` gets them in the ticket that builds Today.
+**Today's scene (ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. The `Colours` board of the canvas "Octoday home, from zero" lists them for all 11 subjects and four themes, and is the source until `tokens.json` has them. A bright sea is one whose category fill takes dark ink. `tokens.json` gets them in the ticket that builds Today.
 
 | Token | Where the value comes from | Why it is needed |
 |---|---|---|
@@ -484,8 +484,8 @@ Lexend, proposed. It replaces both families when the setting is on. It has no ta
 | `snappy` | damping 20, stiffness 300 | Buttons, selection |
 | `gentle` | damping 18, stiffness 150 | Cards, sheets content |
 | `bouncy` | damping 10, stiffness 180 | Rewards, badges |
-| `idle` (proposed, ADR 0137) | 4000 ms, repeated | Octo breathing on Today: no other token repeats slowly. Reduce Motion: still |
-| `stagger` (proposed, ADR 0137) | 60 ms | The wait between one answer mark and the next on Octo's arms. Reduce Motion: all together |
+| `idle` (ADR 0137) | 4000 ms, repeated | Octo breathing on Today: no other token repeats slowly. Reduce Motion: still |
+| `stagger` (ADR 0137) | 60 ms | The wait between one answer mark and the next on Octo's arms. Reduce Motion: all together |
 
 Only transform and opacity change. Motion explains a change of state. It celebrates only named rewards: a perfect score, a streak milestone, a level up, a badge. **Reduce Motion:** Movement becomes a fade of at most 150 ms; no parallax, no particles. Each component states its own Reduce Motion version in the table in section 6 and on its board.
 

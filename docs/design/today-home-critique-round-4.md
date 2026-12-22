@@ -23,7 +23,7 @@ A narrow check of the 12 findings of [critique 3](today-home-critique-round-3.md
 | 11 | Minor | **Closed** | `Rules` "Pulling an arm": "Off when the page can scroll (largest text): scrolling wins". ADR decision 10 says the same. |
 | 12 | Minor | **Closed** | `LargeText` and `AndroidText`: "Beat / QuizzyOtter482 / Ends in 5 hr". The name is whole on its own line. Measured letter by letter; nothing is cut. On Android the icon sits left of the label; on iPhone above it. |
 
-**The designer's answer to the five partly closed ones.** 1 and 2 close when the owner accepts ADR 0137, which holds both changes; `tokens.json` gets the tokens in the build ticket. 7 stays: the owner approved the three rows. 8 stays: each wording fits its place. 10 is closed: the owner said "Yes, icons only" on 2026-12-22.
+**The designer's answer to the five partly closed ones.** 1 and 2 are closed: the owner accepted ADR 0137, which holds both changes, on 2026-12-22; `tokens.json` gets the tokens in the build ticket. 7 stays: the owner approved the three rows. 8 stays: each wording fits its place. 10 is closed: the owner said "Yes, icons only" on 2026-12-22.
 
 **Counts: 7 closed (3, 4, 5, 6, 9, 11, 12), 5 partly closed (1, 2, 7, 8, 10), 0 open.** Of the three blockers, one is closed (3). Two (1, 2) need the owner to accept ADR 0137 or the tokens to be added; neither needs new drawing.
 
