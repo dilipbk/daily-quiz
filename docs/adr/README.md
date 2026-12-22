@@ -80,6 +80,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0135 | ENG-18 (in use) |
 | 0136 | the owner's decision of 2026-12-22 on player types (in use) |
 | 0137 | the owner's decisions of 2026-12-22 on Today's full-page scene (in use) |
+| 0138 | FE-30 (reserved: how Today's scene is drawn) |
+| 0139 | FE-30 (reserved: the shape of `GET /me/today`) |
 
 ## Stack and spec-amendment decisions (FND-03)
 

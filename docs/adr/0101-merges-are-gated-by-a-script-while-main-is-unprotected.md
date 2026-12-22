@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-11 |
 | **Amended** | 2026-12-22, ENG-18 (ADR 0135): CI is optional to merge. The script warns about checks instead of refusing; its other refusals stand. |
+| **Amended** | 2026-12-23: the repository is public again, and the owner decided that it stays public. Merges still go through the script. |
 | **Ticket** | `ENG-08` |
 | **Requirements** | Roadmap §7 (Quality: `pnpm verify` green before a report; a pull request covers one ticket); the Phase 0 retro, findings 2 to 5 |
 
