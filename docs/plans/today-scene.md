@@ -99,7 +99,7 @@ Steps 4 to 9 run in order. Steps 1 to 3 touch different files, so their order is
 **Details that are easy to miss.**
 - A challenge shows points, not correct answers. On screen the bottle says only "Beat Maya"; "Beat Maya's 640 points" is its spoken name. The one visible line with points is "790 points to 640. Your Daily 5 is next", under "You beat Maya".
 - "You beat Maya" is drawn in German (`German`). The designer also tried it in English at the largest text on both platforms and it fits, but `LargeText` and `AndroidText` don't show it. German at the largest text is not drawn. The builder checks both.
-- On a small phone the sea rises 36 units, not 70, before the goal is met, so its number never meets the words. When the line under the headline wraps to two lines, the picture moves down and Octo shrinks a little more (`SmallPhones`, `Rules`; step 5).
+- On a small phone the sea rises 34 units, not 70, before the goal is met, so its number never meets the words. When the line under the headline wraps to two lines, the picture moves down and Octo shrinks a little more (`SmallPhones`, `Rules`; step 5).
 - When the sea covers the page in the light theme, the phone's own clock and battery icons must turn white.
 - "You beat Maya" shows once. It needs a played challenge, so until FE-17 it is reached only from a fake scenario.
 - If yesterday's result has no rank (fewer than 20 other players, ADR 0121), the line gives the score: "You got 6 of 8 yesterday".

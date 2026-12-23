@@ -8,4 +8,4 @@ const goalMetRise = 420;
  * (XP-03, ADR 0137 decision 5). On a small phone it stops lower, clear of the words.
  */
 export const seaRiseOf = ({ fraction, met }: DailyGoalProgress, smallPhone: boolean) =>
-  met ? goalMetRise : fraction * (smallPhone ? 36 : 70);
+  met ? goalMetRise : fraction * (smallPhone ? 34 : 70);

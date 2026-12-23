@@ -6,7 +6,7 @@ import { seaRiseOf } from './sea-rise';
 describe('the goal as a sea level (XP-03, ADR 0137 decision 5)', () => {
   it.each([
     [0, 0, 0],
-    [25, 35, 18],
+    [25, 35, 17],
     [50, 420, 420],
     [80, 420, 420],
   ])('at %i of 50 XP the sea rises %i units, and %i on a small phone', (xp, rise, small) => {
