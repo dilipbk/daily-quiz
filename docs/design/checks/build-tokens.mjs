@@ -364,7 +364,7 @@ const component = {
 // every theme. kind: "text" (4.5:1, 7:1 in high contrast) or "ui" (3:1, 4.5:1 in high contrast).
 const grounds = ['bg', 'surface', 'surface.raised', 'surface.sunken'];
 const pairs = [];
-const pair = (fg, bg, kind = 'text') => pairs.push({ fg, bg, kind });
+const pair = (fg, bg, kind = 'text', glass) => pairs.push({ fg, bg, kind, ...(glass && { glass }) });
 for (const g of grounds) {
   pair('text.primary', g);
   pair('text.secondary', g);
@@ -396,6 +396,8 @@ for (const id of Object.keys(CATEGORY)) {
   for (const g of ['sea', 'seabed']) pair(`today.${id}.onSea`, `today.${id}.${g}`);
   pair(`today.${id}.onPlay`, `today.${id}.play`);
   pair(`today.${id}.play`, `today.${id}.seabed`, 'ui');
+  // Android's tab labels over Today, on the see-through bar and on its selected tab.
+  for (const part of ['bar', 'selected']) pair(`today.${id}.onSea`, `today.${id}.seabed`, 'text', part);
 }
 // Every fill a track can hold, against the track. The XP fill is a bright paper, so its ink edge
 // is the mark that is held to the line.
@@ -417,6 +419,9 @@ const tokens = {
   primitive,
   semantic,
   octo,
+  // How much white Android's tab bar lays over Today's seabed, and its selected tab over the bar.
+  // High contrast lays none (ADR 0137 decision 7).
+  glass: { darkSea: { bar: 0.16, selected: 0.2 }, brightSea: { bar: 0.45, selected: 0.55 } },
   component,
   category: CATEGORY,
   pairs,

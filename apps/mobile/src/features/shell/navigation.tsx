@@ -13,7 +13,7 @@ import {
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { AppHeader, TabBar, type TabItem } from '../../design-system/components';
+import { AppHeader, TabBar, type TabBarProps, type TabItem } from '../../design-system/components';
 import { useLargeText } from '../../design-system/use-large-text';
 import { haptics } from '../../lib/haptics';
 
@@ -148,7 +148,8 @@ export function AndroidTabBar({
   emitter,
   navigateToTab,
   marks,
-}: BottomTabBarProps & { marks: TabMarks }) {
+  over,
+}: BottomTabBarProps & { marks: TabMarks } & Pick<TabBarProps, 'over'>) {
   const { t } = useTranslation();
   const keyboard = useKeyboardShown();
   const setHeight = use(BottomTabBarHeightCallbackContext);
@@ -171,6 +172,7 @@ export function AndroidTabBar({
       <TabBar
         tabs={tabs}
         selected={state.index}
+        over={over}
         onSelect={(index) => {
           const key = state.routes[index]?.key;
           if (!key) return;

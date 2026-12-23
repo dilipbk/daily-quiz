@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useTodayBar } from '../../features/daily';
 import { AndroidTabBar, type TabMarks, useCompeteBadge } from '../../features/shell';
 import { getFlag } from '../../lib/flags/flags';
 
@@ -11,6 +12,7 @@ export { ErrorBoundary } from '../../lib/errors/error-boundary';
 export default function TabsLayout() {
   const { t } = useTranslation();
   const badge = useCompeteBadge();
+  const over = useTodayBar();
   // As on iPhone, the flag is read once at launch; the Explore layout's redirect covers a change.
   const [exploreShown] = useState(() => getFlag('explore'));
   const marks: TabMarks = {
@@ -27,7 +29,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <AndroidTabBar {...props} marks={marks} />}
+      tabBar={(props) => <AndroidTabBar {...props} marks={marks} over={over} />}
     >
       <Tabs.Screen name="(today)" options={{ title: t('tabs.today') }} />
       <Tabs.Screen

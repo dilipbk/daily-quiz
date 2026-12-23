@@ -1,3 +1,4 @@
+import { primitiveColor, type TodayColors } from '@repo/design-tokens';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -24,6 +25,8 @@ export interface TabBarProps {
   tabs: readonly TabItem[];
   selected: number;
   onSelect: (index: number) => void;
+  /** Today's colours: the bar lets its seabed through (ADR 0137). Without them it is solid. */
+  over?: Pick<TodayColors, 'onSea' | 'tabBar' | 'tabBarSelected'>;
   /** Gallery only: holds one tab in a state. */
   preview?: { index: number; state: TappablePreview };
 }
@@ -32,14 +35,18 @@ export interface TabBarProps {
  * Android's tab bar (DS-13 §4, ADR 0137): a floating pill, the selected tab a piece of cut ink
  * paper. Its caller places it over the screen.
  */
-export function TabBar({ tabs, selected, onSelect, preview }: TabBarProps) {
+export function TabBar({ tabs, selected, onSelect, over, preview }: TabBarProps) {
   return (
-    <View accessibilityRole="tablist" style={styles.bar}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.bar, over && { backgroundColor: over.tabBar, outlineColor: over.onSea }]}
+    >
       {tabs.map((tab, index) => (
         <Tab
           key={tab.key}
           tab={tab}
           selected={index === selected}
+          over={over}
           onPress={() => {
             onSelect(index);
           }}
@@ -54,14 +61,16 @@ function Tab({
   tab,
   selected,
   onPress,
+  over,
   preview,
 }: {
   tab: TabItem;
   selected: boolean;
   onPress: () => void;
+  over: TabBarProps['over'];
   preview?: TappablePreview;
 }) {
-  const { colors } = useUnistyles().theme;
+  const { colors, highContrast } = useUnistyles().theme;
   const reduceMotion = useReducedMotion();
   const [held, setHeld] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
@@ -86,8 +95,16 @@ function Tab({
       onBlur={() => {
         setHasFocus(false);
       }}
-      style={[styles.tab, focused && styles.focused]}
+      style={[
+        styles.tab,
+        over && (selected || pressed) && { backgroundColor: over.tabBarSelected },
+        focused && styles.focused,
+        focused && over && { outlineColor: over.onSea },
+      ]}
     >
+      {over && highContrast && (selected || pressed) && (
+        <View style={[styles.ring, { borderColor: over.onSea }]} />
+      )}
       <Animated.View
         style={[
           styles.content,
@@ -96,32 +113,39 @@ function Tab({
         ]}
       >
         <View style={styles.shape}>
-          <Animated.View
-            style={[
-              styles.ink,
-              fade,
-              {
-                opacity: selected ? 1 : 0,
-                transform: [{ scale: selected || reduceMotion ? 1 : 0.9 }],
-              },
-            ]}
-          />
-          {pressed && <View style={styles.veil} />}
+          {!over && (
+            <Animated.View
+              style={[
+                styles.ink,
+                fade,
+                {
+                  opacity: selected ? 1 : 0,
+                  transform: [{ scale: selected || reduceMotion ? 1 : 0.9 }],
+                },
+              ]}
+            />
+          )}
+          {pressed && !over && <View style={styles.veil} />}
           <Icon
             name={tab.icon}
             size={24}
             strokeWidth={selected ? 2.2 : 1.9}
             color={
-              selected ? colors.brandContrast : pressed ? colors.textPrimary : colors.textSecondary
+              over?.onSea ??
+              (selected
+                ? colors.brandContrast
+                : pressed
+                  ? colors.textPrimary
+                  : colors.textSecondary)
             }
           />
           {tab.badge && (
-            <View style={styles.badge}>
+            <View style={[styles.badge, over && styles.badgeOver]}>
               <Text
                 variant="caption"
                 weight={700}
                 chrome
-                color={colors.brandContrast}
+                color={over ? primitiveColor('neutral.0') : colors.brandContrast}
                 style={styles.figures}
               >
                 {tab.badge}
@@ -133,7 +157,7 @@ function Tab({
           variant="caption"
           weight={selected ? 700 : 600}
           chrome
-          color={selected ? colors.textPrimary : colors.textSecondary}
+          color={over?.onSea ?? (selected ? colors.textPrimary : colors.textSecondary)}
           style={styles.label}
         >
           {tab.label}
@@ -157,6 +181,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   tab: { flex: 1, minHeight: 56, justifyContent: 'center', borderRadius: theme.radius.pill },
   focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: theme.colors.brand },
+  ring: { ...StyleSheet.absoluteFillObject, borderRadius: theme.radius.pill, borderWidth: 2 },
   content: { alignItems: 'center', paddingVertical: theme.space.xs },
   shape: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
   ink: {
@@ -184,7 +209,9 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badgeOver: { borderColor: 'transparent', backgroundColor: primitiveColor('red.600') },
   figures: { fontVariant: ['tabular-nums'] },
   // Half the gap between tabs on each side, so "Compete" keeps to one line at the largest text.
-  label: { textAlign: 'center', marginHorizontal: -theme.space.xs },
+  // Stretched: at its own width Android can round it down and break "Today" in two.
+  label: { alignSelf: 'stretch', textAlign: 'center', marginHorizontal: -theme.space.xs },
 }));

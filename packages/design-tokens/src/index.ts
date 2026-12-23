@@ -18,10 +18,12 @@ type TodayPart = SemanticKey extends infer Key
     : never
   : never;
 type OctoShade = `octo${Capitalize<keyof (typeof tokens.octo)['rose.500']>}`;
+/** Colours worked out for a subject: Play's top edge, and Android's tab bar over the seabed. */
+type WorkedOut = 'playShine' | 'tabBar' | 'tabBarSelected';
 type TypeName = keyof typeof tokens.type.scale;
 
-/** Today's colours for one subject: the ten `today` tokens, and Octo's shading (ADR 0137). */
-export type TodayColors = Record<TodayPart | OctoShade, string>;
+/** Today's colours for one subject: the ten `today` tokens and what follows from them (ADR 0137). */
+export type TodayColors = Record<TodayPart | OctoShade | WorkedOut, string>;
 
 /** `text.primary` is `theme.colors.textPrimary`. */
 export const colorKey = (token: string) =>
@@ -48,6 +50,20 @@ function octoShades(reference: string) {
       value.startsWith('#') ? value : hex(value),
     ]),
   );
+}
+
+/** Play's lit top edge: its own hue, two steps lighter. */
+function shineOf(play: string) {
+  const [hue = '', step] = play.slice(1, -1).split('.');
+  return primitiveColor(`${hue}.${step === '1100' ? '800' : String(Number(step) - 200)}`);
+}
+
+/** The white Android's tab bar lays over Today's seabed; high contrast lays none. */
+function glassOver(onSea: string, highContrast: boolean) {
+  const { bar, selected } = tokens.glass[onSea === '{neutral.0}' ? 'darkSea' : 'brightSea'];
+  const white = (alpha: number) =>
+    highContrast ? 'transparent' : `rgba(255, 255, 255, ${String(alpha)})`;
+  return { tabBar: white(bar), tabBarSelected: white(selected) };
 }
 
 // One embedded font file per weight, named the same on every platform, so no style sets fontWeight.
@@ -95,6 +111,7 @@ function corners(radii: string) {
 const { cutPaper, cutPaperM, cutPaperS, sm, md, lg, xl, pill } = tokens.radius;
 
 function buildTheme(name: ThemeName) {
+  const highContrast = name === 'hcLight' || name === 'hcDark';
   const colors: Record<string, string> = {};
   const category: Record<string, Record<string, string>> = {};
   const today: Record<string, Record<string, string>> = {};
@@ -103,7 +120,11 @@ function buildTheme(name: ThemeName) {
     if (domain && part)
       ((group === 'today' ? today : category)[domain] ??= {})[part] = hex(reference);
     else colors[colorKey(token)] = hex(reference);
-    if (domain && part === 'octo') Object.assign(today[domain] ?? {}, octoShades(reference));
+    if (group !== 'today' || !domain) continue;
+    const colorsOf = today[domain] ?? {};
+    if (part === 'octo') Object.assign(colorsOf, octoShades(reference));
+    if (part === 'play') colorsOf.playShine = shineOf(reference);
+    if (part === 'onSea') Object.assign(colorsOf, glassOver(reference, highContrast));
   }
   return {
     colors: colors as Record<ColorKey, string>,
@@ -115,7 +136,7 @@ function buildTheme(name: ThemeName) {
     cutPaper: { hero: corners(cutPaper), card: corners(cutPaperM), band: corners(cutPaperS) },
     // Only light lifts with a shadow: dark lifts with the raised surface, high contrast with a border.
     shadow: { float: name === 'light' ? tokens.elevation.float.light : undefined },
-    highContrast: name === 'hcLight' || name === 'hcDark',
+    highContrast,
     size: tokens.size,
     motion: tokens.motion,
   };

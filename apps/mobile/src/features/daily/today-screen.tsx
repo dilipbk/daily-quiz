@@ -55,7 +55,7 @@ import { Drawing, Picture, Seabed } from './scene/picture';
 import { placeScene } from './scene/place-scene';
 import { PlayButton, type PlayKind } from './scene/play-button';
 import { seaRiseOf } from './scene/sea-rise';
-import { useTellTabBar } from './today-ink';
+import { useTellTabBar } from './today-bar';
 import { type Offer, useAfterEight } from './use-after-eight';
 import { useDailyLoad } from './use-daily-load';
 import { useLocalDay } from './use-local-day';
@@ -265,8 +265,9 @@ function TopRow({
   const { t } = useTranslation();
   const router = useRouter();
   const { data: profile } = useQuery(profileQuery());
-  const flame = useChromeSize(24);
-  const side = useChromeSize(40);
+  const large = useLargeText();
+  const small = useChromeSize(24);
+  const flame = large ? 44 : small;
   const lit = streak?.lastCreditedDate === date;
   const state = lit ? 'lit' : streak?.status === 'frozen' ? 'frozen' : 'inactive';
   const profileScreen = () => {
@@ -305,8 +306,8 @@ function TopRow({
           ring={ink}
           style={styles.profile}
         >
-          <View style={[styles.disc, { width: side, height: side, backgroundColor: ink }]}>
-            <Text variant="footnote" weight={600} chrome color={sky}>
+          <View style={[styles.disc, { backgroundColor: ink }]}>
+            <Text variant="footnote" weight={600} maxFontSizeMultiplier={1} color={sky}>
               {initialsOf(profile.username)}
             </Text>
           </View>
@@ -418,8 +419,9 @@ function Headline({
   );
 }
 
-function Chevron({ color, size = 16 }: { color: string; size?: number }) {
-  return <Icon name="chevron" color={color} size={size} strokeWidth={3.2} />;
+function Chevron({ color, size }: { color: string; size?: number }) {
+  const beside = useLargeText() ? 32 : 16;
+  return <Icon name="chevron" color={color} size={size ?? beside} strokeWidth={3.2} />;
 }
 
 function Today({ bottomInset }: { bottomInset: number }) {
@@ -459,7 +461,7 @@ function Today({ bottomInset }: { bottomInset: number }) {
   const colors = theme.today[domainOf('domains' in day ? (day.domains[0] ?? '') : '').category];
   const goal = tier && dailyGoalProgress(xp, tier, gameRules());
   const met = !!goal?.met;
-  useTellTabBar(colors.onSea);
+  useTellTabBar(colors);
   const sky = met ? colors.sea : colors.sky;
   const ink = met ? colors.onSea : theme.colors.textPrimary;
 
@@ -583,6 +585,10 @@ function Today({ bottomInset }: { bottomInset: number }) {
           </View>
         </>
       )}
+      {large && (
+        // The words scroll under the phone's clock, which must stay readable.
+        <View style={[styles.clock, { height: insets.top, backgroundColor: sky }]} />
+      )}
       <Seabed
         colors={colors}
         width={width}
@@ -620,10 +626,12 @@ function useHeldOffer(offer: Offer | undefined, down: boolean) {
   return down ? kept : offer;
 }
 
-function AboveTheTabBar({ outside }: { outside: number }) {
+function AboveTheTabBar() {
   const { bottom } = useSafeAreaInsets();
+  const { rt } = useUnistyles();
   // The first answer leaves the bar out and the next one has it; Play must not jump between them.
-  return <Today bottomInset={Math.max(bottom, outside + iosTabBar)} />;
+  // The window's own inset never has the bar, so it can't be counted twice.
+  return <Today bottomInset={Math.max(bottom, rt.insets.bottom + iosTabBar)} />;
 }
 
 /** Today (§9.1, ADR 0137): one full-page picture, the words over it, and Play above the tab bar. */
@@ -633,7 +641,7 @@ export function TodayScreen() {
   // Only a provider inside the tab is told of the iPhone's own bar.
   return (
     <SafeAreaProvider>
-      <AboveTheTabBar outside={bottom} />
+      <AboveTheTabBar />
     </SafeAreaProvider>
   );
 }
@@ -642,6 +650,7 @@ const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, overflow: 'hidden' },
   // Over the picture, which comes after it so that the screen reader reads the words first.
   words: { zIndex: 1 },
+  clock: { position: 'absolute', top: 0, left: 0, right: 0 },
   lines: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
   largeWords: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
   top: {
@@ -669,7 +678,13 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     borderRadius: theme.radius.pill,
   },
-  disc: { borderRadius: theme.radius.pill, alignItems: 'center', justifyContent: 'center' },
+  disc: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heading: { minHeight: 48, justifyContent: 'center' },
   headline: { flexShrink: 1 },
   score: {

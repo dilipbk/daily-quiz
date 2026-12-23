@@ -1,5 +1,7 @@
 import type { PropsWithChildren } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useUnistyles } from 'react-native-unistyles';
 
 import {
   AppHeader,
@@ -113,8 +115,19 @@ const bar = (props: Partial<TabBarProps>) => (
   </Edge>
 );
 
+function OverToday({ domain }: { domain: 'science' | 'sports' }) {
+  const colors = useUnistyles().theme.today[domain];
+  return (
+    <View style={{ backgroundColor: colors.seabed }}>
+      {bar({ over: colors, preview: { index: 2, state: 'pressed' } })}
+    </View>
+  );
+}
+
 export const tabBarEntry: GalleryEntry = {
   'Today selected, a badge on Compete (3.1)': () => bar({}),
+  "over Today's seabed (ADR 0137)": () => <OverToday domain="science" />,
+  'over a bright seabed': () => <OverToday domain="sports" />,
   'pressed (3.2)': () => bar({ preview: { index: 2, state: 'pressed' } }),
   'keyboard focus (3.3)': () => bar({ preview: { index: 1, state: 'focused' } }),
   'Compete selected, 9+ (3.4)': () =>

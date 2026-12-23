@@ -64,7 +64,7 @@ export function PlayButton({ kind, label, onPress, colors }: PlayButtonProps) {
       ? { borderWidth: 3, borderColor: colors.onSea }
       : theme.highContrast && { borderWidth: 2, borderColor: theme.colors.textPrimary };
   // eslint-disable-next-line repo/tokens-only-styles -- a highlight on the paper, not a lift
-  const shine = !waits && kind !== 'find' && { boxShadow: `inset 0 4px 0 ${colors.sun}` };
+  const shine = !waits && kind !== 'find' && { boxShadow: `inset 0 4px 0 ${colors.playShine}` };
   return (
     <Pressable
       accessibilityRole="button"

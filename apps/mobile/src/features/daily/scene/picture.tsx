@@ -1,7 +1,7 @@
-import type { TodayColors } from '@repo/design-tokens';
+import { primitiveColor, themes, type TodayColors } from '@repo/design-tokens';
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
 import { armGeo, gripOf, raisedHands, restingHands } from './arm-geo';
 import { artColor } from './art-color';
@@ -19,6 +19,8 @@ type Box = readonly [number, number, number, number];
 const octoScale = 0.94;
 const octoCenter = { x: 195, y: 420 } as const;
 const sunBox: Box = [45, 168, 300, 300];
+/** From the sun's top to under the lowest hand. */
+const octoReach = 400;
 const bodyBox: Box = [84, 194, 222, 236];
 const faceBox: Box = [110, 240, 170, 125];
 const raysBox: Box = [0, 350, 390, 350];
@@ -26,6 +28,13 @@ const raysBox: Box = [0, 350, 390, 350];
 const crests = { top: 304, bottom: 366 } as const;
 /** From the highest weed to the drawing's foot. */
 const seabedBox: Box = [0, 540, 390, 304];
+
+/** The number on the next question's mark, in the picture's units: it grows with the picture. */
+const markSize = 16;
+const markFont = themes.light.type.title1.fontFamily;
+
+/** The crests repeat every 65 units; this many to the left, the waves go on past a wide page. */
+const moreWaves = -5 * 65;
 
 function Paths({ art, colors }: { art: Art; colors: TodayColors }) {
   return todayArt[art].paths.map((path, index) => (
@@ -190,6 +199,17 @@ function OctoParts({
           >
             <G transform={at(middle.x, middle.y, size)}>
               <Paths art={`mark-${mark}`} colors={colors} />
+              {mark === 'next' && (
+                <SvgText
+                  transform="translate(0 5.5)"
+                  textAnchor="middle"
+                  fontFamily={markFont}
+                  fontSize={markSize}
+                  fill={primitiveColor('neutral.950')}
+                >
+                  {index + 1}
+                </SvgText>
+              )}
             </G>
           </Part>
         );
@@ -225,12 +245,7 @@ export function Picture({
 }) {
   const fromCenter = (center: number) => center * (1 - octoScale) * scale;
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={label}
-      style={[StyleSheet.absoluteFill, styles.clip]}
-    >
+    <View style={[StyleSheet.absoluteFill, styles.clip]}>
       <View style={[styles.part, { left, top }]}>
         <Part box={sunBox} unit={scale}>
           {/* Under the goal's sea the sun is as dark as the wave. */}
@@ -242,7 +257,13 @@ export function Picture({
           box={[-left / scale, crests.top, width / scale, crests.bottom - crests.top]}
           unit={scale}
         >
+          <G transform={at(moreWaves, 0, 1)}>
+            <Paths art="scene-wave" colors={colors} />
+          </G>
           <Paths art="scene-wave" colors={colors} />
+          <G transform={at(moreWaves, 0, 1)}>
+            <Paths art="scene-sea" colors={colors} />
+          </G>
           <Paths art="scene-sea" colors={colors} />
         </Part>
         <View
@@ -272,6 +293,21 @@ export function Picture({
       >
         <OctoParts octo={octo} unit={octoScale * scale} colors={colors} outline={outline} />
       </View>
+      {/* Its own box, not the page's: TalkBack reads from the top, and the words come first. */}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        style={[
+          styles.part,
+          {
+            left: left + sunBox[0] * scale,
+            top: top + sunBox[1] * scale,
+            width: sunBox[2] * scale,
+            height: octoReach * scale,
+          },
+        ]}
+      />
     </View>
   );
 }

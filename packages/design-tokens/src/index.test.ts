@@ -22,7 +22,11 @@ describe('themes built from DS-03 tokens (ADR 0118)', () => {
     const all = [
       ...Object.values(theme.colors),
       ...Object.values(theme.category).flatMap((c) => Object.values(c)),
-      ...Object.values(theme.today).flatMap((c) => Object.values(c)),
+      ...Object.values(theme.today).flatMap((c) =>
+        Object.entries(c)
+          .filter(([part]) => !['playShine', 'tabBar', 'tabBarSelected'].includes(part))
+          .map(([, value]) => value),
+      ),
     ];
     const octoShades = domains.length * Object.keys(tokens.octo['rose.500']).length;
     expect(all).toHaveLength(Object.keys(tokens.semantic[name]).length + octoShades);
@@ -68,6 +72,27 @@ describe('themes built from DS-03 tokens (ADR 0118)', () => {
     expect(themes.dark.today.words.octo).toBe('#CAA1FF');
     expect(primitiveColor('cobalt.600')).toBe('#0068EF');
     expect(() => primitiveColor('cobalt.650')).toThrow('names no primitive');
+  });
+
+  it("lights Play's top edge two steps up its own hue", () => {
+    expect(themes.light.today.science.playShine).toBe('#F9EEC7');
+    expect(themes.dark.today.science.playShine).toBe('#F9EEC7');
+    expect(themes.light.today.words.playShine).toBe('#0068EF');
+    expect(themes.hcLight.today.sports.playShine).toBe('#3A3944');
+  });
+
+  it("lays white over the seabed for Android's tab bar, and none in high contrast", () => {
+    expect(themes.dark.today.science).toMatchObject({
+      tabBar: 'rgba(255, 255, 255, 0.16)',
+      tabBarSelected: 'rgba(255, 255, 255, 0.2)',
+    });
+    expect(themes.light.today.food).toMatchObject({
+      tabBar: 'rgba(255, 255, 255, 0.45)',
+      tabBarSelected: 'rgba(255, 255, 255, 0.55)',
+    });
+    for (const name of ['hcLight', 'hcDark'] as const)
+      for (const { tabBar, tabBarSelected } of Object.values(themes[name].today))
+        expect([tabBar, tabBarSelected]).toEqual(['transparent', 'transparent']);
   });
 
   it('maps each type token to the embedded family of its weight', () => {

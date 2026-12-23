@@ -182,7 +182,7 @@ A status colour has four parts. The bare name (`success`) is the step for text a
 | `today.onPlay` | `neutral.950`; `neutral.0` on step 800 and on `neutral.1100` | Play's label |
 | `today.octo` | A hue far from the sea's, on a step from 300 to 800 | Octo stays the first thing seen, in every subject |
 
-Values of the scene that are on no scale: the floating bar is white at 16% (selected tab 20%), and at 45% (55%) on a bright sea; in high contrast the selected tab is 10% on a dark sea. A seabed object is 64 points, 88 at the largest text. A pressed object shrinks to 94%.
+Values of the scene that are on no scale: the floating bar is white at 16% (selected tab 20%), and at 45% (55%) on a bright sea; in high contrast neither has a fill, and `today.onSea` draws the bar's outline and the ring round the selected tab (ADR 0137, amended 2026-12-23). A seabed object is 64 points, 88 at the largest text. A pressed object shrinks to 94%.
 
 ### 2.4 Category tokens
 
