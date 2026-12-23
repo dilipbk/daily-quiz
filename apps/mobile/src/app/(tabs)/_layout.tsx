@@ -1,3 +1,4 @@
+import { primitiveColor } from '@repo/design-tokens';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,11 +20,15 @@ export default function TabsLayout() {
   // redirect covers a change mid-session.
   const [exploreShown] = useState(() => getFlag('explore'));
 
-  // The bar floats over Today's seabed, where the brand's ink would vanish (ADR 0137).
-  const selected = useTodayBar()?.onSea ?? colors.brand;
+  // The bar floats over Today's seabed, where the brand's ink would vanish (ADR 0137). The system
+  // adapts its glass to what is behind it only now and then, so Today names the shade.
+  const today = useTodayBar();
+  const selected = today?.onSea ?? colors.brand;
+  const glass = !today ? 'inherit' : today.onSea === primitiveColor('neutral.0') ? 'dark' : 'light';
 
   return (
     <NativeTabs
+      unstable_nativeProps={{ colorScheme: glass }}
       tintColor={selected}
       iconColor={{ default: colors.textSecondary, selected }}
       labelStyle={{ default: { color: colors.textSecondary }, selected: { color: selected } }}

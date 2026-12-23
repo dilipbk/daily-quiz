@@ -55,7 +55,12 @@ export function PlayButton({ kind, label, onPress, colors }: PlayButtonProps) {
   const waits = kind === 'wait';
   const looks = {
     play: { face: colors.play, lip: colors.playLip, ink: colors.onPlay },
-    wait: { face: colors.wave, lip: colors.seabed, ink: colors.onSea },
+    // In high contrast the wave is too light for its words.
+    wait: {
+      face: theme.highContrast ? colors.sea : colors.wave,
+      lip: colors.seabed,
+      ink: colors.onSea,
+    },
     find: { face: colors.sea, lip: colors.onSea, ink: colors.onSea },
   };
   const { face, lip, ink } = looks[kind === 'retry' ? 'play' : kind];
