@@ -36,7 +36,7 @@ The canvas session then made the corrections of round 2, in version `1798040445-
 | N3, N4, N5, N7 | Two sentences, sample XP and one spoken label | Closed |
 | N6 | Small marks at 40.5% | Answered, no change |
 | D5 | No counted-day row for an Occasional player | Closed. The PM's decision: a Regular player's words |
-| D6 | One sync brings both a challenge result and a corrected streak (part F) | **Open**, minor, for the PM |
+| D6 | One sync brings both a challenge result and a corrected streak (part F) | Closed. The PM's decision: the challenge result first, then the corrected streak's line once the day's own headline is back |
 
 ## A. The brief of round 1, verbatim
 

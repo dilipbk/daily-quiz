@@ -89,6 +89,6 @@ The line is drawn on `Streaks`, `LargeText` and `German`. Its German words, "Als
 
 ## 5. Open points for the builder
 
-- **One sync can bring a challenge result and correct the streak** (D6 in the critique). Nothing says which comes first. Recommended: the challenge headline and its points, then the corrected streak's line when the headline goes back to the day's own. The PM decides.
+- **One sync can bring a challenge result and correct the streak** (D6 in the critique). The PM's decision: the challenge headline and its points come first, then the corrected streak's line when the headline goes back to the day's own. Not drawn, and `Rules` doesn't say it.
 - **The German words** have had no check by a German speaker.
 - **On a real small phone,** check the ✓ and ✕ on what Octo holds when both German texts wrap: they are about 8 points wide there (N6).

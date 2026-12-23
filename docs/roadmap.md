@@ -317,6 +317,7 @@ The product designer owns the flows and the prototype sessions; the UI designer 
 | DS-10 | Clickable prototype of the daily loop, tried by at least 5 people across the personas | PD, OWN | M | DS-04 | §22 (P0) | Findings are written up and folded into the screens |
 | DS-12 | Production assets: app icon and splash, 11 domain illustrations, core badge art, static mascot states, avatar parts, the sound set; font and sound licences confirmed for embedding in an app | UI, OWN | L | DS-03 | §12.3, §12.7, §12.8, BDG-01, PRF-05 | Every asset the MVP screens show exists at export size, with its licence recorded |
 | DS-11 | Handoff: component, motion and copy specs and assets in `docs/design/` (FE-01 exported the tokens, ADR 0118) | UI | M | G1, DS-12 | §12 | An engineer can build any screen without asking what it looks like |
+| DS-14 | Today after a friend's challenge the player lost or drew, and Today on a day that already counts toward the streak | UI | S | ADR 0136, ADR 0137 | CHL-03, STK-01, ADR 0137 decisions 8 and 12 | A loss and a draw are drawn in light, dark and high contrast, on a small phone, at the largest text size and in German; the critique has no open blocker. Merged as pull request 231: the record in `docs/design/ds-14-challenge-lost-or-drawn.md`, the critique in `docs/design/ds-14-critique.md`, the boards on the canvas "Octoday home, from zero"; FE-30 builds it |
 
 ### Phase 2. The daily, end to end
 
