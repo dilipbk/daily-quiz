@@ -116,6 +116,7 @@ describe('part way', () => {
 describe('after the eight', () => {
   const after = {
     state: 'after',
+    domains,
     marks: marks('11011111'),
     percentile: 72,
     fresh: true,

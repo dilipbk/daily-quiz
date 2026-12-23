@@ -971,6 +971,88 @@ export const todayArt = {
       },
     ],
   },
+  'octo-face-sorry': {
+    viewBox: '0 0 390 844',
+    paths: [
+      {
+        d: 'M134 268Q148 256 168 255',
+        fill: 'none',
+        stroke: 'today.octoDeep',
+        strokeWidth: 5.5,
+        strokeOpacity: 0.75,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      {
+        d: 'M222 255Q242 256 256 268',
+        fill: 'none',
+        stroke: 'today.octoDeep',
+        strokeWidth: 5.5,
+        strokeOpacity: 0.75,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      {
+        d: 'M114 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z',
+        fill: 'today.octoShade',
+        fillOpacity: 0.6,
+      },
+      {
+        d: 'M252 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z',
+        fill: 'today.octoShade',
+        fillOpacity: 0.6,
+      },
+      {
+        d: 'M181 348Q195 336 209 348',
+        fill: 'none',
+        stroke: 'neutral.950',
+        strokeWidth: 5.5,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+    ],
+  },
+  'octo-face-wait': {
+    viewBox: '0 0 390 844',
+    paths: [
+      {
+        d: 'M137 260Q152 251 169 258',
+        fill: 'none',
+        stroke: 'today.octoDeep',
+        strokeWidth: 5.5,
+        strokeOpacity: 0.75,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      {
+        d: 'M221 258Q238 251 253 260',
+        fill: 'none',
+        stroke: 'today.octoDeep',
+        strokeWidth: 5.5,
+        strokeOpacity: 0.75,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      {
+        d: 'M114 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z',
+        fill: 'today.octoShade',
+        fillOpacity: 0.6,
+      },
+      {
+        d: 'M252 335a12 7.5 0 1 0 24 0a12 7.5 0 1 0 -24 0Z',
+        fill: 'today.octoShade',
+        fillOpacity: 0.6,
+      },
+      {
+        d: 'M188 344H202',
+        fill: 'none',
+        stroke: 'neutral.950',
+        strokeWidth: 5.5,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+    ],
+  },
   'octo-face-wake': {
     viewBox: '0 0 390 844',
     paths: [

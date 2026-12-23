@@ -23,6 +23,7 @@ export type Day =
   | { state: 'part'; domains: readonly string[]; marks: readonly boolean[] }
   | {
       state: 'after';
+      domains: readonly string[];
       marks: readonly boolean[];
       percentile: number | null | undefined;
       /** On the way back from the eight, until the player leaves Today. */
