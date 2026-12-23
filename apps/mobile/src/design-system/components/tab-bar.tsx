@@ -5,6 +5,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { fade, press } from '../motion';
+import { useLargeText } from '../use-large-text';
 import { Icon, type IconName } from './icon';
 import type { TappablePreview } from './tappable';
 import { Text } from './text';
@@ -36,10 +37,18 @@ export interface TabBarProps {
  * paper. Its caller places it over the screen.
  */
 export function TabBar({ tabs, selected, onSelect, over, preview }: TabBarProps) {
+  const { colors } = useUnistyles().theme;
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, over && { backgroundColor: over.tabBar, outlineColor: over.onSea }]}
+      style={[
+        styles.bar,
+        // Not in the stylesheet: Unistyles would put the solid colour back when the theme changes.
+        {
+          backgroundColor: over?.tabBar ?? colors.surfaceRaised,
+          outlineColor: over?.onSea ?? colors.border,
+        },
+      ]}
     >
       {tabs.map((tab, index) => (
         <Tab
@@ -71,6 +80,7 @@ function Tab({
   preview?: TappablePreview;
 }) {
   const { colors, highContrast } = useUnistyles().theme;
+  const large = useLargeText();
   const reduceMotion = useReducedMotion();
   const [held, setHeld] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
@@ -99,7 +109,7 @@ function Tab({
         styles.tab,
         over && (selected || pressed) && { backgroundColor: over.tabBarSelected },
         focused && styles.focused,
-        focused && over && { outlineColor: over.onSea },
+        focused && { outlineColor: over?.onSea ?? colors.brand },
       ]}
     >
       {over && highContrast && (selected || pressed) && (
@@ -108,6 +118,7 @@ function Tab({
       <Animated.View
         style={[
           styles.content,
+          large && highContrast && styles.aboveRing,
           press,
           { transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }] },
         ]}
@@ -173,16 +184,15 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.space.sm,
     padding: theme.space.xs,
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surfaceRaised,
     boxShadow: theme.shadow.float,
     outlineWidth: theme.highContrast ? 2 : 0,
     outlineStyle: 'solid',
-    outlineColor: theme.colors.border,
   },
   tab: { flex: 1, minHeight: 56, justifyContent: 'center', borderRadius: theme.radius.pill },
-  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: theme.colors.brand },
+  focused: { outlineWidth: 2, outlineStyle: 'solid' },
   ring: { ...StyleSheet.absoluteFillObject, borderRadius: theme.radius.pill, borderWidth: 2 },
   content: { alignItems: 'center', paddingVertical: theme.space.xs },
+  aboveRing: { paddingBottom: theme.space.sm },
   shape: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
   ink: {
     ...StyleSheet.absoluteFillObject,

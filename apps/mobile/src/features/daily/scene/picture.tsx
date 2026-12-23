@@ -245,55 +245,58 @@ export function Picture({
 }) {
   const fromCenter = (center: number) => center * (1 - octoScale) * scale;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.clip]}>
-      <View style={[styles.part, { left, top }]}>
-        <Part box={sunBox} unit={scale}>
-          {/* Under the goal's sea the sun is as dark as the wave. */}
-          <Paths art="scene-sun" colors={goalMet ? { ...colors, sun: colors.wave } : colors} />
-        </Part>
-      </View>
-      <View style={[styles.part, { left, top, transform: [{ translateY: -rise * scale }] }]}>
-        <Part
-          box={[-left / scale, crests.top, width / scale, crests.bottom - crests.top]}
-          unit={scale}
-        >
-          <G transform={at(moreWaves, 0, 1)}>
+    <>
+      <View style={[StyleSheet.absoluteFill, styles.clip]}>
+        <View style={[styles.part, { left, top }]}>
+          <Part box={sunBox} unit={scale}>
+            {/* Under the goal's sea the sun is as dark as the wave. */}
+            <Paths art="scene-sun" colors={goalMet ? { ...colors, sun: colors.wave } : colors} />
+          </Part>
+        </View>
+        <View style={[styles.part, { left, top, transform: [{ translateY: -rise * scale }] }]}>
+          <Part
+            // One unit past the page, so rounding leaves no line of sky at its edge.
+            box={[-left / scale, crests.top, width / scale + 1, crests.bottom - crests.top]}
+            unit={scale}
+          >
+            <G transform={at(moreWaves, 0, 1)}>
+              <Paths art="scene-wave" colors={colors} />
+            </G>
             <Paths art="scene-wave" colors={colors} />
-          </G>
-          <Paths art="scene-wave" colors={colors} />
-          <G transform={at(moreWaves, 0, 1)}>
+            <G transform={at(moreWaves, 0, 1)}>
+              <Paths art="scene-sea" colors={colors} />
+            </G>
             <Paths art="scene-sea" colors={colors} />
-          </G>
-          <Paths art="scene-sea" colors={colors} />
-        </Part>
+          </Part>
+          <View
+            style={[
+              styles.part,
+              styles.deep,
+              // Up to the drawing's last row, so no seam shows.
+              { left: -left, width, top: (crests.bottom - 1) * scale, backgroundColor: colors.sea },
+            ]}
+          />
+        </View>
+        <View style={[styles.part, { left: 0, top: top + raysBox[1] * scale }]}>
+          <Svg
+            width={width}
+            height={raysBox[3] * scale}
+            viewBox={raysBox.join(' ')}
+            preserveAspectRatio="none"
+          >
+            <Paths art="scene-rays" colors={colors} />
+          </Svg>
+        </View>
         <View
           style={[
             styles.part,
-            styles.deep,
-            // Up to the drawing's last row, so no seam shows.
-            { left: -left, width, top: (crests.bottom - 1) * scale, backgroundColor: colors.sea },
+            { left: left + fromCenter(octoCenter.x), top: top + fromCenter(octoCenter.y) },
           ]}
-        />
-      </View>
-      <View style={[styles.part, { left: 0, top: top + raysBox[1] * scale }]}>
-        <Svg
-          width={width}
-          height={raysBox[3] * scale}
-          viewBox={raysBox.join(' ')}
-          preserveAspectRatio="none"
         >
-          <Paths art="scene-rays" colors={colors} />
-        </Svg>
+          <OctoParts octo={octo} unit={octoScale * scale} colors={colors} outline={outline} />
+        </View>
       </View>
-      <View
-        style={[
-          styles.part,
-          { left: left + fromCenter(octoCenter.x), top: top + fromCenter(octoCenter.y) },
-        ]}
-      >
-        <OctoParts octo={octo} unit={octoScale * scale} colors={colors} outline={outline} />
-      </View>
-      {/* Its own box, not the page's: TalkBack reads from the top, and the words come first. */}
+      {/* Its own box beside the page's: TalkBack reads from the top, and the words come first. */}
       <View
         accessible
         accessibilityRole="image"
@@ -308,7 +311,7 @@ export function Picture({
           },
         ]}
       />
-    </View>
+    </>
   );
 }
 
