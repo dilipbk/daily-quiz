@@ -9,9 +9,11 @@ Of Today after a challenge the player lost or drew, and of Today on a small phon
 
 Both ran on 2026-12-23. The designer's session ran on Claude Opus 5.6 and changed nothing on the canvas in either round.
 
+The canvas session then made the corrections of round 2, in version `1798040445-35bd`. They change wording, sample numbers and notes on boards the critic had already judged, so there was no third critique. The designer checked them: part F.
+
 ## State of every finding
 
-| # | What it was | State at `1797997836-5c1e` |
+| # | What it was | State at `1798040445-35bd` |
 |---|---|---|
 | 1 | Small phone: "of 50 today" on the wave | Closed |
 | 2 | Small phone: no frame with a wrapped headline | Closed |
@@ -22,18 +24,19 @@ Both ran on 2026-12-23. The designer's session ran on Claude Opus 5.6 and change
 | 7 | Small phone: words almost touch Octo and the goal number | Closed |
 | 8 | Octo's spoken text did not name today's eight | Closed |
 | 9 | "The quiz you just finished" was unclear | Closed |
-| 10 | Half-German spoken labels | **Partly closed**, minor: three boards lack the note |
+| 10 | Half-German spoken labels | Closed: the three boards have the note |
 | 11 | "7 of 8" in the ADR | Closed in round 1 |
 | 12 | Scrolled half at the largest text | Answered in round 1, no change |
 | D1 | No loss at Android's 200% text | Closed |
 | D2 | No German at the largest text | Closed |
 | D3 | "Your Daily 5 is next" when Play offers something else | Closed |
 | D4 | "7 of 8 today" as the only headline to return to | Closed |
-| N1 | Two lines for one first-day player on a counted day | **Open**, major |
-| N2 | Nothing says what happens when the result syncs | **Open**, minor. FE-30 needs the answer before its step 6 |
-| N3, N4, N5, N7 | Two sentences, sample XP and one spoken label | **Open**, minor |
+| N1 | Two lines for one first-day player on a counted day | Closed. The owner's choice ("go ahead"): "Same for everyone, under 3 minutes" |
+| N2 | Nothing says what happens when the result syncs | Closed. The owner's choice ("go ahead"): the challenge headline shows once after the sync |
+| N3, N4, N5, N7 | Two sentences, sample XP and one spoken label | Closed |
 | N6 | Small marks at 40.5% | Answered, no change |
-| D5 | No counted-day row for an Occasional player | **Open**, for the PM and the owner, with N1 |
+| D5 | No counted-day row for an Occasional player | Closed. The PM's decision: a Regular player's words |
+| D6 | One sync brings both a challenge result and a corrected streak (part F) | **Open**, minor, for the PM |
 
 ## A. The brief of round 1, verbatim
 
@@ -492,3 +495,39 @@ Added by the coordinator during the run: `SmallPhone` is judged in full, not onl
 | # | Where | What fails | Recommended fix |
 |---|---|---|---|
 | D5 | `Rules`, "When the day already counts"; `Kinds` | The table has no row for an Occasional player. Their line, "Starts with Science, one of your topics", does not mention the streak, so the ruling can be read both ways | The same as a Regular player: "Eight for Tuesday. Today's eight is next, if you want it". The count of days played goes up by one: "3 of last 7 days" |
+
+## F. The designer's check of the corrections, version `1798040445-35bd`
+
+**The owner's two answers.** The PM asked on 2026-12-23: "Should I go ahead with both wording recommendations: new players keep "Same for everyone, under 3 minutes", and a late challenge result shows once when it syncs?" The owner answered: "go ahead". That decides N1 and N2.
+
+**What changed.** The files of the two versions were compared. `Rules`, `Reading`, `Streaks`, `After`, `LargeText`, `German`, `SmallPhones`, `AndroidText` and `Words` differ; the other 33 boards are the same files. On `SmallPhones` and `AndroidText` only the note is new, so no phone frame changed there.
+
+| # | What the canvas says now |
+|---|---|
+| N1 | `Rules`, First day on a day that counts: "Meet today's eight. Same for everyone, under 3 minutes". The `Streaks` frame is gone, light and dark |
+| N2 | `Rules`: "When it syncs, the challenge headline shows: at once if Today is open, otherwise on the next visit." It shows once. `Reading` has the row "Waiting challenge result syncs": focus stays, and "Maya won. 640 points to 590." is said |
+| N3 | `Rules`: headlines have no soft hyphens at other sizes; tab labels and one Play label have them at every size, and they show only when the word doesn't fit |
+| N4 | `Words`: "A score is always digits: "7 of 8"." |
+| N5 | A finished Daily 5 gives 30 XP on `Streaks`, `German`, `LargeText` and `Reading`. "Maya won, Daily 5 already done" has 74 |
+| N7 | "Octo smiles, holding today's eight questions: …" on `After`, light and dark, and a row on `Reading` |
+| D5 | `Rules`, Occasional on a day that counts: "Eight for Tuesday. Today's eight is next, if you want it" |
+| 10 | `SmallPhones`, `AndroidText` and `LargeText` say that the German frames test length only |
+| Ink or boxes | `Rules` says the 8 points are measured between the letters, not between the text boxes |
+
+**A rule the owner has not seen.** `Rules` also says: "On the way back from a challenge this headline can't meet loading, empty, error or slow. After a sync it waits until Today has loaded." The canvas session wrote it and the PM accepted it.
+
+**The frames where the sea rose, from 10 to 30 XP.** Measured on pictures from headless Chrome, in points:
+
+| Frame | Words to the goal number | Words to Octo | Goal's second line to the wave |
+|---|---|---|---|
+| `Streaks`, Building and Regular, light | 56 | 43 | 5.0 |
+| `Streaks`, Building and Regular, dark | 56 | 43 | 4.5 |
+| `German`, "Daily 5 done first" | 42 | 36 | 8.5 |
+
+The first two are measured from the bottom of the text box, so the letters are further apart still. The goal's label is at least 18 to the right of Octo. On `LargeText` the goal is below the first screen, so nothing visible moved.
+
+**Found in this check.** It is a gap in the rules, not an error on a board.
+
+| # | Where | What is missing | Recommended |
+|---|---|---|---|
+| D6 | `Rules` | One sync can bring a challenge result and correct the streak. Both want the line under the headline, and nothing says which comes first | The challenge headline and its points show first. The corrected streak's line shows when the headline goes back to the day's own |
