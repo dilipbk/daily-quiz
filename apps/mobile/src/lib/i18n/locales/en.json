@@ -189,6 +189,52 @@
       "words": "{title}. {domain}, question {at, number} of {total, number}.",
       "action": "Continue {title}"
     },
+    "eight": {
+      "title": "Eight for {date, date, ::EEEE}",
+      "meet": "Meet today’s eight",
+      "start": "Play it to start a streak",
+      "same": "Same for everyone, under 3 minutes",
+      "ifYouWant": "Today’s eight is next, if you want it",
+      "beat": "You beat {share, number, percent} of players yesterday",
+      "yesterday": "You got {correct, number} of {total, number} yesterday",
+      "kept": "You’re offline. Today’s eight is on this phone",
+      "play": "Play today’s eight",
+      "playFirst": "Play your first eight",
+      "getting": "Getting today’s eight",
+      "ready": "Today’s eight is ready",
+      "retry": "Try again",
+      "wait": {
+        "none": "Octo is fetching your questions",
+        "loading": "Loading…",
+        "slow": "Still loading. You can wait or try again"
+      },
+      "failed": {
+        "title": "Today didn’t load",
+        "line": "Something went wrong on our side"
+      },
+      "offline": { "title": "You’re offline", "line": "Connect to get today’s eight" },
+      "left": "{count, plural, =1 {One to go} =2 {Two to go} =3 {Three to go} =4 {Four to go} =5 {Five to go} =6 {Six to go} =7 {Seven to go} =8 {Eight to go} =9 {Nine to go} =10 {Ten to go} other {# to go}}",
+      "soFar": "{count, plural, =0 {} =1 {One right so far. } =2 {Two right so far. } =3 {Three right so far. } =4 {Four right so far. } =5 {Five right so far. } =6 {Six right so far. } =7 {Seven right so far. } =8 {Eight right so far. } =9 {Nine right so far. } =10 {Ten right so far. } other {# right so far. }}{subject} is next",
+      "continue": "Continue at question {at, number}",
+      "score": "{correct, number} of {total, number}",
+      "scoreToday": "{correct, number} of {total, number} today",
+      "seeAnswers": "{headline}. See your answers",
+      "better": "Better than {share, number, percent} of players today",
+      "next": "Next eight in {duration}",
+      "lastMinute": {
+        "shown": "Next eight in less than 1 min",
+        "spoken": "Next eight in less than 1 minute"
+      }
+    },
+    "octo": {
+      "holds": "Octo holds today’s eight questions: {subjects}.",
+      "part": "Octo holds today’s eight. {right, plural, =0 {{wrong, plural, one {Question} other {Questions}} {wrongOnes} wrong} other {{right, plural, one {Question} other {Questions}} {rightOnes} right{wrong, plural, =0 {} other {, {wrongOnes} wrong}}}}. Still to play: {subjects}.",
+      "celebrates": "Octo celebrates. {right, plural, =0 {No right answers this time} other {{wrong, plural, =0 {All {right, plural, =1 {one right} =2 {two right} =3 {three right} =4 {four right} =5 {five right} =6 {six right} =7 {seven right} =8 {eight right} =9 {nine right} =10 {ten right} other {# right}}} other {{right, plural, =1 {One right} =2 {Two right} =3 {Three right} =4 {Four right} =5 {Five right} =6 {Six right} =7 {Seven right} =8 {Eight right} =9 {Nine right} =10 {Ten right} other {# right}}, {wrong, plural, one {question} other {questions}} {wrongOnes} wrong}}}}.",
+      "waits": "Octo waits with empty arms.",
+      "sorry": "Octo looks sorry, with empty arms.",
+      "subject": "{count, plural, =1 {{subject}} =2 {{subject} twice} other {{subject} # times}}",
+      "list": "{rest} and {last}"
+    },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
       "count": "{count, number}",
