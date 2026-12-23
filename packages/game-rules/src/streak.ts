@@ -174,3 +174,36 @@ export function optimisticStreak(
   const { current, lastCreditedDate } = streak;
   return lastCreditedDate !== null && lastCreditedDate >= creditedDate ? current : current + 1;
 }
+
+// ADR 0137 decision 9's limits, both tunable: here until launch data asks for a change without a release.
+const atRiskFromHour = 18;
+const atRiskFromStreak = 2;
+
+/**
+ * Whether Today shows "At risk" (ADR 0137 decision 9): from 6 PM, on a streak of 2 days or longer
+ * with no freeze held, while nothing has credited the day. Narrower than the status `at_risk`,
+ * which is true from midnight.
+ */
+export function showsAtRisk(
+  streak: {
+    current: number;
+    freezesHeld: number;
+    status: StreakStatus;
+    lastCreditedDate: string | null;
+  },
+  now: {
+    /** The server answer's own, not `optimisticProgress`'s, which moves it to the device's date. */
+    asOfDate: string;
+    date: LocalDate;
+    /** The hour on the player's clock, 0 to 23. Not hours since midnight: a day can last 23 or 25. */
+    hour: number;
+  },
+): boolean {
+  const { current, freezesHeld, status, lastCreditedDate } = streak;
+  if (now.hour < atRiskFromHour || current < atRiskFromStreak || freezesHeld > 0) return false;
+  if (lastCreditedDate === null || lastCreditedDate >= now.date) return false;
+  // Alive: yesterday was credited, or a freeze covered it. An old answer can't say the second.
+  return (
+    lastCreditedDate === addDays(now.date, -1) || (status === 'frozen' && now.asOfDate === now.date)
+  );
+}

@@ -6,6 +6,7 @@
 | **Date** | 2026-12-22 |
 | **Ticket** | none (the owner's decisions of 2026-12-22, made on the "Octoday home, from zero" canvas) |
 | **Requirements** | §9.1, §9.4, §12.1, §12.2, §12.8, §12.9, DLY-03, DLY-04, DLY-05, D5-01, CHL-03, PLAY-07, STK-04, XP-03, A11Y-04, A11Y-05, A11Y-06; supersedes ADR 0115, 0132 and 0133 in part; builds on ADR 0136 |
+| **Amended** | 2026-12-23, FE-30 (issue #227): decision 9 follows the owner's ruling of that day. "At risk" waits for any session that credits the streak, not for the Global Daily alone, so a finished Daily 5 turns it off. |
 
 ## Context
 
@@ -34,7 +35,7 @@ The first new version put the Daily 5 and a friend's challenge on two cards betw
 6. **Today has no header bar**, on iPhone too. The streak and the avatar sit on the sky.
 7. **On Android the tab bar floats over the scene.** It keeps that shape and place on every tab; on Explore, Compete and Profile it is solid, because no picture is behind it. On iPhone it stays NativeTabs, which floats by itself. Play stands 16 points above the bar on both.
 8. **After the Global Daily the headline opens the results.** "7 of 8" leads to Review answers, and from there to a Practice replay (DLY-03). After a friend's challenge the headline is "You beat Maya" and opens the comparison. It shows once: when the player leaves Today or opens anything, "7 of 8" returns. A small chevron marks the headline, the streak and the goal when they open something.
-9. **"At risk" shows from 6 PM local time** *(tunable)*, when the Global Daily is not played, the streak is 2 days or longer, and the player holds no streak freeze.
+9. **"At risk" shows from 6 PM local time** *(tunable)*, when nothing has credited the streak that day, the streak is 2 days or longer, and the player holds no streak freeze.
 10. **Octo moves while Today waits**: it breathes, blinks and sways. Only transforms and opacity animate. Under Reduce Motion it is still. Nothing on the seabed loops. Pulling an arm is off while the page can scroll.
 11. **Today's colours are semantic tokens** (`today.sky`, `today.sea`, `today.play` and seven more), chosen by the subject of the first question. Each points at an existing primitive.
 

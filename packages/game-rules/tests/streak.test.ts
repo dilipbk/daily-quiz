@@ -2,12 +2,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { addDays, parseLocalDate, type LocalDate } from '../src/local-date.ts';
+import { optimisticProgress } from '../src/optimistic-progress.ts';
 import { DEFAULT_GAME_RULES, type GameRules } from '../src/rules.ts';
 import {
   deriveStreak,
   isQualifyingSession,
   nextMilestone,
   optimisticStreak,
+  showsAtRisk,
 } from '../src/streak.ts';
 
 /** Day `n` of a test calendar whose day 1 is 2026-03-01. It crosses a month end and a US DST change. */
@@ -389,5 +391,74 @@ describe('optimisticStreak (STK-02)', () => {
 
   it('adds nothing when the server counts a later date, after a flight west', () => {
     expect(optimisticStreak({ current: 13, lastCreditedDate: day(11) }, day(10))).toBe(13);
+  });
+});
+
+describe('showsAtRisk (STK-04, ADR 0137 decision 9)', () => {
+  const today = day(10);
+  const streak = {
+    current: 2,
+    freezesHeld: 0,
+    status: 'at_risk',
+    lastCreditedDate: day(9),
+  } as const;
+  const evening = { asOfDate: today, date: today, hour: 18 };
+
+  it('shows from 6 PM until midnight, on a streak of 2 days with no freeze held', () => {
+    expect(showsAtRisk(streak, { ...evening, hour: 17 })).toBe(false);
+    expect(showsAtRisk(streak, evening)).toBe(true);
+    expect(showsAtRisk(streak, { ...evening, hour: 23 })).toBe(true);
+    expect(showsAtRisk(streak, { ...evening, date: day(11), hour: 0 })).toBe(false);
+  });
+
+  it('leaves a streak of 1 day alone', () => {
+    expect(showsAtRisk({ ...streak, current: 1 }, evening)).toBe(false);
+  });
+
+  it('leaves a player with no streak alone', () => {
+    const none = {
+      current: 0,
+      freezesHeld: 0,
+      status: 'inactive',
+      lastCreditedDate: null,
+    } as const;
+    expect(showsAtRisk(none, evening)).toBe(false);
+  });
+
+  it('leaves a player who holds a freeze alone', () => {
+    expect(showsAtRisk({ ...streak, freezesHeld: 1 }, evening)).toBe(false);
+  });
+
+  it('is off once the day is credited: Daily 5 finished, Global Daily not played', () => {
+    // The Daily 5 waits in the outbox, so the status is still the server's from before it.
+    const pending = [{ date: today, xp: 14 }];
+    const progress = {
+      asOfDate: today,
+      xp: { total: 0, today: 0 },
+      streak: { ...streak, best: 2 },
+    };
+    const shown = optimisticProgress(progress, pending, today);
+    expect(shown.streak).toMatchObject({ current: 3, status: 'at_risk' });
+    expect(showsAtRisk(shown.streak, evening)).toBe(false);
+  });
+
+  it('is off after a flight west, with a later date credited', () => {
+    expect(showsAtRisk({ ...streak, lastCreditedDate: day(11) }, evening)).toBe(false);
+  });
+
+  it('shows on a streak whose last freezes covered the days up to yesterday', () => {
+    const frozen = { ...streak, status: 'frozen', lastCreditedDate: day(7) } as const;
+    expect(showsAtRisk(frozen, evening)).toBe(true);
+  });
+
+  it('is off when an old answer holds a streak that has since ended', () => {
+    const old = { ...evening, asOfDate: day(9) };
+    expect(showsAtRisk({ ...streak, lastCreditedDate: day(8) }, old)).toBe(false);
+    const frozen = { ...streak, status: 'frozen', lastCreditedDate: day(7) } as const;
+    expect(showsAtRisk(frozen, old)).toBe(false);
+  });
+
+  it('shows on yesterday’s answer when yesterday was credited', () => {
+    expect(showsAtRisk({ ...streak, status: 'lit' }, { ...evening, asOfDate: day(9) })).toBe(true);
   });
 });

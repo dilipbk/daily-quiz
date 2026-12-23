@@ -19,6 +19,7 @@ export {
   isQualifyingSession,
   nextMilestone,
   optimisticStreak,
+  showsAtRisk,
   streakFromCompletions,
   type Completion,
   type MilestoneHit,

@@ -28,6 +28,7 @@ describe('@repo/game-rules', () => {
       'parseLocalDate',
       'playerTypeOf',
       'sessionXp',
+      'showsAtRisk',
       'streakFromCompletions',
       'xpToReachLevel',
     ]);
