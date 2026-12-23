@@ -58,7 +58,7 @@ Branch `feat/FE-30-today-scene`, opened early as a draft pull request. Each step
 | 3 ✓ | **Android's floating bar** on all four tabs, solid on Explore, Compete and Profile | The emulator with both navigation styles and at 200%: the bar keeps one place, nothing hides behind it, it still hides with the keyboard. iPhone is unchanged |
 | | **Review 1:** data, rules, sending, tokens, bar | |
 | 4 ✓ | **What Play and the seabed hold,** as one pure function; "At risk"; the goal as a sea level | One test for each line of the `Rules` board's order table; Play never repeats an object |
-| 5 | **The still picture and the Global Daily:** scene, Octo, sea, streak, your picture, headline, Play; before, part way, after, later that day; loading, slow, couldn't load, offline. It replaces the old Today | Board beside app, both platforms, three themes |
+| 5 ✓ | **The still picture and the Global Daily:** scene, Octo, sea, streak, your picture, headline, Play; before, part way, after, later that day; loading, slow, couldn't load, offline. It replaces the old Today | Board beside app, both platforms, three themes |
 | 6 | **The seabed and the five player types;** the finished day, the goal met; Continue on Explore; "Keep this name" on Profile; the old Today's components deleted | The same; and the type holds until the next local date, also over midnight and a time-zone change |
 | 7 | **Results on their way:** waiting to send, not sent with Try now, the rank arriving, the streak corrected, here and on the result screen (DS-04 17.16 to 17.18) | Each state is reached on the fake server; Try now keeps to a running `Retry-After`; each change is said once |
 | | **Review 2:** the whole still screen. **The owner tries it** on the simulator | |

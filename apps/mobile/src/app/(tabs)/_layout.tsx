@@ -33,7 +33,8 @@ export default function TabsLayout() {
       iconColor={{ default: colors.textSecondary, selected }}
       labelStyle={{ default: { color: colors.textSecondary }, selected: { color: selected } }}
     >
-      <NativeTabs.Trigger name="(today)">
+      {/* Today fills the page and keeps its own distances. */}
+      <NativeTabs.Trigger name="(today)" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t('tabs.today')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="sun.max" />
       </NativeTabs.Trigger>

@@ -276,25 +276,27 @@ function TopRow({
   return (
     <View style={styles.top}>
       {streak ? (
-        <Tappable
-          label={t(`today.streak.${state}`, { count: streak.current })}
-          onPress={profileScreen}
-          ink={ink}
-          ring={ink}
-          style={styles.streak}
-        >
-          <Drawing
-            art={lit ? 'sky-flame-lit' : 'sky-flame'}
-            width={flame}
-            height={(flame * 26) / 24}
-            colors={colors}
-            color={ink}
-          />
-          <Text variant="headline" color={ink} style={styles.figures}>
-            {t('today.streak.days', { count: streak.current })}
-          </Text>
-          <Chevron color={ink} />
-        </Tappable>
+        <View style={styles.besideDisc}>
+          <Tappable
+            label={t(`today.streak.${state}`, { count: streak.current })}
+            onPress={profileScreen}
+            ink={ink}
+            ring={ink}
+            style={styles.streak}
+          >
+            <Drawing
+              art={lit ? 'sky-flame-lit' : 'sky-flame'}
+              width={flame}
+              height={(flame * 26) / 24}
+              colors={colors}
+              color={ink}
+            />
+            <Text variant="headline" color={ink} style={[styles.figures, styles.headline]}>
+              {t('today.streak.days', { count: streak.current })}
+            </Text>
+            <Chevron color={ink} />
+          </Tappable>
+        </View>
       ) : (
         <View />
       )}
@@ -662,6 +664,8 @@ const styles = StyleSheet.create((theme) => ({
     paddingLeft: theme.space.sm,
     paddingRight: theme.space.md,
   },
+  // The streak's words wrap at the largest text, so the profile disc keeps its place.
+  besideDisc: { flexShrink: 1 },
   streak: {
     minHeight: 48,
     flexDirection: 'row',
