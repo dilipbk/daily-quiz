@@ -23,7 +23,7 @@
 | The API tells the app only the streak, the best streak and the last date played. The five player types also need the days played and whether a Global Daily was ever finished | Step 2 adds them with fake data. The server already stores the dates |
 | Three lines on the boards have no data either: "You beat 72% of players yesterday", "one of your topics", and Maya's points before you play | Step 2 adds them too |
 | `streak.status` can already be `at_risk`. There it means "not played yet today" | It is not the "At risk" of ADR 0137 decision 9. That one is a new rule in the app |
-| Both platforms' tab bars sit over the picture. The installed router gives no way that I could find to read the height of iPhone's bar | Step 5 proves "16 points above the bar" on the simulator before anything else. The first thing to try is a safe-area provider inside the tab |
+| Both platforms' tab bars sit over the picture. The installed router gives no way that I could find to read the height of iPhone's bar | Step 5 proves "16 points above the bar" on the simulator before anything else. The first thing to try is a safe-area provider inside the tab. Proven on 2026-12-23: on iPhone 17 Pro (iOS 26.5) it reports 83, the bar included, and Play drawn at 83 + 16 ends exactly 16 points above the bar (`FE-30-evidence/step-5-play-16-above-ios-bar.jpg`) |
 | Share, the comparison, Review answers, sending a challenge, Explore and Profile are not built | Section 5 says where each tap goes until they are |
 | The username card ("Keep this name") has no place on the new boards or in ADR 0137 | It moves to Profile in this build |
 | A finished Daily 5 is played and shown its result, but never sent (issue #219) | Without it the sea would not rise and "That's today done" could not be reached by playing. So FE-29 is part of this build |
@@ -52,7 +52,7 @@ Branch `feat/FE-30-today-scene`, opened early as a draft pull request. Each step
 
 | Step | What it adds | Proven by |
 |---|---|---|
-| 0 | **The phone test,** on a throwaway branch that is never merged (section 7) | The measured numbers, in the ADR on how the scene is drawn |
+| 0 | **The phone test,** on a throwaway branch that is never merged (section 7). Put off: on 2026-12-23 the owner said "dont worry about real phone test now", so step 5 goes ahead without it | Still owed: the measured numbers, in ADR 0138 |
 | 1 ✓ | **Art and colours:** the drawings, the script that turns them into data, the ten `today` tokens for 11 subjects and four themes, `motion.idle`, `motion.stagger` | A script compares all 440 `today` values with the `Colours` board; `contrast.txt` holds the new pairs and all pass; three boards drawn again from the data look the same |
 | 2 ✓ | **Data and rules:** `GET /me/today` and the opponent's points in `packages/contracts`, with fixtures; one fake player for each type; the player-type rule in `packages/game-rules`; a finished Daily 5 sent through the outbox | Test-first. Any history and date gives exactly one type (property test); the limits of 7 days, 4 of 7 and 30 days are tested on both sides; a Daily 5 is sent once, also after a retry or a restart, counts toward the goal and credits the day once |
 | 3 ✓ | **Android's floating bar** on all four tabs, solid on Explore, Compete and Profile | The emulator with both navigation styles and at 200%: the bar keeps one place, nothing hides behind it, it still hides with the keyboard. iPhone is unchanged |
@@ -153,7 +153,7 @@ Not chosen: one full-page picture file for each state (11 subjects, four themes 
 - Today can be tapped within 2.0 s of a cold start, for 3 starts in 4 (§15.2). The first picture is still; the movement starts after it;
 - memory stays under 300 MB.
 
-Its shapes are plain test shapes, so it doesn't wait for the artwork. Steps 1 to 4 can go ahead without it. Step 5 can't, because the test decides how the scene is drawn. Step 8 measures the real screen again.
+Its shapes are plain test shapes, so it doesn't wait for the artwork. Step 5 was to wait for it, because it decides how the scene is drawn; the owner lifted that on 2026-12-23 (section 12), and ADR 0138 keeps the art apart from the drawing so that this can still change. Step 8 measures the real screen again.
 
 §15.2 sets no frame rate for Today, only for the quiz and lists. FE-30 adds it. The PM's notes also record that Reanimated 4.7.1, the version we use, can lose an opacity change on a busy Android phone and that 4.7.2 fixes it. Step 0 checks this and upgrades if so.
 
@@ -225,6 +225,6 @@ In `docs/traceability.md`, FE-30 joins the rows for DLY-04, D5-01, CHL-03, PLAY-
 
 1. **ADR 0136 (the five player types) is Accepted.**
 2. **A challenge on Today shows points,** because points decide the winner (ADR 0117).
-3. **The test phone is not chosen yet** (O-6, issue #114). Steps 1 to 4 go ahead. Step 5 waits for a phone of the Galaxy A14 class, with 3 to 4 GB of memory, or a paid device service.
+3. **The test phone is not chosen yet** (O-6, issue #114). Steps 1 to 4 go ahead. Step 5 no longer waits for it: later that day the owner said "dont worry about real phone test now". The numbers of section 7 are still owed, from a phone of the Galaxy A14 class with 3 to 4 GB of memory. ADR 0138 lists them and the fallbacks.
 4. **"Keep this name" moves to Profile,** by approving this plan. The second place, when a player first sends a challenge, comes with FE-17.
 5. **The repository stays public,** so Octo's artwork is published when step 1 is pushed, before the trademark check (O-3). ADR 0101 now says so.
