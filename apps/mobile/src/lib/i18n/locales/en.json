@@ -140,6 +140,10 @@
     "goal": {
       "title": "Daily goal",
       "meta": "{done, number} of {goal, number} XP today",
+      "xp": "{done, number} XP",
+      "of": "of {goal, number} today",
+      "met": "Goal met",
+      "said": "{done, number} XP today.",
       "metMeta": "Goal met · {done, number} XP today",
       "label": "Daily goal. {done, number} of {goal, number} XP today. Opens the goal choices.",
       "metLabel": "Daily goal. Goal met. {done, number} XP today. Goal: {goal, number} XP.",
@@ -226,6 +230,14 @@
         "spoken": "Next eight in less than 1 minute"
       }
     },
+    "play": {
+      "daily5": "Play Daily 5",
+      "finishDaily5": "Finish Daily 5",
+      "finishChallenge": "Finish {name}’s challenge",
+      "finishQuiz": "Finish quiz",
+      "findQuiz": "Find another quiz"
+    },
+    "yourProfile": "Your profile",
     "octo": {
       "holds": "Octo holds today’s eight questions: {subjects}.",
       "part": "Octo holds today’s eight. {right, plural, =0 {{wrong, plural, one {Question} other {Questions}} {wrongOnes} wrong} other {{right, plural, one {Question} other {Questions}} {rightOnes} right{wrong, plural, =0 {} other {, {wrongOnes} wrong}}}}. Still to play: {subjects}.",
@@ -237,6 +249,7 @@
     },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
+      "days": "{count, plural, =0 {No streak yet} one {# day} other {# days}}",
       "count": "{count, number}",
       "lit": "Streak: {count, plural, one {# day} other {# days}}. Played today.",
       "inactive": "Streak: {count, plural, one {# day} other {# days}}. Not played yet today.",

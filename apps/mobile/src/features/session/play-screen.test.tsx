@@ -109,12 +109,14 @@ const answers = [
   () => tap('Tungsten'),
 ];
 
+/** Play's words before the eight; a First day player has their own. */
+const playEight = /^Play (today’s|your first) eight$/;
 const introSaid = 'Today’s quiz. 8 questions. The first one starts in 3 seconds.';
 
 /** Today's quiz, open on its first question once the 3-2-1 has passed (§10.2 intro). */
 async function openQuiz() {
   await launch();
-  await tap("Play today's quiz");
+  await tap(playEight);
   await wait(3000 + 300);
 }
 
@@ -141,11 +143,19 @@ afterEach(async () => {
 });
 
 describe('playing the Daily 5 (D5-01)', () => {
+  const openLeftDaily5 = () =>
+    act(() => {
+      const [[, session] = []] = queryClient.getQueriesData<{ id: string }>({
+        queryKey: ['session', 'daily_5'],
+      });
+      router.navigate(`/play/${session?.id ?? ''}`);
+    });
   const openDaily5 = async () => {
     await launch();
     // Then the Daily 5's own session.
     await wait(20);
-    await tap(/^Play Daily 5\./);
+    // shortcut: straight to its route until the seabed offers it before the eight (FE-30, step 6).
+    await openLeftDaily5();
     await wait(250);
     expect(landedOn()).toBe('Daily 5. 5 questions. The first one starts in 3 seconds.');
     await wait(3000 + 300);
@@ -171,10 +181,9 @@ describe('playing the Daily 5 (D5-01)', () => {
     expect(screen).toHavePathname('/');
     await wait(250);
     // The Global Daily is untouched.
-    expect(button("Play today's quiz")).toBeTruthy();
-    expect(screen.getByLabelText('Daily 5. Done for today. 5 of 5 correct.')).toBeTruthy();
+    expect(button(playEight)).toBeTruthy();
     // The fake server's figure for it: 10 for the quiz, 2 for each of its four right answers.
-    expect(screen.getByText('18 of 50 XP today')).toBeTruthy();
+    expect(screen.getByText('18 XP')).toBeTruthy();
     await act(() => send.syncOutbox());
     expect(completions()).toHaveLength(1);
     expect((await renderHook(() => useFinished())).result.current).toMatchObject([
@@ -198,13 +207,13 @@ describe('playing the Daily 5 (D5-01)', () => {
     await tap('Back to Today');
     await wait(250);
     // 10 for the quiz, 2 for each right answer and 10 for a perfect five.
-    expect(screen.getByText('30 of 50 XP today')).toBeTruthy();
+    expect(screen.getByText('30 XP')).toBeTruthy();
     await act(() => {
       onlineManager.setOnline(true);
       return send.syncOutbox();
     });
     await wait(20);
-    expect(screen.getByText('18 of 50 XP today')).toBeTruthy();
+    expect(screen.getByText('18 XP')).toBeTruthy();
   });
 
   it('keeps its answers when left midway, and continues from there (FE-29, PLAY-07)', async () => {
@@ -221,7 +230,7 @@ describe('playing the Daily 5 (D5-01)', () => {
     await choose('Leave quiz');
     expect(screen).toHavePathname('/');
     expect(outboxStore.getAllKeys()).toEqual([]);
-    await tap(/^Continue Daily 5\. .*, question 2 of 5\.$/);
+    await openLeftDaily5();
     await wait(300);
     expect(screen.getByText(/^You’ve answered question 1 of 5\./)).toBeTruthy();
   });
@@ -315,10 +324,9 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
-    expect(screen.getByText('4 of 8 correct')).toBeTruthy();
-    expect(screen.getByText('Done for today')).toBeTruthy();
+    expect(screen.getByText('4 of 8')).toBeTruthy();
     await wait(250);
-    expect(landedOn()).toBe('4 of 8 correct');
+    expect(landedOn()).toBe('4 of 8. See your answers');
 
     // Leaving Today turns the result into the countdown.
     await act(() => {
@@ -327,9 +335,9 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await act(() => {
       router.back();
     });
-    expect(screen.queryByText('Done for today')).toBeNull();
-    expect(screen.getByText('Next quiz in')).toBeTruthy();
-    await tap("See today's result");
+    expect(screen.getByText('4 of 8 today')).toBeTruthy();
+    expect(screen.getByText(/^Next eight in /)).toBeTruthy();
+    await tap('4 of 8 today. See your answers');
     expect(screen.getByRole('header', { name: score })).toBeTruthy();
   });
 
@@ -449,7 +457,7 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
 
   it('a double tap on Play opens one quiz', async () => {
     await launch();
-    const play = button("Play today's quiz");
+    const play = button(playEight);
     await fireEvent.press(play);
     await wait(60);
     await fireEvent.press(play);
@@ -598,29 +606,25 @@ describe('the keys on a question (§9.2, A11Y-11)', () => {
 });
 
 describe('when there is no quiz to show (OFF-06)', () => {
-  it('a slow set shows the skeleton, then says so', async () => {
+  it('a slow set shows that Octo waits, then says so', async () => {
     setScenario('slowNetwork');
     await launch();
-    expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
+    expect(screen.getByText('Octo is fetching your questions')).toBeTruthy();
     await wait(6000);
-    expect(screen.getByRole('progressbar', { name: 'Still loading' })).toBeTruthy();
+    expect(screen.getByText('Still loading. You can wait or try again')).toBeTruthy();
     // The guest, the session, then its set: 7 s each.
     await wait(14_000);
-    expect(
-      await screen.findByRole('button', { name: "Play today's quiz" }, { timeout: 7000 }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: playEight }, { timeout: 7000 })).toBeTruthy();
   });
 
   it('a server error offers Try again, which works once the server does', async () => {
     setScenario('serverErrors');
     await launch();
-    expect(
-      screen.getByText('We couldn’t load today’s quiz. Check your connection and try again.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Today didn’t load')).toBeTruthy();
     setScenario('newPlayer');
     await tap('Try again');
     await wait(20);
-    expect(button("Play today's quiz")).toBeTruthy();
+    expect(button(playEight)).toBeTruthy();
   });
 
   it('slow questions can be left while they load', async () => {
@@ -628,7 +632,7 @@ describe('when there is no quiz to show (OFF-06)', () => {
     const session = queryClient.getQueriesData({ queryKey: ['session'] });
     setScenario('slowNetwork');
     for (const [key, data] of session) queryClient.setQueryData(key, data);
-    await tap("Play today's quiz");
+    await tap(playEight);
     await wait(20);
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeTruthy();
     await tap('Leave quiz');
@@ -640,7 +644,7 @@ describe('when there is no quiz to show (OFF-06)', () => {
     const session = queryClient.getQueriesData({ queryKey: ['session'] });
     setScenario('serverErrors');
     for (const [key, data] of session) queryClient.setQueryData(key, data);
-    await tap("Play today's quiz");
+    await tap(playEight);
     await wait(20);
     expect(screen.getByText("We couldn't load this quiz")).toBeTruthy();
     await tap('Close');
@@ -650,9 +654,7 @@ describe('when there is no quiz to show (OFF-06)', () => {
   it('offline says what is needed', async () => {
     onlineManager.setOnline(false);
     await launch();
-    expect(
-      screen.getByText('Today’s quiz isn’t on this phone yet. Connect to the internet to get it.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Connect to get today’s eight')).toBeTruthy();
   });
 
   it('an id this device never asked for has a way out', async () => {
@@ -760,14 +762,10 @@ describe('pausing and Leave quiz (§10.2 paused, PLAY-07, DS-04 boards 14 and 15
     const startedAt = saved().startedAt;
     expect(startedAt).toBeLessThanOrEqual(Date.now());
     expect(screen).toHavePathname('/');
-    expect(
-      screen.getByLabelText(
-        'In progress. Question 3 of 8. Open until midnight. Your answers are saved. 2 of 8 answered: 2 correct, 0 incorrect.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/^Two right so far\. /)).toBeTruthy();
 
     // The quiz's machine is gone with its screen: it restores from the disk, as after a kill.
-    await tap('Continue quiz');
+    await tap('Continue at question 3');
     await wait(300);
     coverLine(
       'You’re on question 3 of 8. Your answers are saved, and the timer is stopped at 25 seconds.',

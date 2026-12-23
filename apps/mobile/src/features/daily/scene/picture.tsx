@@ -276,17 +276,25 @@ export function Picture({
   );
 }
 
-/** The seabed over the picture's foot; `top` is where the 844 units of the picture would start. */
+/** The seabed at the largest text: a low dune, with no weeds behind the words. */
+const dune = { d: 'M0 14C60-4 130 2 195 10C270 19 330 4 390-4V60H0Z', height: 60 } as const;
+
+/**
+ * The seabed over the picture's foot. `top` is where the 844 units of the picture would start, or
+ * where a plain seabed itself starts.
+ */
 export function Seabed({
   colors,
   width,
   top,
+  plain = false,
 }: {
   colors: TodayColors;
   width: number;
   top: number;
+  plain?: boolean;
 }) {
-  const [, start, , height] = seabedBox;
+  const [, start, , height] = plain ? [0, 0, 390, dune.height] : seabedBox;
   return (
     <View
       pointerEvents="none"
@@ -296,8 +304,17 @@ export function Seabed({
     >
       {/* A longer screen's foot, up to the drawing's last row. */}
       <View style={[styles.sand, { top: height - 1, backgroundColor: colors.seabed }]} />
-      <Svg width={width} height={height} viewBox={seabedBox.join(' ')} preserveAspectRatio="none">
-        <Paths art="scene-seabed" colors={colors} />
+      <Svg
+        width={width}
+        height={height}
+        viewBox={`0 ${String(start)} 390 ${String(height)}`}
+        preserveAspectRatio="none"
+      >
+        {plain ? (
+          <Path d={dune.d} fill={colors.seabed} />
+        ) : (
+          <Paths art="scene-seabed" colors={colors} />
+        )}
       </Svg>
     </View>
   );
