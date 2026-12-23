@@ -248,15 +248,14 @@ const OCTO_STEPS = {
   300: { shade: 500, light: 100, deep: 700 },
   400: { shade: 600, light: 200, deep: 800 },
   500: { shade: 600, light: 300, deep: 800 },
-  600: { shade: 800, light: 400, deep: 950 },
+  600: { shade: 800, light: 300, deep: 950 },
   700: { shade: 900, light: 400, deep: 950 },
   800: { shade: 950, light: 400, deep: 950 },
 };
 const IRIS = {
   rose: 'cobalt', cobalt: 'tangerine', tangerine: 'indigo', sunflower: 'indigo', cyan: 'magenta',
   indigo: 'teal', magenta: 'teal', violet: 'teal',
-  // Not drawn on the canvas: these three follow the rule of the others, a hue from across the wheel.
-  teal: 'magenta', terracotta: 'teal', moss: 'magenta',
+  terracotta: 'teal', moss: 'magenta', teal: 'terracotta',
 };
 const octo = {};
 for (const colour of new Set(Object.values(TODAY).flatMap(([light, dark]) => [light[2], dark[2]]))) {
