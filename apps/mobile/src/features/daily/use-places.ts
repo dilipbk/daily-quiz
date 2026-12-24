@@ -28,8 +28,8 @@ const HOUR_MS = 3_600_000;
 /** How long a challenge can still be played, in whole hours until its last one. */
 function endsIn(ms: number, form: 'shown' | 'spoken', t: TFunction) {
   if (ms < 60_000) return t(`today.seat.lastMinute.${form}`);
-  const whole = ms < HOUR_MS ? ms : Math.floor(ms / HOUR_MS) * HOUR_MS;
-  return t('today.seat.ends', { duration: formatDuration(whole, 'hours', form) });
+  if (ms >= HOUR_MS) return t(`today.seat.endsHours.${form}`, { count: Math.floor(ms / HOUR_MS) });
+  return t('today.seat.ends', { duration: formatDuration(ms, 'hours', form) });
 }
 
 const doneOf = ({ answered, total }: OpenSession) => ({ done: answered, total });

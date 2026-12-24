@@ -25,7 +25,18 @@ jest.mock('../../lib/storage', () => {
   const shared = globalThis as { mockStores?: Map<string, ReturnType<typeof actual.createStore>> };
   const stores = (shared.mockStores ??= new Map());
   const createStore = (id: string) => {
-    if (!stores.has(id)) stores.set(id, actual.createStore(id));
+    if (!stores.has(id)) {
+      const store = actual.createStore(id);
+      const listen = store.addOnValueChangedListener.bind(store);
+      // As on a device, where a change is told only after the code that made it has gone on.
+      store.addOnValueChangedListener = (onChanged) =>
+        listen((key) => {
+          queueMicrotask(() => {
+            onChanged(key);
+          });
+        });
+      stores.set(id, store);
+    }
     return stores.get(id) as ReturnType<typeof actual.createStore>;
   };
   return { ...actual, createStore, storage: createStore('shell') };
@@ -548,6 +559,7 @@ describe('sending the outbox (OFF-03)', () => {
       finish(first, '2026-12-20');
       await flush();
       queryClientModule.clearPlayerData();
+      await flush();
       expect(await corrected()).toBeUndefined();
     });
   });

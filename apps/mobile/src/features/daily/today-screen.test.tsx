@@ -19,7 +19,7 @@ import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
 import ExploreRoute from '../../app/(tabs)/(explore)/explore';
 import ProfileRoute from '../../app/(tabs)/(profile)/profile';
-import { endpoints } from '@repo/contracts';
+import { type ChallengePage, endpoints } from '@repo/contracts';
 import { api, setScenario } from '../../lib/api';
 import { goalStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
@@ -71,10 +71,13 @@ jest.mock('../../lib/local-day', () => {
 const announced = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const appListeners: ((state: AppStateStatus) => void)[] = [];
-const appState = (state: AppStateStatus) =>
-  act(() => {
+const appState = async (state: AppStateStatus) => {
+  // Long enough on Today to have read it.
+  if (state === 'background') await wait(500);
+  await act(() => {
     for (const listener of appListeners) listener(state);
   });
+};
 
 /** A finished daily in the outbox, played as a player who isn't this test's: it is never sent. */
 const keep = (
@@ -458,6 +461,25 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
       expect(said()).toHaveLength(2);
     });
 
+    it('keeps the streak’s line when the app comes back straight onto another screen', async () => {
+      setScenario('challengeLate');
+      await openAt(morning, false);
+      await finishDaily5();
+      await wait(1800);
+      expect(shown()).toBe(true);
+      await appState('background');
+      await appState('active');
+      await act(() => {
+        router.navigate('/dev');
+      });
+      await wait(300);
+      await act(() => {
+        router.back();
+      });
+      await wait(300);
+      expect(screen.getByText(news)).toBeTruthy();
+    });
+
     it('waits for the next visit when Today isn’t open', async () => {
       setScenario('challengeLate');
       await openAt(morning, false);
@@ -816,6 +838,24 @@ describe('the seabed (ADR 0137 decision 3)', () => {
     expect(screen.getByLabelText(/^Octo sleeps/)).toBeTruthy();
     expect(button('Challenge a friend with today’s eight')).toBeTruthy();
     expect(button(/^Share your score, \d of 8$/)).toBeTruthy();
+  });
+
+  it.each([
+    [5.5, 'Ends in 5 hr', 'Ends in 5 hours'],
+    [0.5, 'Ends in 30 min', 'Ends in 30 minutes'],
+  ])('says when a challenge ends in %s hours', async (hours, shown, spoken) => {
+    setScenario('regular');
+    const call = api.call.bind(api);
+    jest.spyOn(api, 'call').mockImplementation(async (...args: Parameters<typeof call>) => {
+      const answer: unknown = await call(...args);
+      if ((args[0] as unknown) !== endpoints.listChallenges) return answer;
+      const page = answer as ChallengePage;
+      const expiresAt = new Date(morning.getTime() + hours * 3_600_000).toISOString();
+      return { ...page, items: page.items.map((item) => ({ ...item, expiresAt })) };
+    });
+    await openAt(morning, false);
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(button(new RegExp(`^Beat Maya’s 640 points.*${spoken}$`))).toBeTruthy();
   });
 
   it('is there at the largest text too (A11Y-03)', async () => {

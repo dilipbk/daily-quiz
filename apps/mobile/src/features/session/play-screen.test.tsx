@@ -335,7 +335,8 @@ describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
     await wait(250);
     expect(landedOn()).toBe('4 of 8. See your answers');
 
-    // Leaving Today turns the result into the countdown.
+    // Leaving Today once it is read turns the result into the countdown.
+    await wait(250);
     await act(() => {
       router.navigate('/dev');
     });

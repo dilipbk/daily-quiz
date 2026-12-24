@@ -128,12 +128,14 @@ export function ResultScreen({
             failed ? (
               <View>
                 <Status icon="alert" line={notSynced} />
-                <TryNow
-                  sending={kept.sending}
-                  onGone={() => {
-                    setLandings((count) => count + 1);
-                  }}
-                />
+                <View style={styles.tryNow}>
+                  <TryNow
+                    sending={kept.sending}
+                    onGone={() => {
+                      setLandings((count) => count + 1);
+                    }}
+                  />
+                </View>
               </View>
             ) : isWaiting && !online ? (
               <Status icon="offline" line={t('results.saved')} />
@@ -159,6 +161,7 @@ const styles = StyleSheet.create((theme, rt) => ({
   content: { padding: theme.space.gutterPhone },
   status: { flexDirection: 'row', gap: theme.space.sm, paddingHorizontal: theme.space.sm },
   statusLine: { flex: 1 },
+  tryNow: { paddingHorizontal: theme.space.sm },
   pinned: {
     paddingTop: theme.space.md,
     paddingHorizontal: theme.space.gutterPhone,

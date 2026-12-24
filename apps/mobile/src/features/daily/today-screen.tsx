@@ -294,17 +294,13 @@ function TryNow({
 function Headline({
   words: { headline, headlineLabel, line, lineLabel },
   ink,
-  sky,
   onPress,
   headingRef,
-  unsent,
 }: {
   words: Words;
   ink: string;
-  sky: string;
   onPress: () => void;
   headingRef: RefObject<HostInstance | null>;
-  unsent: { sending: boolean } | undefined;
 }) {
   const text = (
     <Text variant="display" color={ink} style={styles.headline}>
@@ -335,16 +331,6 @@ function Headline({
         <Text variant="callout" color={ink} accessibilityLabel={lineLabel}>
           {line}
         </Text>
-      )}
-      {unsent && (
-        <TryNow
-          sending={unsent.sending}
-          ink={ink}
-          sky={sky}
-          onGone={() => {
-            focusOn(headingRef.current);
-          }}
-        />
       )}
     </>
   );
@@ -454,11 +440,19 @@ function Today({ bottomInset }: { bottomInset: number }) {
     <Headline
       words={words}
       ink={ink}
-      sky={sky}
-      unsent={unsent}
       // A challenge's comparison is Compete until FE-17 shows it.
       onPress={'challenge' in day && day.challenge ? open('/compete') : openEight}
       headingRef={headingRef}
+    />
+  );
+  const tryNow = unsent && (
+    <TryNow
+      sending={unsent.sending}
+      ink={ink}
+      sky={sky}
+      onGone={() => {
+        focusOn(headingRef.current);
+      }}
     />
   );
   const seat = (offer: SeatOffer | undefined) => {
@@ -499,7 +493,10 @@ function Today({ bottomInset }: { bottomInset: number }) {
           contentContainerStyle={{ paddingTop: insets.top }}
         >
           {topRow}
-          <View style={styles.largeWords}>{headline}</View>
+          <View style={styles.largeWords}>
+            {headline}
+            {tryNow}
+          </View>
           <View style={{ height: largePicture.height * largeScale }}>
             <Picture
               {...picture}
@@ -522,14 +519,18 @@ function Today({ bottomInset }: { bottomInset: number }) {
         </ScrollView>
       ) : (
         <>
-          <View
-            style={[styles.words, { paddingTop: insets.top }]}
-            onLayout={({ nativeEvent }) => {
-              setWordsEnd(nativeEvent.layout.height);
-            }}
-          >
-            {topRow}
-            <View style={styles.lines}>{headline}</View>
+          <View style={styles.words} pointerEvents="box-none">
+            <View
+              style={{ paddingTop: insets.top }}
+              onLayout={({ nativeEvent }) => {
+                setWordsEnd(nativeEvent.layout.height);
+              }}
+            >
+              {topRow}
+              <View style={styles.lines}>{headline}</View>
+            </View>
+            {/* Beside the goal, so the picture keeps its place. */}
+            {tryNow && <View style={styles.beside}>{tryNow}</View>}
           </View>
           <Picture {...picture} place={place} />
           <View
@@ -619,6 +620,7 @@ const styles = StyleSheet.create((theme) => ({
   words: { zIndex: 1 },
   clock: { position: 'absolute', top: 0, left: 0, right: 0 },
   lines: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
+  beside: { alignSelf: 'flex-start', paddingLeft: theme.space.gutterPhone },
   largeWords: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
   heading: { minHeight: 48, justifyContent: 'center' },
   headline: { flexShrink: 1 },

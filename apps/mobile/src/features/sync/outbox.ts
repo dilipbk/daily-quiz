@@ -109,6 +109,8 @@ export function keepRecord(record: NewRecord): boolean {
   outboxStore.set(record.sessionId, JSON.stringify(record));
   // A session cleared and played again starts with no failures.
   failures.delete(record.sessionId);
+  // At once: on a device the store's own listener is told only after this code has gone on.
+  changed();
   return true;
 }
 
@@ -131,6 +133,7 @@ export function settle(
   const json = JSON.parse(outboxStore.getString(sessionId) ?? '{}') as object;
   outboxStore.set(sessionId, JSON.stringify({ ...json, ...answer }));
   failures.delete(sessionId);
+  changed();
   return true;
 }
 

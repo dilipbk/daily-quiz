@@ -228,6 +228,10 @@
       "withDone": "{label}, {done, number} of {total, number} done",
       "withMore": "{label}. {detail}",
       "ends": "Ends in {duration}",
+      "endsHours": {
+        "shown": "Ends in {count, number} hr",
+        "spoken": "Ends in {count, plural, one {# hour} other {# hours}}"
+      },
       "lastMinute": { "shown": "Ends in less than 1 min", "spoken": "Ends in less than 1 minute" },
       "more": {
         "shown": "{count, number} more waiting",

@@ -30,13 +30,22 @@ import type { useLocalDay } from './use-local-day';
 import { usePlaces } from './use-places';
 import { type ChallengeBack, type Day, wordsOf } from './words';
 
+/** A shorter look is no visit: a notification opens Today only on the way to its own screen. */
+const visitMs = 500;
+
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
 function useLeave(onLeave: () => void) {
-  const left = useEffectEvent(onLeave);
+  const leave = useEffectEvent(onLeave);
   useFocusEffect(
     useCallback(() => {
+      let since = performance.now();
+      const left = () => {
+        if (performance.now() - since >= visitMs) leave();
+        since = Infinity;
+      };
       const app = AppState.addEventListener('change', (state) => {
         if (state === 'background') left();
+        else if (state === 'active') since = performance.now();
       });
       return () => {
         app.remove();
