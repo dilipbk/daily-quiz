@@ -70,6 +70,13 @@ describe('before the Global Daily', () => {
     });
   });
 
+  it('a Returning player who began the Global Daily goes on with it, the Daily 5 on the left', () => {
+    expect(placesOf({ ...everything, type: 'returning', dailyBegun: true })).toMatchObject({
+      play: 'global_daily',
+      left: 'daily_5',
+    });
+  });
+
   it('Play holds the Global Daily while every other part loads or has failed (ADR 0132)', () => {
     expect(placesOf({ ...nothing, type: undefined })).toEqual({
       play: 'global_daily',

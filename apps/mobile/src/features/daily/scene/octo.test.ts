@@ -43,6 +43,52 @@ it('greets a First day player, and is calm offline', () => {
   expect(octoOf({ ...before, offline: true }).face).toBe('ready');
 });
 
+it('has a face for each player type (ADR 0136)', () => {
+  const face = (day: Partial<Extract<Day, { state: 'before' }>>) =>
+    octoOf({ ...before, ...day }).face;
+  expect(face({ type: 'building' })).toBe('ready');
+  expect(face({ type: 'occasional' })).toBe('ready');
+  expect(face({ type: 'returning', counted: true })).toBe('hello');
+  // With the streak's news, or a day that counts, a Regular player's Octo is calm.
+  expect(face({ atRisk: true })).toBe('ready');
+  expect(face({ froze: true })).toBe('ready');
+  expect(face({ counted: true })).toBe('ready');
+  expect(face({ type: undefined })).toBe('keen');
+});
+
+it('wakes up for a Returning player, holding out the Daily 5', () => {
+  expect(octoOf({ state: 'warm_up', interests: [] })).toEqual({
+    face: 'wake',
+    pupils: [0, 5],
+    raised: true,
+    held: [{ art: 'seabed-daily5', size: 1.16 }],
+  });
+});
+
+it('celebrates a won challenge, smiles after a lost one and grins after a draw', () => {
+  const back = (mine: number) => ({ challenge: { name: 'Maya', mine, theirs: 640 } });
+  const later = { ...after, fresh: false, done: true };
+  expect(octoOf({ ...later, ...back(790) })).toMatchObject({ face: 'done', pupils: undefined });
+  expect(octoOf({ ...later, ...back(590) })).toMatchObject({ face: 'ready', pupils: [0, 0] });
+  expect(octoOf({ ...later, ...back(640) })).toMatchObject({ face: 'hello', pupils: [0, 0] });
+  expect(octoOf({ ...before, ...back(590) })).toMatchObject({ face: 'ready', raised: true });
+});
+
+it('sleeps when the day is done', () => {
+  expect(octoOf({ ...after, fresh: false, done: true })).toMatchObject({
+    face: 'all',
+    pupils: undefined,
+  });
+});
+
+it('shows each mark in an empty arm when the questions are not on the phone', () => {
+  expect(octoOf({ ...after, domains: ['sports'], marks: [true, false, true] }).held).toEqual([
+    { ...plain, mark: 'right' },
+    { art: 'held-missed', size: 0.8 },
+    { ...plain, mark: 'right' },
+  ]);
+});
+
 it('marks what is answered and what is next, part way', () => {
   expect(octoOf({ state: 'part', domains, marks: [true, false] })).toEqual({
     face: 'part',

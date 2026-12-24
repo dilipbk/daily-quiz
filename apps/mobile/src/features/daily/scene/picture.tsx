@@ -54,23 +54,31 @@ export function Drawing({
   height,
   colors,
   color,
-}: {
+  room = 0,
+  children,
+}: PropsWithChildren<{
   art: Art;
   width: number;
   height: number;
   colors: TodayColors;
   color?: string;
-}) {
+  /** How far the art goes past its box, in its own units: it is drawn there, and takes no space. */
+  room?: number;
+}>) {
+  const [left = 0, top = 0, across = 0, down = 0] = todayArt[art].viewBox.split(' ').map(Number);
+  const past = (room * width) / across;
   return (
     <Svg
-      width={width}
-      height={height}
-      viewBox={todayArt[art].viewBox}
+      width={width + 2 * past}
+      height={height + 2 * past}
+      viewBox={[left - room, top - room, across + 2 * room, down + 2 * room].join(' ')}
       color={color}
+      style={room > 0 && { margin: -past }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <Paths art={art} colors={colors} />
+      {children}
     </Svg>
   );
 }
@@ -164,8 +172,8 @@ function OctoParts({
       </Part>
       {arms.map(({ geo, hand: [x, y], fill, shade }, index) => {
         const thing = held[index];
-        // The drawing of a held thing reaches 34 units from its middle.
-        const reach = 34 * (thing?.size ?? 0);
+        // The drawing of a held thing reaches 34 units from its middle, the Daily 5's 48.
+        const reach = (thing?.art === 'seabed-daily5' ? 48 : 34) * (thing?.size ?? 0);
         const corners = [x - reach, y - reach, x + reach, y + reach].join(' ');
         return (
           <Part
@@ -175,7 +183,7 @@ function OctoParts({
           >
             <Path d={geo.mid} fill={fill} />
             <Path d={geo.midShade} fill={shade} />
-            {thing && (
+            {thing?.art && (
               <G transform={at(x, y, thing.size)}>
                 <Paths art={thing.art} colors={colors} />
               </G>

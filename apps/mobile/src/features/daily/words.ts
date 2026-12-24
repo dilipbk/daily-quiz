@@ -5,11 +5,27 @@ import type { TFunction } from 'i18next';
 import type { SlowStage } from '../../design-system/components';
 import { domainOf } from '../../lib/domains';
 import { formatDuration } from '../../lib/i18n/duration';
+import { gameRules } from '../sync';
+
+/** A friend's challenge the player is back from, with its points (ADR 0117). */
+export interface ChallengeBack {
+  name: string;
+  mine: number;
+  theirs: number;
+  /** What Play offers, when the line may name it. */
+  next?: 'daily_5' | 'global_daily';
+}
+
+/** Points decide, and equal points is a draw (ADR 0117). */
+export const resultOf = ({ mine, theirs }: ChallengeBack) =>
+  mine === theirs ? 'draw' : mine > theirs ? 'won' : 'lost';
 
 /** Where the player stands with today's eight. `marks` are the answers so far, in order. */
 export type Day =
   | { state: 'loading'; date: string; slow: Exclude<SlowStage, 'timedOut'> }
   | { state: 'failed'; offline: boolean }
+  /** A Returning player's Daily 5, before the eight (ADR 0136). */
+  | { state: 'warm_up'; interests: readonly string[]; challenge?: ChallengeBack }
   | {
       state: 'before';
       date: string;
@@ -17,26 +33,48 @@ export type Day =
       type: PlayerType | undefined;
       /** Something finished today has counted for the streak already. */
       counted: boolean;
+      /** The days of the streak, today's included once it counts. */
+      streak?: number;
+      earnsFirstFreeze?: boolean;
+      atRisk?: boolean;
+      /** A freeze covered yesterday. */
+      froze?: boolean;
+      /** Reached by what the player is back from. */
+      milestone?: number;
+      interests?: readonly string[];
       yesterday?: Today['yesterday'];
       offline: boolean;
+      challenge?: ChallengeBack;
     }
-  | { state: 'part'; domains: readonly string[]; marks: readonly boolean[] }
+  | {
+      state: 'part';
+      domains: readonly string[];
+      marks: readonly boolean[];
+      challenge?: ChallengeBack;
+    }
   | {
       state: 'after';
+      /** Only the first question's when the others are not on the phone. */
       domains: readonly string[];
       marks: readonly boolean[];
       percentile: number | null | undefined;
       /** On the way back from the eight, until the player leaves Today. */
       fresh: boolean;
+      milestone?: number;
+      /** Nothing is left to play today. */
+      done?: boolean;
       minutesLeft: number;
+      challenge?: ChallengeBack;
     };
 
 export interface Words {
   headline: string;
-  /** Spoken in place of the headline, which then opens the answers. */
+  /** Spoken in place of the headline, which then opens the answers or the comparison. */
   headlineLabel?: string;
   line?: string;
   lineLabel?: string;
+  /** What is said of the line on the way back, when that is not all of it. */
+  said?: string;
   /** Play's words while it holds the Global Daily; after it, Play's words come from what it holds. */
   play?: string;
   /** The spoken text of Octo's picture. */
@@ -47,8 +85,49 @@ export interface Words {
 const worthSaying = (percentile: number | null | undefined): percentile is number =>
   typeof percentile === 'number' && percentile >= 50;
 
-/** What Today says about the eight (ADR 0137 decisions 8 and 12). */
+/** What Today says (ADR 0136; ADR 0137 decisions 8 and 12). */
 export function wordsOf(day: Day, t: TFunction): Words {
+  const words = wordsOfDay(day, t);
+  return 'challenge' in day && day.challenge
+    ? { ...words, lineLabel: undefined, ...wordsBack(day, day.challenge, t) }
+    : words;
+}
+
+/** Octo's mood after a challenge, which is also its face: never sad after a loss. */
+export const moodAfter = (challenge: ChallengeBack) =>
+  ({ won: 'done', lost: 'ready', draw: 'hello' })[resultOf(challenge)] as
+    'done' | 'ready' | 'hello';
+
+/** Who won, in place of the day's own headline until the player leaves (DS-14). */
+function wordsBack(
+  day: Extract<Day, { challenge?: ChallengeBack }>,
+  challenge: ChallengeBack,
+  t: TFunction,
+) {
+  const { name, mine, theirs, next } = challenge;
+  const result = resultOf(challenge);
+  const headline = t('today.challenge.headline', { result, name });
+  const [high, low] = [Math.max(mine, theirs), Math.min(mine, theirs)];
+  const points = t('today.challenge.points', { result, high, low });
+  const mood = moodAfter(challenge);
+  const whats = { before: 'eight', warm_up: 'daily_5', part: 'part' } as const;
+  return {
+    headline,
+    headlineLabel: t('today.challenge.compare', { headline }),
+    line: next ? t('today.challenge.next', { points, next }) : points,
+    said: points,
+    octo:
+      day.state === 'after'
+        ? t('today.octo.afterChallenge', { mood, ...scoreOf(day.marks, t) })
+        : t('today.octo.holding', {
+            mood,
+            what: whats[day.state],
+            subjects: day.state === 'before' ? subjects(day.domains, t) : '',
+          }),
+  };
+}
+
+function wordsOfDay(day: Day, t: TFunction): Words {
   const title = (date: string) => t('today.eight.title', { date: new Date(`${date}T12:00:00`) });
   const subject = (domain = '') => t(domainOf(domain).nameKey);
 
@@ -71,10 +150,17 @@ export function wordsOf(day: Day, t: TFunction): Words {
       };
     }
 
+    case 'warm_up':
+      return {
+        headline: t('today.eight.welcome'),
+        line: day.interests.length > 0 ? t('today.eight.warmUp') : undefined,
+        octo: t('today.octo.wakes'),
+      };
+
     case 'before': {
       const first = day.type === 'first_day';
       return {
-        headline: first ? t('today.eight.meet') : title(day.date),
+        headline: headlineBefore(day, t) ?? title(day.date),
         line: lineBefore(day, t),
         play: t(first ? 'today.eight.playFirst' : 'today.eight.play'),
         octo: t('today.octo.holds', { subjects: subjects(day.domains, t) }),
@@ -99,34 +185,65 @@ export function wordsOf(day: Day, t: TFunction): Words {
     }
 
     case 'after': {
-      const { right, wrong } = questions(day.marks);
-      const score = { correct: right.length, total: day.marks.length };
-      const headline = t(day.fresh ? 'today.eight.score' : 'today.eight.scoreToday', score);
-      const praise = day.fresh && worthSaying(day.percentile);
+      const { right: correct } = scoreOf(day.marks, t);
+      const score = { correct, total: day.marks.length };
+      const { fresh, milestone, percentile } = day;
+      const headline = fresh
+        ? t('today.eight.score', score)
+        : day.done
+          ? t('today.eight.done')
+          : t('today.eight.scoreToday', score);
+      const news = !fresh
+        ? undefined
+        : milestone
+          ? milestoneLine(milestone, t)
+          : worthSaying(percentile)
+            ? t('today.eight.better', { share: percentile / 100 })
+            : undefined;
       return {
         headline,
         headlineLabel: t('today.eight.seeAnswers', { headline }),
-        line: praise
-          ? t('today.eight.better', { share: (day.percentile ?? 0) / 100 })
-          : nextEight(day.minutesLeft, 'shown', t),
-        lineLabel: praise ? undefined : nextEight(day.minutesLeft, 'spoken', t),
-        octo: t('today.octo.celebrates', {
-          right: right.length,
-          wrong: wrong.length,
-          wrongOnes: list(wrong, t),
-        }),
+        line: news ?? nextEight(day.minutesLeft, 'shown', t),
+        lineLabel: news ? undefined : nextEight(day.minutesLeft, 'spoken', t),
+        octo:
+          day.done && !fresh
+            ? t('today.octo.sleeps', { right: correct })
+            : t('today.octo.after', { mood: fresh ? 'done' : 'ready', ...scoreOf(day.marks, t) }),
       };
     }
   }
 }
 
-function lineBefore(
-  { type, counted, yesterday, offline }: Extract<Day, { state: 'before' }>,
+function headlineBefore(
+  { type, counted, streak = 0 }: Extract<Day, { state: 'before' }>,
   t: TFunction,
 ) {
-  if (offline) return t('today.eight.kept');
+  if (type === 'first_day') return t('today.eight.meet');
+  if (type === 'returning') return t(counted ? 'today.eight.warmedUp' : 'today.eight.welcome');
+  if (type === 'building' && !counted && streak > 0)
+    return t('today.eight.build', { count: streak + 1 });
+  return undefined;
+}
+
+const milestoneLine = (count: number, t: TFunction) =>
+  t('today.eight.milestone', {
+    count,
+    first: count === Math.min(...gameRules().streak.milestones) ? 'yes' : 'no',
+  });
+
+/** The first that fits: how the eight can be played, the streak's news, then a reason to play. */
+function lineBefore(day: Extract<Day, { state: 'before' }>, t: TFunction) {
+  const { type, counted, streak = 0, domains, interests, yesterday } = day;
+  if (day.offline) return t('today.eight.kept');
+  if (day.froze) return t('today.eight.froze');
+  if (day.milestone) return milestoneLine(day.milestone, t);
   if (type === 'first_day') return t(counted ? 'today.eight.same' : 'today.eight.start');
   if (counted) return t('today.eight.ifYouWant');
+  if (type === 'building' && day.earnsFirstFreeze) return t('today.eight.firstFreeze');
+  if (day.atRisk) return t('today.eight.atRisk', { count: streak + 1 });
+  const [first] = domains;
+  if (type === 'occasional' && first && interests?.includes(first))
+    return t('today.eight.topic', { subject: t(domainOf(first).nameKey) });
   if (!yesterday) return undefined;
   const { percentile, correctCount: correct, questionCount: total } = yesterday;
   return worthSaying(percentile)
@@ -144,6 +261,12 @@ function questions(marks: readonly boolean[]) {
   const of = (right: boolean) =>
     marks.flatMap((mark, index) => (mark === right ? String(index + 1) : []));
   return { right: of(true), wrong: of(false) };
+}
+
+/** How the eight went, as Octo's spoken text counts it. */
+function scoreOf(marks: readonly boolean[], t: TFunction) {
+  const { right, wrong } = questions(marks);
+  return { right: right.length, wrong: wrong.length, wrongOnes: list(wrong, t) };
 }
 
 /** "1, 3 and 7". Hermes has no `Intl.ListFormat`. */

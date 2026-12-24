@@ -73,7 +73,10 @@ const appState = (state: AppStateStatus) =>
 
 /** A finished daily in the outbox, played as a player who isn't this test's: it is never sent. */
 const keep = (
-  daily: Pick<NewRecord, 'sessionId' | 'date' | 'creditedDate' | 'domain' | 'marks' | 'elapsedMs'>,
+  daily: Pick<
+    NewRecord,
+    'sessionId' | 'source' | 'date' | 'creditedDate' | 'domain' | 'marks' | 'elapsedMs'
+  >,
 ) =>
   keepRecord({
     ...daily,
@@ -138,9 +141,11 @@ afterEach(async () => {
   await act(() => {
     focusManager.setFocused(undefined);
   });
-  queryClient.clear();
-  for (const key of progressStore.getAllKeys()) progressStore.remove(key);
-  setScenario(undefined);
+  await act(() => {
+    queryClient.clear();
+    for (const key of progressStore.getAllKeys()) progressStore.remove(key);
+    setScenario(undefined);
+  });
   storage.remove('flagOverrides');
 });
 describe('Today after the eight (DLY-04)', () => {
@@ -529,6 +534,159 @@ describe('Play after the eight (ADR 0137 decision 2)', () => {
     setScenario('serverErrors');
     await openAt(new Date(2026, 11, 18, 16, 17, 30));
     expect(screen.getByText('2 of 3 today')).toBeTruthy();
+  });
+});
+
+const evening = new Date(2026, 11, 18, 19, 0);
+const morning = new Date(2026, 11, 18, 9, 0);
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+describe('the seabed (ADR 0137 decision 3)', () => {
+  it('has the Daily 5 and a friend’s challenge before the eight', async () => {
+    setScenario('regular');
+    await openAt(morning, false);
+    expect(button('Play today’s eight')).toBeTruthy();
+    expect(button('Play Daily 5, picked for you')).toBeTruthy();
+    await fireEvent.press(button(/^Beat Maya’s 640 points/));
+    expect(screen).toHavePathname('/compete');
+  });
+
+  it('is empty on the first day, before the eight (ADR 0136)', async () => {
+    await openAt(morning, false);
+    expect(button('Play your first eight')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Daily 5|Beat|Challenge/ })).toBeNull();
+  });
+
+  it('hides a friend’s challenge offline, and keeps the rest', async () => {
+    setScenario('regular');
+    await openAt(morning, false);
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(screen.queryByRole('button', { name: /^Beat/ })).toBeNull();
+    expect(button('Play Daily 5, picked for you')).toBeTruthy();
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+  });
+
+  it('hides a challenge once its time is up', async () => {
+    setScenario('regular');
+    await openAt(morning, false);
+    jest.setSystemTime(new Date(2026, 11, 25, 9, 0));
+    await wait(60_000);
+    expect(screen.queryByRole('button', { name: /^Beat/ })).toBeNull();
+  });
+
+  it('has the challenge to send and the score to share once all is played', async () => {
+    setScenario('dayDone');
+    await openAt(evening, false);
+    expect(screen.getByText('That’s today done')).toBeTruthy();
+    expect(screen.getByLabelText(/^Octo sleeps/)).toBeTruthy();
+    expect(button('Challenge a friend with today’s eight')).toBeTruthy();
+    expect(button(/^Share your score, \d of 8$/)).toBeTruthy();
+  });
+
+  it('is there at the largest text too (A11Y-03)', async () => {
+    setFontScale(3.1);
+    setScenario('regular');
+    await openAt(morning, false);
+    expect(button('Play Daily 5, picked for you')).toBeTruthy();
+    expect(button(/^Beat Maya’s 640 points/)).toBeTruthy();
+  });
+});
+
+describe('a Returning player (ADR 0136)', () => {
+  it('warms up with the Daily 5, with the eight on the seabed and the best streak on top', async () => {
+    setScenario('returning');
+    await openAt(morning, false);
+    expect(screen.getByText('There you are')).toBeTruthy();
+    expect(button('Play Daily 5')).toBeTruthy();
+    expect(button('Play today’s eight, same for everyone')).toBeTruthy();
+    expect(button(/^Best streak: \d+ days\.$/)).toBeTruthy();
+    expect(screen.getByLabelText('Octo wakes up, holding your Daily 5.')).toBeTruthy();
+  });
+});
+
+describe('back from a friend’s challenge (ADR 0137 decision 8, DS-14)', () => {
+  it.each([
+    ['challengeWon', 'You beat Maya', '790 points to 640'],
+    ['challengeLost', 'Maya won', '640 points to 590'],
+    ['challengeDrawn', 'A draw with Maya', '640 points each'],
+  ] as const)('%s: says who won, until the player leaves', async (scenario, headline, points) => {
+    setScenario(scenario);
+    await openAt(evening, false);
+    expect(screen.getByText(headline)).toBeTruthy();
+    expect(screen.getByText(`${points}. Your Daily 5 is next`)).toBeTruthy();
+    await appState('background');
+    await appState('active');
+    expect(screen.queryByText(headline)).toBeNull();
+    expect(button(/^\d of 8 today\. See your answers$/)).toBeTruthy();
+  });
+
+  it('opens the comparison: Compete until FE-17 shows it', async () => {
+    setScenario('challengeWon');
+    await openAt(evening, false);
+    await fireEvent.press(button('You beat Maya. See how you both did'));
+    expect(screen).toHavePathname('/compete');
+  });
+});
+
+describe('the streak’s states (STK-04, ADR 0137 decisions 9 and 12)', () => {
+  it('is at risk from 6 PM only', async () => {
+    setScenario('regular');
+    await openAt(new Date(2026, 11, 18, 17, 59, 30), false);
+    expect(screen.queryByText('At risk')).toBeNull();
+    await wait(60_000);
+    expect(screen.getByText('At risk')).toBeTruthy();
+    expect(screen.getByText('Play before midnight to make it 13 days')).toBeTruthy();
+    expect(button('Streak: 12 days. Not played yet today. At risk.')).toBeTruthy();
+  });
+
+  it('says that a freeze covered yesterday', async () => {
+    setScenario('frozenStreak');
+    await openAt(morning, false);
+    expect(screen.getByText('A freeze covered yesterday')).toBeTruthy();
+    expect(screen.getByText('Frozen')).toBeTruthy();
+  });
+
+  it('counts the days of the week in place of a streak for an Occasional player', async () => {
+    setScenario('occasional');
+    await openAt(evening, false);
+    expect(screen.getByText('2 of last 7 days')).toBeTruthy();
+    expect(screen.queryByText('At risk')).toBeNull();
+  });
+
+  it('tells a milestone on the way back from what reached it, and says it aloud', async () => {
+    setScenario('building');
+    await openAt(morning, false);
+    expect(screen.getByText('Make it three days')).toBeTruthy();
+    await act(() => {
+      keep({
+        sessionId: 'session-daily-5',
+        source: 'daily_5',
+        date: '2026-12-18',
+        creditedDate: '2026-12-18',
+        domain: 'geography',
+        marks: [true, true, false, true, true],
+        elapsedMs: 41_000,
+      });
+    });
+    expect(screen.getByText('Three-day streak. First freeze earned')).toBeTruthy();
+    await appState('background');
+    await appState('active');
+    expect(screen.getByText('Today’s eight is next, if you want it')).toBeTruthy();
+  });
+
+  it('asks for the new day’s streak and yesterday when the date turns', async () => {
+    setScenario('regular');
+    await openAt(new Date(2026, 11, 18, 23, 59, 30), false);
+    const call = jest.spyOn(api, 'call');
+    await wait(60_000);
+    const asked = call.mock.calls.map(([to]) => to);
+    expect(asked).toContain(endpoints.getToday);
+    expect(asked).toContain(endpoints.getProgress);
+    call.mockRestore();
   });
 });
 

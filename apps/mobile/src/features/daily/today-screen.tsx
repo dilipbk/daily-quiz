@@ -1,7 +1,6 @@
-import { primitiveColor, themes, type TodayColors } from '@repo/design-tokens';
+import { primitiveColor, themes } from '@repo/design-tokens';
 import { addDays, dailyGoalProgress, type LocalDate } from '@repo/game-rules';
-import { useQuery } from '@tanstack/react-query';
-import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useScrollToTop } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -15,7 +14,6 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AppState,
   type GestureResponderEvent,
   type HostInstance,
   Platform,
@@ -27,45 +25,37 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { Tappable, Text, Toast } from '../../design-system/components';
-import { initialsOf } from '../../design-system/components/avatar';
-import { Icon } from '../../design-system/components/icon';
-import { useChromeSize, useLargeText } from '../../design-system/use-large-text';
+import { useLargeText } from '../../design-system/use-large-text';
 import { announce, announceNext } from '../../lib/a11y/announce';
 import { focusOn } from '../../lib/a11y/focus-on';
 import { useOnline } from '../../lib/api/online';
+import { queryClient } from '../../lib/api/query-client';
 import { domainOf } from '../../lib/domains';
 import { useTabBarHeight } from '../../lib/tab-bar-height';
-import { profileQuery } from '../account';
-import {
-  dropProgressBefore,
-  globalDailySessionQuery,
-  globalDailySetQuery,
-  placeOf,
-  regraded,
-  useFinished,
-  useProgress,
-} from '../session';
+import { dropProgressBefore } from '../session';
 import { ToastHost } from '../shell';
-import { gameRules, todayQuery, useOptimisticProgress } from '../sync';
+import { gameRules, progressQuery, todayQuery, useOptimisticProgress } from '../sync';
 import { goalTargets, pickGoal, sendPendingGoal, usePendingGoal } from './goal';
 import { GoalPicker } from './goal-picker';
-import { usePlayerType } from './player-type';
 import { octoOf } from './scene/octo';
-import { Drawing, Picture, Seabed } from './scene/picture';
+import { Picture, Seabed } from './scene/picture';
 import { placeScene } from './scene/place-scene';
 import { PlayButton, type PlayKind } from './scene/play-button';
 import { seaRiseOf } from './scene/sea-rise';
+import { Seat } from './scene/seat';
 import { useTellTabBar } from './today-bar';
-import { type Offer, useAfterEight } from './use-after-eight';
-import { useDailyLoad } from './use-daily-load';
+import { Chevron, TopRow } from './top-row';
+import { useDay } from './use-day';
 import { useLocalDay } from './use-local-day';
+import { type SeatOffer } from './use-places';
 import { type Day, type Words, wordsOf } from './words';
 
 /** The iPhone's tab bar over the home indicator. The iPad's is at the top. */
 const iosTabBar = Platform.OS === 'ios' && !Platform.isPad ? 49 : 0;
 /** Play with its lip, on one line. */
 const playHeight = 64;
-/** From the foot of Play up to the tops of the objects on the seabed. */
+/** From the foot of Play up to the feet of the objects on the seabed, and to their tops. */
+const seatsFoot = 96;
 const seatsHeight = 184;
 /** In the picture's units: Play's top, and the wave's crest beside the goal. */
 const pictureFoot = 684;
@@ -73,21 +63,6 @@ const crest = 310;
 /** At the largest text: the part of the picture that scrolls, and the seabed above Play. */
 const largePicture = { from: 160, height: 400 } as const;
 const largeSeabed = 32;
-
-/** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
-function useLeave(onLeave: () => void) {
-  useFocusEffect(
-    useCallback(() => {
-      const app = AppState.addEventListener('change', (state) => {
-        if (state === 'background') onLeave();
-      });
-      return () => {
-        app.remove();
-        onLeave();
-      };
-    }, [onLeave]),
-  );
-}
 
 /**
  * Whether a touch is down, so that what it is about to press can be held still. Spread `touch`
@@ -112,76 +87,14 @@ function useTouchDown() {
   return { down, touch };
 }
 
-/** The value as it was when the touch began, until it ends. */
-function useHeld<T>(value: T, down: boolean) {
-  const [kept, setKept] = useState(value);
-  if (!down && kept !== value) setKept(value);
-  return down ? kept : value;
-}
-
-/** Where the player stands with today's eight, and everything that comes with loading it. */
-function useDay(date: string, minutesLeft: number) {
-  const online = useOnline();
-  const finished = useFinished();
-  // The results already seen: those kept at the start, and each one Today has since been left on.
-  const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
-  const daily = finished.find((kept) => kept.source === 'global_daily' && kept.date === date);
-  const shownId = daily?.sessionId;
-  const leave = useCallback(() => {
-    if (shownId && !seen.has(shownId)) setSeen(new Set(seen).add(shownId));
-  }, [shownId, seen]);
-  useLeave(leave);
-
-  // Also once it is done: Octo goes on holding its questions.
-  const sessionQuery = useQuery(globalDailySessionQuery(date));
-  const session = sessionQuery.data;
-  const setQuery = useQuery(globalDailySetQuery(session));
-  const set = session && setQuery.data;
-  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !daily);
-  const progress = useProgress(session?.id ?? '');
-  const type = usePlayerType(date);
-  const streak = useOptimisticProgress(date)?.streak;
-  const today = useQuery(todayQuery()).data;
-  const domains = set?.questions.map(({ domain }) => domain) ?? (daily ? [daily.domain] : []);
-
-  const dayOf = (): Day => {
-    if (daily)
-      return {
-        state: 'after',
-        domains,
-        marks: daily.marks,
-        percentile: daily.result?.percentile,
-        fresh: !seen.has(daily.sessionId),
-        minutesLeft,
-      };
-    if (!set)
-      return load.stage === 'failed'
-        ? { state: 'failed', offline: !online }
-        : { state: 'loading', date, slow: load.stage };
-    if (progress && progress.answers.length > 0) {
-      const { questions, rules } = set;
-      const marks = regraded(questions, rules.tunables, progress.answers).map(
-        ({ grade }) => grade.status === 'correct',
-      );
-      // The last answer's explanation is still open, so that question is still the place.
-      return {
-        state: 'part',
-        domains,
-        marks: marks.slice(0, placeOf(progress, questions.length) - 1),
-      };
-    }
-    return {
-      state: 'before',
-      date,
-      domains,
-      type,
-      counted: streak?.lastCreditedDate === date,
-      // An answer from another date speaks of another yesterday.
-      yesterday: today?.asOfDate === date ? today.yesterday : undefined,
-      offline: !online,
-    };
-  };
-  return { day: dayOf(), daily, sessionId: daily?.sessionId ?? session?.id, load, type, streak };
+/**
+ * The value as it was when the touch began, until it ends: a tap never lands on something that
+ * just changed. A value made anew on each render needs a `key` that says whether it changed.
+ */
+function useHeld<T>(value: T, down: boolean, key: unknown = value) {
+  const [kept, setKept] = useState({ value, key });
+  if (!down && kept.key !== key) setKept({ value, key });
+  return down ? kept.value : value;
 }
 
 /** A ref the screen reader lands on each time Today comes into view while `active`. */
@@ -234,6 +147,11 @@ function useMidnight(date: LocalDate, ready: boolean) {
   useEffect(() => {
     const turned = date !== openedOn.current;
     openedOn.current = date;
+    if (turned) {
+      // Both speak of a date: whose yesterday it was, and which day has counted.
+      void queryClient.invalidateQueries(todayQuery());
+      void queryClient.invalidateQueries(progressQuery());
+    }
     if (!focused) return;
     if (date !== droppedOn.current) {
       droppedOn.current = date;
@@ -248,88 +166,19 @@ function useMidnight(date: LocalDate, ready: boolean) {
   return [closed, setClosed] as const;
 }
 
-/** The streak and your picture, on the sky (ADR 0137 decision 6). */
-function TopRow({
-  streak,
-  date,
-  ink,
-  sky,
-  colors,
-}: {
-  streak: ReturnType<typeof useDay>['streak'];
-  date: string;
-  ink: string;
-  sky: string;
-  colors: TodayColors;
-}) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const { data: profile } = useQuery(profileQuery());
-  const large = useLargeText();
-  const small = useChromeSize(24);
-  const flame = large ? 44 : small;
-  const lit = streak?.lastCreditedDate === date;
-  const state = lit ? 'lit' : streak?.status === 'frozen' ? 'frozen' : 'inactive';
-  const profileScreen = () => {
-    router.navigate('/profile');
-  };
-  return (
-    <View style={styles.top}>
-      {streak ? (
-        <View style={styles.besideDisc}>
-          <Tappable
-            label={t(`today.streak.${state}`, { count: streak.current })}
-            onPress={profileScreen}
-            ink={ink}
-            ring={ink}
-            style={styles.streak}
-          >
-            <Drawing
-              art={lit ? 'sky-flame-lit' : 'sky-flame'}
-              width={flame}
-              height={(flame * 26) / 24}
-              colors={colors}
-              color={ink}
-            />
-            <Text variant="headline" color={ink} style={[styles.figures, styles.headline]}>
-              {t('today.streak.days', { count: streak.current })}
-            </Text>
-            <Chevron color={ink} />
-          </Tappable>
-        </View>
-      ) : (
-        <View />
-      )}
-      {profile && (
-        <Tappable
-          label={t('today.yourProfile')}
-          onPress={profileScreen}
-          ink={ink}
-          ring={ink}
-          style={styles.profile}
-        >
-          <View style={[styles.disc, { backgroundColor: ink }]}>
-            <Text variant="footnote" weight={600} maxFontSizeMultiplier={1} color={sky}>
-              {initialsOf(profile.username)}
-            </Text>
-          </View>
-        </Tappable>
-      )}
-    </View>
-  );
-}
-
 /** Today's XP against the daily goal, which the sea shows, and the way to change it (XP-03). */
 function Goal({
   done,
   tier,
   ink,
   large,
+  onOpen,
 }: {
   done: number;
   tier: keyof typeof goalTargets;
   ink: string;
   large: boolean;
+  onOpen: () => void;
 }) {
   const { t } = useTranslation();
   const online = useOnline();
@@ -344,6 +193,7 @@ function Goal({
       <Tappable
         label={t(met ? 'today.goal.metLabel' : 'today.goal.label', { done, goal })}
         onPress={() => {
+          onOpen();
           setPicking(true);
         }}
         ink={ink}
@@ -421,11 +271,6 @@ function Headline({
   );
 }
 
-function Chevron({ color, size }: { color: string; size?: number }) {
-  const beside = useLargeText() ? 32 : 16;
-  return <Icon name="chevron" color={color} size={size ?? beside} strokeWidth={3.2} />;
-}
-
 function Today({ bottomInset }: { bottomInset: number }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -438,29 +283,32 @@ function Today({ bottomInset }: { bottomInset: number }) {
   const { down, touch } = useTouchDown();
   const localDay = useLocalDay();
   const date = useHeld(localDay.date, down);
-  const minutesLeft = date === localDay.date ? localDay.minutesLeft : 0;
-  const { day, daily, sessionId, load, type, streak } = useDay(date, minutesLeft);
+  const { day, domain, finished, news, leave, sessionId, load, places, top } = useDay(date, {
+    ...localDay,
+    minutesLeft: date === localDay.date ? localDay.minutesLeft : 0,
+  });
   const words = wordsOf(day, t);
-  // A part that loads late can change what Play offers, so a touch holds that too.
-  const after = useHeldOffer(useAfterEight(date, type, !!daily), down);
+  // A part that loads late can change what Play and the seabed offer, so a touch holds that too.
+  const { play: offer, left, right } = places;
+  const held = useHeld({ offer, left, right }, down, JSON.stringify([offer, left, right]));
 
   const progress = useOptimisticProgress(date);
   const tier = usePendingGoal() ?? progress?.dailyGoal.tier;
   const xp = progress?.xp.today ?? 0;
-  const [closed, setClosed] = useMidnight(date, !daily);
+  const [closed, setClosed] = useMidnight(date, !finished);
   useSaidLoad(day, words);
-  const back = day.state === 'after' && day.fresh;
   const saidBack = useRef<string>(undefined);
-  const headingRef = useLandingOnFocus(back || day.state === 'part', () => {
-    if (!back || saidBack.current === sessionId) return;
-    saidBack.current = sessionId;
-    // The countdown isn't news.
-    const praise = words.lineLabel === undefined && words.line ? `${words.line}. ` : '';
+  const headingRef = useLandingOnFocus(news !== undefined || day.state === 'part', () => {
+    if (!news || saidBack.current === news) return;
+    saidBack.current = news;
+    // The countdown isn't news, nor is what comes next.
+    const line = words.said ?? (words.lineLabel === undefined ? words.line : undefined);
+    const praise = line ? `${line}. ` : '';
     announceNext(`${words.headline}. ${praise}${t('today.goal.said', { done: xp })}`);
   });
 
   // The paper of the day's first question colours the page; until it is known, Science's.
-  const colors = theme.today[domainOf('domains' in day ? (day.domains[0] ?? '') : '').category];
+  const colors = theme.today[domainOf(domain).category];
   const goal = tier && dailyGoalProgress(xp, tier, gameRules());
   const met = !!goal?.met;
   useTellTabBar(colors);
@@ -484,18 +332,19 @@ function Today({ bottomInset }: { bottomInset: number }) {
   });
   const rise = goal ? seaRiseOf(goal, place.lowRise) : 0;
 
+  // Not `push`: a double tap would open two.
+  const open = (route: Href) => () => {
+    router.navigate(route);
+  };
   const openEight = () => {
-    if (sessionId) router.navigate(`/play/${sessionId}`);
+    if (sessionId) open(`/play/${sessionId}`)();
   };
   const play: { kind: PlayKind; label: string; onPress: () => void } | undefined =
     words.play === undefined
-      ? after && {
-          kind: after.find ? 'find' : 'play',
-          label: after.label,
-          onPress: () => {
-            // Not `push`: a double tap would open two.
-            router.navigate(after.route);
-          },
+      ? held.offer && {
+          kind: held.offer.find ? 'find' : 'play',
+          label: held.offer.label,
+          onPress: open(held.offer.route),
         }
       : day.state === 'failed' || (day.state === 'loading' && day.slow === 'slow')
         ? load.retrying
@@ -511,8 +360,21 @@ function Today({ bottomInset }: { bottomInset: number }) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scrollRef);
 
-  const top = <TopRow streak={streak} date={date} ink={ink} sky={sky} colors={colors} />;
-  const headline = <Headline words={words} ink={ink} onPress={openEight} headingRef={headingRef} />;
+  const topRow = <TopRow {...top} date={date} ink={ink} sky={sky} colors={colors} />;
+  const headline = (
+    <Headline
+      words={words}
+      ink={ink}
+      // A challenge's comparison is Compete until FE-17 shows it.
+      onPress={'challenge' in day && day.challenge ? open('/compete') : openEight}
+      headingRef={headingRef}
+    />
+  );
+  const seat = (offer: SeatOffer | undefined) => {
+    if (!offer) return null;
+    const { route, ...rest } = offer;
+    return <Seat {...rest} colors={colors} onPress={open(route)} />;
+  };
   const picture = {
     octo: octoOf(day),
     label: words.octo,
@@ -523,7 +385,7 @@ function Today({ bottomInset }: { bottomInset: number }) {
     width,
   };
   const goalNumber = tier && progress && (
-    <Goal done={xp} tier={tier} ink={large ? colors.onSea : ink} large={large} />
+    <Goal done={xp} tier={tier} ink={large ? colors.onSea : ink} large={large} onOpen={leave} />
   );
   const largeScale = width / 390;
 
@@ -545,7 +407,7 @@ function Today({ bottomInset }: { bottomInset: number }) {
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={{ paddingTop: insets.top }}
         >
-          {top}
+          {topRow}
           <View style={styles.largeWords}>{headline}</View>
           <View style={{ height: largePicture.height * largeScale }}>
             <Picture
@@ -563,6 +425,8 @@ function Today({ bottomInset }: { bottomInset: number }) {
             ]}
           >
             {goalNumber}
+            {seat(held.left)}
+            {seat(held.right)}
           </View>
         </ScrollView>
       ) : (
@@ -573,7 +437,7 @@ function Today({ bottomInset }: { bottomInset: number }) {
               setWordsEnd(nativeEvent.layout.height);
             }}
           >
-            {top}
+            {topRow}
             <View style={styles.lines}>{headline}</View>
           </View>
           <Picture {...picture} place={place} />
@@ -607,6 +471,12 @@ function Today({ bottomInset }: { bottomInset: number }) {
           <PlayButton {...play} colors={colors} />
         </View>
       )}
+      {!large && (
+        <View style={[styles.seats, { bottom: playBottom + seatsFoot }]} pointerEvents="box-none">
+          {seat(held.left) ?? <View />}
+          {seat(held.right)}
+        </View>
+      )}
       {closed && (
         <Toast
           message={t('today.dailyClosed')}
@@ -619,13 +489,6 @@ function Today({ bottomInset }: { bottomInset: number }) {
       <ToastHost />
     </View>
   );
-}
-
-/** What Play offered when the touch began: a tap never lands on something that just changed. */
-function useHeldOffer(offer: Offer | undefined, down: boolean) {
-  const [kept, setKept] = useState(offer);
-  if (!down && (kept?.label !== offer?.label || kept?.route !== offer?.route)) setKept(offer);
-  return down ? kept : offer;
 }
 
 function AboveTheTabBar() {
@@ -655,40 +518,6 @@ const styles = StyleSheet.create((theme) => ({
   clock: { position: 'absolute', top: 0, left: 0, right: 0 },
   lines: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
   largeWords: { paddingHorizontal: theme.space.gutterPhone, paddingTop: theme.space.sm },
-  top: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.space.sm,
-    paddingLeft: theme.space.sm,
-    paddingRight: theme.space.md,
-  },
-  // The streak's words wrap at the largest text, so the profile disc keeps its place.
-  besideDisc: { flexShrink: 1 },
-  streak: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space.sm,
-    paddingHorizontal: theme.space.sm,
-    borderRadius: theme.radius.md,
-  },
-  figures: { fontVariant: ['tabular-nums'] },
-  profile: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: theme.radius.pill,
-  },
-  disc: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   heading: { minHeight: 48, justifyContent: 'center' },
   headline: { flexShrink: 1 },
   score: {
@@ -700,6 +529,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.md,
   },
+  figures: { fontVariant: ['tabular-nums'] },
   goalPlace: { position: 'absolute', right: theme.space.sm },
   goal: {
     minWidth: 48,
@@ -711,7 +541,20 @@ const styles = StyleSheet.create((theme) => ({
   },
   goalLarge: { alignItems: 'flex-start' },
   xp: { flexDirection: 'row', alignItems: 'center' },
-  largeGoal: { flexGrow: 1, padding: theme.space.sm, paddingTop: theme.space.xl },
+  largeGoal: {
+    flexGrow: 1,
+    gap: theme.space['2xl'],
+    padding: theme.space.sm,
+    paddingTop: theme.space.xl,
+  },
+  seats: {
+    position: 'absolute',
+    left: theme.space.sm,
+    right: theme.space.sm,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
   play: {
     position: 'absolute',
     left: theme.space.gutterPhone,

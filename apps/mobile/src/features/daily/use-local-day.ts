@@ -29,8 +29,8 @@ function onMinute(onChange: () => void) {
 const snapshot = () => `${String(Math.floor(Date.now() / MINUTE_MS))} ${deviceZone()}`;
 
 /**
- * The device's date, and the whole minutes left in it (DLY-04). A date turns on a minute, so
- * this changes once a minute at most. 0 minutes left is the last minute.
+ * The device's date and hour, and the whole minutes left in the date (DLY-04). A date turns on a
+ * minute, so this changes once a minute at most. 0 minutes left is the last minute.
  */
 export function useLocalDay() {
   const minuteAndZone = useSyncExternalStore(onMinute, snapshot, snapshot);
@@ -38,7 +38,9 @@ export function useLocalDay() {
   const now = Number(minuteAndZone.slice(0, space)) * MINUTE_MS;
   const zone = minuteAndZone.slice(space + 1);
   return {
+    now,
     date: localDateOf(now, zone),
+    hour: new Date(now).getHours(),
     minutesLeft: (nextDateAt(now, zone) - now) / MINUTE_MS - 1,
   };
 }

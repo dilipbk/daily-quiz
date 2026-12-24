@@ -86,6 +86,168 @@ describe('before the eight', () => {
   });
 });
 
+describe('the player types before the eight (ADR 0136, boards Building to Returning and Rules)', () => {
+  const before = {
+    state: 'before',
+    date: '2026-12-22',
+    domains,
+    type: 'building',
+    counted: false,
+    offline: false,
+    streak: 2,
+  } as const;
+  const yesterday = { correctCount: 6, questionCount: 8, percentile: null };
+  const next = 'Today’s eight is next, if you want it';
+
+  it('names a Building player’s next day, and the first freeze it earns', () => {
+    expect(words({ ...before, earnsFirstFreeze: true })).toMatchObject({
+      headline: 'Make it three days',
+      line: 'Play today to earn your first streak freeze',
+      play: 'Play today’s eight',
+    });
+    expect(words({ ...before, streak: 1, yesterday })).toMatchObject({
+      headline: 'Make it two days',
+      line: 'You got 6 of 8 yesterday',
+    });
+    expect(words({ ...before, counted: true, streak: 3 })).toMatchObject({
+      headline: 'Eight for Tuesday',
+      line: next,
+    });
+  });
+
+  it('tells an Occasional player when the eight starts with one of their topics', () => {
+    const occasional = { ...before, type: 'occasional', streak: 0 } as const;
+    expect(words({ ...occasional, interests: ['history', 'science'] })).toMatchObject({
+      headline: 'Eight for Tuesday',
+      line: 'Starts with Science, one of your topics',
+    });
+    expect(words({ ...occasional, interests: ['history'] }).line).toBeUndefined();
+    expect(words({ ...occasional, interests: ['science'], counted: true }).line).toBe(next);
+  });
+
+  it('greets a Returning player with the Daily 5, then offers the eight', () => {
+    expect(words({ state: 'warm_up', interests: ['history'] })).toEqual({
+      headline: 'There you are',
+      line: 'Warm up with five from your topics',
+      octo: 'Octo wakes up, holding your Daily 5.',
+    });
+    // Without topics the five are a mix.
+    expect(words({ state: 'warm_up', interests: [] }).line).toBeUndefined();
+    const returning = { ...before, type: 'returning', streak: 1 } as const;
+    expect(words({ ...returning, counted: true })).toMatchObject({
+      headline: 'Warmed up',
+      line: next,
+      play: 'Play today’s eight',
+    });
+    expect(words({ ...returning, streak: 0 }).headline).toBe('There you are');
+  });
+});
+
+describe('the streak’s news (STK-04, STK-06, board Streaks)', () => {
+  const before = {
+    state: 'before',
+    date: '2026-12-22',
+    domains,
+    type: 'regular',
+    counted: false,
+    offline: false,
+    streak: 12,
+    yesterday: { correctCount: 7, questionCount: 8, percentile: 72 },
+  } as const;
+
+  it('says how to save a streak at risk, but keeps a Building player’s own words', () => {
+    expect(words({ ...before, atRisk: true })).toMatchObject({
+      headline: 'Eight for Tuesday',
+      line: 'Play before midnight to make it 13 days',
+    });
+    expect(
+      words({ ...before, type: 'building', streak: 2, atRisk: true, earnsFirstFreeze: true }),
+    ).toMatchObject({
+      headline: 'Make it three days',
+      line: 'Play today to earn your first streak freeze',
+    });
+  });
+
+  it('says first that a freeze covered yesterday, also once the day counts', () => {
+    const line = 'A freeze covered yesterday';
+    expect(words({ ...before, froze: true }).line).toBe(line);
+    expect(words({ ...before, froze: true, counted: true, streak: 13 }).line).toBe(line);
+  });
+
+  it.each([
+    [3, 'Three-day streak. First freeze earned'],
+    [7, 'Seven-day streak. New badge earned'],
+    [30, '30-day streak. New badge earned'],
+  ])('names a milestone of %i days on the return that reached it', (milestone, line) => {
+    expect(words({ ...before, counted: true, streak: milestone, milestone }).line).toBe(line);
+    const after = { state: 'after', domains, marks: marks('11011111'), minutesLeft: 312 } as const;
+    expect(words({ ...after, percentile: 72, fresh: true, milestone })).toMatchObject({
+      headline: '7 of 8',
+      line,
+    });
+  });
+});
+
+describe('back from a friend’s challenge (ADR 0137 decision 8, DS-14)', () => {
+  const after = {
+    state: 'after',
+    domains,
+    marks: marks('11011111'),
+    percentile: 72,
+    fresh: false,
+    minutesLeft: 312,
+  } as const;
+  const before = {
+    state: 'before',
+    date: '2026-12-22',
+    domains,
+    type: 'regular',
+    counted: true,
+    offline: false,
+    streak: 13,
+  } as const;
+  const won = { name: 'Maya', mine: 790, theirs: 640, next: 'daily_5' } as const;
+  const lost = { name: 'Maya', mine: 590, theirs: 640, next: 'daily_5' } as const;
+  const drawn = { name: 'Maya', mine: 640, theirs: 640, next: 'daily_5' } as const;
+  const score = 'In today’s eight: seven right, question 3 wrong.';
+
+  it.each([
+    [won, 'You beat Maya', '790 points to 640', 'celebrates'],
+    [lost, 'Maya won', '640 points to 590', 'smiles'],
+    [drawn, 'A draw with Maya', '640 points each', 'grins'],
+  ])('says who won, the winner’s points first: %j', (challenge, headline, points, mood) => {
+    expect(words({ ...after, challenge })).toMatchObject({
+      headline,
+      headlineLabel: `${headline}. See how you both did`,
+      line: `${points}. Your Daily 5 is next`,
+      lineLabel: undefined,
+      said: points,
+      octo: `Octo ${mood}. ${score}`,
+    });
+  });
+
+  it('says what is next only for the Daily 5 and today’s eight', () => {
+    expect(words({ ...after, challenge: { ...lost, next: undefined } }).line).toBe(
+      '640 points to 590',
+    );
+    expect(words({ ...before, challenge: { ...lost, next: 'global_daily' } })).toMatchObject({
+      headline: 'Maya won',
+      line: '640 points to 590. Today’s eight is next',
+      play: 'Play today’s eight',
+      octo: holding.replace('Octo holds', 'Octo smiles, holding'),
+    });
+  });
+
+  it('counts one point and none', () => {
+    const challenge = { name: 'Maya', mine: 1, theirs: 0 };
+    expect(words({ ...after, challenge }).line).toBe('1 point to 0');
+    expect(words({ ...after, challenge: { ...challenge, mine: 0 } }).line).toBe('0 points each');
+    expect(words({ ...after, challenge: { ...challenge, mine: 1040 } }).line).toBe(
+      '1,040 points to 0',
+    );
+  });
+});
+
 describe('part way', () => {
   const part = (score: string) => words({ state: 'part', domains, marks: marks(score) });
 
@@ -144,6 +306,28 @@ describe('after the eight', () => {
     });
     expect(words({ ...after, percentile: null })).toMatchObject({ headline: '7 of 8', line });
     expect(words({ ...after, percentile: 49 }).line).toBe(line);
+  });
+
+  it('has Octo smile later that day, as it is drawn', () => {
+    expect(words({ ...after, fresh: false }).octo).toBe(
+      'Octo smiles. Seven right, question 3 wrong.',
+    );
+  });
+
+  it('says when the day is done, and Octo sleeps', () => {
+    const done = { ...after, fresh: false, done: true } as const;
+    expect(words(done)).toMatchObject({
+      headline: 'That’s today done',
+      headlineLabel: 'That’s today done. See your answers',
+      line: 'Next eight in 5 hr, 12 min',
+      octo: 'Octo sleeps, still holding the seven right answers.',
+    });
+    expect(words({ ...done, marks: marks('01000000') }).octo).toBe(
+      'Octo sleeps, still holding the one right answer.',
+    );
+    expect(words({ ...done, marks: marks('00000000') }).octo).toBe('Octo sleeps.');
+    // On the way back from the eight the score comes first.
+    expect(words({ ...done, fresh: true }).headline).toBe('7 of 8');
   });
 
   it('never counts down to 0 min in the last minute', () => {

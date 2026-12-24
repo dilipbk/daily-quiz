@@ -20,12 +20,15 @@ export interface Places {
 export function placesOf({
   type,
   dailyDone,
+  dailyBegun = false,
   daily5,
   challenge,
   quizzes,
 }: {
   type: PlayerType | undefined;
   dailyDone: boolean;
+  /** Left midway: also a Returning player then goes on with it. */
+  dailyBegun?: boolean;
   /** The Daily 5 is here and not finished: still to play, or left midway. */
   daily5: boolean;
   /** A friend's challenge waits on the player. */
@@ -49,7 +52,7 @@ export function placesOf({
   } else {
     const right = challenge ? 'challenge' : quiz ? 'quiz' : null;
     places =
-      type === 'returning' && daily5
+      type === 'returning' && daily5 && !dailyBegun
         ? { play: 'daily_5', left: 'global_daily', right }
         : { play: 'global_daily', left: daily5 ? 'daily_5' : null, right };
   }
