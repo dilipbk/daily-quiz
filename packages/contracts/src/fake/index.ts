@@ -87,6 +87,8 @@ export const scenarios = [
   'challengeDrawn',
   /** A regular player whose result the server takes at the fifth try only. */
   'resultNotSent',
+  /** A regular player whose streak the server puts at 11 days, not 13, with the day's first result. */
+  'streakCorrected',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -133,8 +135,9 @@ export type FakeAnswer =
 
 /** Past the 3 s and 6 s stages of a slow screen, inside the client's 10 s limit. */
 const slowMs = 7000;
-/** Long enough to see that a result is being sent. */
-const sendingMs = 1500;
+/** Long enough to see that a result is being sent, and what its answer changes. */
+const slowSendMs = 1500;
+const slowSends: readonly Scenario[] = ['resultNotSent', 'streakCorrected'];
 /** `resultNotSent`'s fourth answer: long enough to press Try now while it runs. */
 const retryAfterSeconds = 20;
 
@@ -192,6 +195,7 @@ const regularPlayed = {
 const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }>> = {
   regular,
   resultNotSent: regular,
+  streakCorrected: regular,
   challenges: regular,
   daily5Played: regularPlayed,
   goalMet: regularPlayed,
@@ -418,6 +422,7 @@ export function createFakeServer({
     const isNewDay = !dates.includes(creditedDate);
     const before = progressOf(dateBefore?.(0) ?? creditedDate);
     const progress = credit(before, creditedDate, fixture.xpEarned, isNewDay);
+    if (scenario === 'streakCorrected' && isNewDay) progress.streak.current -= 2;
     ledger.set('progress', JSON.stringify(progress));
     if (isNewDay) ledger.set('finishedDates', JSON.stringify([...dates, creditedDate]));
     if (!isDaily5) ledger.set('globalDailyFinished', 'true');
@@ -549,6 +554,8 @@ export function createFakeServer({
   }
 
   return {
+    /** What the caller waits before it hands a completion over, so nothing is credited until then. */
+    sendMs: slowSends.includes(scenario) ? slowSendMs : 0,
     /** Each completion of a session that reached this fake, oldest first. */
     arrivals: (sessionId: string): readonly Arrival[] => ledgerOf(sessionId).arrivals,
     handle(endpoint: Endpoint, request: FakeRequest = {}): FakeAnswer {
@@ -556,9 +563,7 @@ export function createFakeServer({
       if (scenario === 'serverErrors') return refuse('internal_error');
       if (scenario === 'rateLimited') return refuse('rate_limited');
       const given = answer(endpoint, request);
-      if (scenario === 'slowNetwork') return { ...given, delayMs: slowMs };
-      const isSend = endpoint.id === endpoints.completeSession.id;
-      return isSend && scenario === 'resultNotSent' ? { ...given, delayMs: sendingMs } : given;
+      return scenario === 'slowNetwork' ? { ...given, delayMs: slowMs } : given;
     },
   };
 }

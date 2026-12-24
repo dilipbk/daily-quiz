@@ -46,6 +46,8 @@ export function fakeTransport(scenario?: Scenario): Transport {
   return async ({ endpoint, params, query, body, token, idempotencyKey, ifNoneMatch, signal }) => {
     // Airplane mode on a device is offline for the fake too.
     if (!onlineManager.isOnline()) throw new TypeError('Network request failed');
+    if (endpoint.id === endpoints.completeSession.id && server.sendMs > 0)
+      await wait(server.sendMs, signal);
     const answer = server.handle(endpoint, {
       params,
       query,

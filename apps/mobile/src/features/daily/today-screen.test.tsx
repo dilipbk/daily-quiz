@@ -332,7 +332,11 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
         source: 'global_daily',
         date: '2026-12-18',
         creditedDate: '2026-12-18',
-        completion: completionFixture,
+        completion: {
+          ...completionFixture,
+          completedAt: morning.toISOString(),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
         domain: 'geography',
         marks: [true, false, true],
         elapsedMs: 41_000,
@@ -397,6 +401,25 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
     expect(screen.queryByRole('button', { name: tryNow })).toBeNull();
     expect(said().filter((words) => words === line.failed)).toHaveLength(1);
     expect(said().filter((words) => words === line.rank)).toHaveLength(1);
+  });
+
+  it('says that the server corrected the streak, until the player leaves (STK-02)', async () => {
+    setScenario('streakCorrected');
+    await openAt(morning, false);
+    await finishEight();
+    await wait(300);
+    expect(button('Streak: 13 days. Played today.')).toBeTruthy();
+    await wait(1500);
+    const news = 'Your streak is 11 days. It was updated when your last result synced';
+    expect(screen.getByText(news)).toBeTruthy();
+    expect(button('Streak: 11 days. Played today.')).toBeTruthy();
+    expect(said().slice(1)).toEqual([news]);
+    await appState('background');
+    await appState('active');
+    expect(screen.queryByText(news)).toBeNull();
+    // The rank it hid comes next.
+    expect(screen.getByText(line.rank)).toBeTruthy();
+    expect(said().slice(1)).toEqual([news, line.rank]);
   });
 
   it('says nothing again after a restart (OFF-03)', async () => {

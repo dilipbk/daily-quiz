@@ -71,7 +71,8 @@
       "challengeWon": "Back from a won challenge",
       "challengeLost": "Back from a lost challenge",
       "challengeDrawn": "Back from a drawn challenge",
-      "resultNotSent": "Result not sent"
+      "resultNotSent": "Result not sent",
+      "streakCorrected": "Streak corrected"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
@@ -160,6 +161,7 @@
       "done": "That’s today done",
       "atRisk": "Play before midnight to make it {count, plural, one {# day} other {# days}}",
       "froze": "A freeze covered yesterday",
+      "corrected": "Your streak is {count, plural, one {# day} other {# days}}. It was updated when your last result synced",
       "milestone": "{count, plural, =3 {Three-day} =7 {Seven-day} other {#-day}} streak. {first, select, yes {First freeze earned} other {New badge earned}}",
       "beat": "You beat {share, number, percent} of players yesterday",
       "yesterday": "You got {correct, number} of {total, number} yesterday",
@@ -425,6 +427,7 @@
     "saved": "Saved on this device. Syncs when you’re back online.",
     "notSynced": "Couldn’t sync yet. We’ll keep trying.",
     "tryNow": "Try now",
+    "streakCorrected": "Your streak is {count, plural, one {# day} other {# days}}. It was updated when this result synced.",
     "backToToday": "Back to Today"
   },
   "duration": {

@@ -471,6 +471,87 @@ describe('sending the outbox (OFF-03)', () => {
     });
   });
 
+  describe('the streak the player saw against the server’s (STK-02)', () => {
+    const corrected = async () => (await renderHook(outboxModule.useCorrection)).result.current;
+    const progressAt = (current: number, lastCreditedDate: string) => ({
+      ...newPlayerProgressFixture,
+      streak: { ...newPlayerProgressFixture.streak, current, lastCreditedDate },
+    });
+    const answerWith = (progress: Progress) => {
+      server.credited.set('session-2026-12-20', {
+        ...resultFor('session-2026-12-20'),
+        progress,
+      });
+      answerCompletions(first, 1, credit);
+    };
+    beforeEach(() => {
+      const { queryKey } = progressQuery();
+      queryClientModule.queryClient.setQueryData(queryKey, progressAt(12, '2026-12-19'));
+    });
+
+    it('tells a correction, and keeps its record until it is told', async () => {
+      answerWith(progressAt(11, '2026-12-20'));
+      finish(first, '2026-12-20');
+      await flush();
+      expect(await corrected()).toBe('session-2026-12-20');
+      outboxModule.pruneOutbox(Date.parse('2026-12-25T00:00:00Z'));
+      expect(await corrected()).toBe('session-2026-12-20');
+      await act(() => {
+        outboxModule.noteCorrection(undefined);
+      });
+      outboxModule.pruneOutbox(Date.parse('2026-12-25T00:00:00Z'));
+      expect(outboxModule.readRecords()).toEqual([]);
+    });
+
+    it('tells nothing when the server agrees, nor for a repeat of an answer', async () => {
+      answerWith(progressAt(13, '2026-12-20'));
+      finish(first, '2026-12-20');
+      await flush();
+      expect(await corrected()).toBeUndefined();
+      await act(() => sendModule.syncOutbox());
+      expect(await corrected()).toBeUndefined();
+    });
+
+    it('tells nothing while another day still waits and the sum stays the same', async () => {
+      answerWith(progressAt(13, '2026-12-20'));
+      onlineManager.setOnline(false);
+      finish(first, '2026-12-20');
+      finish(first, '2026-12-21');
+      server.credited.set('session-2026-12-21', {
+        ...resultFor('session-2026-12-21'),
+        progress: progressAt(14, '2026-12-21'),
+      });
+      await act(() => {
+        onlineManager.setOnline(true);
+        return sendModule.syncOutbox();
+      });
+      expect(server.arrivals).toHaveLength(2);
+      expect(await corrected()).toBeUndefined();
+    });
+
+    it('tells it with the repeat when the first answer was lost and the streak loaded since', async () => {
+      const progress = progressAt(11, '2026-12-20');
+      server.credited.set('session-2026-12-20', { ...resultFor('session-2026-12-20'), progress });
+      answerCompletions(first, 1, refuse('timeout', 0), credit);
+      finish(first, '2026-12-20');
+      await flush();
+      const { queryKey } = progressQuery();
+      const later = { ...progress, serverTime: '2099-01-01T00:00:00.000Z' };
+      queryClientModule.queryClient.setQueryData(queryKey, later);
+      expect(await corrected()).toBeUndefined();
+      await act(() => sendModule.retryNow());
+      expect(await corrected()).toBe('session-2026-12-20');
+    });
+
+    it('is not told to the next player', async () => {
+      answerWith(progressAt(11, '2026-12-20'));
+      finish(first, '2026-12-20');
+      await flush();
+      queryClientModule.clearPlayerData();
+      expect(await corrected()).toBeUndefined();
+    });
+  });
+
   it('never shows the old streak and XP while an answer lands (STK-02, XP-04)', async () => {
     // React renders an outbox change in a microtask, so those stay real.
     jest.useFakeTimers({ now: Date.now(), doNotFake: ['queueMicrotask'] });

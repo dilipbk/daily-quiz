@@ -382,6 +382,41 @@ describe('with no eight to show', () => {
   });
 });
 
+describe('a streak the server corrected (STK-02, board Streaks)', () => {
+  const news = {
+    line: 'Your streak is 11 days. It was updated when your last result synced',
+    tells: 'streak',
+  };
+  const before = {
+    state: 'before',
+    date: '2026-12-22',
+    domains,
+    type: 'regular',
+    counted: true,
+    corrected: 11,
+    offline: false,
+  } as const;
+
+  it('comes before a freeze and the reasons to play', () => {
+    expect(words({ ...before, froze: true })).toMatchObject({
+      headline: 'Eight for Tuesday',
+      ...news,
+    });
+    expect(words({ ...before, corrected: 1 }).line).toBe(
+      'Your streak is 1 day. It was updated when your last result synced',
+    );
+    expect(words({ state: 'warm_up', interests: [], corrected: 11 })).toMatchObject(news);
+  });
+
+  it('waits while Today has more pressing words', () => {
+    expect(words({ ...before, offline: true }).tells).toBeUndefined();
+    const after = { state: 'after', domains, marks: marks('11011111'), minutesLeft: 312 } as const;
+    const synced = { ...after, percentile: 72, fresh: true, corrected: 11 } as const;
+    expect(words(synced)).toMatchObject({ headline: '7 of 8', ...news });
+    expect(words({ ...synced, sync: 'failed' }).tells).toBe('sync');
+  });
+});
+
 describe('a result on its way (RES-05, OFF-03, board Offline)', () => {
   const after = {
     state: 'after',

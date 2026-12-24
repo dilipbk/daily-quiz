@@ -25,7 +25,12 @@ export type Day =
   | { state: 'loading'; date: string; slow: Exclude<SlowStage, 'timedOut'> }
   | { state: 'failed'; offline: boolean }
   /** A Returning player's Daily 5, before the eight (ADR 0136). */
-  | { state: 'warm_up'; interests: readonly string[]; challenge?: ChallengeBack }
+  | {
+      state: 'warm_up';
+      interests: readonly string[];
+      corrected?: number;
+      challenge?: ChallengeBack;
+    }
   | {
       state: 'before';
       date: string;
@@ -39,6 +44,8 @@ export type Day =
       atRisk?: boolean;
       /** A freeze covered yesterday. */
       froze?: boolean;
+      /** The days of a streak that the server corrected with the last result. */
+      corrected?: number;
       /** Reached by what the player is back from. */
       milestone?: number;
       interests?: readonly string[];
@@ -64,6 +71,7 @@ export type Day =
       rankIsNew?: boolean;
       /** Why the result has no rank yet: `waiting` is on a phone that is online. */
       sync?: 'offline' | 'waiting' | 'failed';
+      corrected?: number;
       milestone?: number;
       /** Nothing is left to play today. */
       done?: boolean;
@@ -80,7 +88,7 @@ export interface Words {
   /** What is said of the line on the way back, when that is not all of it. */
   said?: string;
   /** What the line tells that wasn't known before: said once, and shown until the player leaves. */
-  tells?: 'sync' | 'rank';
+  tells?: 'sync' | 'rank' | 'streak';
   /** Play's words while it holds the Global Daily; after it, Play's words come from what it holds. */
   play?: string;
   /** The spoken text of Octo's picture. */
@@ -160,6 +168,7 @@ function wordsOfDay(day: Day, t: TFunction): Words {
       return {
         headline: t('today.eight.welcome'),
         line: day.interests.length > 0 ? t('today.eight.warmUp') : undefined,
+        ...correctedLine(day, t),
         octo: t('today.octo.wakes'),
       };
 
@@ -168,6 +177,8 @@ function wordsOfDay(day: Day, t: TFunction): Words {
       return {
         headline: headlineBefore(day, t) ?? title(day.date),
         line: lineBefore(day, t),
+        // Offline, how the eight can be played comes first.
+        ...(!day.offline && correctedLine(day, t)),
         play: t(first ? 'today.eight.playFirst' : 'today.eight.play'),
         octo: t('today.octo.holds', { subjects: subjects(day.domains, t) }),
       };
@@ -223,6 +234,11 @@ function headlineBefore(
   return undefined;
 }
 
+const correctedLine = ({ corrected }: { corrected?: number }, t: TFunction) =>
+  corrected === undefined
+    ? {}
+    : { line: t('today.eight.corrected', { count: corrected }), tells: 'streak' as const };
+
 const milestoneLine = (count: number, t: TFunction) =>
   t('today.eight.milestone', {
     count,
@@ -251,10 +267,19 @@ function lineBefore(day: Extract<Day, { state: 'before' }>, t: TFunction) {
 
 /** The first that fits: the result on its way, the news it brought, then the countdown. */
 function lineAfter(
-  { sync, fresh, milestone, rankIsNew, percentile, minutesLeft }: Extract<Day, { state: 'after' }>,
+  {
+    sync,
+    corrected,
+    fresh,
+    milestone,
+    rankIsNew,
+    percentile,
+    minutesLeft,
+  }: Extract<Day, { state: 'after' }>,
   t: TFunction,
 ): Pick<Words, 'line' | 'lineLabel' | 'tells'> {
   if (sync === 'failed') return { line: t('today.eight.sync.failed'), tells: 'sync' };
+  if (corrected) return correctedLine({ corrected }, t);
   if (fresh && milestone) return { line: milestoneLine(milestone, t) };
   if (sync) return { line: t(`today.eight.sync.${sync}`), tells: 'sync' };
   if ((fresh || rankIsNew) && worthSaying(percentile))

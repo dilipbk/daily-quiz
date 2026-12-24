@@ -1,4 +1,4 @@
-import { endpoints } from '@repo/contracts';
+import { endpoints, type Progress } from '@repo/contracts';
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { randomUUID } from 'expo-crypto';
@@ -13,13 +13,14 @@ import {
   isSettled,
   keepRecord,
   type NewRecord,
+  noteCorrection,
   noteFailure,
   noteSending,
   pruneOutbox,
   readRecords,
   settle,
 } from './outbox';
-import { progressQuery } from './progress';
+import { progressQuery, withUnsent } from './progress';
 import { keepDay, todayQuery } from './today';
 
 // Sending the outbox (OFF-03, ADR 0130). The outbox is the retry: each call is sent once
@@ -45,6 +46,12 @@ let running: Promise<void> | undefined;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** The streak the player was last told: at the last finish, or by the last answer. */
+let told: number | undefined;
+/** The streak the player sees with this progress; it doesn't depend on the date. */
+const streakShown = (progress: Progress) =>
+  withUnsent(progress, finishedDailies(), progress.asOfDate).streak.current;
+
 const player = () => cacheStore.getString('playerId');
 
 async function sendOne(record: ReturnType<typeof readRecords>[number]) {
@@ -63,6 +70,9 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
     const { queryKey } = progressQuery();
     const today = { queryKey: todayQuery().queryKey };
     await Promise.all([queryClient.cancelQueries({ queryKey }), queryClient.cancelQueries(today)]);
+    const cached = queryClient.getQueryData(queryKey);
+    // After a restart, what this launch has shown.
+    told ??= cached && streakShown(cached);
     // From here in one tick: a render between the record and the progress would show old figures.
     if (!settle(sessionId, { result }, idempotencyKey)) {
       // The answer came too late to use, so what it cancelled loads again.
@@ -73,10 +83,12 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
     if (record.shown) keepDay(result.creditedDate, record.shown.source);
     void queryClient.invalidateQueries(today);
     // A repeat answers with the progress of its first credit, which may be older than ours.
-    const cached = queryClient.getQueryData(queryKey);
-    if (!cached || result.progress.serverTime >= cached.serverTime) {
-      queryClient.setQueryData(queryKey, result.progress);
-    } else void queryClient.invalidateQueries({ queryKey });
+    const isNewest = !cached || result.progress.serverTime >= cached.serverTime;
+    if (isNewest) queryClient.setQueryData(queryKey, result.progress);
+    else void queryClient.invalidateQueries({ queryKey });
+    const streak = streakShown(isNewest ? result.progress : cached);
+    if (told !== undefined && told !== streak) noteCorrection(sessionId);
+    told = streak;
   } catch (error) {
     // A proxy's page has no problem code, so it can't be one of these.
     const code = error instanceof ApiError ? error.code : undefined;
@@ -175,7 +187,11 @@ export function enqueue(record: Omit<NewRecord, 'idempotencyKey' | 'playerId'>) 
     idempotencyKey: randomUUID(),
     ...(playerId !== undefined && { playerId }),
   });
-  if (kept) sendAfter.delete(record.sessionId);
+  if (kept) {
+    sendAfter.delete(record.sessionId);
+    const progress = queryClient.getQueryData(progressQuery().queryKey);
+    told = progress && streakShown(progress);
+  }
   void syncOutbox();
 }
 

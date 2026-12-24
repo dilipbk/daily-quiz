@@ -22,7 +22,14 @@ import {
   useFinished,
   useProgress,
 } from '../session';
-import { gameRules, progressQuery, todayQuery, useOptimisticProgress } from '../sync';
+import {
+  gameRules,
+  noteCorrection,
+  progressQuery,
+  todayQuery,
+  useCorrection,
+  useOptimisticProgress,
+} from '../sync';
 import { creditedOn, usePlayerType } from './player-type';
 import { useUntilBuilt } from './until-built';
 import { useDailyLoad } from './use-daily-load';
@@ -75,6 +82,7 @@ export function useDay(
       ),
   );
   const { back, share } = useUntilBuilt();
+  const correction = useCorrection();
 
   // Also once it is done: Octo goes on holding its questions.
   const sessionQuery = useQuery(globalDailySessionQuery(date));
@@ -123,6 +131,8 @@ export function useDay(
   const fresh = !!kept && !seen.has(kept.sessionId);
   const points = back && !seen.has(back.code) ? backOf(back) : undefined;
 
+  const corrected = correction === undefined ? undefined : streak?.current;
+
   const dayOf = (): Day => {
     const { holds } = places;
     const next = holds === 'daily_5' || holds === 'global_daily' ? holds : undefined;
@@ -141,12 +151,13 @@ export function useDay(
             : online
               ? kept.sync
               : 'offline',
+        corrected,
         milestone,
         done: places.done,
         minutesLeft,
         challenge,
       };
-    if (holds === 'daily_5') return { state: 'warm_up', interests, challenge };
+    if (holds === 'daily_5') return { state: 'warm_up', interests, corrected, challenge };
     if (!set)
       return load.stage === 'failed'
         ? { state: 'failed', offline: !online }
@@ -174,6 +185,7 @@ export function useDay(
       earnsFirstFreeze: !!streak && earnsFirstFreeze(streak, gameRules()),
       atRisk,
       froze,
+      corrected,
       milestone,
       interests,
       yesterday: today?.yesterday,
@@ -186,6 +198,7 @@ export function useDay(
   const leave = () => {
     const ids = finished.map(({ sessionId }) => sessionId);
     if (back) ids.push(back.code);
+    if (words.tells === 'streak') noteCorrection(undefined);
     if (words.tells === 'rank' && kept) ids.push(rankOf(kept.sessionId));
     if (ids.some((id) => !seen.has(id))) setSeen(new Set([...seen, ...ids]));
   };
@@ -205,7 +218,12 @@ export function useDay(
   // A result being sent as it should is no news.
   const isNews = !!tells && unsent !== 'waiting';
   const change =
-    isNews && line ? { key: `${unsent ?? tells}:${sessionId ?? ''}`, text: line } : undefined;
+    isNews && line
+      ? {
+          key: `${unsent ?? tells}:${(tells === 'streak' ? correction : sessionId) ?? ''}`,
+          text: line,
+        }
+      : undefined;
   return {
     day,
     words,

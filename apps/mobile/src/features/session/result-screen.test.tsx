@@ -137,6 +137,24 @@ describe('a result on its way (RES-05, DS-04 17.16 to 17.18)', () => {
 });
 
 describe('the streak on the result (STK-02)', () => {
+  it('says that the server corrected it, once', async () => {
+    setScenario('streakCorrected');
+    await api.ensureGuest();
+    await queryClient.query(progressQuery());
+    finish('2026-12-18');
+    await show();
+    expect(screen.getByLabelText('Streak, 13 days')).toBeTruthy();
+    await wait(1500);
+    expect(screen.getByLabelText('Streak, 11 days')).toBeTruthy();
+    const news = 'Your streak is 11 days. It was updated when this result synced.';
+    expect(screen.getByText(news)).toBeTruthy();
+    expect(said()).toEqual([rank, news]);
+    await screen.unmount();
+    await show();
+    expect(screen.queryByText(news)).toBeNull();
+    expect(said()).toEqual([rank, news]);
+  });
+
   it('counts every day that waits in the outbox', async () => {
     onlineManager.setOnline(false);
     // The regular player's 12 days end yesterday: today and, past midnight, tomorrow.

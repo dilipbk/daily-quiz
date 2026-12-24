@@ -510,6 +510,14 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     expect(server.arrivals(sessionId)).toHaveLength(5);
   });
 
+  it('STK-02: "streakCorrected" answers with a shorter streak than the app counts', () => {
+    const { server, token } = signedIn('streakCorrected');
+    const { progress } = completeSession.success.body.parse(
+      answered(complete(server, token, 'key-1')).body,
+    );
+    expect(progress.streak).toMatchObject({ current: 11, status: 'lit' });
+  });
+
   it('credits the first completion on the date of its session, and the session and progress show it', () => {
     const { server, token } = signedIn('newPlayer');
     const result = completeSession.success.body.parse(

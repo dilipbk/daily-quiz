@@ -67,13 +67,19 @@ const failuresShown = 3;
 const failures = new Map<string, number>();
 const sending = new Set<string>();
 const reported = new Set<string>();
+/** The session whose answer changed the streak the player saw, until a screen has told it (STK-02). */
+let correction: string | undefined;
 const listeners = new Set<() => void>();
 let version = 0;
 const changed = () => {
   version += 1;
   for (const listener of listeners) listener();
 };
-outboxStore.addOnValueChangedListener(changed);
+outboxStore.addOnValueChangedListener(() => {
+  // An empty outbox is another player's: a correction keeps its record.
+  if (outboxStore.getAllKeys().length === 0) correction = undefined;
+  changed();
+});
 
 function parse(key: string): (Envelope & { shown?: Shown }) | undefined {
   const text = outboxStore.getString(key);
@@ -131,6 +137,7 @@ export function settle(
 /** Drops each answered record whose date is over everywhere. A waiting one stays for ever. */
 export function pruneOutbox(now = Date.now()) {
   for (const record of readRecords()) {
+    if (record.sessionId === correction) continue;
     const date = record.shown?.date;
     // Without a date to show, an answered record is no use to keep.
     if (isSettled(record) && (!date || !isDailyOpen(parseLocalDate(date), now))) {
@@ -150,6 +157,13 @@ export function noteFailure(sessionId: string): number {
 export function noteSending(sessionId: string, now: boolean) {
   if (now) sending.add(sessionId);
   else sending.delete(sessionId);
+  changed();
+}
+
+/** Keeps a correction of the streak to tell, or none once it is told. */
+export function noteCorrection(sessionId: string | undefined) {
+  if (correction === sessionId) return;
+  correction = sessionId;
   changed();
 }
 
@@ -190,3 +204,9 @@ const subscribe = (listener: () => void) => {
 
 /** `finishedDailies`, kept up to date. */
 export const useFinished = () => useSyncExternalStore(subscribe, finishedDailies, finishedDailies);
+
+/** The session whose answer corrected the streak, until a screen has told it. */
+export const useCorrection = () => {
+  const read = () => correction;
+  return useSyncExternalStore(subscribe, read, read);
+};

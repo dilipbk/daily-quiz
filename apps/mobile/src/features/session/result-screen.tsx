@@ -7,7 +7,13 @@ import { Button, Icon, ResultSummary, Text } from '../../design-system/component
 import { announceNext } from '../../lib/a11y/announce';
 import { useOnline } from '../../lib/api/online';
 import { deviceToday } from '../../lib/local-day';
-import { type FinishedDaily, useOptimisticProgress, useTryNow } from '../sync';
+import {
+  type FinishedDaily,
+  noteCorrection,
+  useCorrection,
+  useOptimisticProgress,
+  useTryNow,
+} from '../sync';
 import type { resultOfSession } from './queries';
 
 /** A Practice replay's result: it earns no XP, counts for no streak and is never sent (17.15). */
@@ -41,9 +47,9 @@ function TryNow({ sending, onGone }: { sending: boolean; onGone: () => void }) {
 }
 
 /** A line on where the result stands with the server (DS-04 17.16 to 17.18). */
-function Status({ icon, line }: { icon: 'offline' | 'alert'; line: string }) {
+function Status({ icon, line }: { icon: 'offline' | 'alert' | 'reload'; line: string }) {
   const { colors } = useUnistyles().theme;
-  const color = icon === 'alert' ? colors.textPrimary : colors.textSecondary;
+  const color = icon === 'offline' ? colors.textSecondary : colors.textPrimary;
   return (
     <View accessible style={styles.status}>
       <Icon name={icon} color={color} size={20} />
@@ -92,8 +98,22 @@ export function ResultScreen({
           value: t('results.rankValue', { share: rank / 100 }),
         })
       : undefined;
+  const correction = useCorrection();
+  const isCorrected = kept !== undefined && kept.sessionId === correction;
+  const corrected =
+    isCorrected && streak !== undefined
+      ? t('results.streakCorrected', { count: streak })
+      : undefined;
+  // Told here, it is not told again on Today.
+  useEffect(() => {
+    if (!isCorrected) return;
+    return () => {
+      noteCorrection(undefined);
+    };
+  }, [isCorrected]);
   useSaidOnce(failed ? notSynced : undefined);
   useSaidOnce(arrived);
+  useSaidOnce(corrected);
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -117,6 +137,8 @@ export function ResultScreen({
               </View>
             ) : isWaiting && !online ? (
               <Status icon="offline" line={t('results.saved')} />
+            ) : corrected ? (
+              <Status icon="reload" line={corrected} />
             ) : undefined
           }
         />
