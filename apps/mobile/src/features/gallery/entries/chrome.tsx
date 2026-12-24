@@ -12,7 +12,6 @@ import {
   type TabBarProps,
   type TabItem,
 } from '../../../design-system/components';
-import { StreakChip, TodayHeaderButtons } from '../../daily';
 import { noop, type GalleryEntry } from '../entry';
 
 // DS-13's Android rows (ADR 0133). The gallery is no screen's edge, so the insets are 0.
@@ -36,14 +35,6 @@ const enterCode = (preview?: HeaderButtonProps['preview']) =>
   button({ icon: 'keyboard', label: 'Enter a code', labelled: true, preview });
 const settings = (preview?: HeaderButtonProps['preview']) =>
   button({ icon: 'gear', label: 'Settings', preview });
-const today = (avatarPreview?: HeaderButtonProps['preview']) => (
-  <TodayHeaderButtons
-    streak={<StreakChip count={12} state="inactive" />}
-    username="QuietFalcon42"
-    onAvatar={noop}
-    avatarPreview={avatarPreview}
-  />
-);
 const search = {
   placeholder: 'Search quizzes and topics',
   onOpen: noop,
@@ -52,10 +43,6 @@ const search = {
 };
 
 export const appHeaderEntry: GalleryEntry = {
-  'Today at rest (1.1)': () =>
-    header({ title: 'Today', subtitle: 'Sunday, December 20', actions: today() }),
-  'Today scrolled (1.2)': () =>
-    header({ title: 'Today', subtitle: 'Sunday, December 20', scrolled: true }),
   'Compete, a labelled action (1.3)': () => header({ title: 'Compete', actions: enterCode() }),
   'Profile scrolled, an icon action (1.4)': () =>
     header({ title: 'Profile', actions: settings(), scrolled: true }),
@@ -74,8 +61,6 @@ export const appHeaderEntry: GalleryEntry = {
       search: { ...search, active: false },
       preview: { target: 'search', state: 'pressed' },
     }),
-  'pressed: the avatar (2.9)': () =>
-    header({ title: 'Today', subtitle: 'Sunday, December 20', actions: today('pressed') }),
   'Explore, the search button (3.5)': () =>
     header({ title: 'Explore', search: { ...search, active: false } }),
 };

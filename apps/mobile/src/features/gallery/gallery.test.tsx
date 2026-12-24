@@ -21,7 +21,6 @@ const built = [
   'question-view',
   'answer-button',
   'explanation-panel',
-  'daily-card',
   'result-summary',
   'streak-flame',
   'status-tag',

@@ -10,12 +10,7 @@ import { answerFieldEntry, keyHintEntry, orderingRowEntry } from './entries/answ
 import { buttonEntry } from './entries/button';
 import { appHeaderEntry, tabBarEntry } from './entries/chrome';
 import { answerPictureEntry, blocksEntry, pictureEntry, readMoreEntry } from './entries/content';
-import {
-  dailyCardEntry,
-  resultSummaryEntry,
-  statusTagEntry,
-  streakFlameEntry,
-} from './entries/daily';
+import { resultSummaryEntry, statusTagEntry, streakFlameEntry } from './entries/daily';
 import { partsEntry } from './entries/parts';
 import {
   answerButtonEntry,
@@ -28,7 +23,7 @@ import { skeletonEntry } from './entries/skeleton';
 import { emptyStateEntry, errorStateEntry } from './entries/states';
 import { offlineBannerEntry, toastEntry } from './entries/toast';
 import { progressSegmentsEntry, timerBarEntry, timerRingEntry } from './entries/timer';
-import { avatarEntry, goalRingEntry, moduleCardEntry } from './entries/today';
+import { avatarEntry, moduleCardEntry, seatEntry } from './entries/today';
 import type { GalleryEntry } from './entry';
 
 /** Every component of spec §12.9 that is built, by the name in its address. */
@@ -45,7 +40,6 @@ export const entries: Record<string, GalleryEntry> = {
   'answer-button': answerButtonEntry,
   'explanation-panel': explanationPanelEntry,
   verdict: verdictEntry,
-  'daily-card': dailyCardEntry,
   'result-summary': resultSummaryEntry,
   'streak-flame': streakFlameEntry,
   'status-tag': statusTagEntry,
@@ -61,7 +55,7 @@ export const entries: Record<string, GalleryEntry> = {
   'progress-segments': progressSegmentsEntry,
   avatar: avatarEntry,
   'module-card': moduleCardEntry,
-  'goal-ring': goalRingEntry,
+  seat: seatEntry,
   'app-header': appHeaderEntry,
   'tab-bar': tabBarEntry,
 };

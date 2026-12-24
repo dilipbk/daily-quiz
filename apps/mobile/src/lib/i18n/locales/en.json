@@ -107,49 +107,12 @@
   },
   "today": {
     "inProgress": "In progress",
-    "date": "{date, date, ::EEEEMMMMd}",
-    "daily": {
-      "title": "Today's quiz",
-      "ready": "Today's quiz is ready.",
-      "error": "We couldn’t load today’s quiz. Check your connection and try again.",
-      "retrying": "Trying again",
-      "offline": "Today’s quiz isn’t on this phone yet. Connect to the internet to get it.",
-      "failedLabel": "Today's quiz. {message}",
-      "play": "Play today's quiz",
-      "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
-      "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
-      "done": {
-        "score": "{correct, number} of {total, number} correct",
-        "sub": "Done for today",
-        "streak": "{count, plural, one {# day in a row} other {# days in a row}}"
-      },
-      "unlock": {
-        "lead": "Next quiz in",
-        "lastMinute": "Less than 1 min",
-        "lastMinuteSpoken": "less than 1 minute",
-        "today": "Today: {score} · {streak}",
-        "todayScore": "Today: {score}",
-        "spoken": "Next quiz in {duration}. Today: {score}. {streak}.",
-        "spokenScore": "Next quiz in {duration}. Today: {score}.",
-        "seeResult": "See today's result"
-      },
-      "progress": {
-        "title": "Question {at, number} of {total, number}",
-        "until": "Open until midnight. Your answers are saved.",
-        "answered": "{count, number} of {total, number} answered",
-        "spoken": "In progress. Question {at, number} of {total, number}. Open until midnight. Your answers are saved. {count, number} of {total, number} answered: {correct, number} correct, {incorrect, number} incorrect."
-      },
-      "continue": "Continue quiz"
-    },
-    "more": "More for today",
     "goal": {
       "title": "Daily goal",
-      "meta": "{done, number} of {goal, number} XP today",
       "xp": "{done, number} XP",
       "of": "of {goal, number} today",
       "met": "Goal met",
       "said": "{done, number} XP today.",
-      "metMeta": "Goal met · {done, number} XP today",
       "label": "Daily goal. {done, number} of {goal, number} XP today. Opens the goal choices.",
       "metLabel": "Daily goal. Goal met. {done, number} XP today. Goal: {goal, number} XP.",
       "body": "XP from every quiz counts toward your goal.",
@@ -168,35 +131,16 @@
       "keep": "Keep this name"
     },
     "daily5": {
-      "title": "Daily 5",
-      "meta": "{count, plural, one {# question} other {# questions}} picked for you",
-      "play": "Play Daily 5. {count, plural, one {# question} other {# questions}} picked for you, about {minutes, plural, one {# minute} other {# minutes}}.",
-      "score": "{correct, number} of {total, number} correct",
-      "done": "Done for today · {score}",
-      "doneLabel": "Daily 5. Done for today. {score}."
+      "title": "Daily 5"
     },
     "turn": {
-      "title": "Your turn",
-      "row": "Your turn. {count, plural, one {# challenge} other {# challenges}}.",
-      "count": "{count, number}",
-      "challenged": "{name} challenged you",
-      "playing": "You’re playing {name}’s challenge",
-      "questions": "{count, plural, one {# question} other {# questions}}",
-      "answered": "{answered, number} of {total, number} answered",
-      "ends": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
-      "meta": "{domain} · {detail} · {ends}",
-      "play": "Play {name}’s challenge",
-      "continue": "Continue {name}’s challenge",
-      "label": "{action}. {domain}, {detail}, {ends}.",
-      "words": "{title}. {domain}, {detail}, {ends}."
+      "play": "Play {name}’s challenge"
     },
     "continue": {
       "title": "Pick up where you left off",
       "quiz": "{domain} quiz",
       "meta": "{domain} · question {at, number} of {total, number}",
-      "label": "Continue {title}. {domain}, question {at, number} of {total, number}.",
-      "words": "{title}. {domain}, question {at, number} of {total, number}.",
-      "action": "Continue {title}"
+      "label": "Continue {title}. {domain}, question {at, number} of {total, number}."
     },
     "eight": {
       "title": "Eight for {date, date, ::EEEE}",
