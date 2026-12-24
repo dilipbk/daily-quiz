@@ -9,6 +9,9 @@ import {
   isQualifyingSession,
   nextMilestone,
   optimisticStreak,
+  earnsFirstFreeze,
+  freezeCoveredYesterday,
+  milestoneReachedOn,
   showsAtRisk,
 } from '../src/streak.ts';
 
@@ -460,5 +463,56 @@ describe('showsAtRisk (STK-04, ADR 0137 decision 9)', () => {
 
   it('shows on yesterday’s answer when yesterday was credited', () => {
     expect(showsAtRisk({ ...streak, status: 'lit' }, { ...evening, asOfDate: day(9) })).toBe(true);
+  });
+});
+
+describe('freezeCoveredYesterday (STK-04)', () => {
+  const [before, yesterday, today] = [day(8), day(9), day(10)];
+  const now = { asOfDate: today, date: today, playedDates: [day(7), before] };
+  const frozen = { current: 2, status: 'frozen', lastCreditedDate: before } as const;
+
+  it('follows the server until today counts', () => {
+    expect(freezeCoveredYesterday(frozen, now)).toBe(true);
+    expect(freezeCoveredYesterday({ ...frozen, status: 'at_risk' }, now)).toBe(false);
+  });
+
+  it('is still true once today counts, when the status says only that', () => {
+    const lit = { current: 3, status: 'lit', lastCreditedDate: today } as const;
+    const played = [...now.playedDates, today];
+    expect(freezeCoveredYesterday(lit, { ...now, playedDates: played })).toBe(true);
+    // A streak that began again today, and one with yesterday played.
+    expect(freezeCoveredYesterday({ ...lit, current: 1 }, { ...now, playedDates: played })).toBe(
+      false,
+    );
+    expect(freezeCoveredYesterday(lit, { ...now, playedDates: [before, yesterday, today] })).toBe(
+      false,
+    );
+  });
+
+  it('says nothing from an answer of another date', () => {
+    expect(freezeCoveredYesterday(frozen, { ...now, date: day(11) })).toBe(false);
+  });
+});
+
+describe('milestoneReachedOn (STK-06)', () => {
+  const streak = { current: 7, best: 7, lastCreditedDate: day(10) };
+
+  it('names the milestone on the day the streak first reaches it', () => {
+    expect(milestoneReachedOn(streak, day(10))).toBe(7);
+    expect(milestoneReachedOn({ ...streak, current: 8, best: 8 }, day(10))).toBeNull();
+    expect(milestoneReachedOn(streak, day(11))).toBeNull();
+  });
+
+  it('is silent when a later streak only repeats it: its badge is not new', () => {
+    expect(milestoneReachedOn({ ...streak, best: 12 }, day(10))).toBeNull();
+  });
+});
+
+describe('earnsFirstFreeze (STK-04, STK-06)', () => {
+  it('is true the day before the first milestone, for a player who never reached it', () => {
+    expect(earnsFirstFreeze({ current: 2, best: 2 })).toBe(true);
+    expect(earnsFirstFreeze({ current: 1, best: 1 })).toBe(false);
+    expect(earnsFirstFreeze({ current: 2, best: 5 })).toBe(false);
+    expect(earnsFirstFreeze({ current: 6, best: 6 })).toBe(false);
   });
 });

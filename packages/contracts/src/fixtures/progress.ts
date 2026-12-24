@@ -68,6 +68,35 @@ export const frozenStreakProgressFixture: Progress = {
   dailyGoal: { tier: 'casual', target: 20 },
 };
 
+/** Twelve days in a row, up to yesterday, with no freeze held: a Regular player before playing. */
+export const regularProgressFixture: Progress = {
+  serverTime: '2026-11-21T03:40:10.905Z',
+  asOfDate: '2026-11-21',
+  xp: { total: 610, today: 0 },
+  level: 8,
+  streak: {
+    current: 12,
+    best: 23,
+    freezesHeld: 0,
+    status: 'at_risk',
+    lastCreditedDate: '2026-11-20',
+  },
+  dailyGoal: { tier: 'regular', target: 50 },
+};
+
+/** The same player with today's eight and a friend's challenge played. */
+export const regularPlayedProgressFixture: Progress = {
+  ...regularProgressFixture,
+  serverTime: '2026-11-21T12:13:23.371Z',
+  xp: { total: 658, today: 48 },
+  streak: {
+    ...regularProgressFixture.streak,
+    current: 13,
+    status: 'lit',
+    lastCreditedDate: '2026-11-21',
+  },
+};
+
 /** Two days in a row, up to yesterday; the third earns a freeze (STK-06). */
 export const buildingProgressFixture: Progress = {
   serverTime: '2026-11-21T03:40:10.905Z',

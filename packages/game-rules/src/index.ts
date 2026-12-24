@@ -16,7 +16,10 @@ export { dailyExpiresAt, isDailyOpen } from './daily-window.ts';
 export { DEFAULT_GAME_RULES, type GameRules, type PlayMode, type SessionSource } from './rules.ts';
 export {
   deriveStreak,
+  earnsFirstFreeze,
+  freezeCoveredYesterday,
   isQualifyingSession,
+  milestoneReachedOn,
   nextMilestone,
   optimisticStreak,
   showsAtRisk,

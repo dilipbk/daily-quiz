@@ -401,6 +401,34 @@ describe('the fake server (§19.6, ADR 0042)', () => {
     expect(page.items.map((challenge) => challenge.state)).toEqual(states);
   });
 
+  it.each([
+    ['challengeWon', 'won'],
+    ['challengeLost', 'lost'],
+    ['challengeDrawn', 'draw'],
+  ] as const)(
+    'CHL-03: "%s" has one challenge over, and today’s eight played',
+    (scenario, state) => {
+      const date = '2026-12-23';
+      const server = createFakeServer({
+        scenario,
+        dateBefore: (days) => addDays(parseLocalDate(date), -days),
+      });
+      const { token } = authGuest.success.body.parse(
+        answered(server.handle(authGuest, { body: guestRequestFixture })).body,
+      ).session;
+      const { items } = listChallenges.success.body.parse(
+        answered(server.handle(listChallenges, { token, query: { status: 'finished' } })).body,
+      );
+      expect(items).toMatchObject([{ state, opponent: { username: 'Maya' } }]);
+      const eight = (on: string) =>
+        answered(
+          server.handle(createSession, { token, body: { source: 'global_daily', date: on } }),
+        ).body;
+      expect(eight(date)).toMatchObject({ status: 'completed' });
+      expect(eight('2026-12-24')).toMatchObject({ status: 'open' });
+    },
+  );
+
   it('CHL-03: every other scenario has no challenge, so "Your turn" collapses', () => {
     const { server, token } = signedIn('newPlayer');
     expect(server.handle(listChallenges, { token, query: { status: 'to_play' } })).toMatchObject({
@@ -646,6 +674,8 @@ describe('the fake server knows the player’s days (ADR 0139)', () => {
   it.each([
     ['newPlayer', 'first_day'],
     ['building', 'building'],
+    ['regular', 'regular'],
+    ['dayDone', 'regular'],
     ['hundredDayStreak', 'regular'],
     ['frozenStreak', 'regular'],
     ['occasional', 'occasional'],
@@ -657,6 +687,26 @@ describe('the fake server knows the player’s days (ADR 0139)', () => {
       expect(today.asOfDate).toBe(date);
       expect(playerTypeOf(history, parseLocalDate(date))).toBe(type);
     }
+  });
+
+  it('the streak’s last day moves with the caller’s today', () => {
+    const last = (scenario: Scenario) => {
+      const server = createFakeServer({
+        scenario,
+        dateBefore: (days) => addDays(parseLocalDate('2027-03-01'), -days),
+      });
+      const { session } = authGuest.success.body.parse(
+        answered(server.handle(authGuest, { body: guestRequestFixture })).body,
+      );
+      const query = progressQueryFixture;
+      return getProgress.success.body.parse(
+        answered(server.handle(getProgress, { token: session.token, query })).body,
+      ).streak.lastCreditedDate;
+    };
+    expect(last('regular')).toBe('2027-02-28');
+    expect(last('hundredDayStreak')).toBe('2027-03-01');
+    expect(last('returning')).toBe('2026-12-27');
+    expect(last('newPlayer')).toBeNull();
   });
 
   it('a finished Global Daily is a day played, and yesterday’s result the next day', () => {

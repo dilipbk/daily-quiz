@@ -39,6 +39,24 @@ export const todayFixtures = {
     yesterday: { correctCount: 7, questionCount: 8, percentile: 72 },
     interests: ['science', 'geography', 'history'],
   },
+  /** `regularProgressFixture`'s: twelve days, up to yesterday. */
+  regularBefore: {
+    ...asOf,
+    playedDates: days(9, 20),
+    daysPlayed: 46,
+    globalDailyFinished: true,
+    yesterday: { correctCount: 7, questionCount: 8, percentile: 72 },
+    interests: ['science', 'geography', 'history'],
+  },
+  /** `regularPlayedProgressFixture`'s: the same, with today's. */
+  regularPlayed: {
+    ...asOf,
+    playedDates: days(9, 21),
+    daysPlayed: 47,
+    globalDailyFinished: true,
+    yesterday: { correctCount: 7, questionCount: 8, percentile: 72 },
+    interests: ['science', 'geography', 'history'],
+  },
   /** `frozenStreakProgressFixture`'s: twelve days, then yesterday, which a freeze covered. */
   frozen: {
     ...asOf,

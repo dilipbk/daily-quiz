@@ -57,6 +57,8 @@ import {
   progressQueryFixture,
   buildingProgressFixture,
   occasionalProgressFixture,
+  regularPlayedProgressFixture,
+  regularProgressFixture,
   returningProgressFixture,
 } from './progress.ts';
 import { questionFixtures, questionSetFixture } from './questions.ts';
@@ -182,6 +184,8 @@ export const fixtures: readonly Fixture[] = [
   of(endpoints.getProgress, 'response', buildingProgressFixture, 'building'),
   of(endpoints.getProgress, 'response', occasionalProgressFixture, 'occasional'),
   of(endpoints.getProgress, 'response', returningProgressFixture, 'returning'),
+  of(endpoints.getProgress, 'response', regularProgressFixture, 'regular'),
+  of(endpoints.getProgress, 'response', regularPlayedProgressFixture, 'regular-played'),
 
   of(endpoints.getToday, 'query', progressQueryFixture),
   of(endpoints.getToday, 'response', todayFixtures.firstDay, 'first-day'),
@@ -253,6 +257,8 @@ export {
   newPlayerProfileFixture,
   newPlayerProgressFixture,
   occasionalProgressFixture,
+  regularPlayedProgressFixture,
+  regularProgressFixture,
   playerFixture,
   problemFixtures,
   progressQueryFixture,

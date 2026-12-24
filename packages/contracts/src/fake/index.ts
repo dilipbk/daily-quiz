@@ -1,5 +1,5 @@
 import type * as z from 'zod';
-import type { ChallengeStatus } from '../areas/challenges.ts';
+import type { Challenge, ChallengePage, ChallengeStatus } from '../areas/challenges.ts';
 import type {
   GuestRequest,
   Player,
@@ -16,6 +16,7 @@ import { endpoints } from '../endpoints.ts';
 import type { ErrorCode } from '../errors.ts';
 import {
   buildingProgressFixture,
+  challengeFixtures,
   chosenProfileFixture,
   completedDaily5SessionFixture,
   completionResultFixture,
@@ -37,6 +38,8 @@ import {
   problemFixtures,
   quizSessionFixture,
   refusedUsernameFixture,
+  regularPlayedProgressFixture,
+  regularProgressFixture,
   returningProgressFixture,
   takenUsernameFixture,
   todayFixtures,
@@ -55,6 +58,8 @@ import {
 
 export const scenarios = [
   'newPlayer',
+  /** Twelve days in a row, nothing played yet today, and one friend's challenge waiting. */
+  'regular',
   'hundredDayStreak',
   'frozenStreak',
   /** With `newPlayer` and `hundredDayStreak`, a player of each type (ADR 0136). */
@@ -74,6 +79,12 @@ export const scenarios = [
   'daily5Played',
   /** Today's XP is past the daily goal. */
   'goalMet',
+  /** Today's eight and the Daily 5 both come back completed, and the goal is met. */
+  'dayDone',
+  /** Today's eight comes back completed, and one friend's challenge is over, with this result. */
+  'challengeWon',
+  'challengeLost',
+  'challengeDrawn',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -167,7 +178,20 @@ function credit(progress: Progress, date: string, xp: number, isNewDay: boolean)
 
 /** Whose progress and days a scenario answers with: a new player's unless it is listed. */
 const newPlayer = { progress: newPlayerProgressFixture, today: todayFixtures.firstDay };
+const regular = { progress: regularProgressFixture, today: todayFixtures.regularBefore };
+const regularPlayed = {
+  progress: regularPlayedProgressFixture,
+  today: todayFixtures.regularPlayed,
+};
 const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }>> = {
+  regular,
+  challenges: regular,
+  daily5Played: regularPlayed,
+  goalMet: regularPlayed,
+  dayDone: regularPlayed,
+  challengeWon: regularPlayed,
+  challengeLost: regularPlayed,
+  challengeDrawn: regularPlayed,
   hundredDayStreak: { progress: hundredDayStreakProgressFixture, today: todayFixtures.regular },
   frozenStreak: { progress: frozenStreakProgressFixture, today: todayFixtures.frozen },
   building: { progress: buildingProgressFixture, today: todayFixtures.building },
@@ -175,8 +199,50 @@ const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }
   returning: { progress: returningProgressFixture, today: todayFixtures.returning },
 };
 
-/** The day of the month of a fixture's date: `todayFixtures` keeps to one month. */
-const dayOf = (date: string) => Number(date.slice(8));
+/** The one challenge a scenario has, waiting or over, with the designs' points. */
+const { yourTurn, won } = challengeFixtures;
+const maya = { ...yourTurn, opponent: { username: 'Maya' } };
+const over = { ...won, sentByMe: false, opponent: maya.opponent };
+const oneChallenge: Partial<Record<Scenario, Challenge>> = {
+  regular: maya,
+  challengeWon: {
+    ...over,
+    mine: { points: 790, correctCount: 7 },
+    theirs: { points: 640, correctCount: 6 },
+  },
+  challengeLost: {
+    ...over,
+    state: 'lost',
+    mine: { points: 590, correctCount: 5 },
+    theirs: { points: 640, correctCount: 6 },
+  },
+  challengeDrawn: {
+    ...over,
+    state: 'draw',
+    mine: { points: 640, correctCount: 6 },
+    theirs: { points: 640, correctCount: 6 },
+  },
+};
+
+/** The scenarios whose player has finished today's eight, or the Daily 5, on another device. */
+const eightPlayed: readonly Scenario[] = [
+  'dayDone',
+  'challengeWon',
+  'challengeLost',
+  'challengeDrawn',
+];
+const daily5Played: readonly Scenario[] = ['dayDone', 'daily5Played'];
+
+/** A date's number in an unbroken count of days. This package reads no clock, so it has no `Date`. */
+function dayNumber(date: string) {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  // Years from March on, so a leap day is a year's last.
+  const y = month < 3 ? year - 1 : year;
+  const leapDays = Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400);
+  return 365 * y + leapDays + Math.floor((153 * ((month + 9) % 12) + 2) / 5) + day;
+}
+/** The whole days from one date to a later one. */
+const daysFrom = (date: string, to: string) => dayNumber(to) - dayNumber(date);
 
 /** Whether the contract refuses this part of a request. */
 const refuses = (schema: z.ZodType | null, value: unknown): boolean =>
@@ -215,6 +281,23 @@ export function createFakeServer({
     finished: finishedChallengePageFixture,
   };
 
+  /** Its end moves with the caller's today, so a challenge that waits is still open. */
+  function challengesOf(status: ChallengeStatus): ChallengePage {
+    const one = oneChallenge[scenario];
+    const isListed = one && (one.state === 'your_turn' ? 'to_play' : 'finished') === status;
+    const { items, nextCursor } =
+      scenario === 'challenges' ? challengePages[status] : emptyChallengePageFixture;
+    return {
+      items: (isListed ? [one] : items).map((challenge) => {
+        const { asOfDate } = newPlayer.today;
+        const { expiresAt } = challenge;
+        const moved = dateBefore?.(daysFrom(expiresAt.slice(0, 10), asOfDate));
+        return moved ? { ...challenge, expiresAt: moved + expiresAt.slice(10) } : challenge;
+      }),
+      nextCursor,
+    };
+  }
+
   function guest({ deviceId, deviceSecret }: GuestRequest): FakeAnswer {
     const known = devices.get(deviceId);
     if (known !== undefined && known.secret !== deviceSecret) {
@@ -249,7 +332,10 @@ export function createFakeServer({
     const kept = ledger.get('progress');
     if (kept === undefined) {
       const { progress } = fakePlayer;
-      return asOfDate === undefined ? progress : { ...progress, asOfDate };
+      if (asOfDate === undefined) return progress;
+      const last = progress.streak.lastCreditedDate;
+      const lastCreditedDate = last && (dateBefore?.(daysFrom(last, progress.asOfDate)) ?? last);
+      return { ...progress, asOfDate, streak: { ...progress.streak, lastCreditedDate } };
     }
     const progress = JSON.parse(kept) as Progress;
     if (asOfDate === undefined || asOfDate === progress.asOfDate) return progress;
@@ -265,7 +351,7 @@ export function createFakeServer({
   function todayOf(): Today {
     if (dateBefore === undefined) return fakePlayer.today;
     const { asOfDate, playedDates, ...rest } = fakePlayer.today;
-    const before = playedDates.map((played) => dateBefore(dayOf(asOfDate) - dayOf(played)));
+    const before = playedDates.map((played) => dateBefore(daysFrom(played, asOfDate)));
     const finished = finishedDates();
     const added = finished.filter((played) => !before.includes(played));
     const score = ledgerOf(`session-${dateBefore(1)}`).result;
@@ -327,14 +413,18 @@ export function createFakeServer({
     switch (create.source) {
       case 'global_daily': {
         const id = `session-${create.date}`;
-        const { result } = ledgerOf(id);
+        const played = { ...completionResultFixture, sessionId: id, creditedDate: create.date };
+        const result =
+          ledgerOf(id).result ??
+          (eightPlayed.includes(scenario) && create.date === dateBefore?.(0) ? played : undefined);
         const session = { ...globalDailySessionFixture, id, date: create.date };
         return result ? { ...session, status: 'completed', result } : session;
       }
       case 'daily_5': {
         const id = `session-daily5-${create.date}`;
         const played = { ...daily5ResultFixture, sessionId: id, creditedDate: create.date };
-        const result = ledgerOf(id).result ?? (scenario === 'daily5Played' ? played : undefined);
+        const result =
+          ledgerOf(id).result ?? (daily5Played.includes(scenario) ? played : undefined);
         if (!result) return { ...daily5SessionFixture, id, date: create.date };
         return { ...completedDaily5SessionFixture, id, date: create.date, result };
       }
@@ -392,9 +482,7 @@ export function createFakeServer({
         if (query.username === refusedUsernameFixture) return usernameNotAllowedFixture;
         return usernameAvailableFixture;
       case endpoints.listChallenges.id:
-        return scenario === 'challenges'
-          ? challengePages[query.status as ChallengeStatus]
-          : emptyChallengePageFixture;
+        return challengesOf(query.status as ChallengeStatus);
       case endpoints.getToday.id:
         return todayOf();
       case endpoints.getProgress.id: {
@@ -403,7 +491,7 @@ export function createFakeServer({
           tier === undefined
             ? progressOf()
             : { ...progressOf(), dailyGoal: { tier, target: gameRulesFixture.dailyGoal[tier] } };
-        if (scenario !== 'goalMet') return progress;
+        if (scenario !== 'goalMet' && scenario !== 'dayDone') return progress;
         return { ...progress, xp: { ...progress.xp, today: progress.dailyGoal.target + 10 } };
       }
       default:
