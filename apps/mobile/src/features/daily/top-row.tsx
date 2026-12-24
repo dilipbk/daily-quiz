@@ -195,6 +195,8 @@ const styles = StyleSheet.create((theme) => ({
     alignContent: 'center',
     alignItems: 'center',
     gap: theme.space.sm,
+    // Wrapped at the largest text, the row stays clear of the phone's clock.
+    paddingVertical: theme.space.sm,
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.md,
   },
