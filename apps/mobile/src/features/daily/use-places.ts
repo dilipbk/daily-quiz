@@ -228,6 +228,8 @@ export function usePlaces({
     play: playOffer(),
     left: known ? seatOf(places.left) : undefined,
     right: known ? seatOf(places.right) : undefined,
+    /** The quizzes left open that Today has no place for. */
+    explore: known ? places.explore : [],
     /** Nothing is left to play today, as far as this phone can tell. */
     done: places.play === 'find_quiz' && daily5Done && (!online || challengesLoad.isSuccess),
   };

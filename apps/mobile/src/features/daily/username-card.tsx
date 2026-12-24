@@ -28,9 +28,9 @@ async function keepName(profile: Profile) {
 
 /**
  * The generated name, offered after the player's first finished quiz until they keep it or
- * change it (DS-04 1.3, ONB-07). `onKept` moves the screen reader on as it leaves.
+ * change it (DS-04 1.3, ONB-07).
  */
-export function UsernameCard({ onKept }: { onKept: () => void }) {
+export function UsernameCard() {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
@@ -69,7 +69,6 @@ export function UsernameCard({ onKept }: { onKept: () => void }) {
           align="start"
           label={t('today.username.keep')}
           onPress={() => {
-            onKept();
             void keepName(data);
           }}
         />

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   completionFixture,
+  daily5SessionFixture,
   globalDailySessionFixture,
   globalDailySetFixture,
+  quizSessionFixture,
 } from '@repo/contracts/fixtures';
 import { focusManager, onlineManager } from '@tanstack/react-query';
 import { act, fireEvent } from '@testing-library/react-native';
@@ -15,6 +17,8 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TodayLayout from '../../app/(tabs)/(today)/_layout';
 import TodayRoute from '../../app/(tabs)/(today)/index';
+import ExploreRoute from '../../app/(tabs)/(explore)/explore';
+import ProfileRoute from '../../app/(tabs)/(profile)/profile';
 import { endpoints } from '@repo/contracts';
 import { api, setScenario } from '../../lib/api';
 import { goalStore, progressStore, queryClient } from '../../lib/api/query-client';
@@ -86,8 +90,8 @@ const keep = (
     xp: 24,
   });
 
-/** Today at a local time, with that date's daily finished in an earlier visit. */
-async function openAt(time: Date, finished = true) {
+/** Today, or `url`, at a local time, with that date's daily finished in an earlier visit. */
+async function openAt(time: Date, finished = true, url = '/') {
   const date = time.toLocaleDateString('sv');
   if (finished)
     keep({
@@ -107,8 +111,11 @@ async function openAt(time: Date, finished = true) {
       username: () => null,
       dev: () => null,
       '(tabs)/(compete)/compete': () => null,
+      '(tabs)/(explore)/explore': () => <ExploreRoute />,
+      '(tabs)/(profile)/profile': () => <ProfileRoute />,
+      'play/[sessionId]': () => null,
     },
-    { initialUrl: '/' },
+    { initialUrl: url },
   );
   // After the router's fake timers start, which set the clock to now.
   jest.setSystemTime(time);
@@ -687,6 +694,176 @@ describe('the streak’s states (STK-04, ADR 0137 decisions 9 and 12)', () => {
     expect(asked).toContain(endpoints.getToday);
     expect(asked).toContain(endpoints.getProgress);
     call.mockRestore();
+  });
+});
+
+describe('the username card on Profile (DS-04 1.3, ONB-07)', () => {
+  const time = new Date(2026, 11, 18, 16, 17, 30);
+
+  it('waits for the first finished quiz', async () => {
+    await openAt(time, false, '/profile');
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('offers the generated name, and Keep this name saves it for good', async () => {
+    await openAt(time, true, '/profile');
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    await fireEvent.press(button('Keep this name'));
+    await wait(1);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+    await wait(20);
+    await act(() => queryClient.invalidateQueries({ queryKey: ['profile'] }));
+    await wait(20);
+    expect(screen.queryByText('You’re QuietFalcon42')).toBeNull();
+  });
+
+  it('brings the card back and says so when Keep this name fails', async () => {
+    const call = api.call.bind(api);
+    const refused = jest
+      .spyOn(api, 'call')
+      .mockImplementation((to, ...rest) =>
+        to === endpoints.updateProfile ? Promise.reject(new Error('down')) : call(to, ...rest),
+      );
+    await openAt(time, true, '/profile');
+    await fireEvent.press(button('Keep this name'));
+    await wait(20);
+    expect(screen.getByRole('header', { name: 'You’re QuietFalcon42' })).toBeTruthy();
+    expect(screen.getByText('We couldn’t save your username. Try again.')).toBeTruthy();
+    refused.mockRestore();
+  });
+
+  it('opens the username screen from Change name (DS-05 board 11)', async () => {
+    await openAt(time, true, '/profile');
+    await fireEvent.press(button('Change name'));
+    expect(screen).toHavePathname('/username');
+  });
+});
+
+/** A quiz session this device made, left after `answered` questions. */
+const realDate = (daysAgo = 0) =>
+  new Date(jest.getRealSystemTime() - daysAgo * 24 * 60 * 60 * 1000).toLocaleDateString('sv');
+const leftQuiz = (
+  quizId: string,
+  { expiresAt = '2099-01-01T00:00:00.000Z', date = realDate() } = {},
+) => {
+  const session = { ...quizSessionFixture, id: `session-quiz-${quizId}`, quizId, expiresAt };
+  queryClient.setQueryData(['session', 'quiz', quizId], session);
+  saveProgress({
+    v: 1,
+    sessionId: session.id,
+    source: 'quiz',
+    date,
+    startedAt: Date.now(),
+    timer: 'standard',
+    index: 1,
+    phase: 'presenting',
+    answers: [{ questionId: 'q0', answer: null, elapsedMs: 1000, pausedMs: 0 }],
+    openMs: 0,
+    pausedMs: 0,
+    savedAt: Date.now(),
+  });
+};
+
+describe('a quiz left midway (PLAY-07, ADR 0137 decision 4)', () => {
+  // Today's noon: the first render, on the real clock, drops progress of an earlier date.
+  const time = new Date(new Date().setHours(12, 0, 0, 0));
+  const title = 'Pick up where you left off';
+
+  it('goes to Explore for a first-day player, at its place, and opens from there', async () => {
+    leftQuiz('quiz-periodic-table');
+    await openAt(time, false, '/explore');
+    expect(screen.getByRole('header', { name: title })).toBeTruthy();
+    expect(screen.getByText('Science · question 2 of 2')).toBeTruthy();
+    await fireEvent.press(
+      button('Continue The periodic table in ten questions. Science, question 2 of 2.'),
+    );
+    expect(screen).toHavePathname('/play/session-quiz-quiz-periodic-table');
+  });
+
+  it('lies on the seabed when no challenge waits, and is then not on Explore', async () => {
+    setScenario('building');
+    leftQuiz('quiz-periodic-table');
+    await openAt(time, false);
+    expect(button('Finish The periodic table in ten questions, 1 of 2 done')).toBeTruthy();
+    await act(() => {
+      router.navigate('/explore');
+    });
+    await wait(20);
+    expect(screen.queryByText(title)).toBeNull();
+  });
+
+  it('goes to Explore when a challenge has its place', async () => {
+    setScenario('regular');
+    leftQuiz('quiz-periodic-table');
+    await openAt(time, false, '/explore');
+    expect(screen.getByRole('header', { name: title })).toBeTruthy();
+  });
+
+  it('is named by its domain when its title can’t load (ADR 0132 d1)', async () => {
+    setScenario('serverErrors');
+    leftQuiz('quiz-periodic-table');
+    leftQuiz('quiz-famous-firsts');
+    await openAt(time, true, '/explore');
+    expect(button(/^Continue Science quiz\./)).toBeTruthy();
+  });
+
+  it('is kept past midnight until its own expiresAt, then let go', async () => {
+    leftQuiz('quiz-periodic-table', { date: realDate(1) });
+    leftQuiz('quiz-famous-firsts', { expiresAt: '2026-12-01T00:00:00.000Z' });
+    await openAt(time, false, '/explore');
+    expect(screen.getAllByRole('button', { name: /^Continue / })).toHaveLength(1);
+  });
+
+  it('is offered by Play once the rest is played', async () => {
+    setScenario('dayDone');
+    leftQuiz('quiz-periodic-table');
+    await openAt(time, false);
+    await fireEvent.press(button('Finish quiz'));
+    expect(screen).toHavePathname('/play/session-quiz-quiz-periodic-table');
+  });
+});
+
+describe('a Daily 5 left midway (PLAY-07, D5-01)', () => {
+  const left = (sessionId: string, date: string) => {
+    saveProgress({
+      v: 1,
+      sessionId,
+      source: 'daily_5',
+      date,
+      startedAt: Date.now(),
+      timer: 'standard',
+      index: 2,
+      phase: 'presenting',
+      answers: ['q0', 'q1'].map((questionId) => ({
+        questionId,
+        answer: null,
+        elapsedMs: 1000,
+        pausedMs: 0,
+      })),
+      openMs: 0,
+      pausedMs: 0,
+      savedAt: Date.now(),
+    });
+  };
+
+  it('is finished from the seabed before the eight', async () => {
+    const time = new Date(new Date().setHours(12, 0, 0, 0));
+    const date = time.toLocaleDateString('sv');
+    setScenario('building');
+    left(`session-daily5-${date}`, date);
+    await openAt(time, false);
+    expect(button('Finish Daily 5, 2 of 5 done')).toBeTruthy();
+    expect(screen.getByText('2 of 5 done')).toBeTruthy();
+  });
+
+  it('is dropped at midnight, with no toast: that is the Global Daily’s', async () => {
+    const date = realDate(1);
+    const id = `session-daily5-${date}`;
+    queryClient.setQueryData(['session', 'daily_5', date], { ...daily5SessionFixture, id, date });
+    left(id, date);
+    await openAt(new Date(new Date().setHours(12, 0, 0, 0)), false);
+    expect(screen.queryByText('Yesterday’s quiz closed at midnight.')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
   });
 });
 

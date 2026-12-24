@@ -143,19 +143,13 @@ afterEach(async () => {
 });
 
 describe('playing the Daily 5 (D5-01)', () => {
-  const openLeftDaily5 = () =>
-    act(() => {
-      const [[, session] = []] = queryClient.getQueriesData<{ id: string }>({
-        queryKey: ['session', 'daily_5'],
-      });
-      router.navigate(`/play/${session?.id ?? ''}`);
-    });
   const openDaily5 = async () => {
+    // On the first day Today offers only the eight (ADR 0136).
+    setScenario('building');
     await launch();
     // Then the Daily 5's own session.
     await wait(20);
-    // shortcut: straight to its route until the seabed offers it before the eight (FE-30, step 6).
-    await openLeftDaily5();
+    await fireEvent.press(screen.getByRole('button', { name: /^Play Daily 5/ }));
     await wait(250);
     expect(landedOn()).toBe('Daily 5. 5 questions. The first one starts in 3 seconds.');
     await wait(3000 + 300);
@@ -176,7 +170,7 @@ describe('playing the Daily 5 (D5-01)', () => {
       await wait(300);
     }
     expect(screen.getByRole('header', { name: 'Daily 5. 5 of 5. 100% correct.' })).toBeTruthy();
-    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
+    expect(screen.getByLabelText('Streak, 3 days')).toBeTruthy();
     await tap('Back to Today');
     expect(screen).toHavePathname('/');
     await wait(250);
@@ -203,7 +197,7 @@ describe('playing the Daily 5 (D5-01)', () => {
       await tap(at === 4 ? 'See results' : 'Next question');
       await wait(300);
     }
-    expect(screen.getByLabelText('Streak, 1 day')).toBeTruthy();
+    expect(screen.getByLabelText('Streak, 3 days')).toBeTruthy();
     await tap('Back to Today');
     await wait(250);
     // 10 for the quiz, 2 for each right answer and 10 for a perfect five.
@@ -230,7 +224,7 @@ describe('playing the Daily 5 (D5-01)', () => {
     await choose('Leave quiz');
     expect(screen).toHavePathname('/');
     expect(outboxStore.getAllKeys()).toEqual([]);
-    await openLeftDaily5();
+    await tap('Finish Daily 5, 1 of 5 done');
     await wait(300);
     expect(screen.getByText(/^You’ve answered question 1 of 5\./)).toBeTruthy();
   });
