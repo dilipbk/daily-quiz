@@ -230,6 +230,19 @@ describe('playing the Daily 5 (D5-01)', () => {
   });
 });
 
+describe('a daily finished on another device (DLY-01)', () => {
+  it('opens its result from Today, with no time taken, and never its questions', async () => {
+    setScenario('dayDone');
+    await launch();
+    await wait(20);
+    await tap('That’s today done. See your answers');
+    await wait(300);
+    expect(screen.getByRole('header', { name: /^Global Daily\. 6 of 8\./ })).toBeTruthy();
+    expect(screen.queryByText('Time')).toBeNull();
+    expect(progressStore.getAllKeys()).toEqual([]);
+  });
+});
+
 describe('playing the Global Daily (PLAY-03, PLAY-06)', () => {
   it('goes from Today through every question to the result, and back to Today (DLY-04)', async () => {
     await openQuiz();

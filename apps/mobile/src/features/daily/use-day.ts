@@ -17,6 +17,7 @@ import {
   globalDailySetQuery,
   placeOf,
   regraded,
+  resultOfSession,
   useFinished,
   useProgress,
 } from '../session';
@@ -76,9 +77,8 @@ export function useDay(
   const set = session && setQuery.data;
   const kept = finished.find((daily) => daily.source === 'global_daily' && daily.date === date);
   // Finished on this phone, or on another one.
-  const result = kept?.result ?? session?.result;
-  const marks =
-    kept?.marks ?? session?.result?.evaluation.grades.map(({ status }) => status === 'correct');
+  const result = resultOfSession(session);
+  const marks = kept?.marks ?? result?.marks;
   const sessionId = kept?.sessionId ?? session?.id;
   const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !marks);
   const progress = useProgress(session?.id ?? '');
@@ -126,7 +126,7 @@ export function useDay(
         state: 'after',
         domains,
         marks,
-        percentile: result?.percentile,
+        percentile: kept ? kept.result?.percentile : result?.percentile,
         fresh,
         milestone,
         done: places.done,

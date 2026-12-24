@@ -63,7 +63,8 @@ export interface ResultSummaryProps {
   kind: string;
   /** Whether each answer was right, in order. At least one. */
   marks: readonly boolean[];
-  elapsedMs: number;
+  /** Unknown for a quiz finished on another device. */
+  elapsedMs?: number;
   /** In days, once known. */
   streak?: number;
 }
@@ -111,12 +112,14 @@ export function ResultSummary({ kind, marks, elapsedMs, streak }: ResultSummaryP
         {!largeText && mascot}
       </View>
       <View style={styles.card}>
-        <Row
-          icon={<Icon name="clock" color={theme.colors.textPrimary} size={22} />}
-          label={t('results.time')}
-          value={formatDuration(elapsedMs, 'minutes')}
-          spoken={formatDuration(elapsedMs, 'minutes', 'spoken')}
-        />
+        {elapsedMs !== undefined && (
+          <Row
+            icon={<Icon name="clock" color={theme.colors.textPrimary} size={22} />}
+            label={t('results.time')}
+            value={formatDuration(elapsedMs, 'minutes')}
+            spoken={formatDuration(elapsedMs, 'minutes', 'spoken')}
+          />
+        )}
         {streak !== undefined && <StreakRow count={streak} />}
       </View>
     </View>

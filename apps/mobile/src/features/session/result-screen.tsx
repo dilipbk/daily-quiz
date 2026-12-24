@@ -11,13 +11,16 @@ import { progressQuery } from './queries';
 /** A Practice replay's result: it earns no XP, counts for no streak and is never sent (17.15). */
 export type PracticeResult = Pick<FinishedDaily, 'marks' | 'elapsedMs'>;
 
+/** A daily finished on another device: the server keeps no time taken. */
+export type ResultElsewhere = Pick<FinishedDaily, 'marks' | 'creditedDate'>;
+
 /** A finished daily's result, or a practice's, with one way out (§9.3). */
 export function ResultScreen({
   daily,
   kind,
   onLeave,
 }: {
-  daily: FinishedDaily | PracticeResult;
+  daily: FinishedDaily | PracticeResult | ResultElsewhere;
   /** The quiz's name; the Global Daily's by default. */
   kind?: string;
   onLeave: () => void;
@@ -32,7 +35,7 @@ export function ResultScreen({
         <ResultSummary
           kind={kind ?? t('results.kindGlobalDaily')}
           marks={daily.marks}
-          elapsedMs={daily.elapsedMs}
+          elapsedMs={'elapsedMs' in daily ? daily.elapsedMs : undefined}
           streak={streak}
         />
       </ScrollView>

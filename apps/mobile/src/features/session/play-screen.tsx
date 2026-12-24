@@ -12,7 +12,12 @@ import { useTimerSetting } from '../../lib/timer-setting';
 import { deviceToday } from '../../lib/local-day';
 import { completionOf, enqueue, gameRules, useFinished, type FinishedDaily } from '../sync';
 import { LoadError, LoadState } from './load-state';
-import { cachedSession, globalDailySetQuery, type GlobalDailySession } from './queries';
+import {
+  cachedSession,
+  globalDailySetQuery,
+  resultOfSession,
+  type GlobalDailySession,
+} from './queries';
 import { QuestionScreen } from './question-screen';
 import { ResultScreen, type PracticeResult } from './result-screen';
 import { regraded, type GivenAnswer } from './session-machine';
@@ -215,9 +220,11 @@ export function PlayScreen({ sessionId, replay = false }: { sessionId: string; r
     // shortcut: only the Global Daily is replayed; the Daily 5's replay comes with FE-12.
     replay && finished?.source === 'global_daily' ? finished : undefined,
   );
-  if (finished && !practiceOf) {
-    const kind = finished.source === 'daily_5' ? t('today.daily5.title') : undefined;
-    return <ResultScreen daily={finished} kind={kind} onLeave={leave} />;
+  const result = finished ?? (replay ? undefined : resultOfSession(session));
+  if (result && !practiceOf) {
+    const source = finished?.source ?? session?.source;
+    const kind = source === 'daily_5' ? t('today.daily5.title') : undefined;
+    return <ResultScreen daily={result} kind={kind} onLeave={leave} />;
   }
   // A replay of a daily not finished here must not play, and save, the daily itself.
   if (session && (practiceOf || !replay))
