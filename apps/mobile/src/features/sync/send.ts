@@ -45,6 +45,8 @@ const sendAfter = new Map<string, { at: number; byServer: boolean }>();
 let running: Promise<void> | undefined;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** When the outbox last looked at what is due. */
+let lookedAt = 0;
 
 /** The streak the player was last told: at the last finish, or by the last answer. */
 let told: number | undefined;
@@ -132,6 +134,7 @@ async function sendDue() {
   }
   if (!onlineManager.isOnline()) return;
   const now = performance.now();
+  lookedAt = now;
   for (const record of waiting) {
     const ownedHere = record.playerId === undefined || record.playerId === player();
     if (ownedHere && (sendAfter.get(record.sessionId)?.at ?? 0) <= now) await sendOne(record);
@@ -141,10 +144,12 @@ async function sendDue() {
 /** One timer for the earliest backoff still ahead, so a record goes again with no other trigger. */
 function wakeForNext() {
   clearTimeout(timer);
-  const now = performance.now();
-  const next = Math.min(...[...sendAfter.values()].map(({ at }) => at).filter((at) => at > now));
+  // Not only waits still ahead: one that ended since the last look has sent nothing yet.
+  const next = Math.min(
+    ...[...sendAfter.values()].map(({ at }) => at).filter((at) => at > lookedAt),
+  );
   if (Number.isFinite(next) && onlineManager.isOnline()) {
-    timer = setTimeout(() => void syncOutbox(), next - now);
+    timer = setTimeout(() => void syncOutbox(), next - performance.now());
   }
 }
 

@@ -340,6 +340,22 @@ describe('sending the outbox (OFF-03)', () => {
     },
   );
 
+  it('sends again after a trigger that came in the last moment of the wait', async () => {
+    answerCompletions(first, 1, refuse('service_unavailable', 503), credit);
+    jest.spyOn(Math, 'random').mockReturnValue(1);
+    finish(first, '2026-12-20');
+    await flush();
+    await act(() => jest.advanceTimersByTimeAsync(1999));
+    // The wait ends while the outbox looks at what is due, as with a timer that fires early.
+    const end = performance.now() + 1;
+    const clock = jest.spyOn(performance, 'now');
+    clock.mockReturnValueOnce(end - 0.4).mockReturnValueOnce(end + 0.1);
+    await act(() => sendModule.syncOutbox());
+    expect(server.arrivals).toHaveLength(1);
+    await act(() => jest.advanceTimersByTimeAsync(10));
+    expect(server.arrivals).toHaveLength(2);
+  });
+
   it('waits as long as Retry-After says, whatever the device clock does', async () => {
     answerCompletions(first, 1, refuse('rate_limited', 429, 30), credit);
     finish(first, '2026-12-20');
