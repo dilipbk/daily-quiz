@@ -510,6 +510,18 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     expect(server.arrivals(sessionId)).toHaveLength(5);
   });
 
+  it('CHL-03: "challengeLate" has the challenge’s result once a completion has arrived', () => {
+    const { server, token } = signedIn('challengeLate');
+    const finished = () =>
+      endpoints.listChallenges.success.body.parse(
+        answered(server.handle(endpoints.listChallenges, { token, query: { status: 'finished' } }))
+          .body,
+      ).items;
+    expect(finished()).toEqual([]);
+    complete(server, token, 'key-1');
+    expect(finished()).toMatchObject([{ state: 'lost', opponent: { username: 'Maya' } }]);
+  });
+
   it('STK-02: "streakCorrected" answers with a shorter streak than the app counts', () => {
     const { server, token } = signedIn('streakCorrected');
     const { progress } = completeSession.success.body.parse(

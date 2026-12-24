@@ -116,6 +116,8 @@ it('celebrates on the way back, then smiles', () => {
     ],
   });
   expect(octoOf({ ...after, fresh: false })).toMatchObject({ face: 'ready', pupils: [0, 0] });
+  // Back from a challenge nobody knows the winner of yet (DS-14).
+  expect(octoOf({ ...after, challengeWaits: true })).toMatchObject({ face: 'ready' });
 });
 
 it('holds nothing while it waits, and when today didn’t load', () => {

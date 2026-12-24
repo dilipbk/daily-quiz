@@ -324,12 +324,12 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
   const queued = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
   /** What was said, the way back's own words included. */
   const said = () => queued.mock.calls.map(([message]) => message);
-  /** Today's eight finished now, as this player: the outbox sends it. */
-  const finishEight = () =>
+  /** A daily finished now, as this player: the outbox sends it. */
+  const finishNow = (sessionId: string, source: 'global_daily' | 'daily_5') =>
     act(() => {
       enqueue({
-        sessionId: 'session-2026-12-18',
-        source: 'global_daily',
+        sessionId,
+        source,
         date: '2026-12-18',
         creditedDate: '2026-12-18',
         completion: {
@@ -343,6 +343,7 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
         xp: 24,
       });
     });
+  const finishEight = () => finishNow('session-2026-12-18', 'global_daily');
 
   it('is saved while offline, then has its rank, each said once', async () => {
     setScenario('regular');
@@ -420,6 +421,98 @@ describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
     // The rank it hid comes next.
     expect(screen.getByText(line.rank)).toBeTruthy();
     expect(said().slice(1)).toEqual([news, line.rank]);
+  });
+
+  describe('a friend’s challenge result that syncs late (ADR 0137 decision 8)', () => {
+    const waits = 'Who won shows when your result syncs';
+    const result = 'Maya won. 640 points to 590.';
+    const news = 'Your streak is 11 days. It was updated when your last result synced';
+    /** The Daily 5 finished now: with it, the fake server takes the challenge's result too. */
+    const finishDaily5 = () => finishNow('session-daily5-2026-12-18', 'daily_5');
+    const shown = () => screen.queryByText('Maya won') !== null;
+
+    it('shows at once with Today open, then the corrected streak, each said once', async () => {
+      setScenario('challengeLate');
+      await openAt(morning, false);
+      expect(screen.getByText('Eight for Friday')).toBeTruthy();
+      expect(screen.getByText(waits)).toBeTruthy();
+      await finishDaily5();
+      await wait(300);
+      queued.mockClear();
+      const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockClear();
+      await wait(1500);
+      expect(shown()).toBe(true);
+      expect(screen.getByText('640 points to 590. Today’s eight is next')).toBeTruthy();
+      expect(said()).toEqual([result]);
+      expect(focus).not.toHaveBeenCalled();
+
+      await appState('background');
+      await appState('active');
+      expect(shown()).toBe(false);
+      expect(screen.getByText('Eight for Friday')).toBeTruthy();
+      expect(screen.getByText(news)).toBeTruthy();
+      expect(said()).toEqual([result, news]);
+      await appState('background');
+      await appState('active');
+      expect(screen.getByText('Today’s eight is next, if you want it')).toBeTruthy();
+      expect(said()).toHaveLength(2);
+    });
+
+    it('waits for the next visit when Today isn’t open', async () => {
+      setScenario('challengeLate');
+      await openAt(morning, false);
+      await finishDaily5();
+      await act(() => {
+        router.navigate('/dev');
+      });
+      queued.mockClear();
+      await wait(2000);
+      expect(said()).toEqual([]);
+      await act(() => {
+        router.back();
+      });
+      await wait(300);
+      expect(shown()).toBe(true);
+      expect(said()).toEqual([result]);
+    });
+
+    it('waits until Today has loaded, also when the player leaves in between', async () => {
+      setScenario('challengeLate');
+      const call = api.call.bind(api);
+      let load: () => void = () => undefined;
+      const loading = new Promise<void>((resolve) => (load = resolve));
+      jest.spyOn(api, 'call').mockImplementation(async (...args: Parameters<typeof call>) => {
+        const [to, input] = args as [unknown, { body?: { source?: string } }];
+        if (to === endpoints.createSession && input.body?.source === 'global_daily') await loading;
+        return call(...args);
+      });
+      await openAt(morning, false);
+      await finishDaily5();
+      await wait(3000);
+      expect(shown()).toBe(false);
+      await appState('background');
+      await appState('active');
+      queued.mockClear();
+      await act(() => {
+        load();
+      });
+      await wait(50);
+      expect(shown()).toBe(true);
+      expect(said()).toEqual([result]);
+    });
+
+    it('is not shown again after a restart', async () => {
+      setScenario('challengeLate');
+      await openAt(morning, false);
+      await finishDaily5();
+      await wait(2000);
+      expect(shown()).toBe(true);
+      await screen.unmount();
+      await openAt(morning, false);
+      await wait(300);
+      expect(shown()).toBe(false);
+      expect(screen.queryByText(waits)).toBeNull();
+    });
   });
 
   it('says nothing again after a restart (OFF-03)', async () => {

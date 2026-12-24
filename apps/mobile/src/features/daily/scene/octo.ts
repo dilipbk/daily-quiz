@@ -91,6 +91,9 @@ function octoOfDay(day: Day): Octo {
     case 'after': {
       const arts = day.domains.length < day.marks.length ? [] : heldOf(day.domains);
       const held = day.marks.map((right, index) => answered(arts[index], right));
+      // Nobody knows yet who won.
+      if (day.challengeWaits && day.sync !== 'failed')
+        return { face: 'ready', pupils: [0, 0], raised: false, held };
       if (day.fresh) return { face: 'done', pupils: undefined, raised: false, held };
       return day.done
         ? { face: 'all', pupils: undefined, raised: false, held }

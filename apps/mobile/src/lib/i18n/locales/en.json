@@ -72,7 +72,8 @@
       "challengeLost": "Back from a lost challenge",
       "challengeDrawn": "Back from a drawn challenge",
       "resultNotSent": "Result not sent",
-      "streakCorrected": "Streak corrected"
+      "streakCorrected": "Streak corrected",
+      "challengeLate": "Late challenge result"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
@@ -212,6 +213,7 @@
     "challenge": {
       "headline": "{result, select, won {You beat {name}} lost {{name} won} other {A draw with {name}}}",
       "compare": "{headline}. See how you both did",
+      "waits": "Who won shows when your result syncs",
       "points": "{result, select, draw {{high, plural, one {# point} other {# points}} each} other {{high, plural, one {# point} other {# points}} to {low, number}}}",
       "next": "{points}. {next, select, daily_5 {Your Daily 5} other {Today’s eight}} is next"
     },

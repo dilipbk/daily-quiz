@@ -13,15 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { useOnline } from '../../lib/api/online';
-import {
-  globalDailySessionQuery,
-  globalDailySetQuery,
-  placeOf,
-  regraded,
-  resultOfSession,
-  useFinished,
-  useProgress,
-} from '../session';
+import { globalDailySetQuery, placeOf, regraded, useFinished } from '../session';
 import {
   gameRules,
   noteCorrection,
@@ -33,6 +25,7 @@ import {
 import { creditedOn, usePlayerType } from './player-type';
 import { useUntilBuilt } from './until-built';
 import { useDailyLoad } from './use-daily-load';
+import { useEight } from './use-eight';
 import type { useLocalDay } from './use-local-day';
 import { usePlaces } from './use-places';
 import { type ChallengeBack, type Day, wordsOf } from './words';
@@ -81,22 +74,15 @@ export function useDay(
         ),
       ),
   );
-  const { back, share } = useUntilBuilt();
+  const { back, isLate, waits: challengeWaits, share } = useUntilBuilt();
   const correction = useCorrection();
 
   // Also once it is done: Octo goes on holding its questions.
-  const sessionQuery = useQuery(globalDailySessionQuery(date));
-  const session = sessionQuery.data;
+  const eight = useEight(date);
+  const { session, kept, result, progress, begun, marks, sessionId } = eight;
   const setQuery = useQuery(globalDailySetQuery(session));
   const set = session && setQuery.data;
-  const kept = finished.find((daily) => daily.source === 'global_daily' && daily.date === date);
-  // Finished on this phone, or on another one.
-  const result = resultOfSession(session);
-  const marks = kept?.marks ?? result?.marks;
-  const sessionId = kept?.sessionId ?? session?.id;
-  const load = useDailyLoad(session ? setQuery : sessionQuery, session !== undefined, !marks);
-  const progress = useProgress(session?.id ?? '');
-  const begun = progress !== undefined && progress.answers.length > 0;
+  const load = useDailyLoad(session ? setQuery : eight.query, session !== undefined, !marks);
   const type = usePlayerType(date);
   const domains = set?.questions.map(({ domain }) => domain) ?? (kept ? [kept.domain] : []);
 
@@ -104,7 +90,7 @@ export function useDay(
     date,
     now,
     type,
-    daily: { sessionId, begun, marks },
+    daily: eight,
     canShare: share,
   });
 
@@ -156,13 +142,15 @@ export function useDay(
         done: places.done,
         minutesLeft,
         challenge,
+        challengeWaits,
       };
-    if (holds === 'daily_5') return { state: 'warm_up', interests, corrected, challenge };
+    if (holds === 'daily_5')
+      return { state: 'warm_up', interests, corrected, challenge, challengeWaits };
     if (!set)
       return load.stage === 'failed'
         ? { state: 'failed', offline: !online }
         : { state: 'loading', date, slow: load.stage };
-    if (begun) {
+    if (begun && progress) {
       const { questions, rules } = set;
       const answered = regraded(questions, rules.tunables, progress.answers).map(
         ({ grade }) => grade.status === 'correct',
@@ -173,6 +161,7 @@ export function useDay(
         domains,
         marks: answered.slice(0, placeOf(progress, questions.length) - 1),
         challenge: points,
+        challengeWaits,
       };
     }
     return {
@@ -191,13 +180,14 @@ export function useDay(
       yesterday: today?.yesterday,
       offline: !online,
       challenge,
+      challengeWaits,
     };
   };
   const day = dayOf();
   const words = wordsOf(day, t);
   const leave = () => {
     const ids = finished.map(({ sessionId }) => sessionId);
-    if (back) ids.push(back.code);
+    if (words.tells === 'challenge' && back) ids.push(back.code);
     if (words.tells === 'streak') noteCorrection(undefined);
     if (words.tells === 'rank' && kept) ids.push(rankOf(kept.sessionId));
     if (ids.some((id) => !seen.has(id))) setSeen(new Set([...seen, ...ids]));
@@ -205,23 +195,24 @@ export function useDay(
   useLeave(leave);
   /** What the player is back from, when the words say how it went. */
   const news =
-    'challenge' in day && day.challenge
+    words.tells === 'challenge' && !isLate
       ? back?.code
       : fresh
         ? sessionId
         : 'milestone' in day && day.milestone
           ? first?.sessionId
           : undefined;
-  const { tells, line } = words;
+  const { tells, headline, line, said } = words;
   /** What changes while Today is open, under a key that stays the same while it is the same news. */
   const unsent = tells === 'sync' && day.state === 'after' ? day.sync : undefined;
   // A result being sent as it should is no news.
   const isNews = !!tells && unsent !== 'waiting';
+  const about = tells === 'streak' ? correction : tells === 'challenge' ? back?.code : sessionId;
   const change =
     isNews && line
       ? {
-          key: `${unsent ?? tells}:${(tells === 'streak' ? correction : sessionId) ?? ''}`,
-          text: line,
+          key: `${unsent ?? tells}:${about ?? ''}`,
+          text: tells === 'challenge' ? `${headline}. ${said ?? ''}.` : line,
         }
       : undefined;
   return {

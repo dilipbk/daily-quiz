@@ -238,6 +238,31 @@ describe('back from a friend’s challenge (ADR 0137 decision 8, DS-14)', () => 
     });
   });
 
+  it('waits for a result that hasn’t synced, with the day’s own headline and a calm Octo', () => {
+    const line = 'Who won shows when your result syncs';
+    const waits = { challengeWaits: true, corrected: 11 } as const;
+    const back = words({ ...after, ...waits, fresh: true });
+    expect(back).toMatchObject({
+      headline: '7 of 8',
+      line,
+      octo: 'Octo smiles. Seven right, question 3 wrong.',
+    });
+    expect(back.tells).toBeUndefined();
+    expect(words({ ...before, ...waits, offline: true })).toMatchObject({
+      headline: 'Eight for Tuesday',
+      line,
+    });
+    // It has a button to explain.
+    expect(words({ ...after, ...waits, sync: 'failed' }).tells).toBe('sync');
+  });
+
+  it('comes before the news of a corrected streak (ADR 0137 decision 8)', () => {
+    expect(words({ ...after, challenge: lost, corrected: 11 })).toMatchObject({
+      headline: 'Maya won',
+      tells: 'challenge',
+    });
+  });
+
   it('counts one point and none', () => {
     const challenge = { name: 'Maya', mine: 1, theirs: 0 };
     expect(words({ ...after, challenge }).line).toBe('1 point to 0');

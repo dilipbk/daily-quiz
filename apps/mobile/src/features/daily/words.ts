@@ -30,6 +30,8 @@ export type Day =
       interests: readonly string[];
       corrected?: number;
       challenge?: ChallengeBack;
+      /** The player finished a friend's challenge, and who won isn't known yet. */
+      challengeWaits?: boolean;
     }
   | {
       state: 'before';
@@ -52,12 +54,14 @@ export type Day =
       yesterday?: Today['yesterday'];
       offline: boolean;
       challenge?: ChallengeBack;
+      challengeWaits?: boolean;
     }
   | {
       state: 'part';
       domains: readonly string[];
       marks: readonly boolean[];
       challenge?: ChallengeBack;
+      challengeWaits?: boolean;
     }
   | {
       state: 'after';
@@ -77,6 +81,7 @@ export type Day =
       done?: boolean;
       minutesLeft: number;
       challenge?: ChallengeBack;
+      challengeWaits?: boolean;
     };
 
 export interface Words {
@@ -88,7 +93,7 @@ export interface Words {
   /** What is said of the line on the way back, when that is not all of it. */
   said?: string;
   /** What the line tells that wasn't known before: said once, and shown until the player leaves. */
-  tells?: 'sync' | 'rank' | 'streak';
+  tells?: 'sync' | 'rank' | 'streak' | 'challenge';
   /** Play's words while it holds the Global Daily; after it, Play's words come from what it holds. */
   play?: string;
   /** The spoken text of Octo's picture. */
@@ -102,9 +107,20 @@ const worthSaying = (percentile: number | null | undefined): percentile is numbe
 /** What Today says (ADR 0136; ADR 0137 decisions 8 and 12). */
 export function wordsOf(day: Day, t: TFunction): Words {
   const words = wordsOfDay(day, t);
-  return 'challenge' in day && day.challenge
-    ? { ...words, lineLabel: undefined, ...wordsBack(day, day.challenge, t) }
-    : words;
+  if ('challenge' in day && day.challenge)
+    return { ...words, lineLabel: undefined, ...wordsBack(day, day.challenge, t) };
+  // A result that couldn't be sent has a button, which its own line explains.
+  const failed = day.state === 'after' && day.sync === 'failed';
+  if (!('challengeWaits' in day) || !day.challengeWaits || failed) return words;
+  return {
+    ...words,
+    line: t('today.challenge.waits'),
+    lineLabel: undefined,
+    tells: undefined,
+    ...(day.state === 'after' && {
+      octo: t('today.octo.after', { mood: 'ready', ...scoreOf(day.marks, t) }),
+    }),
+  };
 }
 
 /** Octo's mood after a challenge, which is also its face: never sad after a loss. */
@@ -130,6 +146,7 @@ function wordsBack(
     headlineLabel: t('today.challenge.compare', { headline }),
     line: next ? t('today.challenge.next', { points, next }) : points,
     said: points,
+    tells: 'challenge' as const,
     octo:
       day.state === 'after'
         ? t('today.octo.afterChallenge', { mood, ...scoreOf(day.marks, t) })

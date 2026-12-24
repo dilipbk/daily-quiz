@@ -9,8 +9,10 @@ import { useChromeSize } from '../../design-system/use-large-text';
 import { domainOf } from '../../lib/domains';
 import type { OpenSession } from './open-sessions';
 import { quizQuery } from './queries';
-import { useDay } from './use-day';
+import { usePlayerType } from './player-type';
+import { useEight } from './use-eight';
 import { useLocalDay } from './use-local-day';
+import { usePlaces } from './use-places';
 
 function ContinueCard({ session }: { session: OpenSession }) {
   const { t } = useTranslation();
@@ -41,8 +43,15 @@ function ContinueCard({ session }: { session: OpenSession }) {
 /** "Pick up where you left off" (PLAY-07): the quizzes left midway that Today has no place for. */
 export function PickUp() {
   const { t } = useTranslation();
-  const localDay = useLocalDay();
-  const sessions = useDay(localDay.date, localDay).places.explore;
+  const { date, now } = useLocalDay();
+  const type = usePlayerType(date);
+  const { explore: sessions } = usePlaces({
+    date,
+    now,
+    type,
+    daily: useEight(date),
+    canShare: false,
+  });
   if (sessions.length === 0) return null;
   return (
     <View style={styles.section}>

@@ -89,6 +89,8 @@ export const scenarios = [
   'resultNotSent',
   /** A regular player whose streak the server puts at 11 days, not 13, with the day's first result. */
   'streakCorrected',
+  /** As `streakCorrected`, with a friend's challenge whose result the same answer brings. */
+  'challengeLate',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -137,7 +139,8 @@ export type FakeAnswer =
 const slowMs = 7000;
 /** Long enough to see that a result is being sent, and what its answer changes. */
 const slowSendMs = 1500;
-const slowSends: readonly Scenario[] = ['resultNotSent', 'streakCorrected'];
+const slowSends: readonly Scenario[] = ['resultNotSent', 'streakCorrected', 'challengeLate'];
+const shorterStreak: readonly Scenario[] = ['streakCorrected', 'challengeLate'];
 /** `resultNotSent`'s fourth answer: long enough to press Try now while it runs. */
 const retryAfterSeconds = 20;
 
@@ -196,6 +199,7 @@ const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }
   regular,
   resultNotSent: regular,
   streakCorrected: regular,
+  challengeLate: regular,
   challenges: regular,
   daily5Played: regularPlayed,
   goalMet: regularPlayed,
@@ -214,6 +218,14 @@ const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }
 const { yourTurn, won } = challengeFixtures;
 const maya = { ...yourTurn, opponent: { username: 'Maya' } };
 const over = { ...won, sentByMe: false, opponent: maya.opponent };
+const lost: Challenge = {
+  ...over,
+  // Each its own, as Today tells by it which result was seen.
+  code: 'LOST01',
+  state: 'lost',
+  mine: { points: 590, correctCount: 5 },
+  theirs: { points: 640, correctCount: 6 },
+};
 const oneChallenge: Partial<Record<Scenario, Challenge>> = {
   regular: maya,
   challengeWon: {
@@ -221,14 +233,8 @@ const oneChallenge: Partial<Record<Scenario, Challenge>> = {
     mine: { points: 790, correctCount: 7 },
     theirs: { points: 640, correctCount: 6 },
   },
-  challengeLost: {
-    ...over,
-    // Each its own, as Today tells by it which result was seen.
-    code: 'LOST01',
-    state: 'lost',
-    mine: { points: 590, correctCount: 5 },
-    theirs: { points: 640, correctCount: 6 },
-  },
+  challengeLost: lost,
+  challengeLate: { ...lost, code: 'LATE01' },
   challengeDrawn: {
     ...over,
     code: 'DRAW01',
@@ -297,7 +303,8 @@ export function createFakeServer({
 
   /** Its end moves with the caller's today, so a challenge that waits is still open. */
   function challengesOf(status: ChallengeStatus): ChallengePage {
-    const one = oneChallenge[scenario];
+    const isLate = scenario === 'challengeLate' && ledger.get('progress') === undefined;
+    const one = isLate ? undefined : oneChallenge[scenario];
     const isListed = one && (one.state === 'your_turn' ? 'to_play' : 'finished') === status;
     const { items, nextCursor } =
       scenario === 'challenges' ? challengePages[status] : emptyChallengePageFixture;
@@ -422,7 +429,7 @@ export function createFakeServer({
     const isNewDay = !dates.includes(creditedDate);
     const before = progressOf(dateBefore?.(0) ?? creditedDate);
     const progress = credit(before, creditedDate, fixture.xpEarned, isNewDay);
-    if (scenario === 'streakCorrected' && isNewDay) progress.streak.current -= 2;
+    if (shorterStreak.includes(scenario) && isNewDay) progress.streak.current -= 2;
     ledger.set('progress', JSON.stringify(progress));
     if (isNewDay) ledger.set('finishedDates', JSON.stringify([...dates, creditedDate]));
     if (!isDaily5) ledger.set('globalDailyFinished', 'true');
