@@ -60,6 +60,10 @@ export type Day =
       percentile: number | null | undefined;
       /** On the way back from the eight, until the player leaves Today. */
       fresh: boolean;
+      /** The rank came after the player had left the score. */
+      rankIsNew?: boolean;
+      /** Why the result has no rank yet: `waiting` is on a phone that is online. */
+      sync?: 'offline' | 'waiting' | 'failed';
       milestone?: number;
       /** Nothing is left to play today. */
       done?: boolean;
@@ -75,6 +79,8 @@ export interface Words {
   lineLabel?: string;
   /** What is said of the line on the way back, when that is not all of it. */
   said?: string;
+  /** What the line tells that wasn't known before: said once, and shown until the player leaves. */
+  tells?: 'sync' | 'rank';
   /** Play's words while it holds the Global Daily; after it, Play's words come from what it holds. */
   play?: string;
   /** The spoken text of Octo's picture. */
@@ -187,24 +193,16 @@ function wordsOfDay(day: Day, t: TFunction): Words {
     case 'after': {
       const { right: correct } = scoreOf(day.marks, t);
       const score = { correct, total: day.marks.length };
-      const { fresh, milestone, percentile } = day;
+      const { fresh } = day;
       const headline = fresh
         ? t('today.eight.score', score)
         : day.done
           ? t('today.eight.done')
           : t('today.eight.scoreToday', score);
-      const news = !fresh
-        ? undefined
-        : milestone
-          ? milestoneLine(milestone, t)
-          : worthSaying(percentile)
-            ? t('today.eight.better', { share: percentile / 100 })
-            : undefined;
       return {
         headline,
         headlineLabel: t('today.eight.seeAnswers', { headline }),
-        line: news ?? nextEight(day.minutesLeft, 'shown', t),
-        lineLabel: news ? undefined : nextEight(day.minutesLeft, 'spoken', t),
+        ...lineAfter(day, t),
         octo:
           day.done && !fresh
             ? t('today.octo.sleeps', { right: correct })
@@ -249,6 +247,22 @@ function lineBefore(day: Extract<Day, { state: 'before' }>, t: TFunction) {
   return worthSaying(percentile)
     ? t('today.eight.beat', { share: percentile / 100 })
     : t('today.eight.yesterday', { correct, total });
+}
+
+/** The first that fits: the result on its way, the news it brought, then the countdown. */
+function lineAfter(
+  { sync, fresh, milestone, rankIsNew, percentile, minutesLeft }: Extract<Day, { state: 'after' }>,
+  t: TFunction,
+): Pick<Words, 'line' | 'lineLabel' | 'tells'> {
+  if (sync === 'failed') return { line: t('today.eight.sync.failed'), tells: 'sync' };
+  if (fresh && milestone) return { line: milestoneLine(milestone, t) };
+  if (sync) return { line: t(`today.eight.sync.${sync}`), tells: 'sync' };
+  if ((fresh || rankIsNew) && worthSaying(percentile))
+    return { line: t('today.eight.better', { share: percentile / 100 }), tells: 'rank' };
+  return {
+    line: nextEight(minutesLeft, 'shown', t),
+    lineLabel: nextEight(minutesLeft, 'spoken', t),
+  };
 }
 
 const nextEight = (minutes: number, form: 'shown' | 'spoken', t: TFunction) =>

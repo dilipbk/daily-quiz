@@ -496,6 +496,20 @@ describe('the fake server holds each completion as the API does (ADR 0121, OFF-0
     };
   };
 
+  it('RES-05: "resultNotSent" takes a result at the fifth try, after a Retry-After at the fourth', () => {
+    const { server, token } = signedIn('resultNotSent');
+    const tries = Array.from({ length: 5 }, () => answered(complete(server, token, 'key-1')));
+    expect(tries.map(({ status }) => status)).toEqual([500, 500, 500, 503, 200]);
+    expect(tries.map(({ retryAfterSeconds }) => retryAfterSeconds)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      20,
+      undefined,
+    ]);
+    expect(server.arrivals(sessionId)).toHaveLength(5);
+  });
+
   it('credits the first completion on the date of its session, and the session and progress show it', () => {
     const { server, token } = signedIn('newPlayer');
     const result = completeSession.success.body.parse(

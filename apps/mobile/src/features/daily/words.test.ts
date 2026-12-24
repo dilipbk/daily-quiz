@@ -290,7 +290,7 @@ describe('after the eight', () => {
       headline: '7 of 8',
       headlineLabel: '7 of 8. See your answers',
       line: 'Better than 72% of players today',
-      lineLabel: undefined,
+      tells: 'rank',
       octo: 'Octo celebrates. Seven right, question 3 wrong.',
     });
   });
@@ -379,5 +379,39 @@ describe('with no eight to show', () => {
       play: 'Try again',
       octo: sorry,
     });
+  });
+});
+
+describe('a result on its way (RES-05, OFF-03, board Offline)', () => {
+  const after = {
+    state: 'after',
+    domains,
+    marks: marks('11011111'),
+    percentile: undefined,
+    fresh: true,
+    minutesLeft: 312,
+  } as const;
+
+  it.each([
+    ['offline', 'Saved on this phone. Your rank comes when you’re online'],
+    ['waiting', 'Your rank shows when this result syncs'],
+    ['failed', 'Your result hasn’t synced yet'],
+  ] as const)('%s: says where it is, on each visit', (sync, line) => {
+    expect(words({ ...after, sync })).toMatchObject({ headline: '7 of 8', line, tells: 'sync' });
+    expect(words({ ...after, sync, fresh: false })).toMatchObject({
+      headline: '7 of 8 today',
+      line,
+    });
+  });
+
+  it('gives the rank once it comes, also after the player has left the score', () => {
+    const late = { ...after, fresh: false, percentile: 72 } as const;
+    const line = 'Better than 72% of players today';
+    expect(words({ ...late, rankIsNew: true })).toMatchObject({
+      headline: '7 of 8 today',
+      line,
+      tells: 'rank',
+    });
+    expect(words(late).line).toBe('Next eight in 5 hr, 12 min');
   });
 });

@@ -36,8 +36,11 @@ const refusals = new Set([
 const firstBackoffMs = 2000;
 const maxBackoffMs = 15 * 60_000;
 
-/** When each record may be sent again, on `performance.now`, which a change of clock doesn't move. */
-const sendAfter = new Map<string, number>();
+/**
+ * When each record may be sent again, on `performance.now`, which a change of clock doesn't move.
+ * `byServer`: a `Retry-After` said so, which Try now keeps to.
+ */
+const sendAfter = new Map<string, { at: number; byServer: boolean }>();
 let running: Promise<void> | undefined;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -89,7 +92,10 @@ async function sendOne(record: ReturnType<typeof readRecords>[number]) {
       seconds === undefined
         ? Math.random() * Math.min(maxBackoffMs, firstBackoffMs * 2 ** (failures - 1))
         : seconds * 1000;
-    sendAfter.set(sessionId, performance.now() + delayMs);
+    sendAfter.set(sessionId, {
+      at: performance.now() + delayMs,
+      byServer: seconds !== undefined,
+    });
   } finally {
     noteSending(sessionId, false);
   }
@@ -116,7 +122,7 @@ async function sendDue() {
   const now = performance.now();
   for (const record of waiting) {
     const ownedHere = record.playerId === undefined || record.playerId === player();
-    if (ownedHere && (sendAfter.get(record.sessionId) ?? 0) <= now) await sendOne(record);
+    if (ownedHere && (sendAfter.get(record.sessionId)?.at ?? 0) <= now) await sendOne(record);
   }
 }
 
@@ -124,7 +130,7 @@ async function sendDue() {
 function wakeForNext() {
   clearTimeout(timer);
   const now = performance.now();
-  const next = Math.min(...[...sendAfter.values()].filter((at) => at > now));
+  const next = Math.min(...[...sendAfter.values()].map(({ at }) => at).filter((at) => at > now));
   if (Number.isFinite(next) && onlineManager.isOnline()) {
     timer = setTimeout(() => void syncOutbox(), next - now);
   }
@@ -148,9 +154,16 @@ export function syncOutbox(): Promise<void> {
   return running;
 }
 
-/** Try now (DS-04 17.18): sends every waiting record at once, its backoff forgotten. */
+/**
+ * Try now (DS-04 17.18): sends every waiting record at once, its backoff forgotten. One the server
+ * told to wait is shown as being sent until its time comes.
+ */
 export function retryNow(): Promise<void> {
-  sendAfter.clear();
+  const now = performance.now();
+  for (const [sessionId, { at, byServer }] of sendAfter) {
+    if (byServer && at > now) noteSending(sessionId, true);
+    else sendAfter.delete(sessionId);
+  }
   return syncOutbox();
 }
 

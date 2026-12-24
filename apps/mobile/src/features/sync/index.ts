@@ -4,4 +4,5 @@ export { useFinished, type FinishedDaily, type SyncState } from './outbox';
 export { gameRules, progressQuery, useOptimisticProgress } from './progress';
 export { enqueue, retryNow, useOutboxSync } from './send';
 export { isNewDay, todayQuery } from './today';
+export { useTryNow } from './use-try-now';
 export { prefetchDailies, usePrefetch } from './prefetch';

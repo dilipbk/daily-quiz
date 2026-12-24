@@ -9,6 +9,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffectEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
 
 import { useOnline } from '../../lib/api/online';
@@ -27,7 +28,7 @@ import { useUntilBuilt } from './until-built';
 import { useDailyLoad } from './use-daily-load';
 import type { useLocalDay } from './use-local-day';
 import { usePlaces } from './use-places';
-import type { ChallengeBack, Day } from './words';
+import { type ChallengeBack, type Day, wordsOf } from './words';
 
 /** Calls `onLeave` when the player leaves Today: for another screen, or for another app. */
 function useLeave(onLeave: () => void) {
@@ -53,22 +54,27 @@ function backOf(challenge: Challenge | undefined): Omit<ChallengeBack, 'next'> |
   return { name: opponent.username, mine: mine.points, theirs: theirs.points };
 }
 
+/** A rank is news of its own: it can come after its score was seen (DLY-06). */
+const rankOf = (sessionId: string) => `rank:${sessionId}`;
+
 /** Where the player stands with today, and everything that comes with loading it. */
 export function useDay(
   date: LocalDate,
   { now, hour, minutesLeft }: ReturnType<typeof useLocalDay>,
 ) {
+  const { t } = useTranslation();
   const online = useOnline();
   const finished = useFinished();
-  // The results already seen: those kept at the start, and each one Today has since been left on.
-  const [seen, setSeen] = useState(() => new Set(finished.map(({ sessionId }) => sessionId)));
+  // The news already seen: what was kept at the start, and what Today has since been left on.
+  const [seen, setSeen] = useState(
+    () =>
+      new Set(
+        finished.flatMap(({ sessionId, sync }) =>
+          sync === 'synced' ? [sessionId, rankOf(sessionId)] : [sessionId],
+        ),
+      ),
+  );
   const { back, share } = useUntilBuilt();
-  const leave = () => {
-    const ids = finished.map(({ sessionId }) => sessionId);
-    if (back) ids.push(back.code);
-    if (ids.some((id) => !seen.has(id))) setSeen(new Set([...seen, ...ids]));
-  };
-  useLeave(leave);
 
   // Also once it is done: Octo goes on holding its questions.
   const sessionQuery = useQuery(globalDailySessionQuery(date));
@@ -128,6 +134,13 @@ export function useDay(
         marks,
         percentile: kept ? kept.result?.percentile : result?.percentile,
         fresh,
+        rankIsNew: kept?.sync === 'synced' && !seen.has(rankOf(kept.sessionId)),
+        sync:
+          kept?.sync !== 'waiting' && kept?.sync !== 'failed'
+            ? undefined
+            : online
+              ? kept.sync
+              : 'offline',
         milestone,
         done: places.done,
         minutesLeft,
@@ -169,6 +182,14 @@ export function useDay(
     };
   };
   const day = dayOf();
+  const words = wordsOf(day, t);
+  const leave = () => {
+    const ids = finished.map(({ sessionId }) => sessionId);
+    if (back) ids.push(back.code);
+    if (words.tells === 'rank' && kept) ids.push(rankOf(kept.sessionId));
+    if (ids.some((id) => !seen.has(id))) setSeen(new Set([...seen, ...ids]));
+  };
+  useLeave(leave);
   /** What the player is back from, when the words say how it went. */
   const news =
     'challenge' in day && day.challenge
@@ -178,8 +199,19 @@ export function useDay(
         : 'milestone' in day && day.milestone
           ? first?.sessionId
           : undefined;
+  const { tells, line } = words;
+  /** What changes while Today is open, under a key that stays the same while it is the same news. */
+  const unsent = tells === 'sync' && day.state === 'after' ? day.sync : undefined;
+  // A result being sent as it should is no news.
+  const isNews = !!tells && unsent !== 'waiting';
+  const change =
+    isNews && line ? { key: `${unsent ?? tells}:${sessionId ?? ''}`, text: line } : undefined;
   return {
     day,
+    words,
+    change,
+    /** The result that Try now sends again. */
+    unsent: unsent === 'failed' ? kept : undefined,
     domain: domains[0] ?? '',
     finished: marks !== undefined,
     news,

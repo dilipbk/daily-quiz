@@ -5,7 +5,7 @@ import { useScrollToTop } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import {
   type ComponentRef,
-  type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -34,7 +34,7 @@ import { domainOf } from '../../lib/domains';
 import { useTabBarHeight } from '../../lib/tab-bar-height';
 import { dropProgressBefore } from '../session';
 import { ToastHost } from '../shell';
-import { gameRules, progressQuery, todayQuery, useOptimisticProgress } from '../sync';
+import { gameRules, progressQuery, todayQuery, useOptimisticProgress, useTryNow } from '../sync';
 import { goalTargets, pickGoal, sendPendingGoal, usePendingGoal } from './goal';
 import { GoalPicker } from './goal-picker';
 import { octoOf } from './scene/octo';
@@ -48,7 +48,7 @@ import { Chevron, TopRow } from './top-row';
 import { useDay } from './use-day';
 import { useLocalDay } from './use-local-day';
 import { type SeatOffer } from './use-places';
-import { type Day, type Words, wordsOf } from './words';
+import type { Day, Words } from './words';
 
 /** The iPhone's tab bar over the home indicator. The iPad's is at the top. */
 const iosTabBar = Platform.OS === 'ios' && !Platform.isPad ? 49 : 0;
@@ -135,6 +135,36 @@ function useSaidLoad(day: Day, { headline, line }: Words) {
     else if (saidLoading.current && state === 'before') announce(t('today.eight.ready'));
     saidLoading.current = state === 'loading' && said !== undefined;
   }, [said, state, t]);
+}
+
+/**
+ * Says each piece of news once, while Today is in view. On the way back from a quiz that is
+ * `landing`'s words, on the element it returns; news that comes later moves no focus.
+ */
+function useSaidNews(
+  landing: { key: string; text: string } | undefined,
+  change: { key: string; text: string } | undefined,
+  lands: boolean,
+) {
+  const said = useRef(new Set<string>());
+  const focused = useIsFocused();
+  const waitsForLanding = () => landing !== undefined && !said.current.has(landing.key);
+  const ref = useLandingOnFocus(lands, () => {
+    if (!landing || !waitsForLanding()) return;
+    said.current.add(landing.key);
+    if (change) said.current.add(change.key);
+    announceNext(landing.text);
+  });
+  const sayChange = useEffectEvent(() => {
+    if (!change || said.current.has(change.key) || waitsForLanding()) return;
+    said.current.add(change.key);
+    announceNext(change.text);
+  });
+  const key = change?.key;
+  useEffect(() => {
+    if (focused && key) sayChange();
+  }, [focused, key]);
+  return ref;
 }
 
 /** The Global Daily closes and opens at midnight: said once, with Today in view (DLY-04). */
@@ -226,16 +256,55 @@ function Goal({
   );
 }
 
+/** Sends a result again (RES-05, DS-04 17.18). */
+function TryNow({
+  sending,
+  ink,
+  sky,
+  onGone,
+}: {
+  sending: boolean;
+  ink: string;
+  sky: string;
+  onGone: () => void;
+}) {
+  const { t } = useTranslation();
+  const onPress = useTryNow(sending, onGone);
+  return (
+    <Tappable
+      label={t('today.eight.sync.tryNowLabel')}
+      onPress={onPress}
+      ink={ink}
+      ring={ink}
+      haptic="tap"
+      hug
+      disabled={sending}
+      busy={sending}
+      style={styles.tryNow}
+    >
+      <View style={[styles.tryNowFace, { backgroundColor: ink }, sending && styles.dimmed]}>
+        <Text variant="callout" weight={600} color={sky}>
+          {t('today.eight.sync.tryNow')}
+        </Text>
+      </View>
+    </Tappable>
+  );
+}
+
 function Headline({
   words: { headline, headlineLabel, line, lineLabel },
   ink,
+  sky,
   onPress,
   headingRef,
+  unsent,
 }: {
   words: Words;
   ink: string;
+  sky: string;
   onPress: () => void;
-  headingRef: Ref<HostInstance>;
+  headingRef: RefObject<HostInstance | null>;
+  unsent: { sending: boolean } | undefined;
 }) {
   const text = (
     <Text variant="display" color={ink} style={styles.headline}>
@@ -267,6 +336,16 @@ function Headline({
           {line}
         </Text>
       )}
+      {unsent && (
+        <TryNow
+          sending={unsent.sending}
+          ink={ink}
+          sky={sky}
+          onGone={() => {
+            focusOn(headingRef.current);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -283,11 +362,23 @@ function Today({ bottomInset }: { bottomInset: number }) {
   const { down, touch } = useTouchDown();
   const localDay = useLocalDay();
   const date = useHeld(localDay.date, down);
-  const { day, domain, finished, news, leave, sessionId, load, places, top } = useDay(date, {
+  const {
+    day,
+    words,
+    change,
+    unsent,
+    domain,
+    finished,
+    news,
+    leave,
+    sessionId,
+    load,
+    places,
+    top,
+  } = useDay(date, {
     ...localDay,
     minutesLeft: date === localDay.date ? localDay.minutesLeft : 0,
   });
-  const words = wordsOf(day, t);
   // A part that loads late can change what Play and the seabed offer, so a touch holds that too.
   const { play: offer, left, right } = places;
   const held = useHeld({ offer, left, right }, down, JSON.stringify([offer, left, right]));
@@ -297,15 +388,13 @@ function Today({ bottomInset }: { bottomInset: number }) {
   const xp = progress?.xp.today ?? 0;
   const [closed, setClosed] = useMidnight(date, !finished);
   useSaidLoad(day, words);
-  const saidBack = useRef<string>(undefined);
-  const headingRef = useLandingOnFocus(news !== undefined || day.state === 'part', () => {
-    if (!news || saidBack.current === news) return;
-    saidBack.current = news;
-    // The countdown isn't news, nor is what comes next.
-    const line = words.said ?? (words.lineLabel === undefined ? words.line : undefined);
-    const praise = line ? `${line}. ` : '';
-    announceNext(`${words.headline}. ${praise}${t('today.goal.said', { done: xp })}`);
-  });
+  // The countdown isn't news, nor is what comes next.
+  const line = words.said ?? (words.lineLabel === undefined ? words.line : undefined);
+  const praise = line ? `${line}. ` : '';
+  const landing = news
+    ? { key: news, text: `${words.headline}. ${praise}${t('today.goal.said', { done: xp })}` }
+    : undefined;
+  const headingRef = useSaidNews(landing, change, !!landing || day.state === 'part');
 
   // The paper of the day's first question colours the page; until it is known, Science's.
   const colors = theme.today[domainOf(domain).category];
@@ -365,6 +454,8 @@ function Today({ bottomInset }: { bottomInset: number }) {
     <Headline
       words={words}
       ink={ink}
+      sky={sky}
+      unsent={unsent}
       // A challenge's comparison is Compete until FE-17 shows it.
       onPress={'challenge' in day && day.challenge ? open('/compete') : openEight}
       headingRef={headingRef}
@@ -540,6 +631,13 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.md,
   },
+  tryNow: { minHeight: 48, justifyContent: 'center', borderRadius: theme.radius.md },
+  tryNowFace: {
+    paddingVertical: theme.space.sm,
+    paddingHorizontal: theme.space.lg,
+    ...theme.cutPaper.band,
+  },
+  dimmed: { opacity: 0.6 },
   figures: { fontVariant: ['tabular-nums'] },
   goalPlace: { position: 'absolute', right: theme.space.sm },
   goal: {

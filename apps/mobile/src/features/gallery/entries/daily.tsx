@@ -9,6 +9,24 @@ export const resultSummaryEntry: GalleryEntry = {
   'Global Daily, cheering': () => (
     <ResultSummary kind="Global Daily" marks={marks} elapsedMs={100_400} streak={13} />
   ),
+  'Global Daily, with its rank': () => (
+    <ResultSummary
+      kind="Global Daily"
+      marks={marks}
+      elapsedMs={100_400}
+      streak={13}
+      percentile={72}
+    />
+  ),
+  'Global Daily, rank on its way': () => (
+    <ResultSummary
+      kind="Global Daily"
+      marks={marks}
+      elapsedMs={100_400}
+      streak={13}
+      percentile="held"
+    />
+  ),
   'Global Daily, calm, streak not known': () => (
     <ResultSummary kind="Global Daily" marks={[false, true, false, false]} elapsedMs={58_000} />
   ),

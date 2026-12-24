@@ -340,6 +340,29 @@ describe('sending the outbox (OFF-03)', () => {
     expect(server.arrivals).toHaveLength(2);
   });
 
+  it('Try now keeps to a running Retry-After, busy until the send goes (RES-05)', async () => {
+    const unavailable = refuse('service_unavailable', 503);
+    answerCompletions(first, 1, unavailable, unavailable, refuse('rate_limited', 429, 30), credit);
+    finish(first, '2026-12-20');
+    await flush();
+    // It forgets the outbox's own backoff.
+    await act(() => sendModule.retryNow());
+    await act(() => sendModule.retryNow());
+    expect(server.arrivals).toHaveLength(3);
+    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'failed', sending: false });
+
+    await act(() => sendModule.retryNow());
+    await act(() => sendModule.retryNow());
+    expect(server.arrivals).toHaveLength(3);
+    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'failed', sending: true });
+    await act(() => jest.advanceTimersByTimeAsync(29_999));
+    expect(server.arrivals).toHaveLength(3);
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(server.arrivals).toHaveLength(4);
+    expect(new Set(server.arrivals.map(({ key }) => key)).size).toBe(1);
+    expect(await stateOf(first, '2026-12-20')).toMatchObject({ sync: 'synced', sending: false });
+  });
+
   it('stops for good on a refusal a repeat cannot change, and reports its code only', async () => {
     answerCompletions(first, 1, refuse('not_found', 404));
     finish(first, '2026-12-20');

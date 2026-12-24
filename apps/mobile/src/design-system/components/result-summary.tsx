@@ -20,11 +20,14 @@ function Row({
   label,
   value,
   spoken,
+  roomFor,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
   spoken: string;
+  /** Another value this row can have: the row is as high as the taller one needs, so it never moves. */
+  roomFor?: string;
 }) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
@@ -40,10 +43,37 @@ function Row({
         <Text variant="footnote" color={theme.colors.textSecondary}>
           {label}
         </Text>
-        <Text variant="headline" style={styles.figures}>
-          {value}
-        </Text>
+        <View style={styles.values}>
+          <Text variant="headline" style={[styles.figures, styles.value]}>
+            {value}
+          </Text>
+          {/* The label above is all a screen reader hears. The largest text reserves nothing. */}
+          {roomFor && !largeText && (
+            <Text variant="headline" style={[styles.figures, styles.value, styles.room]}>
+              {roomFor}
+            </Text>
+          )}
+        </View>
       </View>
+    </View>
+  );
+}
+
+function RankRow({ percentile }: { percentile: number | 'held' }) {
+  const { t } = useTranslation();
+  const { theme } = useUnistyles();
+  const held = t('results.rankHeld');
+  const rank = (share: number) => t('results.rankValue', { share: share / 100 });
+  const value = percentile === 'held' ? held : rank(percentile);
+  return (
+    <View style={styles.divided}>
+      <Row
+        icon={<Icon name="trophy" color={theme.colors.textPrimary} size={22} />}
+        label={t('results.rank')}
+        value={value}
+        spoken={value}
+        roomFor={percentile === 'held' ? rank(100) : held}
+      />
     </View>
   );
 }
@@ -67,10 +97,24 @@ export interface ResultSummaryProps {
   elapsedMs?: number;
   /** In days, once known. */
   streak?: number;
+  /** The share of players beaten, or its place while the result is on its way (DLY-06, RES-05). */
+  percentile?: number | 'held';
+  /** Where the result stands with the server, under the rows. */
+  status?: ReactNode;
+  /** The screen reader lands on the score again each time this changes. */
+  landAgain?: number;
 }
 
 /** The score, the marks and the rows of a finished quiz (RES-01). The screen reader lands on the score. */
-export function ResultSummary({ kind, marks, elapsedMs, streak }: ResultSummaryProps) {
+export function ResultSummary({
+  kind,
+  marks,
+  elapsedMs,
+  streak,
+  percentile,
+  status,
+  landAgain,
+}: ResultSummaryProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const largeText = useLargeText();
@@ -92,7 +136,7 @@ export function ResultSummary({ kind, marks, elapsedMs, streak }: ResultSummaryP
         {largeText && mascot}
         <View style={styles.heroWords}>
           <View
-            ref={useLanding(heading)}
+            ref={useLanding(heading, landAgain)}
             accessible
             accessibilityRole="header"
             accessibilityLabel={heading}
@@ -121,7 +165,9 @@ export function ResultSummary({ kind, marks, elapsedMs, streak }: ResultSummaryP
           />
         )}
         {streak !== undefined && <StreakRow count={streak} />}
+        {percentile !== undefined && <RankRow percentile={percentile} />}
       </View>
+      {status}
     </View>
   );
 }
@@ -156,4 +202,8 @@ const styles = StyleSheet.create((theme) => ({
   },
   rowIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   rowWords: { flex: 1 },
+  // Side by side, with the second one off the edge, so the row is as high as the taller one.
+  values: { flexDirection: 'row', overflow: 'hidden' },
+  value: { width: '100%', flexShrink: 0 },
+  room: { opacity: 0 },
 }));

@@ -24,9 +24,10 @@ import { api, setScenario } from '../../lib/api';
 import { goalStore, progressStore, queryClient } from '../../lib/api/query-client';
 import { storage } from '../../lib/storage';
 import { keepSession, keepSet } from '../sync/kept';
-import { keepRecord, type NewRecord } from '../sync/outbox';
+import { keepRecord, type NewRecord, settle } from '../sync/outbox';
 import { progressQuery } from '../sync/progress';
 import { saveProgress } from '../session/session-progress';
+import { enqueue } from '../sync';
 import { showToast } from '../shell';
 import { setFontScale } from '../../set-font-scale';
 
@@ -90,10 +91,13 @@ const keep = (
     xp: 24,
   });
 
-/** Today, or `url`, at a local time, with that date's daily finished in an earlier visit. */
-async function openAt(time: Date, finished = true, url = '/') {
+/**
+ * Today, or `url`, at a local time, with that date's daily finished in an earlier visit: not sent
+ * yet, or `synced`.
+ */
+async function openAt(time: Date, finished: boolean | 'synced' = true, url = '/') {
   const date = time.toLocaleDateString('sv');
-  if (finished)
+  if (finished) {
     keep({
       sessionId: `session-${date}`,
       date,
@@ -102,6 +106,9 @@ async function openAt(time: Date, finished = true, url = '/') {
       marks: [true, false, true],
       elapsedMs: 41_000,
     });
+    // An answer this version can't read, so it brings no rank and no progress.
+    if (finished === 'synced') settle(`session-${date}`, { result: {} as never }, 'key');
+  }
   await renderRouter(
     {
       _layout: { unstable_settings, default: () => <RootLayout /> },
@@ -142,6 +149,7 @@ beforeEach(() => {
   setScenario('newPlayer');
 });
 afterEach(async () => {
+  onlineManager.setOnline(true);
   jest.restoreAllMocks();
   mockZone = undefined;
   showToast(undefined);
@@ -168,6 +176,7 @@ describe('Today after the eight (DLY-04)', () => {
         marks: [true, false, true],
         elapsedMs: 41_000,
       });
+      settle('session-2026-12-18', { result: {} as never }, 'key');
     });
     expect(screen.getByText('2 of 3')).toBeTruthy();
     await appState('background');
@@ -177,7 +186,7 @@ describe('Today after the eight (DLY-04)', () => {
   });
 
   it('opens on the countdown after a fresh start, read as one item', async () => {
-    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), 'synced');
     expect(screen.queryByText('2 of 3')).toBeNull();
     expect(screen.getByText('Next eight in 7 hr, 42 min')).toBeTruthy();
     expect(screen.getByLabelText('Next eight in 7 hours, 42 minutes')).toBeTruthy();
@@ -185,7 +194,7 @@ describe('Today after the eight (DLY-04)', () => {
   });
 
   it('counts down each minute, says less than a minute, then offers the new day at midnight', async () => {
-    await openAt(new Date(2026, 11, 18, 23, 58, 30));
+    await openAt(new Date(2026, 11, 18, 23, 58, 30), 'synced');
     expect(screen.getByText('Next eight in 1 min')).toBeTruthy();
     await wait(30_000);
     expect(screen.getByText('Next eight in less than 1 min')).toBeTruthy();
@@ -209,7 +218,7 @@ describe('Today after the eight (DLY-04)', () => {
   });
 
   it('keeps the words under a press held across midnight, then changes it (DLY-04)', async () => {
-    await openAt(new Date(2026, 11, 18, 23, 59, 30));
+    await openAt(new Date(2026, 11, 18, 23, 59, 30), 'synced');
     const seeResult = screen.getByRole('button', { name: '2 of 3 today. See your answers' });
     await fireEvent(seeResult, 'touchStart', fingers([1], [1]));
     await wait(60_000);
@@ -242,7 +251,7 @@ describe('Today after the eight (DLY-04)', () => {
 
   it('offline, shows the countdown, and leaves out the streak it cannot load', async () => {
     setScenario('offline');
-    await openAt(new Date(2026, 11, 18, 16, 17, 30));
+    await openAt(new Date(2026, 11, 18, 16, 17, 30), 'synced');
     expect(screen.getByText('Next eight in 7 hr, 42 min')).toBeTruthy();
     expect(screen.queryByLabelText(/^Streak/)).toBeNull();
   });
@@ -302,6 +311,105 @@ describe('Today after the eight (DLY-04)', () => {
     await wait(20);
     expect(screen.getByRole('button', { name: /^Play (today’s|your first) eight$/ })).toBeTruthy();
     expect(announced).not.toHaveBeenCalled();
+  });
+});
+
+describe('a result on its way (RES-05, OFF-03, OFF-06)', () => {
+  const line = {
+    offline: 'Saved on this phone. Your rank comes when you’re online',
+    failed: 'Your result hasn’t synced yet',
+    rank: 'Better than 71% of players today',
+  };
+  const tryNow = 'Try now, send your result again';
+  const queued = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  /** What was said, the way back's own words included. */
+  const said = () => queued.mock.calls.map(([message]) => message);
+  /** Today's eight finished now, as this player: the outbox sends it. */
+  const finishEight = () =>
+    act(() => {
+      enqueue({
+        sessionId: 'session-2026-12-18',
+        source: 'global_daily',
+        date: '2026-12-18',
+        creditedDate: '2026-12-18',
+        completion: completionFixture,
+        domain: 'geography',
+        marks: [true, false, true],
+        elapsedMs: 41_000,
+        xp: 24,
+      });
+    });
+
+  it('is saved while offline, then has its rank, each said once', async () => {
+    setScenario('regular');
+    await openAt(morning, false);
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    await finishEight();
+    await wait(300);
+    expect(screen.getByText(line.offline)).toBeTruthy();
+    expect(said()).toEqual([`2 of 3. ${line.offline}. 24 XP today.`]);
+    // Later that day, still offline.
+    await appState('background');
+    await appState('active');
+    expect(screen.getByText(line.offline)).toBeTruthy();
+
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+    await wait(50);
+    expect(screen.getByText(line.rank)).toBeTruthy();
+    expect(button('2 of 3 today. See your answers')).toBeTruthy();
+    expect(said().slice(1)).toEqual([line.rank]);
+    await appState('background');
+    await appState('active');
+    expect(screen.queryByText(line.rank)).toBeNull();
+    expect(said()).toHaveLength(2);
+  });
+
+  it('offers Try now after three failed sends, which keeps to Retry-After', async () => {
+    setScenario('resultNotSent');
+    await openAt(morning, false);
+    jest.spyOn(Math, 'random').mockReturnValue(1);
+    const calls = jest.spyOn(api, 'call');
+    const sends = () => calls.mock.calls.filter(([to]) => to === endpoints.completeSession).length;
+    await finishEight();
+    await wait(4000 + 6000 + 1500);
+    expect(sends()).toBe(3);
+    expect(screen.getByText(line.failed)).toBeTruthy();
+    expect(said().at(-1)).toBe(line.failed);
+
+    // The server answers with a Retry-After of 20 s.
+    await fireEvent.press(button(tryNow));
+    expect(button(tryNow)).toBeBusy();
+    await wait(1500);
+    expect(sends()).toBe(4);
+    expect(button(tryNow)).not.toBeBusy();
+    await fireEvent.press(button(tryNow));
+    expect(button(tryNow)).toBeBusy();
+    await wait(19_000);
+    expect(sends()).toBe(4);
+    await wait(1000);
+    expect(sends()).toBe(5);
+    await wait(1500);
+    expect(screen.getByText(line.rank)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: tryNow })).toBeNull();
+    expect(said().filter((words) => words === line.failed)).toHaveLength(1);
+    expect(said().filter((words) => words === line.rank)).toHaveLength(1);
+  });
+
+  it('says nothing again after a restart (OFF-03)', async () => {
+    setScenario('regular');
+    await openAt(morning, false);
+    await finishEight();
+    await wait(300);
+    await screen.unmount();
+    queued.mockClear();
+    await openAt(morning, false);
+    await wait(300);
+    expect(screen.getByText(/^Next eight in/)).toBeTruthy();
+    expect(said()).toEqual([]);
   });
 });
 

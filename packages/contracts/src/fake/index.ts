@@ -85,6 +85,8 @@ export const scenarios = [
   'challengeWon',
   'challengeLost',
   'challengeDrawn',
+  /** A regular player whose result the server takes at the fifth try only. */
+  'resultNotSent',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -131,6 +133,10 @@ export type FakeAnswer =
 
 /** Past the 3 s and 6 s stages of a slow screen, inside the client's 10 s limit. */
 const slowMs = 7000;
+/** Long enough to see that a result is being sent. */
+const sendingMs = 1500;
+/** `resultNotSent`'s fourth answer: long enough to press Try now while it runs. */
+const retryAfterSeconds = 20;
 
 function refuse(code: ErrorCode): FakeAnswer {
   const body = problemFixtures[code];
@@ -185,6 +191,7 @@ const regularPlayed = {
 };
 const fakePlayers: Partial<Record<Scenario, { progress: Progress; today: Today }>> = {
   regular,
+  resultNotSent: regular,
   challenges: regular,
   daily5Played: regularPlayed,
   goalMet: regularPlayed,
@@ -383,6 +390,12 @@ export function createFakeServer({
       return refuse('idempotency_key_reused');
     }
     held.arrivals.push({ key, bodyHash, launchId });
+    if (scenario === 'resultNotSent' && held.arrivals.length < 5) {
+      ledger.set(sessionId, JSON.stringify(held));
+      if (held.arrivals.length < 4) return refuse('internal_error');
+      const body = { ...problemFixtures.service_unavailable, retryAfterSeconds };
+      return { status: body.status, body, retryAfterSeconds };
+    }
     held.result ??= resultOf(sessionId, completion);
     ledger.set(sessionId, JSON.stringify(held));
     return { status: endpoints.completeSession.success.status, body: held.result };
@@ -543,7 +556,9 @@ export function createFakeServer({
       if (scenario === 'serverErrors') return refuse('internal_error');
       if (scenario === 'rateLimited') return refuse('rate_limited');
       const given = answer(endpoint, request);
-      return scenario === 'slowNetwork' ? { ...given, delayMs: slowMs } : given;
+      if (scenario === 'slowNetwork') return { ...given, delayMs: slowMs };
+      const isSend = endpoint.id === endpoints.completeSession.id;
+      return isSend && scenario === 'resultNotSent' ? { ...given, delayMs: sendingMs } : given;
     },
   };
 }

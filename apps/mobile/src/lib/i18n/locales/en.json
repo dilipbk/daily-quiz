@@ -70,11 +70,14 @@
       "dayDone": "Day done",
       "challengeWon": "Back from a won challenge",
       "challengeLost": "Back from a lost challenge",
-      "challengeDrawn": "Back from a drawn challenge"
+      "challengeDrawn": "Back from a drawn challenge",
+      "resultNotSent": "Result not sent"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
     "noPlayer": "No player yet",
+    "goOffline": "Go offline",
+    "goOnline": "Go online",
     "sync": "Sync",
     "keptDates": "Kept dailies: {dates}",
     "noKept": "No daily kept",
@@ -183,6 +186,13 @@
       "scoreToday": "{correct, number} of {total, number} today",
       "seeAnswers": "{headline}. See your answers",
       "better": "Better than {share, number, percent} of players today",
+      "sync": {
+        "offline": "Saved on this phone. Your rank comes when you’re online",
+        "waiting": "Your rank shows when this result syncs",
+        "failed": "Your result hasn’t synced yet",
+        "tryNow": "Try now",
+        "tryNowLabel": "Try now, send your result again"
+      },
       "next": "Next eight in {duration}",
       "lastMinute": {
         "shown": "Next eight in less than 1 min",
@@ -409,6 +419,12 @@
     "time": "Time",
     "streak": "Streak",
     "streakValue": "{count, plural, one {# day} other {# days}}",
+    "rank": "Your rank today",
+    "rankValue": "Better than {share, number, percent} of players today",
+    "rankHeld": "Your rank shows when this result syncs.",
+    "saved": "Saved on this device. Syncs when you’re back online.",
+    "notSynced": "Couldn’t sync yet. We’ll keep trying.",
+    "tryNow": "Try now",
     "backToToday": "Back to Today"
   },
   "duration": {

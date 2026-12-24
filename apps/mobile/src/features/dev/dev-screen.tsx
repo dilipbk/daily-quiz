@@ -1,5 +1,6 @@
 import { endpoints } from '@repo/contracts';
 import { themeNames } from '@repo/design-tokens';
+import { onlineManager } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useMMKVString } from 'react-native-mmkv';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { api, fakeArrivals, scenarios, setScenario } from '../../lib/api';
+import { useOnline } from '../../lib/api/online';
 import {
   cacheStore,
   clearPlayerData,
@@ -152,6 +154,7 @@ export function DevScreen() {
   const [language, setLanguage] = useMMKVString('language', storage);
   const [timer, setTimer] = useMMKVString(timerSettingKey, storage);
   const finished = useFinished();
+  const online = useOnline();
   const [overridesJson, setOverridesJson] = useMMKVString('flagOverrides', storage);
   const [scenario] = useMMKVString('scenario', storage);
   const [playerId] = useMMKVString('playerId', cacheStore);
@@ -281,6 +284,13 @@ export function DevScreen() {
                 }
               />
               <Action label={t('dev.clearCache')} onPress={clearQueries} />
+              {/* A simulator has no airplane mode. */}
+              <Action
+                label={t(online ? 'dev.goOffline' : 'dev.goOnline')}
+                onPress={() => {
+                  onlineManager.setOnline(!online);
+                }}
+              />
             </View>
           </View>
           <OutboxSync />
