@@ -110,7 +110,8 @@ function StreakWords({
               colors={colors}
               color={sky}
             />
-            <Text variant="caption" color={sky}>
+            {/* One line: on some screens Android measures it too narrow and drops its last word. */}
+            <Text variant="caption" color={sky} numberOfLines={1}>
               {t(`today.streak.${tag}Tag`)}
             </Text>
           </View>

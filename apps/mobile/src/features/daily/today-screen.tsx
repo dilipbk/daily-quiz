@@ -462,8 +462,8 @@ function Today({ bottomInset }: { bottomInset: number }) {
         top={height - playBottom - playShown - (large ? 56 : pictureFoot)}
       />
       {play && (
-        // Its box starts above the seabed's objects: a screen reader goes from the top, and Play
-        // is read before them.
+        // Its box starts above the seabed's objects and further left: a screen reader sorts by
+        // place, and Play is read before them.
         <View
           collapsable={false}
           pointerEvents="box-none"
@@ -568,8 +568,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   play: {
     position: 'absolute',
+    left: 0,
+    right: 0,
     justifyContent: 'flex-end',
-    left: theme.space.gutterPhone,
-    right: theme.space.gutterPhone,
+    paddingHorizontal: theme.space.gutterPhone,
   },
 }));
