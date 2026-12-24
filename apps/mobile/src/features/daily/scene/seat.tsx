@@ -1,11 +1,11 @@
-import { primitiveColor, themes, type TodayColors } from '@repo/design-tokens';
+import { primitiveColor, type TodayColors } from '@repo/design-tokens';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { Circle, G, Text as SvgText } from 'react-native-svg';
 
 import { Tappable, Text } from '../../../design-system/components';
 import { useLargeText } from '../../../design-system/use-large-text';
-import { Drawing } from './picture';
+import { drawnWords, Drawing } from './picture';
 
 export interface SeatProps {
   art: 'bottle' | 'challenge' | 'daily5' | 'eight' | 'quiz' | 'score';
@@ -23,11 +23,6 @@ export interface SeatProps {
 
 const ink = primitiveColor('neutral.950');
 // In their drawings' units: these words grow with the drawing.
-const font = {
-  textAnchor: 'middle',
-  fontFamily: themes.light.type.title1.fontFamily,
-  fill: ink,
-} as const;
 const scoreSize = 25;
 const initialSize = 18;
 
@@ -35,7 +30,7 @@ const initialSize = 18;
 function Score({ text, marks }: NonNullable<SeatProps['score']>) {
   return (
     <G transform="rotate(-8)">
-      <SvgText transform="translate(0 -1)" fontSize={scoreSize} {...font}>
+      <SvgText transform="translate(0 -1)" fontSize={scoreSize} {...drawnWords}>
         {text}
       </SvgText>
       {marks.map((right, index) => (
@@ -69,7 +64,7 @@ export function Seat({ art, label, detail, spoken, onPress, colors, initial, sco
       <View style={{ width: size, height: size }}>
         <Drawing art={`seabed-${art}`} width={size} height={size} colors={colors} room={8}>
           {initial !== undefined && (
-            <SvgText transform="rotate(16) translate(0 19)" fontSize={initialSize} {...font}>
+            <SvgText transform="rotate(16) translate(0 19)" fontSize={initialSize} {...drawnWords}>
               {initial}
             </SvgText>
           )}
@@ -122,7 +117,12 @@ const styles = StyleSheet.create((theme) => ({
     // A name may be a little wider than the object's place.
     overflow: 'visible',
   },
-  large: { width: '100%', minHeight: 96, alignItems: 'flex-start' },
+  large: {
+    width: '100%',
+    minHeight: 96,
+    alignItems: 'flex-start',
+    paddingHorizontal: theme.space.sm,
+  },
   mark: { position: 'absolute', right: -3, bottom: -3 },
   words: { marginHorizontal: -theme.space.xs, maxWidth: 132 },
   centred: { textAlign: 'center' },

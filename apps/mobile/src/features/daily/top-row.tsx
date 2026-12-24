@@ -36,6 +36,7 @@ function StreakWords({
   const large = useLargeText();
   const small = useChromeSize(24);
   const flame = large ? 44 : small;
+  const tagIcon = useChromeSize(14);
   const week = useDaysOfWeek(date);
   const lit = streak.lastCreditedDate === date;
   const frozen = !lit && streak.status === 'frozen';
@@ -92,24 +93,30 @@ function StreakWords({
           ))}
         </View>
       )}
-      <Text variant="headline" color={ink} style={[styles.figures, styles.words]}>
-        {words}
-      </Text>
+      {/* The chevron stays beside the last words when the row wraps at the largest text. */}
+      <View style={styles.beside}>
+        <Text variant="headline" color={ink} style={[styles.figures, styles.words]}>
+          {words}
+        </Text>
+        {!tag && <Chevron color={ink} />}
+      </View>
       {tag && (
-        <View style={[styles.tag, { backgroundColor: ink }]}>
-          <Drawing
-            art={tag === 'frozen' ? 'sky-freeze' : 'sky-risk'}
-            width={14}
-            height={14}
-            colors={colors}
-            color={sky}
-          />
-          <Text variant="caption" color={sky}>
-            {t(`today.streak.${tag}Tag`)}
-          </Text>
+        <View style={styles.beside}>
+          <View style={[styles.tag, { backgroundColor: ink }]}>
+            <Drawing
+              art={tag === 'frozen' ? 'sky-freeze' : 'sky-risk'}
+              width={tagIcon}
+              height={tagIcon}
+              colors={colors}
+              color={sky}
+            />
+            <Text variant="caption" color={sky}>
+              {t(`today.streak.${tag}Tag`)}
+            </Text>
+          </View>
+          <Chevron color={ink} />
         </View>
       )}
-      <Chevron color={ink} />
     </Tappable>
   );
 }
@@ -184,11 +191,13 @@ const styles = StyleSheet.create((theme) => ({
     minHeight: 48,
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
     gap: theme.space.sm,
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.md,
   },
+  beside: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   week: { flexDirection: 'row', gap: theme.space.xs },
   dayDot: { width: 8, height: 8, borderRadius: theme.radius.pill, borderWidth: 2 },
   tag: {

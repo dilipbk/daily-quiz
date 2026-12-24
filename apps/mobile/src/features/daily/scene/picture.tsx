@@ -31,7 +31,14 @@ const seabedBox: Box = [0, 540, 390, 304];
 
 /** The number on the next question's mark, in the picture's units: it grows with the picture. */
 const markSize = 16;
-const markFont = themes.light.type.title1.fontFamily;
+const extraBold = 800;
+/** Words that are part of a drawing. Without the weight iOS draws the family's regular one. */
+export const drawnWords = {
+  textAnchor: 'middle',
+  fontFamily: themes.light.type.title1.fontFamily,
+  fontWeight: extraBold,
+  fill: primitiveColor('neutral.950'),
+} as const;
 
 /** The crests repeat every 65 units; this many to the left, the waves go on past a wide page. */
 const moreWaves = -5 * 65;
@@ -208,13 +215,7 @@ function OctoParts({
             <G transform={at(middle.x, middle.y, size)}>
               <Paths art={`mark-${mark}`} colors={colors} />
               {mark === 'next' && (
-                <SvgText
-                  transform="translate(0 5.5)"
-                  textAnchor="middle"
-                  fontFamily={markFont}
-                  fontSize={markSize}
-                  fill={primitiveColor('neutral.950')}
-                >
+                <SvgText transform="translate(0 5.5)" fontSize={markSize} {...drawnWords}>
                   {index + 1}
                 </SvgText>
               )}

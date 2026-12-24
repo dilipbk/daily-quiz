@@ -212,12 +212,15 @@ const oneChallenge: Partial<Record<Scenario, Challenge>> = {
   },
   challengeLost: {
     ...over,
+    // Each its own, as Today tells by it which result was seen.
+    code: 'LOST01',
     state: 'lost',
     mine: { points: 590, correctCount: 5 },
     theirs: { points: 640, correctCount: 6 },
   },
   challengeDrawn: {
     ...over,
+    code: 'DRAW01',
     state: 'draw',
     mine: { points: 640, correctCount: 6 },
     theirs: { points: 640, correctCount: 6 },

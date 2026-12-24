@@ -462,17 +462,28 @@ function Today({ bottomInset }: { bottomInset: number }) {
         top={height - playBottom - playShown - (large ? 56 : pictureFoot)}
       />
       {play && (
+        // Its box starts above the seabed's objects: a screen reader goes from the top, and Play
+        // is read before them.
         <View
-          style={[styles.play, { bottom: playBottom }]}
-          onLayout={({ nativeEvent }) => {
-            setPlayShown(nativeEvent.layout.height);
-          }}
+          collapsable={false}
+          pointerEvents="box-none"
+          style={[styles.play, { bottom: playBottom, minHeight: large ? 0 : seatsHeight + 1 }]}
         >
-          <PlayButton {...play} colors={colors} />
+          <View
+            onLayout={({ nativeEvent }) => {
+              setPlayShown(nativeEvent.layout.height);
+            }}
+          >
+            <PlayButton {...play} colors={colors} />
+          </View>
         </View>
       )}
       {!large && (
-        <View style={[styles.seats, { bottom: playBottom + seatsFoot }]} pointerEvents="box-none">
+        <View
+          collapsable={false}
+          style={[styles.seats, { bottom: playBottom + seatsFoot }]}
+          pointerEvents="box-none"
+        >
           {seat(held.left) ?? <View />}
           {seat(held.right)}
         </View>
@@ -557,6 +568,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   play: {
     position: 'absolute',
+    justifyContent: 'flex-end',
     left: theme.space.gutterPhone,
     right: theme.space.gutterPhone,
   },
