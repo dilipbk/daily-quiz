@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <!-- Main, canvas 1797962159-60ac: a shell: an unfinished quiz -->
+  <path d="M0 26C-22 26-34 8-32-10C-30-27-16-36 0-36C16-36 30-27 32-10C34 8 22 26 0 26Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M-11 22H11L15 36Q15 39 12 39H-12Q-15 39-15 36Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M10-46H26V-22L18-28L10-22Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M-11 22H11L15 36Q15 39 12 39H-12Q-15 39-15 36Z" fill="#9648D6"/>
+  <path d="M0 26C-22 26-34 8-32-10C-30-27-16-36 0-36C16-36 30-27 32-10C34 8 22 26 0 26Z" fill="#DDC8FF"/>
+  <path d="M0 24V-28M-6 23L-17-24M6 23L17-24M-11 20L-28-8M11 20L28-8" fill="none" stroke="#9648D6" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M10-46H26V-22L18-28L10-22Z" fill="#FF751F"/>
+</svg>

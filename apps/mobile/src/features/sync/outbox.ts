@@ -30,6 +30,8 @@ const envelopeSchema = z.object({
 });
 
 const shownSchema = z.object({
+  /** Missing from records kept before the Daily 5 was sent: only Global Dailies were kept then. */
+  source: z.enum(['global_daily', 'daily_5']).default('global_daily'),
   date: localDateSchema,
   /** The device's date at the finish: the day the streak counts (STK-03). */
   creditedDate: localDateSchema,
@@ -44,12 +46,12 @@ const shownSchema = z.object({
 
 type Envelope = z.infer<typeof envelopeSchema>;
 type Shown = z.infer<typeof shownSchema>;
-export type NewRecord = Omit<Envelope, 'result' | 'refusal'> & Shown;
+export type NewRecord = Omit<Envelope, 'result' | 'refusal'> & z.input<typeof shownSchema>;
 
 /** Waiting to be sent; sent and answered; refused for good; or failed 3 times in this launch. */
 export type SyncState = 'waiting' | 'failed' | 'refused' | 'synced';
 
-/** A finished Global Daily, as Today, the header and the result draw it. */
+/** A finished Global Daily or Daily 5, as Today, the header and the result draw it. */
 export type FinishedDaily = Shown & {
   readonly sessionId: string;
   readonly sync: SyncState;
@@ -65,13 +67,19 @@ const failuresShown = 3;
 const failures = new Map<string, number>();
 const sending = new Set<string>();
 const reported = new Set<string>();
+/** The session whose answer changed the streak the player saw, until a screen has told it (STK-02). */
+let correction: string | undefined;
 const listeners = new Set<() => void>();
 let version = 0;
 const changed = () => {
   version += 1;
   for (const listener of listeners) listener();
 };
-outboxStore.addOnValueChangedListener(changed);
+outboxStore.addOnValueChangedListener(() => {
+  // An empty outbox is another player's: a correction keeps its record.
+  if (outboxStore.getAllKeys().length === 0) correction = undefined;
+  changed();
+});
 
 function parse(key: string): (Envelope & { shown?: Shown }) | undefined {
   const text = outboxStore.getString(key);
@@ -101,6 +109,8 @@ export function keepRecord(record: NewRecord): boolean {
   outboxStore.set(record.sessionId, JSON.stringify(record));
   // A session cleared and played again starts with no failures.
   failures.delete(record.sessionId);
+  // At once: on a device the store's own listener is told only after this code has gone on.
+  changed();
   return true;
 }
 
@@ -123,12 +133,14 @@ export function settle(
   const json = JSON.parse(outboxStore.getString(sessionId) ?? '{}') as object;
   outboxStore.set(sessionId, JSON.stringify({ ...json, ...answer }));
   failures.delete(sessionId);
+  changed();
   return true;
 }
 
 /** Drops each answered record whose date is over everywhere. A waiting one stays for ever. */
 export function pruneOutbox(now = Date.now()) {
   for (const record of readRecords()) {
+    if (record.sessionId === correction) continue;
     const date = record.shown?.date;
     // Without a date to show, an answered record is no use to keep.
     if (isSettled(record) && (!date || !isDailyOpen(parseLocalDate(date), now))) {
@@ -151,6 +163,13 @@ export function noteSending(sessionId: string, now: boolean) {
   changed();
 }
 
+/** Keeps a correction of the streak to tell, or none once it is told. */
+export function noteCorrection(sessionId: string | undefined) {
+  if (correction === sessionId) return;
+  correction = sessionId;
+  changed();
+}
+
 function stateOf(record: Envelope): SyncState {
   if (record.result !== undefined) return 'synced';
   if (record.refusal !== undefined) return 'refused';
@@ -158,7 +177,8 @@ function stateOf(record: Envelope): SyncState {
 }
 
 let snapshot: { version: number; finished: readonly FinishedDaily[] } | undefined;
-function finished(): readonly FinishedDaily[] {
+/** Every finished daily the outbox holds, with its sync state (RES-05). */
+export function finishedDailies(): readonly FinishedDaily[] {
   if (snapshot?.version !== version) {
     snapshot = {
       version,
@@ -185,5 +205,11 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Every finished daily the outbox holds, with its sync state (RES-05). */
-export const useFinished = () => useSyncExternalStore(subscribe, finished, finished);
+/** `finishedDailies`, kept up to date. */
+export const useFinished = () => useSyncExternalStore(subscribe, finishedDailies, finishedDailies);
+
+/** The session whose answer corrected the streak, until a screen has told it. */
+export const useCorrection = () => {
+  const read = () => correction;
+  return useSyncExternalStore(subscribe, read, read);
+};

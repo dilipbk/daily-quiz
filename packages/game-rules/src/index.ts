@@ -16,9 +16,13 @@ export { dailyExpiresAt, isDailyOpen } from './daily-window.ts';
 export { DEFAULT_GAME_RULES, type GameRules, type PlayMode, type SessionSource } from './rules.ts';
 export {
   deriveStreak,
+  earnsFirstFreeze,
+  freezeCoveredYesterday,
   isQualifyingSession,
+  milestoneReachedOn,
   nextMilestone,
   optimisticStreak,
+  showsAtRisk,
   streakFromCompletions,
   type Completion,
   type MilestoneHit,
@@ -26,6 +30,7 @@ export {
   type StreakStatus,
 } from './streak.ts';
 export { cappedPendingXp, optimisticXp, sessionXp, type PendingXp } from './xp.ts';
+export { playerTypeOf, type PlayerType, type PlayHistory } from './player-type.ts';
 export { optimisticProgress } from './optimistic-progress.ts';
 export {
   levelForXp,

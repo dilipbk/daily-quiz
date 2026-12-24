@@ -4,6 +4,7 @@
 // packages/design-tokens after G1. Run: node build-tokens.mjs
 /* global process */
 import fs from 'node:fs';
+import { over, resolve } from './colour.mjs';
 import { buildPrimitives, LSTAR } from './ramps.mjs';
 
 const THEMES = ['light', 'dark', 'hcLight', 'hcDark'];
@@ -136,6 +137,62 @@ const NEUTRALS = {
 // A fill in the state band (step 500 or below L* 50) takes the ink that reads on it.
 const onFill = (theme, step) => (LSTAR[step] >= 60 ? STEP[theme].onLight : STEP[theme].onDark);
 
+// Today's scene (ADR 0137, decision 11): ten colours for each subject, that of the first question.
+// The sea is the subject's own fill; in dark it is one of four quieter hues. The rest follows.
+const TODAY = {
+  //              light: sky, play, octo                               dark: sea, play, octo
+  science: [['sunflower.300', 'sunflower.300', 'rose.500'], ['cobalt', 'sunflower.300', 'rose.500']],
+  math: [['cyan.300', 'cyan.300', 'sunflower.300'], ['indigo', 'cyan.300', 'sunflower.300']],
+  technology: [['rose.200', 'indigo.800', 'indigo.700'], ['indigo', 'cyan.400', 'cyan.400']],
+  food: [['cyan.200', 'magenta.800', 'magenta.700'], ['magenta', 'tangerine.400', 'tangerine.400']],
+  history: [['sunflower.200', 'sunflower.300', 'teal.400'], ['teal', 'sunflower.300', 'terracotta.400']],
+  geography: [['rose.300', 'rose.300', 'tangerine.400'], ['teal', 'rose.300', 'tangerine.400']],
+  arts: [['tangerine.300', 'tangerine.300', 'cyan.400'], ['magenta', 'tangerine.300', 'cyan.400']],
+  words: [['sunflower.200', 'cobalt.800', 'cobalt.700'], ['cobalt', 'violet.400', 'violet.400']],
+  nature: [['cyan.200', 'magenta.800', 'magenta.600'], ['magenta', 'moss.400', 'moss.400']],
+  sports: [['cobalt.300', 'indigo.800', 'indigo.700'], ['indigo', 'sunflower.300', 'sunflower.300']],
+  entertainment: [['violet.200', 'indigo.800', 'indigo.800'], ['indigo', 'rose.400', 'rose.400']],
+};
+// The step a part takes, from the step of the sea (wave, seabed), the sky (sun) or Play (lip).
+const SUN = { 200: 50, 300: 100 };
+const LIP = { 300: 600, 400: 600, 800: 950 };
+const WAVE = {
+  light: { 300: 200, 400: 300, 500: 400, 800: 600 },
+  dark: { 800: 700 },
+  hcLight: { 300: 200, 400: 300, 500: 400, 900: 700 },
+  hcDark: { 300: 200, 700: 500 },
+};
+const SEABED = {
+  light: { 300: 400, 400: 500, 500: 400, 800: 900 },
+  dark: { 800: 900 },
+  hcLight: { 300: 200, 400: 300, 500: 400, 900: 950 },
+  hcDark: { 300: 200, 700: 800 },
+};
+const HC_SKY = { hcLight: [n(0), n(100)], hcDark: [n(1100), n(1000)] };
+const split = (colour) => colour.split('.');
+const todayColours = (theme, id, fill, onFill) => {
+  const [light, dark] = TODAY[id];
+  const [skyHue, skyStep] = theme === 'dark' ? [dark[0], 950] : split(light[0]);
+  const [, play, octo] = theme === 'dark' ? dark : light;
+  const [playHue, playStep] = split(play);
+  const [seaHue, seaStep] = theme === 'dark' ? [dark[0], 800] : split(fill.slice(1, -1));
+  const [sky, sun] = HC_SKY[theme] ?? [ref(skyHue, skyStep), ref(skyHue, SUN[skyStep] ?? 900)];
+  // A dark Play would be lost on a high-contrast sea, so there it is the darkest neutral.
+  const inkPlay = theme.startsWith('hc') && playStep === '800';
+  return {
+    sky,
+    sun,
+    sea: ref(seaHue, seaStep),
+    wave: ref(seaHue, WAVE[theme][seaStep]),
+    seabed: ref(seaHue, SEABED[theme][seaStep]),
+    onSea: theme === 'dark' ? n(0) : onFill,
+    play: inkPlay ? n(1100) : ref(playHue, playStep),
+    playLip: inkPlay ? n(700) : ref(playHue, LIP[playStep]),
+    onPlay: playStep === '800' ? n(0) : n(950),
+    octo: `{${octo}}`,
+  };
+};
+
 const semantic = {};
 for (const theme of THEMES) {
   const s = STEP[theme];
@@ -177,7 +234,48 @@ for (const theme of THEMES) {
     if (CODE[c.hue]) t[CODE[c.hue]] = ref(c.hue, s.ink);
     t[`category.${id}.tint`] = ref(c.hue, s.tint);
   }
+  for (const id of Object.keys(CATEGORY)) {
+    const colours = todayColours(theme, id, t[`category.${id}.fill`], t[`category.${id}.onFill`]);
+    for (const [part, value] of Object.entries(colours)) t[`today.${id}.${part}`] = value;
+  }
   semantic[theme] = t;
+}
+
+// Octo's shading for each colour Octo can be: its own ramp, an eye colour that stands off it, and
+// six mixes that match no primitive, worked out here so the app needs no colour maths.
+const primitive = buildPrimitives();
+const OCTO_STEPS = {
+  300: { shade: 500, light: 100, deep: 700 },
+  400: { shade: 600, light: 200, deep: 800 },
+  500: { shade: 600, light: 300, deep: 800 },
+  600: { shade: 800, light: 300, deep: 950 },
+  700: { shade: 900, light: 400, deep: 950 },
+  800: { shade: 950, light: 400, deep: 950 },
+};
+const IRIS = {
+  rose: 'cobalt', cobalt: 'tangerine', tangerine: 'indigo', sunflower: 'indigo', cyan: 'magenta',
+  indigo: 'teal', magenta: 'teal', violet: 'teal',
+  terracotta: 'teal', moss: 'magenta', teal: 'terracotta',
+};
+const octo = {};
+for (const colour of new Set(Object.values(TODAY).flatMap(([light, dark]) => [light[2], dark[2]]))) {
+  const [hue, step] = split(colour);
+  const { shade, light, deep } = OCTO_STEPS[step];
+  const hex = (s) => resolve({ primitive }, ref(hue, s));
+  const back = over(hex(shade), 0.72, hex(step));
+  octo[colour] = {
+    shade: ref(hue, shade),
+    light: ref(hue, light),
+    deep: ref(hue, deep),
+    iris: ref(IRIS[hue], 700),
+    irisLight: ref(IRIS[hue], 400),
+    mid: over(hex(shade), 0.42, hex(step)),
+    under: over(hex(light), 0.8, hex(step)),
+    dot: over(hex(shade), 0.8, hex(step)),
+    back,
+    backShade: over(hex(deep), 0.3, back),
+    backUnder: over(hex(light), 0.4, back),
+  };
 }
 
 // Component tokens point at semantic tokens. A value may differ per theme
@@ -266,7 +364,7 @@ const component = {
 // every theme. kind: "text" (4.5:1, 7:1 in high contrast) or "ui" (3:1, 4.5:1 in high contrast).
 const grounds = ['bg', 'surface', 'surface.raised', 'surface.sunken'];
 const pairs = [];
-const pair = (fg, bg, kind = 'text') => pairs.push({ fg, bg, kind });
+const pair = (fg, bg, kind = 'text', glass) => pairs.push({ fg, bg, kind, ...(glass && { glass }) });
 for (const g of grounds) {
   pair('text.primary', g);
   pair('text.secondary', g);
@@ -292,6 +390,15 @@ for (const id of Object.keys(CATEGORY)) {
   for (const g of ['bg', 'surface', 'surface.raised']) pair(`category.${id}.ink`, g);
   pair('border.strong', `category.${id}.tint`, 'ui');
 }
+// Today: words on the sky, on the sea and on Play, and Play against the seabed it stands on.
+for (const id of Object.keys(CATEGORY)) {
+  for (const g of ['sky', 'sun']) pair('text.primary', `today.${id}.${g}`);
+  for (const g of ['sea', 'seabed']) pair(`today.${id}.onSea`, `today.${id}.${g}`);
+  pair(`today.${id}.onPlay`, `today.${id}.play`);
+  pair(`today.${id}.play`, `today.${id}.seabed`, 'ui');
+  // Android's tab labels over Today, on the see-through bar and on its selected tab.
+  for (const part of ['bar', 'selected']) pair(`today.${id}.onSea`, `today.${id}.seabed`, 'text', part);
+}
 // Every fill a track can hold, against the track. The XP fill is a bright paper, so its ink edge
 // is the mark that is held to the line.
 for (const f of ['timer.running', 'timer.warning', 'timer.paused', 'goalring.progress', 'progress.fill', 'xpbar.edge']) pair(f, 'track', 'ui');
@@ -309,8 +416,12 @@ const tokens = {
     themes: THEMES,
     lightnessSchedule: LSTAR,
   },
-  primitive: buildPrimitives(),
+  primitive,
   semantic,
+  octo,
+  // How much white Android's tab bar lays over Today's seabed, and its selected tab over the bar.
+  // High contrast lays none (ADR 0137 decision 7).
+  glass: { darkSea: { bar: 0.16, selected: 0.2 }, brightSea: { bar: 0.45, selected: 0.55 } },
   component,
   category: CATEGORY,
   pairs,
@@ -386,6 +497,8 @@ const tokens = {
     slow: { ms: 400, use: 'XP bar fill, progress' },
     celebrate: { ms: 1000, range: '800 to 1200', use: 'Confetti, level up, milestones' },
     spin: { ms: 1000, easing: 'linear', use: 'One turn of a loading spinner, repeated while loading. Reduce Motion: no turn; the mark stands still and its opacity goes from 1 to 0.6 and back once per 1000 ms' },
+    idle: { ms: 4000, use: "One breath and sway of Octo's idle, repeated while Today waits. Reduce Motion: Octo is still" },
+    stagger: { ms: 60, use: 'Between two things that arrive one after the other. Reduce Motion: all fade in together' },
     snappy: { damping: 20, stiffness: 300, use: 'Buttons, selection' },
     gentle: { damping: 18, stiffness: 150, use: 'Cards, sheets content' },
     bouncy: { damping: 10, stiffness: 180, use: 'Rewards, badges' },

@@ -167,7 +167,7 @@ So a category fill and a state differ in lightness before they differ in hue, wh
 
 A status colour has four parts. The bare name (`success`) is the step for text and icons on the ground. `.fill` is the field, `.onFill` the ink on that field, `.tint` the pale wash. `streak` is an icon colour only.
 
-**Today's scene (ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. The `Colours` board of the canvas "Octoday home, from zero" lists them for all 11 subjects and four themes, and is the source until `tokens.json` has them. A bright sea is one whose category fill takes dark ink. `tokens.json` gets them in the ticket that builds Today.
+**Today's scene (ADR 0137).** Ten tokens for one picture. The subject of the day's first question picks their values, and each value is a primitive. `tokens.json` has them for all 11 subjects and four themes, as `today.<domain>.<part>`; they come from the `Colours` board of the canvas "Octoday home, from zero". A bright sea is one whose category fill takes dark ink. Octo's shading is worked out from `today.octo` in the same file, under `octo`: five steps of existing ramps and six mixes.
 
 | Token | Where the value comes from | Why it is needed |
 |---|---|---|
@@ -182,7 +182,7 @@ A status colour has four parts. The bare name (`success`) is the step for text a
 | `today.onPlay` | `neutral.950`; `neutral.0` on step 800 and on `neutral.1100` | Play's label |
 | `today.octo` | A hue far from the sea's, on a step from 300 to 800 | Octo stays the first thing seen, in every subject |
 
-Values of the scene that are on no scale: the floating bar is white at 16% (selected tab 20%), and at 45% (55%) on a bright sea; in high contrast the selected tab is 10% on a dark sea. A seabed object is 64 points, 88 at the largest text. A pressed object shrinks to 94%.
+Values of the scene that are on no scale: the floating bar is white at 16% (selected tab 20%), and at 45% (55%) on a bright sea; in high contrast neither has a fill, and `today.onSea` draws the bar's outline and the ring round the selected tab (ADR 0137, amended 2026-12-23). A seabed object is 64 points, 88 at the largest text. A pressed object shrinks to 94%.
 
 ### 2.4 Category tokens
 

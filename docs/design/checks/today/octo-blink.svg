@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">
+  <!-- Main, canvas 1797962159-60ac. Over any open-eyed face, for 130 ms -->
+  <path d="M129 302C128 262 188 262 187 302C185 340 131 340 129 302Z" fill="var(--today-octo, #FF6A9E)"/>
+  <path d="M134 308Q158 318 182 308" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M203 302C202 262 262 262 261 302C259 340 205 340 203 302Z" fill="var(--today-octo, #FF6A9E)"/>
+  <path d="M208 308Q232 318 256 308" fill="none" stroke="var(--today-octoDeep, #87003D)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

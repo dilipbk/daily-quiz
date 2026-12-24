@@ -37,6 +37,7 @@ import {
   sessionEvaluationSchema,
   sessionSchema,
 } from './areas/sessions.ts';
+import { getToday, todaySchema } from './areas/today.ts';
 import type { Endpoint } from './endpoint.ts';
 import { problemSchema } from './errors.ts';
 import { imageAssetSchema, renderingsSchema } from './published.ts';
@@ -73,6 +74,7 @@ export const endpoints = {
   createSession,
   completeSession,
   getProgress,
+  getToday,
   listChallenges,
 } as const;
 
@@ -106,6 +108,7 @@ export const sharedSchemas: Readonly<Record<string, z.ZodType>> = {
   Player: playerSchema,
   Quiz: quizSchema,
   Progress: progressSchema,
+  Today: todaySchema,
   SessionEvaluation: sessionEvaluationSchema,
   Session: sessionSchema,
   Profile: profileSchema,

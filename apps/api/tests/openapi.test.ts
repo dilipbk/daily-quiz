@@ -70,7 +70,7 @@ describe('GET /openapi.json (ADR 0023, 0085)', () => {
     const registry = endpointList.map(
       (endpoint) => `${endpoint.method} ${openApiPath(endpoint.path)}`,
     );
-    expect(registry).toHaveLength(19);
+    expect(registry).toHaveLength(20);
     expect(operations.sort()).toEqual(registry.sort());
   });
 

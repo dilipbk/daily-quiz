@@ -153,6 +153,94 @@ ok    7.24  text  category.entertainment.ink #AD0052 on bg #FFFFFF
 ok    6.42  text  category.entertainment.ink #AD0052 on surface #F3F1EC
 ok    7.24  text  category.entertainment.ink #AD0052 on surface.raised #FFFFFF
 ok    3.58  ui    border.strong #7C7B88 on category.entertainment.tint #FFE8EF
+ok   11.86  text  text.primary #17161C on today.science.sky #F7CE3B
+ok   15.48  text  text.primary #17161C on today.science.sun #F9EEC7
+ok   10.07  text  today.science.onSea #FFFFFF on today.science.sea #003B99
+ok   13.58  text  today.science.onSea #FFFFFF on today.science.seabed #002872
+ok   11.86  text  today.science.onPlay #17161C on today.science.play #F7CE3B
+ok    8.95  ui    today.science.play #F7CE3B on today.science.seabed #002872
+ok    8.62  text  today.science.onSea #FFFFFF on today.science.seabed (bar) #294A89
+ok    5.09  text  today.science.onSea #FFFFFF on today.science.seabed (selected) #546EA1
+ok   11.81  text  text.primary #17161C on today.math.sky #5FE2FE
+ok   15.44  text  text.primary #17161C on today.math.sun #D0F4FC
+ok   10.04  text  today.math.onSea #FFFFFF on today.math.sea #5D00B0
+ok   13.56  text  today.math.onSea #FFFFFF on today.math.seabed #420081
+ok   11.81  text  today.math.onPlay #17161C on today.math.play #5FE2FE
+ok    8.91  ui    today.math.play #5FE2FE on today.math.seabed #420081
+ok    9.34  text  today.math.onSea #FFFFFF on today.math.seabed (bar) #602995
+ok    5.58  text  today.math.onSea #FFFFFF on today.math.seabed (selected) #8054AA
+ok   13.76  text  text.primary #17161C on today.technology.sky #FFD7E2
+ok   16.73  text  text.primary #17161C on today.technology.sun #FFF4F7
+ok    8.59  text  today.technology.onSea #17161C on today.technology.sea #00C4E5
+ok    6.71  text  today.technology.onSea #17161C on today.technology.seabed #00ADCB
+ok   10.04  text  today.technology.onPlay #FFFFFF on today.technology.play #5D00B0
+ok    3.75  ui    today.technology.play #5D00B0 on today.technology.seabed #00ADCB
+ok   10.31  text  today.technology.onSea #17161C on today.technology.seabed (bar) #73D2E2
+ok   14.05  text  today.technology.onSea #17161C on today.technology.seabed (selected) #C0EBF2
+ok   13.74  text  text.primary #17161C on today.food.sky #A7ECFC
+ok   16.70  text  text.primary #17161C on today.food.sun #E7FAFE
+ok    8.57  text  today.food.onSea #17161C on today.food.sea #FF9B40
+ok    6.67  text  today.food.onSea #17161C on today.food.seabed #F08000
+ok   10.02  text  today.food.onPlay #FFFFFF on today.food.play #81005E
+ok    3.72  ui    today.food.play #81005E on today.food.seabed #F08000
+ok   10.40  text  today.food.onSea #17161C on today.food.seabed (bar) #F7B973
+ok   14.15  text  today.food.onSea #17161C on today.food.seabed (selected) #FBE0C0
+ok   13.75  text  text.primary #17161C on today.history.sky #F7E096
+ok   16.63  text  text.primary #17161C on today.history.sun #FCF6E2
+ok   10.00  text  today.history.onSea #FFFFFF on today.history.sea #643628
+ok   13.55  text  today.history.onSea #FFFFFF on today.history.seabed #492419
+ok   11.86  text  today.history.onPlay #17161C on today.history.play #F7CE3B
+ok    8.94  ui    today.history.play #F7CE3B on today.history.seabed #492419
+ok    8.28  text  today.history.onSea #FFFFFF on today.history.seabed (bar) #66473E
+ok    4.85  text  today.history.onSea #FFFFFF on today.history.seabed (selected) #856C65
+ok   11.83  text  text.primary #17161C on today.geography.sky #FFC1D3
+ok   15.45  text  text.primary #17161C on today.geography.sun #FFE8EF
+ok   10.01  text  today.geography.onSea #FFFFFF on today.geography.sea #004B47
+ok   13.50  text  today.geography.onSea #FFFFFF on today.geography.seabed #003532
+ok   11.83  text  today.geography.onPlay #17161C on today.geography.play #FFC1D3
+ok    8.89  ui    today.geography.play #FFC1D3 on today.geography.seabed #003532
+ok    8.34  text  today.geography.onSea #FFFFFF on today.geography.seabed (bar) #295553
+ok    4.92  text  today.geography.onSea #FFFFFF on today.geography.seabed (selected) #547775
+ok   11.86  text  text.primary #17161C on today.arts.sky #FFC795
+ok   15.41  text  text.primary #17161C on today.arts.sun #FFEAD7
+ok   10.02  text  today.arts.onSea #FFFFFF on today.arts.sea #81005E
+ok   13.58  text  today.arts.onSea #FFFFFF on today.arts.seabed #5D0043
+ok   11.86  text  today.arts.onPlay #17161C on today.arts.play #FFC795
+ok    8.96  ui    today.arts.play #FFC795 on today.arts.seabed #5D0043
+ok    9.23  text  today.arts.onSea #FFFFFF on today.arts.seabed (bar) #772961
+ok    5.52  text  today.arts.onSea #FFFFFF on today.arts.seabed (selected) #925481
+ok   13.75  text  text.primary #17161C on today.words.sky #F7E096
+ok   16.63  text  text.primary #17161C on today.words.sun #FCF6E2
+ok    6.70  text  today.words.onSea #17161C on today.words.sea #BE82FF
+ok    8.61  text  today.words.onSea #17161C on today.words.seabed #CAA1FF
+ok   10.07  text  today.words.onPlay #FFFFFF on today.words.play #003B99
+ok    4.82  ui    today.words.play #003B99 on today.words.seabed #CAA1FF
+ok   12.18  text  today.words.onSea #17161C on today.words.seabed (bar) #E2CBFF
+ok   15.21  text  today.words.onSea #17161C on today.words.seabed (selected) #F2E8FF
+ok   13.74  text  text.primary #17161C on today.nature.sky #A7ECFC
+ok   16.70  text  text.primary #17161C on today.nature.sun #E7FAFE
+ok    8.62  text  today.nature.onSea #17161C on today.nature.sea #B0BB51
+ok    6.69  text  today.nature.onSea #17161C on today.nature.seabed #9AA53B
+ok   10.02  text  today.nature.onPlay #FFFFFF on today.nature.play #81005E
+ok    3.73  ui    today.nature.play #81005E on today.nature.seabed #9AA53B
+ok   10.86  text  today.nature.onSea #17161C on today.nature.seabed (bar) #C7CE93
+ok   14.48  text  today.nature.onSea #17161C on today.nature.seabed (selected) #E6E9CE
+ok   11.80  text  text.primary #17161C on today.sports.sky #B3D4FF
+ok   15.43  text  text.primary #17161C on today.sports.sun #E2EFFF
+ok   11.86  text  today.sports.onSea #17161C on today.sports.sea #F7CE3B
+ok    8.59  text  today.sports.onSea #17161C on today.sports.seabed #DAAE00
+ok   10.04  text  today.sports.onPlay #FFFFFF on today.sports.play #5D00B0
+ok    4.80  ui    today.sports.play #5D00B0 on today.sports.seabed #DAAE00
+ok   11.99  text  today.sports.onSea #17161C on today.sports.seabed (bar) #EBD273
+ok   15.04  text  today.sports.onSea #17161C on today.sports.seabed (selected) #F6EBC0
+ok   13.71  text  text.primary #17161C on today.entertainment.sky #E8DBFF
+ok   16.69  text  text.primary #17161C on today.entertainment.sun #F8F5FF
+ok    6.68  text  today.entertainment.onSea #17161C on today.entertainment.sea #FF6A9E
+ok    8.59  text  today.entertainment.onSea #17161C on today.entertainment.seabed #FF92B5
+ok   10.04  text  today.entertainment.onPlay #FFFFFF on today.entertainment.play #5D00B0
+ok    4.79  ui    today.entertainment.play #5D00B0 on today.entertainment.seabed #FF92B5
+ok   12.01  text  today.entertainment.onSea #17161C on today.entertainment.seabed (bar) #FFC3D6
+ok   15.05  text  today.entertainment.onSea #17161C on today.entertainment.seabed (selected) #FFE4ED
 ok   12.39  ui    timer.running #17161C on track #D9D6CF
 ok    5.00  ui    timer.warning #7E4B00 on track #D9D6CF
 ok    4.79  ui    timer.paused #5A5866 on track #D9D6CF
@@ -170,7 +258,7 @@ ok    4.16  ui    button.secondary.border #7C7B88 on surface.raised #FFFFFF
 ok    5.57  text  answer.disabled.text #5A5866 on answer.disabled.bg #E9E6DF
 ok   17.98  text  answer.locked.text #FFFFFF on answer.locked.bg #17161C
 ok    5.57  text  button.disabled.text #5A5866 on button.disabled.bg #E9E6DF
-   tightest in light: error.onFill on error.fill at 4.98:1
+   tightest in light: today.history.onSea on today.history.seabed (selected) at 4.85:1
 == dark: text 4.5:1, interface 3:1
 ok   16.65  text  text.primary #F3F1EC on bg #121116
 ok    7.88  text  text.secondary #A9A6B5 on bg #121116
@@ -326,6 +414,94 @@ ok   12.37  text  category.entertainment.ink #FFC1D3 on bg #121116
 ok   10.87  text  category.entertainment.ink #FFC1D3 on surface #1F1E26
 ok    9.44  text  category.entertainment.ink #FFC1D3 on surface.raised #2A2933
 ok    4.03  ui    border.strong #7C7B88 on category.entertainment.tint #430019
+ok   14.85  text  text.primary #F3F1EC on today.science.sky #001852
+ok   12.03  text  text.primary #F3F1EC on today.science.sun #002872
+ok   10.07  text  today.science.onSea #FFFFFF on today.science.sea #003B99
+ok   13.58  text  today.science.onSea #FFFFFF on today.science.seabed #002872
+ok   11.86  text  today.science.onPlay #17161C on today.science.play #F7CE3B
+ok    8.95  ui    today.science.play #F7CE3B on today.science.seabed #002872
+ok    8.62  text  today.science.onSea #FFFFFF on today.science.seabed (bar) #294A89
+ok    5.09  text  today.science.onSea #FFFFFF on today.science.seabed (selected) #546EA1
+ok   14.87  text  text.primary #F3F1EC on today.math.sky #2C0059
+ok   12.01  text  text.primary #F3F1EC on today.math.sun #420081
+ok   10.04  text  today.math.onSea #FFFFFF on today.math.sea #5D00B0
+ok   13.56  text  today.math.onSea #FFFFFF on today.math.seabed #420081
+ok   11.81  text  today.math.onPlay #17161C on today.math.play #5FE2FE
+ok    8.91  ui    today.math.play #5FE2FE on today.math.seabed #420081
+ok    9.34  text  today.math.onSea #FFFFFF on today.math.seabed (bar) #602995
+ok    5.58  text  today.math.onSea #FFFFFF on today.math.seabed (selected) #8054AA
+ok   14.87  text  text.primary #F3F1EC on today.technology.sky #2C0059
+ok   12.01  text  text.primary #F3F1EC on today.technology.sun #420081
+ok   10.04  text  today.technology.onSea #FFFFFF on today.technology.sea #5D00B0
+ok   13.56  text  today.technology.onSea #FFFFFF on today.technology.seabed #420081
+ok    8.59  text  today.technology.onPlay #17161C on today.technology.play #00C4E5
+ok    6.47  ui    today.technology.play #00C4E5 on today.technology.seabed #420081
+ok    9.34  text  today.technology.onSea #FFFFFF on today.technology.seabed (bar) #602995
+ok    5.58  text  today.technology.onSea #FFFFFF on today.technology.seabed (selected) #8054AA
+ok   14.81  text  text.primary #F3F1EC on today.food.sky #40002D
+ok   12.03  text  text.primary #F3F1EC on today.food.sun #5D0043
+ok   10.02  text  today.food.onSea #FFFFFF on today.food.sea #81005E
+ok   13.58  text  today.food.onSea #FFFFFF on today.food.seabed #5D0043
+ok    8.57  text  today.food.onPlay #17161C on today.food.play #FF9B40
+ok    6.48  ui    today.food.play #FF9B40 on today.food.seabed #5D0043
+ok    9.23  text  today.food.onSea #FFFFFF on today.food.seabed (bar) #772961
+ok    5.52  text  today.food.onSea #FFFFFF on today.food.seabed (selected) #925481
+ok   14.87  text  text.primary #F3F1EC on today.history.sky #002221
+ok   11.96  text  text.primary #F3F1EC on today.history.sun #003532
+ok   10.01  text  today.history.onSea #FFFFFF on today.history.sea #004B47
+ok   13.50  text  today.history.onSea #FFFFFF on today.history.seabed #003532
+ok   11.86  text  today.history.onPlay #17161C on today.history.play #F7CE3B
+ok    8.90  ui    today.history.play #F7CE3B on today.history.seabed #003532
+ok    8.34  text  today.history.onSea #FFFFFF on today.history.seabed (bar) #295553
+ok    4.92  text  today.history.onSea #FFFFFF on today.history.seabed (selected) #547775
+ok   14.87  text  text.primary #F3F1EC on today.geography.sky #002221
+ok   11.96  text  text.primary #F3F1EC on today.geography.sun #003532
+ok   10.01  text  today.geography.onSea #FFFFFF on today.geography.sea #004B47
+ok   13.50  text  today.geography.onSea #FFFFFF on today.geography.seabed #003532
+ok   11.83  text  today.geography.onPlay #17161C on today.geography.play #FFC1D3
+ok    8.89  ui    today.geography.play #FFC1D3 on today.geography.seabed #003532
+ok    8.34  text  today.geography.onSea #FFFFFF on today.geography.seabed (bar) #295553
+ok    4.92  text  today.geography.onSea #FFFFFF on today.geography.seabed (selected) #547775
+ok   14.81  text  text.primary #F3F1EC on today.arts.sky #40002D
+ok   12.03  text  text.primary #F3F1EC on today.arts.sun #5D0043
+ok   10.02  text  today.arts.onSea #FFFFFF on today.arts.sea #81005E
+ok   13.58  text  today.arts.onSea #FFFFFF on today.arts.seabed #5D0043
+ok   11.86  text  today.arts.onPlay #17161C on today.arts.play #FFC795
+ok    8.96  ui    today.arts.play #FFC795 on today.arts.seabed #5D0043
+ok    9.23  text  today.arts.onSea #FFFFFF on today.arts.seabed (bar) #772961
+ok    5.52  text  today.arts.onSea #FFFFFF on today.arts.seabed (selected) #925481
+ok   14.85  text  text.primary #F3F1EC on today.words.sky #001852
+ok   12.03  text  text.primary #F3F1EC on today.words.sun #002872
+ok   10.07  text  today.words.onSea #FFFFFF on today.words.sea #003B99
+ok   13.58  text  today.words.onSea #FFFFFF on today.words.seabed #002872
+ok    8.61  text  today.words.onPlay #17161C on today.words.play #CAA1FF
+ok    6.50  ui    today.words.play #CAA1FF on today.words.seabed #002872
+ok    8.62  text  today.words.onSea #FFFFFF on today.words.seabed (bar) #294A89
+ok    5.09  text  today.words.onSea #FFFFFF on today.words.seabed (selected) #546EA1
+ok   14.81  text  text.primary #F3F1EC on today.nature.sky #40002D
+ok   12.03  text  text.primary #F3F1EC on today.nature.sun #5D0043
+ok   10.02  text  today.nature.onSea #FFFFFF on today.nature.sea #81005E
+ok   13.58  text  today.nature.onSea #FFFFFF on today.nature.seabed #5D0043
+ok    8.62  text  today.nature.onPlay #17161C on today.nature.play #B0BB51
+ok    6.51  ui    today.nature.play #B0BB51 on today.nature.seabed #5D0043
+ok    9.23  text  today.nature.onSea #FFFFFF on today.nature.seabed (bar) #772961
+ok    5.52  text  today.nature.onSea #FFFFFF on today.nature.seabed (selected) #925481
+ok   14.87  text  text.primary #F3F1EC on today.sports.sky #2C0059
+ok   12.01  text  text.primary #F3F1EC on today.sports.sun #420081
+ok   10.04  text  today.sports.onSea #FFFFFF on today.sports.sea #5D00B0
+ok   13.56  text  today.sports.onSea #FFFFFF on today.sports.seabed #420081
+ok   11.86  text  today.sports.onPlay #17161C on today.sports.play #F7CE3B
+ok    8.94  ui    today.sports.play #F7CE3B on today.sports.seabed #420081
+ok    9.34  text  today.sports.onSea #FFFFFF on today.sports.seabed (bar) #602995
+ok    5.58  text  today.sports.onSea #FFFFFF on today.sports.seabed (selected) #8054AA
+ok   14.87  text  text.primary #F3F1EC on today.entertainment.sky #2C0059
+ok   12.01  text  text.primary #F3F1EC on today.entertainment.sun #420081
+ok   10.04  text  today.entertainment.onSea #FFFFFF on today.entertainment.sea #5D00B0
+ok   13.56  text  today.entertainment.onSea #FFFFFF on today.entertainment.seabed #420081
+ok    8.59  text  today.entertainment.onPlay #17161C on today.entertainment.play #FF92B5
+ok    6.48  ui    today.entertainment.play #FF92B5 on today.entertainment.seabed #420081
+ok    9.34  text  today.entertainment.onSea #FFFFFF on today.entertainment.seabed (bar) #602995
+ok    5.58  text  today.entertainment.onSea #FFFFFF on today.entertainment.seabed (selected) #8054AA
 ok   10.06  ui    timer.running #F3F1EC on track #3A3944
 ok    5.42  ui    timer.warning #EAA700 on track #3A3944
 ok    4.77  ui    timer.paused #A9A6B5 on track #3A3944
@@ -343,7 +519,7 @@ ok    3.45  ui    button.secondary.border #7C7B88 on surface.raised #2A2933
 ok    8.28  text  answer.disabled.text #A9A6B5 on answer.disabled.bg #0B0A0E
 ok   15.93  text  answer.locked.text #17161C on answer.locked.bg #F3F1EC
 ok    8.28  text  button.disabled.text #A9A6B5 on button.disabled.bg #0B0A0E
-   tightest in dark: category.science.onFill on category.science.fill at 4.97:1
+   tightest in dark: today.history.onSea on today.history.seabed (selected) at 4.92:1
 == hcLight: text 7:1, interface 4.5:1
 ok   21.00  text  text.primary #000000 on bg #FFFFFF
 ok   11.36  text  text.secondary #3A3944 on bg #FFFFFF
@@ -499,6 +675,72 @@ ok   10.01  text  category.entertainment.ink #87003D on bg #FFFFFF
 ok   10.01  text  category.entertainment.ink #87003D on surface #FFFFFF
 ok   10.01  text  category.entertainment.ink #87003D on surface.raised #FFFFFF
 ok   19.54  ui    border.strong #000000 on category.entertainment.tint #FFF4F7
+ok   21.00  text  text.primary #000000 on today.science.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.science.sun #F3F1EC
+ok   13.58  text  today.science.onSea #FFFFFF on today.science.sea #002872
+ok   16.77  text  today.science.onSea #FFFFFF on today.science.seabed #001852
+ok   11.86  text  today.science.onPlay #17161C on today.science.play #F7CE3B
+ok   11.06  ui    today.science.play #F7CE3B on today.science.seabed #001852
+ok   21.00  text  text.primary #000000 on today.math.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.math.sun #F3F1EC
+ok   13.56  text  today.math.onSea #FFFFFF on today.math.sea #420081
+ok   16.78  text  today.math.onSea #FFFFFF on today.math.seabed #2C0059
+ok   11.81  text  today.math.onPlay #17161C on today.math.play #5FE2FE
+ok   11.03  ui    today.math.play #5FE2FE on today.math.seabed #2C0059
+ok   21.00  text  text.primary #000000 on today.technology.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.technology.sun #F3F1EC
+ok   10.03  text  today.technology.onSea #000000 on today.technology.sea #00C4E5
+ok   13.80  text  today.technology.onSea #000000 on today.technology.seabed #5FE2FE
+ok   21.00  text  today.technology.onPlay #FFFFFF on today.technology.play #000000
+ok   13.80  ui    today.technology.play #000000 on today.technology.seabed #5FE2FE
+ok   21.00  text  text.primary #000000 on today.food.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.food.sun #F3F1EC
+ok   10.01  text  today.food.onSea #000000 on today.food.sea #FF9B40
+ok   13.86  text  today.food.onSea #000000 on today.food.seabed #FFC795
+ok   21.00  text  today.food.onPlay #FFFFFF on today.food.play #000000
+ok   13.86  ui    today.food.play #000000 on today.food.seabed #FFC795
+ok   21.00  text  text.primary #000000 on today.history.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.history.sun #F3F1EC
+ok   13.55  text  today.history.onSea #FFFFFF on today.history.sea #492419
+ok   16.80  text  today.history.onSea #FFFFFF on today.history.seabed #2F170F
+ok   11.86  text  today.history.onPlay #17161C on today.history.play #F7CE3B
+ok   11.07  ui    today.history.play #F7CE3B on today.history.seabed #2F170F
+ok   21.00  text  text.primary #000000 on today.geography.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.geography.sun #F3F1EC
+ok   13.50  text  today.geography.onSea #FFFFFF on today.geography.sea #003532
+ok   16.79  text  today.geography.onSea #FFFFFF on today.geography.seabed #002221
+ok   11.83  text  today.geography.onPlay #17161C on today.geography.play #FFC1D3
+ok   11.05  ui    today.geography.play #FFC1D3 on today.geography.seabed #002221
+ok   21.00  text  text.primary #000000 on today.arts.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.arts.sun #F3F1EC
+ok   13.58  text  today.arts.onSea #FFFFFF on today.arts.sea #5D0043
+ok   16.72  text  today.arts.onSea #FFFFFF on today.arts.seabed #40002D
+ok   11.86  text  today.arts.onPlay #17161C on today.arts.play #FFC795
+ok   11.03  ui    today.arts.play #FFC795 on today.arts.seabed #40002D
+ok   21.00  text  text.primary #000000 on today.words.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.words.sun #F3F1EC
+ok    7.83  text  today.words.onSea #000000 on today.words.sea #BE82FF
+ok   10.05  text  today.words.onSea #000000 on today.words.seabed #CAA1FF
+ok   21.00  text  today.words.onPlay #FFFFFF on today.words.play #000000
+ok   10.05  ui    today.words.play #000000 on today.words.seabed #CAA1FF
+ok   21.00  text  text.primary #000000 on today.nature.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.nature.sun #F3F1EC
+ok   10.07  text  today.nature.onSea #000000 on today.nature.sea #B0BB51
+ok   13.85  text  today.nature.onSea #000000 on today.nature.seabed #D0D887
+ok   21.00  text  today.nature.onPlay #FFFFFF on today.nature.play #000000
+ok   13.85  ui    today.nature.play #000000 on today.nature.seabed #D0D887
+ok   21.00  text  text.primary #000000 on today.sports.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.sports.sun #F3F1EC
+ok   13.85  text  today.sports.onSea #000000 on today.sports.sea #F7CE3B
+ok   16.06  text  today.sports.onSea #000000 on today.sports.seabed #F7E096
+ok   21.00  text  today.sports.onPlay #FFFFFF on today.sports.play #000000
+ok   16.06  ui    today.sports.play #000000 on today.sports.seabed #F7E096
+ok   21.00  text  text.primary #000000 on today.entertainment.sky #FFFFFF
+ok   18.60  text  text.primary #000000 on today.entertainment.sun #F3F1EC
+ok    7.81  text  today.entertainment.onSea #000000 on today.entertainment.sea #FF6A9E
+ok   10.03  text  today.entertainment.onSea #000000 on today.entertainment.seabed #FF92B5
+ok   21.00  text  today.entertainment.onPlay #FFFFFF on today.entertainment.play #000000
+ok   10.03  ui    today.entertainment.play #000000 on today.entertainment.seabed #FF92B5
 ok   16.85  ui    timer.running #000000 on track #E9E6DF
 ok    8.07  ui    timer.warning #643700 on track #E9E6DF
 ok    9.11  ui    timer.paused #3A3944 on track #E9E6DF
@@ -672,6 +914,72 @@ ok   16.07  text  category.entertainment.ink #FFD7E2 on bg #000000
 ok   16.07  text  category.entertainment.ink #FFD7E2 on surface #000000
 ok   16.07  text  category.entertainment.ink #FFD7E2 on surface.raised #000000
 ok   16.76  ui    border.strong #FFFFFF on category.entertainment.tint #430019
+ok   21.00  text  text.primary #FFFFFF on today.science.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.science.sun #121116
+ok    7.20  text  today.science.onSea #FFFFFF on today.science.sea #0050C1
+ok   10.07  text  today.science.onSea #FFFFFF on today.science.seabed #003B99
+ok   11.86  text  today.science.onPlay #17161C on today.science.play #F7CE3B
+ok    6.64  ui    today.science.play #F7CE3B on today.science.seabed #003B99
+ok   21.00  text  text.primary #FFFFFF on today.math.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.math.sun #121116
+ok    7.21  text  today.math.onSea #FFFFFF on today.math.sea #7422D3
+ok   10.04  text  today.math.onSea #FFFFFF on today.math.seabed #5D00B0
+ok   11.81  text  today.math.onPlay #17161C on today.math.play #5FE2FE
+ok    6.59  ui    today.math.play #5FE2FE on today.math.seabed #5D00B0
+ok   21.00  text  text.primary #FFFFFF on today.technology.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.technology.sun #121116
+ok   13.80  text  today.technology.onSea #000000 on today.technology.sea #5FE2FE
+ok   16.05  text  today.technology.onSea #000000 on today.technology.seabed #A7ECFC
+ok   21.00  text  today.technology.onPlay #FFFFFF on today.technology.play #000000
+ok   16.05  ui    today.technology.play #000000 on today.technology.seabed #A7ECFC
+ok   21.00  text  text.primary #FFFFFF on today.food.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.food.sun #121116
+ok   13.86  text  today.food.onSea #000000 on today.food.sea #FFC795
+ok   16.09  text  today.food.onSea #000000 on today.food.seabed #FFDBBA
+ok   21.00  text  today.food.onPlay #FFFFFF on today.food.play #000000
+ok   16.09  ui    today.food.play #000000 on today.food.seabed #FFDBBA
+ok   21.00  text  text.primary #FFFFFF on today.history.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.history.sun #121116
+ok    7.21  text  today.history.onSea #FFFFFF on today.history.sea #7B4B3C
+ok   10.00  text  today.history.onSea #FFFFFF on today.history.seabed #643628
+ok   11.86  text  today.history.onPlay #17161C on today.history.play #F7CE3B
+ok    6.59  ui    today.history.play #F7CE3B on today.history.seabed #643628
+ok   21.00  text  text.primary #FFFFFF on today.geography.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.geography.sun #121116
+ok    7.24  text  today.geography.onSea #FFFFFF on today.geography.sea #00625C
+ok   10.01  text  today.geography.onSea #FFFFFF on today.geography.seabed #004B47
+ok   11.83  text  today.geography.onPlay #17161C on today.geography.play #FFC1D3
+ok    6.59  ui    today.geography.play #FFC1D3 on today.geography.seabed #004B47
+ok   21.00  text  text.primary #FFFFFF on today.arts.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.arts.sun #121116
+ok    7.22  text  today.arts.onSea #FFFFFF on today.arts.sea #A6007B
+ok   10.02  text  today.arts.onSea #FFFFFF on today.arts.seabed #81005E
+ok   11.86  text  today.arts.onPlay #17161C on today.arts.play #FFC795
+ok    6.61  ui    today.arts.play #FFC795 on today.arts.seabed #81005E
+ok   21.00  text  text.primary #FFFFFF on today.words.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.words.sun #121116
+ok   13.78  text  today.words.onSea #000000 on today.words.sea #DDC8FF
+ok   16.01  text  today.words.onSea #000000 on today.words.seabed #E8DBFF
+ok   21.00  text  today.words.onPlay #FFFFFF on today.words.play #000000
+ok   16.01  ui    today.words.play #000000 on today.words.seabed #E8DBFF
+ok   21.00  text  text.primary #FFFFFF on today.nature.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.nature.sun #121116
+ok   13.85  text  today.nature.onSea #000000 on today.nature.sea #D0D887
+ok   16.05  text  today.nature.onSea #000000 on today.nature.seabed #E0E5B6
+ok   21.00  text  today.nature.onPlay #FFFFFF on today.nature.play #000000
+ok   16.05  ui    today.nature.play #000000 on today.nature.seabed #E0E5B6
+ok   21.00  text  text.primary #FFFFFF on today.sports.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.sports.sun #121116
+ok   13.85  text  today.sports.onSea #000000 on today.sports.sea #F7CE3B
+ok   16.06  text  today.sports.onSea #000000 on today.sports.seabed #F7E096
+ok   21.00  text  today.sports.onPlay #FFFFFF on today.sports.play #000000
+ok   16.06  ui    today.sports.play #000000 on today.sports.seabed #F7E096
+ok   21.00  text  text.primary #FFFFFF on today.entertainment.sky #000000
+ok   18.79  text  text.primary #FFFFFF on today.entertainment.sun #121116
+ok   13.82  text  today.entertainment.onSea #000000 on today.entertainment.sea #FFC1D3
+ok   16.07  text  today.entertainment.onSea #000000 on today.entertainment.seabed #FFD7E2
+ok   21.00  text  today.entertainment.onPlay #FFFFFF on today.entertainment.play #000000
+ok   16.07  ui    today.entertainment.play #000000 on today.entertainment.seabed #FFD7E2
 ok   16.51  ui    timer.running #FFFFFF on track #1F1E26
 ok   10.88  ui    timer.warning #FFCA57 on track #1F1E26
 ok   13.25  ui    timer.paused #E9E6DF on track #1F1E26
@@ -713,4 +1021,4 @@ ok    dark  words         #DDC8FF  bg 12.33  surface 10.83  category.words.tint 
 ok    dark  nature        #D0D887  bg 12.40  surface 10.89  category.nature.tint 11.10
 ok    dark  sports        #F7CE3B  bg 12.39  surface 10.89  category.sports.tint 11.07
 ok    dark  entertainment #FFC1D3  bg 12.37  surface 10.87  category.entertainment.tint 11.03
-684 pairs checked, 0 failure(s)
+992 pairs checked, 0 failure(s)

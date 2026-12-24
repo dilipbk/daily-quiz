@@ -9,12 +9,20 @@ import type { BottomTabNavigationProp } from 'expo-router/js-tabs';
 import { Stack } from 'expo-router/stack';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useEffect } from 'react';
-import { BackHandler, Platform, Text } from 'react-native';
+import {
+  BackHandler,
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type ViewStyle,
+} from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { storage } from '../../lib/storage';
 import { competeBadgeQuery } from './compete-badge';
 import { StackHeader } from './navigation';
+import { PlaceholderScreen } from './placeholder-screen';
 
 jest.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -73,7 +81,7 @@ const routes = {
   '(tabs)/(compete)/_layout': CompeteLayout,
   '(tabs)/(compete)/compete': () => null,
   '(tabs)/(profile)/_layout': Slot,
-  '(tabs)/(profile)/profile': () => null,
+  '(tabs)/(profile)/profile': () => <PlaceholderScreen />,
 };
 
 async function launch(flags = '{"explore":false}') {
@@ -125,6 +133,36 @@ describe("Android's tab bar (DS-13 §4, ADR 0134)", () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     await act(on('keyboardDidHide'));
     expect(screen.getAllByRole('tab')).toHaveLength(3);
+  });
+});
+
+describe("Android's floating bar (ADR 0137 decision 7)", () => {
+  /** Lays the bar out at a height, as the device does. */
+  const layOut = (height: number) =>
+    fireEvent(screen.getByTestId('tab-bar'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 412, height } },
+    });
+  const endOfContent = () => {
+    const { contentContainerStyle } = screen.getByTestId('placeholder').props as {
+      contentContainerStyle: StyleProp<ViewStyle>;
+    };
+    return StyleSheet.flatten(contentContainerStyle)?.paddingBottom;
+  };
+
+  it('lies over the screens, and only the bar itself takes touches', async () => {
+    await launch();
+    const place = screen.getByTestId('tab-bar');
+    expect(place).toHaveStyle({ position: 'absolute', bottom: 0 });
+    expect(place.props.pointerEvents).toBe('box-none');
+  });
+
+  it('a screen’s content ends above it, however tall the text makes it', async () => {
+    await launch();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Profile, 3 of 3' }));
+    await layOut(104);
+    expect(endOfContent()).toBe(16 + 104);
+    await layOut(160);
+    expect(endOfContent()).toBe(16 + 160);
   });
 });
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -34 68 68">
+  <!-- Week, canvas 1797962159-60ac -->
+  <path d="M0-15V-23" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-3.6 -24a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-14-16H14Q22-16 22-8V12Q22 20 14 20H-14Q-22 20-22 12V-8Q-22-16-14-16Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-11-9H11Q15-9 15-5V4Q15 8 11 8H-11Q-15 8-15 4V-5Q-15-9-11-9Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-9 -0.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 -0.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-5 14H5" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0-15V-23" fill="none" stroke="#005F76" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-3.6 -24a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z" fill="#F7CE3B"/>
+  <path d="M-14-16H14Q22-16 22-8V12Q22 20 14 20H-14Q-22 20-22 12V-8Q-22-16-14-16Z" fill="#00C4E5"/>
+  <path d="M-11-9H11Q15-9 15-5V4Q15 8 11 8H-11Q-15 8-15 4V-5Q-15-9-11-9Z" fill="#003343"/>
+  <path d="M-9 -0.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z" fill="#A7ECFC"/>
+  <path d="M3 -0.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z" fill="#A7ECFC"/>
+  <path d="M-5 14H5" fill="none" stroke="#005F76" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

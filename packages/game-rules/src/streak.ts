@@ -174,3 +174,85 @@ export function optimisticStreak(
   const { current, lastCreditedDate } = streak;
   return lastCreditedDate !== null && lastCreditedDate >= creditedDate ? current : current + 1;
 }
+
+// ADR 0137 decision 9's limits, both tunable: here until launch data asks for a change without a release.
+const atRiskFromHour = 18;
+const atRiskFromStreak = 2;
+
+/**
+ * Whether Today shows "At risk" (ADR 0137 decision 9): from 6 PM, on a streak of 2 days or longer
+ * with no freeze held, while nothing has credited the day. Narrower than the status `at_risk`,
+ * which is true from midnight.
+ */
+export function showsAtRisk(
+  streak: {
+    current: number;
+    freezesHeld: number;
+    status: StreakStatus;
+    lastCreditedDate: string | null;
+  },
+  now: {
+    /** The server answer's own, not `optimisticProgress`'s, which moves it to the device's date. */
+    asOfDate: string;
+    date: LocalDate;
+    /** The hour on the player's clock, 0 to 23. Not hours since midnight: a day can last 23 or 25. */
+    hour: number;
+  },
+): boolean {
+  const { current, freezesHeld, status, lastCreditedDate } = streak;
+  if (now.hour < atRiskFromHour || current < atRiskFromStreak || freezesHeld > 0) return false;
+  if (lastCreditedDate === null || lastCreditedDate >= now.date) return false;
+  // Alive: yesterday was credited, or a freeze covered it. An old answer can't say the second.
+  return (
+    lastCreditedDate === addDays(now.date, -1) || (status === 'frozen' && now.asOfDate === now.date)
+  );
+}
+
+/**
+ * Whether a freeze covered yesterday (STK-04). Once today counts the status is only `lit`, so then
+ * a streak that goes on over a day not played says it.
+ */
+export function freezeCoveredYesterday(
+  streak: { current: number; status: StreakStatus; lastCreditedDate: string | null },
+  now: {
+    /** The server answer's own, as in `showsAtRisk`. */
+    asOfDate: string;
+    date: LocalDate;
+    playedDates: readonly string[];
+  },
+): boolean {
+  const { current, status, lastCreditedDate } = streak;
+  if (now.asOfDate !== now.date) return false;
+  if (status === 'frozen') return true;
+  const countsToday = status === 'lit' && lastCreditedDate === now.date && current > 1;
+  return countsToday && !now.playedDates.includes(addDays(now.date, -1));
+}
+
+/**
+ * The milestone a streak reached for the first time on `date`, or `null` (STK-06). A later streak
+ * that reaches it again earns no new badge.
+ *
+ * shortcut: a streak that only equals an earlier best also looks new; tell them apart once the API
+ * sends the badges (STK-06).
+ */
+export function milestoneReachedOn(
+  {
+    current,
+    best,
+    lastCreditedDate,
+  }: { current: number; best: number; lastCreditedDate: string | null },
+  date: LocalDate,
+  rules: GameRules = DEFAULT_GAME_RULES,
+): number | null {
+  const isNew = lastCreditedDate === date && best === current;
+  return isNew && rules.streak.milestones.includes(current) ? current : null;
+}
+
+/** Whether the streak's next day earns the player's first streak freeze ever (STK-04). */
+export function earnsFirstFreeze(
+  { current, best }: { current: number; best: number },
+  rules: GameRules = DEFAULT_GAME_RULES,
+): boolean {
+  const first = Math.min(...rules.streak.milestones);
+  return best < first && current + 1 === first;
+}

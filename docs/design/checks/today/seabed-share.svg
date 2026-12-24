@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <!-- Main, canvas 1797962159-60ac: over the score card and its dots -->
+  <path d="M10 27a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z" fill="#FFFFFF"/>
+  <path d="M14 27a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="#17161C"/>
+  <path d="M27 33V21M22 25.5L27 20.5L32 25.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

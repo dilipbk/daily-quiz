@@ -12,6 +12,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { announce } from '../../lib/a11y/announce';
 import { useScreenReader } from '../../lib/a11y/use-screen-reader';
+import { useTabBarHeight } from '../../lib/tab-bar-height';
 import { useLargeText } from '../use-large-text';
 import { Icon, type IconName } from './icon';
 import { Tappable, type TappablePreview } from './tappable';
@@ -57,6 +58,7 @@ export function Toast({
   const { theme } = useUnistyles();
   const reduceMotion = useReducedMotion();
   const large = useLargeText();
+  const barHeight = useTabBarHeight();
   const lifetime = toastLifetime({
     kind,
     hasAction: !!action,
@@ -99,7 +101,7 @@ export function Toast({
         setTouched(false);
       }}
       onAccessibilityEscape={onDismiss}
-      style={[styles.bar, styles[placement]]}
+      style={[styles.bar, placement === 'top' ? styles.top : styles.aboveTabs(barHeight)]}
     >
       <View style={[styles.content, large && styles.wholeRow]}>
         <View
@@ -166,7 +168,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.brand,
     boxShadow: theme.shadow.float,
   },
-  aboveTabs: { bottom: theme.space.sm },
+  aboveTabs: (barHeight: number) => ({ bottom: theme.space.sm + barHeight }),
   top: { top: theme.space.sm },
   content: { flex: 1, flexDirection: 'row', gap: theme.space.md, paddingVertical: theme.space.sm },
   wholeRow: { flexBasis: '100%' },

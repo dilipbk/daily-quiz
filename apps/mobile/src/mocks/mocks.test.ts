@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { endpoints } from '@repo/contracts';
-import { progressQueryFixture as query } from '@repo/contracts/fixtures';
+import { completionFixture, progressQueryFixture as query } from '@repo/contracts/fixtures';
 import * as SecureStore from 'expo-secure-store';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -94,6 +94,33 @@ describe('the fake server in the app (§19.6, ADR 0042)', () => {
       code: 'network_error',
     });
     cache.queryClient.clear();
+  });
+
+  it('ADR 0139: the fake’s days are the device’s, so a player keeps their type on any date', async () => {
+    jest.setSystemTime(new Date('2027-03-01T12:00:00'));
+    const { data } = launch('building');
+    await expect(data.api.call(endpoints.getToday, { query })).resolves.toMatchObject({
+      asOfDate: '2027-03-01',
+      playedDates: ['2027-02-27', '2027-02-28'],
+    });
+  });
+
+  it('STK-03: credits the local date a completion finished on, as of the device’s today', async () => {
+    jest.setSystemTime(new Date('2027-03-02T12:00:00'));
+    const { data } = launch('newPlayer');
+    const result = await data.api.call(
+      endpoints.completeSession,
+      {
+        params: { sessionId: 'session-2027-02-28' },
+        // 28 February in UTC, and past midnight in Kathmandu.
+        body: { ...completionFixture, completedAt: '2027-02-28T18:30:00.000Z' },
+      },
+      { idempotencyKey: 'key-1' },
+    );
+    expect(result).toMatchObject({
+      creditedDate: '2027-03-01',
+      progress: { asOfDate: '2027-03-02', xp: { today: 0 } },
+    });
   });
 
   it('a sign-in that ends after the scenario changed does not name the player', async () => {

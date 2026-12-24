@@ -1,10 +1,11 @@
+import { primitiveColor, type TodayColors } from '@repo/design-tokens';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { fade, press } from '../motion';
+import { useLargeText } from '../use-large-text';
 import { Icon, type IconName } from './icon';
 import type { TappablePreview } from './tappable';
 import { Text } from './text';
@@ -25,20 +26,36 @@ export interface TabBarProps {
   tabs: readonly TabItem[];
   selected: number;
   onSelect: (index: number) => void;
+  /** Today's colours: the bar lets its seabed through (ADR 0137). Without them it is solid. */
+  over?: Pick<TodayColors, 'onSea' | 'tabBar' | 'tabBarSelected'>;
   /** Gallery only: holds one tab in a state. */
   preview?: { index: number; state: TappablePreview };
 }
 
-/** Android's tab bar (DS-13 §4, ADR 0133): a flush shelf, the selected tab a piece of cut ink paper. */
-export function TabBar({ tabs, selected, onSelect, preview }: TabBarProps) {
-  const { bottom } = useSafeAreaInsets();
+/**
+ * Android's tab bar (DS-13 §4, ADR 0137): a floating pill, the selected tab a piece of cut ink
+ * paper. Its caller places it over the screen.
+ */
+export function TabBar({ tabs, selected, onSelect, over, preview }: TabBarProps) {
+  const { colors } = useUnistyles().theme;
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottom }]}>
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.bar,
+        // Not in the stylesheet: Unistyles would put the solid colour back when the theme changes.
+        {
+          backgroundColor: over?.tabBar ?? colors.surfaceRaised,
+          outlineColor: over?.onSea ?? colors.border,
+        },
+      ]}
+    >
       {tabs.map((tab, index) => (
         <Tab
           key={tab.key}
           tab={tab}
           selected={index === selected}
+          over={over}
           onPress={() => {
             onSelect(index);
           }}
@@ -53,14 +70,17 @@ function Tab({
   tab,
   selected,
   onPress,
+  over,
   preview,
 }: {
   tab: TabItem;
   selected: boolean;
   onPress: () => void;
+  over: TabBarProps['over'];
   preview?: TappablePreview;
 }) {
-  const { colors } = useUnistyles().theme;
+  const { colors, highContrast } = useUnistyles().theme;
+  const large = useLargeText();
   const reduceMotion = useReducedMotion();
   const [held, setHeld] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
@@ -85,42 +105,58 @@ function Tab({
       onBlur={() => {
         setHasFocus(false);
       }}
-      style={[styles.tab, focused && styles.focused]}
+      style={[
+        styles.tab,
+        over && (selected || pressed) && { backgroundColor: over.tabBarSelected },
+        focused && styles.focused,
+        focused && { outlineColor: over?.onSea ?? colors.brand },
+      ]}
     >
+      {over && highContrast && (selected || pressed) && (
+        <View style={[styles.ring, { borderColor: over.onSea }]} />
+      )}
       <Animated.View
         style={[
           styles.content,
+          large && highContrast && styles.aboveRing,
           press,
           { transform: [{ scale: pressed && !reduceMotion ? 0.98 : 1 }] },
         ]}
       >
         <View style={styles.shape}>
-          <Animated.View
-            style={[
-              styles.ink,
-              fade,
-              {
-                opacity: selected ? 1 : 0,
-                transform: [{ scale: selected || reduceMotion ? 1 : 0.9 }],
-              },
-            ]}
-          />
-          {pressed && <View style={styles.veil} />}
+          {!over && (
+            <Animated.View
+              style={[
+                styles.ink,
+                fade,
+                {
+                  opacity: selected ? 1 : 0,
+                  transform: [{ scale: selected || reduceMotion ? 1 : 0.9 }],
+                },
+              ]}
+            />
+          )}
+          {pressed && !over && <View style={styles.veil} />}
           <Icon
             name={tab.icon}
             size={24}
             strokeWidth={selected ? 2.2 : 1.9}
             color={
-              selected ? colors.brandContrast : pressed ? colors.textPrimary : colors.textSecondary
+              over?.onSea ??
+              (selected
+                ? colors.brandContrast
+                : pressed
+                  ? colors.textPrimary
+                  : colors.textSecondary)
             }
           />
           {tab.badge && (
-            <View style={styles.badge}>
+            <View style={[styles.badge, over && styles.badgeOver]}>
               <Text
                 variant="caption"
                 weight={700}
                 chrome
-                color={colors.brandContrast}
+                color={over ? primitiveColor('neutral.0') : colors.brandContrast}
                 style={styles.figures}
               >
                 {tab.badge}
@@ -132,7 +168,7 @@ function Tab({
           variant="caption"
           weight={selected ? 700 : 600}
           chrome
-          color={selected ? colors.textPrimary : colors.textSecondary}
+          color={over?.onSea ?? (selected ? colors.textPrimary : colors.textSecondary)}
           style={styles.label}
         >
           {tab.label}
@@ -146,19 +182,17 @@ const styles = StyleSheet.create((theme) => ({
   bar: {
     flexDirection: 'row',
     gap: theme.space.sm,
-    paddingHorizontal: theme.space.sm,
-    backgroundColor: theme.colors.surface,
-    borderTopWidth: theme.highContrast ? 2 : 0,
-    borderTopColor: theme.colors.border,
+    padding: theme.space.xs,
+    borderRadius: theme.radius.pill,
+    boxShadow: theme.shadow.float,
+    outlineWidth: theme.highContrast ? 2 : 0,
+    outlineStyle: 'solid',
   },
-  tab: { flex: 1, minHeight: 64, borderRadius: theme.radius.md },
-  focused: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: theme.colors.brand },
-  content: {
-    alignItems: 'center',
-    gap: theme.space.xs,
-    paddingTop: theme.space.sm,
-    paddingBottom: theme.space.xs,
-  },
+  tab: { flex: 1, minHeight: 56, justifyContent: 'center', borderRadius: theme.radius.pill },
+  focused: { outlineWidth: 2, outlineStyle: 'solid' },
+  ring: { ...StyleSheet.absoluteFillObject, borderRadius: theme.radius.pill, borderWidth: 2 },
+  content: { alignItems: 'center', paddingVertical: theme.space.xs },
+  aboveRing: { paddingBottom: theme.space.sm },
   shape: { width: 56, height: 32, alignItems: 'center', justifyContent: 'center' },
   ink: {
     ...StyleSheet.absoluteFillObject,
@@ -180,11 +214,14 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space.xs,
     borderRadius: theme.radius.pill,
     borderWidth: 2,
-    borderColor: theme.colors.surface,
+    borderColor: theme.colors.surfaceRaised,
     backgroundColor: theme.colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badgeOver: { borderColor: 'transparent', backgroundColor: primitiveColor('red.600') },
   figures: { fontVariant: ['tabular-nums'] },
-  label: { textAlign: 'center' },
+  // Half the gap between tabs on each side, so "Compete" keeps to one line at the largest text.
+  // Stretched: at its own width Android can round it down and break "Today" in two.
+  label: { alignSelf: 'stretch', textAlign: 'center', marginHorizontal: -theme.space.xs },
 }));

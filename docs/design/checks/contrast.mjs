@@ -3,7 +3,7 @@
 // Run: node contrast.mjs   (exit code 1 on any failure; output saved as contrast.txt)
 /* global process */
 import fs from 'node:fs';
-import { contrast, resolve } from './colour.mjs';
+import { contrast, over, resolve } from './colour.mjs';
 
 const tokens = JSON.parse(fs.readFileSync(new URL('../tokens.json', import.meta.url), 'utf8'));
 const LINES = {
@@ -22,22 +22,32 @@ const lookup = (theme, name) => {
   return resolve(tokens, sem);
 };
 
+// Android's tab bar over Today: white laid over the seabed, and the selected tab's over the bar's.
+const throughGlass = (ground, ink, part) => {
+  const { bar, selected } = tokens.glass[ink === '#FFFFFF' ? 'darkSea' : 'brightSea'];
+  const onBar = over('#FFFFFF', bar, ground);
+  return part === 'bar' ? onBar : over('#FFFFFF', selected, onBar);
+};
+
 const lines = [];
 let failures = 0;
 let count = 0;
 for (const theme of tokens.$meta.themes) {
   lines.push(`== ${theme}: text ${LINES[theme].text}:1, interface ${LINES[theme].ui}:1`);
   let worst = { ratio: 99 };
-  for (const { fg, bg, kind } of tokens.pairs) {
+  for (const { fg, bg, kind, glass } of tokens.pairs) {
+    // High contrast has no glass: its labels stand on the seabed, a pair of its own.
+    if (glass && theme.startsWith('hc')) continue;
     const a = lookup(theme, fg);
-    const b = lookup(theme, bg);
-    if (!a || !b) continue;
+    const ground = lookup(theme, bg);
+    if (!a || !ground) continue;
+    const b = glass ? throughGlass(ground, a, glass) : ground;
     const ratio = contrast(a, b);
     const ok = ratio >= LINES[theme][kind];
     count += 1;
     if (!ok) failures += 1;
-    if (ratio / LINES[theme][kind] < worst.ratio) worst = { ratio: ratio / LINES[theme][kind], fg, bg, value: ratio };
-    lines.push(`${ok ? 'ok  ' : 'FAIL'} ${ratio.toFixed(2).padStart(5)}  ${kind.padEnd(4)}  ${fg} ${a} on ${bg} ${b}`);
+    if (ratio / LINES[theme][kind] < worst.ratio) worst = { ratio: ratio / LINES[theme][kind], fg, bg: glass ? `${bg} (${glass})` : bg, value: ratio };
+    lines.push(`${ok ? 'ok  ' : 'FAIL'} ${ratio.toFixed(2).padStart(5)}  ${kind.padEnd(4)}  ${fg} ${a} on ${bg}${glass ? ` (${glass})` : ''} ${b}`);
   }
   lines.push(`   tightest in ${theme}: ${worst.fg} on ${worst.bg} at ${worst.value.toFixed(2)}:1`);
 }

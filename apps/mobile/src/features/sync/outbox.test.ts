@@ -133,6 +133,13 @@ describe('the outbox: a finished session waits in its own record (OFF-03, ADR 00
     expect(await read('session-2026-12-18')).toBeDefined();
   });
 
+  it('takes a record kept before the Daily 5 was sent as a Global Daily', async () => {
+    outboxStore.set('session-2026-12-18', JSON.stringify(record('2026-12-18')));
+    keepRecord({ ...record('2026-12-19'), source: 'daily_5' });
+    expect((await finished()).map(({ source }) => source)).toEqual(['global_daily', 'daily_5']);
+    expect(readRecords()).toHaveLength(2);
+  });
+
   it('keeps and does not show a record whose display fields an older version wrote', async () => {
     outboxStore.set(
       'session-2026-12-18',

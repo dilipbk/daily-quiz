@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -34 68 68">
+  <!-- Main, canvas 1797962159-60ac. Octo's ink, in place of a wrong answer -->
+  <path d="M-3-23C3-25 6-17 11-17C17-18 23-14 20-7C18-3 26 1 23 7C20 12 13 9 11 14C10 19 5 25-1 22C-5 20-8 16-12 17C-18 19-23 14-20 8C-18 4-25 1-24-5C-22-11-14-8-12-13C-11-17-8-22-3-23Z" fill="#17161C" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M20.5 -19a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z" fill="#17161C" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M-7-7L7 7M7-7L-7 7" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+</svg>

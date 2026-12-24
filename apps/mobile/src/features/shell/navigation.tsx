@@ -1,17 +1,20 @@
 import type { NativeStackHeaderProps, NativeStackNavigationOptions } from 'expo-router';
-import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useNavigation } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
+  View,
 } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { StyleSheet } from 'react-native-unistyles';
 
-import { AppHeader, TabBar, type TabItem } from '../../design-system/components';
+import { AppHeader, TabBar, type TabBarProps, type TabItem } from '../../design-system/components';
+import { useLargeText } from '../../design-system/use-large-text';
 import { haptics } from '../../lib/haptics';
 
 /**
@@ -135,16 +138,22 @@ export type TabRoute = '(today)' | '(explore)' | '(compete)' | '(profile)';
 /** Each tab's icon and badge: a tab without one fails the typecheck. */
 export type TabMarks = Record<TabRoute, Omit<TabItem, 'key' | 'label' | 'spoken'>>;
 
-/** Android's tabs drawn by the app's bar, hidden while the keyboard is up (DS-13 decision 7). */
+/**
+ * Android's tabs drawn by the app's bar. It floats over the screens and tells them its height
+ * (ADR 0137), and hides while the keyboard is up (DS-13 decision 7).
+ */
 export function AndroidTabBar({
   state,
   descriptors,
   emitter,
   navigateToTab,
   marks,
-}: BottomTabBarProps & { marks: TabMarks }) {
+  over,
+}: BottomTabBarProps & { marks: TabMarks } & Pick<TabBarProps, 'over'>) {
   const { t } = useTranslation();
   const keyboard = useKeyboardShown();
+  const setHeight = use(BottomTabBarHeightCallbackContext);
+  const large = useLargeText();
   if (keyboard) return null;
   const count = state.routes.length;
   const tabs = state.routes.map((route, index): TabItem => {
@@ -154,19 +163,40 @@ export function AndroidTabBar({
     return { key: route.key, label, spoken, ...marks[route.name as TabRoute] };
   });
   return (
-    <TabBar
-      tabs={tabs}
-      selected={state.index}
-      onSelect={(index) => {
-        const key = state.routes[index]?.key;
-        if (!key) return;
-        const focused = index === state.index;
-        // As the default bar: the stack under a selected tab pops to its root on this event.
-        const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
-        if (focused || event.defaultPrevented) return;
-        haptics.selection();
-        navigateToTab(key);
-      }}
-    />
+    <View
+      testID="tab-bar"
+      pointerEvents="box-none"
+      onLayout={({ nativeEvent }) => setHeight?.(nativeEvent.layout.height)}
+      style={[styles.place, large && styles.wide]}
+    >
+      <TabBar
+        tabs={tabs}
+        selected={state.index}
+        over={over}
+        onSelect={(index) => {
+          const key = state.routes[index]?.key;
+          if (!key) return;
+          const focused = index === state.index;
+          // As the default bar: the stack under a selected tab pops to its root on this event.
+          const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
+          if (focused || event.defaultPrevented) return;
+          haptics.selection();
+          navigateToTab(key);
+        }}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create((theme, rt) => ({
+  place: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    bottom: 0,
+    paddingHorizontal: theme.space.lg,
+    // Above the gesture handle or the three buttons.
+    paddingBottom: theme.space.lg + rt.insets.bottom,
+  },
+  wide: { paddingHorizontal: theme.space.sm },
+}));

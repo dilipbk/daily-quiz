@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Date** | 2026-12-22 |
 | **Ticket** | none (the owner's decision of 2026-12-22, made on the "Octoday home, from zero" canvas) |
 | **Requirements** | §3 (weekly active days), §9.1, STK-01, STK-03, STK-04, STK-06, DLY-01, D5-01; ADR 0132 |

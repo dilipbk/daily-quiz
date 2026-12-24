@@ -40,8 +40,8 @@ const pending = (creditedDate: string, xp: number): NewRecord => ({
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
-const optimistic = async () =>
-  (await renderHook(useOptimisticProgress, { wrapper })).result.current;
+const optimistic = async (date = '2026-11-21') =>
+  (await renderHook(() => useOptimisticProgress(date), { wrapper })).result.current;
 
 beforeEach(() => {
   jest.spyOn(api, 'call').mockImplementation(() => new Promise(() => undefined));
@@ -70,6 +70,16 @@ describe("the app's own streak and XP before the server's (STK-02, XP-04)", () =
     });
   });
 
+  it('adds one day for a Daily 5 and a Global Daily of the same date (D5-02)', async () => {
+    keepRecord({ ...pending('2026-11-22', 20), source: 'daily_5' });
+    const { streak } = (await optimistic()) ?? server;
+    expect(streak).toMatchObject({ current: 2, lastCreditedDate: '2026-11-22' });
+    keepRecord(pending('2026-11-22', 30));
+    const both = await optimistic();
+    expect(both?.streak).toEqual(streak);
+    expect(both?.xp.total).toBe(server.xp.total + 50);
+  });
+
   it('adds at most 100 XP to a local day while its sessions wait (XP-04)', async () => {
     keepRecord(pending('2026-11-21', 80));
     keepRecord(pending('2026-11-21', 81));
@@ -79,6 +89,12 @@ describe("the app's own streak and XP before the server's (STK-02, XP-04)", () =
     expect(xp.total).toBe(182);
     // `asOfDate` is the 21st: only its capped XP fills today's ring.
     expect(xp.today).toBe(122);
+  });
+
+  it("shows only the device's date once it is past the server's (XP-03)", async () => {
+    expect((await optimistic('2026-11-22'))?.xp).toEqual({ total: 22, today: 0 });
+    keepRecord(pending('2026-11-22', 30));
+    expect((await optimistic('2026-11-22'))?.xp).toEqual({ total: 52, today: 30 });
   });
 
   it('takes the cap the server last sent in its rules', async () => {

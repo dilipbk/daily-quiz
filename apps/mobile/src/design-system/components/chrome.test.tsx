@@ -55,6 +55,24 @@ describe('the tab bar (DS-13 §4)', () => {
     expect(screen.queryByText('9+')).toBeNull();
   });
 
+  it("ADR 0137: takes Today's colours over its seabed", async () => {
+    const { onSea, tabBar, tabBarSelected } = themes.light.today.science;
+    await render(
+      <TabBar
+        tabs={tabs}
+        selected={0}
+        onSelect={() => undefined}
+        over={themes.light.today.science}
+      />,
+    );
+    expect(JSON.stringify(screen.toJSON())).toContain(`"backgroundColor":"${tabBar}"`);
+    expect(screen.getByRole('tab', { name: 'Today' })).toHaveStyle({
+      backgroundColor: tabBarSelected,
+    });
+    for (const label of ['Today', 'Profile'])
+      expect(screen.getByText(label)).toHaveStyle({ color: onSea });
+  });
+
   it('tells which tab was pressed', async () => {
     const onSelect = jest.fn();
     await render(<TabBar tabs={tabs} selected={0} onSelect={onSelect} />);

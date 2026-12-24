@@ -80,6 +80,8 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0135 | ENG-18 (in use) |
 | 0136 | the owner's decision of 2026-12-22 on player types (in use) |
 | 0137 | the owner's decisions of 2026-12-22 on Today's full-page scene (in use) |
+| 0138 | FE-30 (in use) |
+| 0139 | FE-30 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -348,3 +350,5 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0137 | Today is one full-page scene: Play is the only button, at most two other things lie on the seabed, the daily goal is the sea level, Android's tab bar floats, and Octo moves while Today waits |
+| 0138 | Today's scene is drawn with SVG: each part that moves is its own small `Svg` in an animated view, and the art stays data apart from the renderer; no real phone has been measured yet |
+| 0139 | `GET /me/today` sends the dates played, and the app works out the player type once per local date; a challenge still to play carries the opponent's score; the shape lands inside FE-30, an exception to ADR 0128 |

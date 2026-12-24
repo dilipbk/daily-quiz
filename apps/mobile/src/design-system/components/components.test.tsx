@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRef } from 'react';
@@ -414,6 +415,18 @@ describe('Toast (DS-03 13.4)', () => {
     ).toBeNull();
     expect(toastLifetime({ kind: 'plain', hasAction: true, ...still, largeText: true })).toBeNull();
     expect(toastLifetime({ kind: 'error', hasAction: false, ...still })).toBeNull();
+  });
+
+  it('sits above a floating tab bar, and near the edge on a screen without one (ADR 0137)', async () => {
+    const toast = <Toast message="Saved" icon="check" onDismiss={() => undefined} />;
+    const bottom = () => {
+      const bar = screen.root;
+      return bar && styleOf(bar).bottom;
+    };
+    const view = await render(toast);
+    expect(bottom()).toBe(8);
+    await view.rerender(<BottomTabBarHeightContext value={104}>{toast}</BottomTabBarHeightContext>);
+    expect(bottom()).toBe(8 + 104);
   });
 
   it('is announced, waits while a finger rests on it, then dismisses itself', async () => {

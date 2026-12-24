@@ -10,7 +10,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { deviceZone } from '../../lib/local-day';
 import { storage } from '../../lib/storage';
-import { useFinished } from './outbox';
+import { type FinishedDaily, useFinished } from './outbox';
 import { measureServerTime } from './server-clock';
 
 /** The player's streak and XP, as the server last worked them out for the device's zone. */
@@ -43,14 +43,17 @@ export function gameRules(): GameRules {
   }
 }
 
-/** The server's progress with the sessions it hasn't answered yet (STK-02, XP-04). */
-export function useOptimisticProgress(): Progress | undefined {
+/** `progress` on the device's `date`, with the sessions the server hasn't answered. */
+export function withUnsent(progress: Progress, finished: readonly FinishedDaily[], date: string) {
+  const pending = finished
+    .filter(({ sync }) => sync === 'waiting' || sync === 'failed')
+    .map(({ creditedDate, xp }) => ({ date: parseLocalDate(creditedDate), xp }));
+  return optimisticProgress(progress, pending, parseLocalDate(date), gameRules());
+}
+
+/** The server's progress on the device's `date`, with the sessions it hasn't answered (STK-02, XP-04). */
+export function useOptimisticProgress(date: string): Progress | undefined {
   const { data } = useQuery(progressQuery());
-  const unsent = useFinished().filter(({ sync }) => sync === 'waiting' || sync === 'failed');
-  if (!data) return undefined;
-  const pending = unsent.map(({ creditedDate, xp }) => ({
-    date: parseLocalDate(creditedDate),
-    xp,
-  }));
-  return optimisticProgress(data, pending, gameRules());
+  const finished = useFinished();
+  return data && withUnsent(data, finished, date);
 }

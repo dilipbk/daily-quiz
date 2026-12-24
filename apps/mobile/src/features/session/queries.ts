@@ -51,6 +51,14 @@ export const globalDailySetQuery = (session: GlobalDailySession | undefined) =>
     initialDataUpdatedAt: () => (session ? keptSet(session)?.keptAt : undefined),
   });
 
+/** The result of a daily that was finished, here or on another device, as the server keeps it. */
+export const resultOfSession = (session: Session | undefined) =>
+  session?.result && {
+    marks: session.result.evaluation.grades.map(({ status }) => status === 'correct'),
+    creditedDate: session.result.creditedDate,
+    percentile: session.result.percentile,
+  };
+
 /** A session this device has asked for. No endpoint returns one by its id. */
 export const cachedSession = (sessionId: string) =>
   queryClient

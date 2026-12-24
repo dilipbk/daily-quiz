@@ -7,6 +7,7 @@ export {
   cachedSession,
   globalDailySessionQuery,
   globalDailySetQuery,
+  resultOfSession,
   progressQuery,
   type GlobalDailySession,
 } from './queries';

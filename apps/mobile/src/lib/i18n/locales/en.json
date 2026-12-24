@@ -52,8 +52,12 @@
     "realApi": "Real API",
     "scenarios": {
       "newPlayer": "New player",
+      "regular": "Regular player",
       "hundredDayStreak": "100-day streak",
       "frozenStreak": "Frozen streak",
+      "building": "Building a habit",
+      "occasional": "Occasional player",
+      "returning": "Returning player",
       "offline": "Offline",
       "slowNetwork": "Slow network",
       "serverErrors": "Server errors",
@@ -62,11 +66,20 @@
       "sessionExpired": "Session expired",
       "challenges": "Challenges",
       "daily5Played": "Daily 5 played",
-      "goalMet": "Goal met"
+      "goalMet": "Goal met",
+      "dayDone": "Day done",
+      "challengeWon": "Back from a won challenge",
+      "challengeLost": "Back from a lost challenge",
+      "challengeDrawn": "Back from a drawn challenge",
+      "resultNotSent": "Result not sent",
+      "streakCorrected": "Streak corrected",
+      "challengeLate": "Late challenge result"
     },
     "identity": "Identity",
     "player": "Player: {playerId}",
     "noPlayer": "No player yet",
+    "goOffline": "Go offline",
+    "goOnline": "Go online",
     "sync": "Sync",
     "keptDates": "Kept dailies: {dates}",
     "noKept": "No daily kept",
@@ -99,45 +112,12 @@
   },
   "today": {
     "inProgress": "In progress",
-    "date": "{date, date, ::EEEEMMMMd}",
-    "daily": {
-      "title": "Today's quiz",
-      "ready": "Today's quiz is ready.",
-      "error": "We couldn’t load today’s quiz. Check your connection and try again.",
-      "retrying": "Trying again",
-      "offline": "Today’s quiz isn’t on this phone yet. Connect to the internet to get it.",
-      "failedLabel": "Today's quiz. {message}",
-      "play": "Play today's quiz",
-      "subject": "{count, plural, =0 {{domain}} one {{domain} and # more subject} other {{domain} and # more subjects}}",
-      "meta": "{count, plural, one {# question} other {# questions}} · about {minutes, plural, one {# minute} other {# minutes}}",
-      "done": {
-        "score": "{correct, number} of {total, number} correct",
-        "sub": "Done for today",
-        "streak": "{count, plural, one {# day in a row} other {# days in a row}}"
-      },
-      "unlock": {
-        "lead": "Next quiz in",
-        "lastMinute": "Less than 1 min",
-        "lastMinuteSpoken": "less than 1 minute",
-        "today": "Today: {score} · {streak}",
-        "todayScore": "Today: {score}",
-        "spoken": "Next quiz in {duration}. Today: {score}. {streak}.",
-        "spokenScore": "Next quiz in {duration}. Today: {score}.",
-        "seeResult": "See today's result"
-      },
-      "progress": {
-        "title": "Question {at, number} of {total, number}",
-        "until": "Open until midnight. Your answers are saved.",
-        "answered": "{count, number} of {total, number} answered",
-        "spoken": "In progress. Question {at, number} of {total, number}. Open until midnight. Your answers are saved. {count, number} of {total, number} answered: {correct, number} correct, {incorrect, number} incorrect."
-      },
-      "continue": "Continue quiz"
-    },
-    "more": "More for today",
     "goal": {
       "title": "Daily goal",
-      "meta": "{done, number} of {goal, number} XP today",
-      "metMeta": "Goal met · {done, number} XP today",
+      "xp": "{done, number} XP",
+      "of": "of {goal, number} today",
+      "met": "Goal met",
+      "said": "{done, number} XP today.",
       "label": "Daily goal. {done, number} of {goal, number} XP today. Opens the goal choices.",
       "metLabel": "Daily goal. Goal met. {done, number} XP today. Goal: {goal, number} XP.",
       "body": "XP from every quiz counts toward your goal.",
@@ -156,42 +136,143 @@
       "keep": "Keep this name"
     },
     "daily5": {
-      "title": "Daily 5",
-      "meta": "{count, plural, one {# question} other {# questions}} picked for you",
-      "play": "Play Daily 5. {count, plural, one {# question} other {# questions}} picked for you, about {minutes, plural, one {# minute} other {# minutes}}.",
-      "score": "{correct, number} of {total, number} correct",
-      "done": "Done for today · {score}",
-      "doneLabel": "Daily 5. Done for today. {score}."
+      "title": "Daily 5"
     },
     "turn": {
-      "title": "Your turn",
-      "row": "Your turn. {count, plural, one {# challenge} other {# challenges}}.",
-      "count": "{count, number}",
-      "challenged": "{name} challenged you",
-      "playing": "You’re playing {name}’s challenge",
-      "questions": "{count, plural, one {# question} other {# questions}}",
-      "answered": "{answered, number} of {total, number} answered",
-      "ends": "{days, plural, =0 {ends today} one {ends in # day} other {ends in # days}}",
-      "meta": "{domain} · {detail} · {ends}",
-      "play": "Play {name}’s challenge",
-      "continue": "Continue {name}’s challenge",
-      "label": "{action}. {domain}, {detail}, {ends}.",
-      "words": "{title}. {domain}, {detail}, {ends}."
+      "play": "Play {name}’s challenge"
     },
     "continue": {
       "title": "Pick up where you left off",
       "quiz": "{domain} quiz",
       "meta": "{domain} · question {at, number} of {total, number}",
-      "label": "Continue {title}. {domain}, question {at, number} of {total, number}.",
-      "words": "{title}. {domain}, question {at, number} of {total, number}.",
-      "action": "Continue {title}"
+      "label": "Continue {title}. {domain}, question {at, number} of {total, number}."
+    },
+    "eight": {
+      "title": "Eight for {date, date, ::EEEE}",
+      "meet": "Meet today’s eight",
+      "start": "Play it to start a streak",
+      "same": "Same for everyone, under 3 minutes",
+      "ifYouWant": "Today’s eight is next, if you want it",
+      "build": "Make it {count, plural, =2 {two days} =3 {three days} =4 {four days} =5 {five days} =6 {six days} =7 {seven days} =8 {eight days} =9 {nine days} =10 {ten days} other {# days}}",
+      "firstFreeze": "Play today to earn your first streak freeze",
+      "topic": "Starts with {subject}, one of your topics",
+      "welcome": "There you are",
+      "warmUp": "Warm up with five from your topics",
+      "warmedUp": "Warmed up",
+      "done": "That’s today done",
+      "atRisk": "Play before midnight to make it {count, plural, one {# day} other {# days}}",
+      "froze": "A freeze covered yesterday",
+      "corrected": "Your streak is {count, plural, one {# day} other {# days}}. It was updated when your last result synced",
+      "milestone": "{count, plural, =3 {Three-day} =7 {Seven-day} other {#-day}} streak. {first, select, yes {First freeze earned} other {New badge earned}}",
+      "beat": "You beat {share, number, percent} of players yesterday",
+      "yesterday": "You got {correct, number} of {total, number} yesterday",
+      "kept": "You’re offline. Today’s eight is on this phone",
+      "play": "Play today’s eight",
+      "playFirst": "Play your first eight",
+      "getting": "Getting today’s eight",
+      "ready": "Today’s eight is ready",
+      "retry": "Try again",
+      "wait": {
+        "none": "Octo is fetching your questions",
+        "loading": "Loading…",
+        "slow": "Still loading. You can wait or try again"
+      },
+      "failed": {
+        "title": "Today didn’t load",
+        "line": "Something went wrong on our side"
+      },
+      "offline": { "title": "You’re offline", "line": "Connect to get today’s eight" },
+      "left": "{count, plural, =1 {One to go} =2 {Two to go} =3 {Three to go} =4 {Four to go} =5 {Five to go} =6 {Six to go} =7 {Seven to go} =8 {Eight to go} =9 {Nine to go} =10 {Ten to go} other {# to go}}",
+      "soFar": "{count, plural, =0 {} =1 {One right so far. } =2 {Two right so far. } =3 {Three right so far. } =4 {Four right so far. } =5 {Five right so far. } =6 {Six right so far. } =7 {Seven right so far. } =8 {Eight right so far. } =9 {Nine right so far. } =10 {Ten right so far. } other {# right so far. }}{subject} is next",
+      "continue": "Continue at question {at, number}",
+      "score": "{correct, number} of {total, number}",
+      "scoreToday": "{correct, number} of {total, number} today",
+      "seeAnswers": "{headline}. See your answers",
+      "better": "Better than {share, number, percent} of players today",
+      "sync": {
+        "offline": "Saved on this phone. Your rank comes when you’re online",
+        "waiting": "Your rank shows when this result syncs",
+        "failed": "Your result hasn’t synced yet",
+        "tryNow": "Try now",
+        "tryNowLabel": "Try now, send your result again"
+      },
+      "next": "Next eight in {duration}",
+      "lastMinute": {
+        "shown": "Next eight in less than 1 min",
+        "spoken": "Next eight in less than 1 minute"
+      }
+    },
+    "play": {
+      "daily5": "Play Daily 5",
+      "finishDaily5": "Finish Daily 5",
+      "finishChallenge": "Finish {name}’s challenge",
+      "finishQuiz": "Finish quiz",
+      "findQuiz": "Find another quiz"
+    },
+    "yourProfile": "Your profile",
+    "challenge": {
+      "headline": "{result, select, won {You beat {name}} lost {{name} won} other {A draw with {name}}}",
+      "compare": "{headline}. See how you both did",
+      "waits": "Who won shows when your result syncs",
+      "points": "{result, select, draw {{high, plural, one {# point} other {# points}} each} other {{high, plural, one {# point} other {# points}} to {low, number}}}",
+      "next": "{points}. {next, select, daily_5 {Your Daily 5} other {Today’s eight}} is next"
+    },
+    "seat": {
+      "daily5": "Play Daily 5, picked for you",
+      "eight": "Play today’s eight, same for everyone",
+      "done": "{done, number} of {total, number} done",
+      "beat": "Beat {name}",
+      "beatLabel": "Beat {name}’s {points, plural, one {# point} other {# points}}",
+      "finish": "Finish {name}’s",
+      "finishLabel": "Finish {name}’s challenge",
+      "withDone": "{label}, {done, number} of {total, number} done",
+      "withMore": "{label}. {detail}",
+      "ends": "Ends in {duration}",
+      "endsHours": {
+        "shown": "Ends in {count, number} hr",
+        "spoken": "Ends in {count, plural, one {# hour} other {# hours}}"
+      },
+      "lastMinute": { "shown": "Ends in less than 1 min", "spoken": "Ends in less than 1 minute" },
+      "more": {
+        "shown": "{count, number} more waiting",
+        "spoken": "{count, plural, one {# more challenge} other {# more challenges}} waiting"
+      },
+      "quiz": "Finish {title}",
+      "quizUntitled": "Finish quiz",
+      "send": "Challenge",
+      "sendLabel": "Challenge a friend with today’s eight",
+      "share": "Share",
+      "shareLabel": "Share your score, {correct, number} of {total, number}",
+      "score": "{correct, number}/{total, number}"
+    },
+    "week": {
+      "days": "{count, number} of last 7 days",
+      "label": "Played {count, number} of the last 7 days."
+    },
+    "octo": {
+      "holds": "Octo holds today’s eight questions: {subjects}.",
+      "part": "Octo holds today’s eight. {right, plural, =0 {{wrong, plural, one {Question} other {Questions}} {wrongOnes} wrong} other {{right, plural, one {Question} other {Questions}} {rightOnes} right{wrong, plural, =0 {} other {, {wrongOnes} wrong}}}}. Still to play: {subjects}.",
+      "after": "Octo {mood, select, done {celebrates} ready {smiles} other {grins}}. {right, plural, =0 {No right answers this time} other {{wrong, plural, =0 {All {right, plural, =1 {one right} =2 {two right} =3 {three right} =4 {four right} =5 {five right} =6 {six right} =7 {seven right} =8 {eight right} =9 {nine right} =10 {ten right} other {# right}}} other {{right, plural, =1 {One right} =2 {Two right} =3 {Three right} =4 {Four right} =5 {Five right} =6 {Six right} =7 {Seven right} =8 {Eight right} =9 {Nine right} =10 {Ten right} other {# right}}, {wrong, plural, one {question} other {questions}} {wrongOnes} wrong}}}}.",
+      "afterChallenge": "Octo {mood, select, done {celebrates} ready {smiles} other {grins}}. In today’s eight: {right, plural, =0 {no right answers this time} other {{wrong, plural, =0 {all {right, plural, =1 {one right} =2 {two right} =3 {three right} =4 {four right} =5 {five right} =6 {six right} =7 {seven right} =8 {eight right} =9 {nine right} =10 {ten right} other {# right}}} other {{right, plural, =1 {one right} =2 {two right} =3 {three right} =4 {four right} =5 {five right} =6 {six right} =7 {seven right} =8 {eight right} =9 {nine right} =10 {ten right} other {# right}}, {wrong, plural, one {question} other {questions}} {wrongOnes} wrong}}}}.",
+      "holding": "Octo {mood, select, done {celebrates} ready {smiles} other {grins}}, holding {what, select, eight {today’s eight questions: {subjects}} daily_5 {your Daily 5} other {today’s eight, part way}}.",
+      "wakes": "Octo wakes up, holding your Daily 5.",
+      "sleeps": "Octo sleeps{right, plural, =0 {} other {, still holding the {right, plural, =1 {one right answer} =2 {two right answers} =3 {three right answers} =4 {four right answers} =5 {five right answers} =6 {six right answers} =7 {seven right answers} =8 {eight right answers} =9 {nine right answers} =10 {ten right answers} other {# right answers}}}}.",
+      "waits": "Octo waits with empty arms.",
+      "sorry": "Octo looks sorry, with empty arms.",
+      "subject": "{count, plural, =1 {{subject}} =2 {{subject} twice} other {{subject} # times}}",
+      "list": "{rest} and {last}"
     },
     "dailyClosed": "Yesterday’s quiz closed at midnight.",
     "streak": {
+      "days": "{count, plural, =0 {No streak yet} one {# day} other {# days}}",
       "count": "{count, number}",
       "lit": "Streak: {count, plural, one {# day} other {# days}}. Played today.",
       "inactive": "Streak: {count, plural, one {# day} other {# days}}. Not played yet today.",
-      "frozen": "Streak: {count, plural, one {# day} other {# days}}. Streak freeze used.",
+      "frozen": "Streak: {count, plural, one {# day} other {# days}}. A freeze covered yesterday. Not played yet today.",
+      "atRisk": "Streak: {count, plural, one {# day} other {# days}}. Not played yet today. At risk.",
+      "atRiskTag": "At risk",
+      "best": "Best: {count, plural, one {# day} other {# days}}",
+      "bestLabel": "Best streak: {count, plural, one {# day} other {# days}}.",
       "frozenTag": "Frozen"
     }
   },
@@ -346,6 +427,13 @@
     "time": "Time",
     "streak": "Streak",
     "streakValue": "{count, plural, one {# day} other {# days}}",
+    "rank": "Your rank today",
+    "rankValue": "Better than {share, number, percent} of players today",
+    "rankHeld": "Your rank shows when this result syncs.",
+    "saved": "Saved on this device. Syncs when you’re back online.",
+    "notSynced": "Couldn’t sync yet. We’ll keep trying.",
+    "tryNow": "Try now",
+    "streakCorrected": "Your streak is {count, plural, one {# day} other {# days}}. It was updated when this result synced.",
     "backToToday": "Back to Today"
   },
   "duration": {

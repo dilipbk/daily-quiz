@@ -2,12 +2,17 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { addDays, parseLocalDate, type LocalDate } from '../src/local-date.ts';
+import { optimisticProgress } from '../src/optimistic-progress.ts';
 import { DEFAULT_GAME_RULES, type GameRules } from '../src/rules.ts';
 import {
   deriveStreak,
   isQualifyingSession,
   nextMilestone,
   optimisticStreak,
+  earnsFirstFreeze,
+  freezeCoveredYesterday,
+  milestoneReachedOn,
+  showsAtRisk,
 } from '../src/streak.ts';
 
 /** Day `n` of a test calendar whose day 1 is 2026-03-01. It crosses a month end and a US DST change. */
@@ -389,5 +394,125 @@ describe('optimisticStreak (STK-02)', () => {
 
   it('adds nothing when the server counts a later date, after a flight west', () => {
     expect(optimisticStreak({ current: 13, lastCreditedDate: day(11) }, day(10))).toBe(13);
+  });
+});
+
+describe('showsAtRisk (STK-04, ADR 0137 decision 9)', () => {
+  const today = day(10);
+  const streak = {
+    current: 2,
+    freezesHeld: 0,
+    status: 'at_risk',
+    lastCreditedDate: day(9),
+  } as const;
+  const evening = { asOfDate: today, date: today, hour: 18 };
+
+  it('shows from 6 PM until midnight, on a streak of 2 days with no freeze held', () => {
+    expect(showsAtRisk(streak, { ...evening, hour: 17 })).toBe(false);
+    expect(showsAtRisk(streak, evening)).toBe(true);
+    expect(showsAtRisk(streak, { ...evening, hour: 23 })).toBe(true);
+    expect(showsAtRisk(streak, { ...evening, date: day(11), hour: 0 })).toBe(false);
+  });
+
+  it('leaves a streak of 1 day alone', () => {
+    expect(showsAtRisk({ ...streak, current: 1 }, evening)).toBe(false);
+  });
+
+  it('leaves a player with no streak alone', () => {
+    const none = {
+      current: 0,
+      freezesHeld: 0,
+      status: 'inactive',
+      lastCreditedDate: null,
+    } as const;
+    expect(showsAtRisk(none, evening)).toBe(false);
+  });
+
+  it('leaves a player who holds a freeze alone', () => {
+    expect(showsAtRisk({ ...streak, freezesHeld: 1 }, evening)).toBe(false);
+  });
+
+  it('is off once the day is credited: Daily 5 finished, Global Daily not played', () => {
+    // The Daily 5 waits in the outbox, so the status is still the server's from before it.
+    const pending = [{ date: today, xp: 14 }];
+    const progress = {
+      asOfDate: today,
+      xp: { total: 0, today: 0 },
+      streak: { ...streak, best: 2 },
+    };
+    const shown = optimisticProgress(progress, pending, today);
+    expect(shown.streak).toMatchObject({ current: 3, status: 'at_risk' });
+    expect(showsAtRisk(shown.streak, evening)).toBe(false);
+  });
+
+  it('is off after a flight west, with a later date credited', () => {
+    expect(showsAtRisk({ ...streak, lastCreditedDate: day(11) }, evening)).toBe(false);
+  });
+
+  it('shows on a streak whose last freezes covered the days up to yesterday', () => {
+    const frozen = { ...streak, status: 'frozen', lastCreditedDate: day(7) } as const;
+    expect(showsAtRisk(frozen, evening)).toBe(true);
+  });
+
+  it('is off when an old answer holds a streak that has since ended', () => {
+    const old = { ...evening, asOfDate: day(9) };
+    expect(showsAtRisk({ ...streak, lastCreditedDate: day(8) }, old)).toBe(false);
+    const frozen = { ...streak, status: 'frozen', lastCreditedDate: day(7) } as const;
+    expect(showsAtRisk(frozen, old)).toBe(false);
+  });
+
+  it('shows on yesterday’s answer when yesterday was credited', () => {
+    expect(showsAtRisk({ ...streak, status: 'lit' }, { ...evening, asOfDate: day(9) })).toBe(true);
+  });
+});
+
+describe('freezeCoveredYesterday (STK-04)', () => {
+  const [before, yesterday, today] = [day(8), day(9), day(10)];
+  const now = { asOfDate: today, date: today, playedDates: [day(7), before] };
+  const frozen = { current: 2, status: 'frozen', lastCreditedDate: before } as const;
+
+  it('follows the server until today counts', () => {
+    expect(freezeCoveredYesterday(frozen, now)).toBe(true);
+    expect(freezeCoveredYesterday({ ...frozen, status: 'at_risk' }, now)).toBe(false);
+  });
+
+  it('is still true once today counts, when the status says only that', () => {
+    const lit = { current: 3, status: 'lit', lastCreditedDate: today } as const;
+    const played = [...now.playedDates, today];
+    expect(freezeCoveredYesterday(lit, { ...now, playedDates: played })).toBe(true);
+    // A streak that began again today, and one with yesterday played.
+    expect(freezeCoveredYesterday({ ...lit, current: 1 }, { ...now, playedDates: played })).toBe(
+      false,
+    );
+    expect(freezeCoveredYesterday(lit, { ...now, playedDates: [before, yesterday, today] })).toBe(
+      false,
+    );
+  });
+
+  it('says nothing from an answer of another date', () => {
+    expect(freezeCoveredYesterday(frozen, { ...now, date: day(11) })).toBe(false);
+  });
+});
+
+describe('milestoneReachedOn (STK-06)', () => {
+  const streak = { current: 7, best: 7, lastCreditedDate: day(10) };
+
+  it('names the milestone on the day the streak first reaches it', () => {
+    expect(milestoneReachedOn(streak, day(10))).toBe(7);
+    expect(milestoneReachedOn({ ...streak, current: 8, best: 8 }, day(10))).toBeNull();
+    expect(milestoneReachedOn(streak, day(11))).toBeNull();
+  });
+
+  it('is silent when a later streak only repeats it: its badge is not new', () => {
+    expect(milestoneReachedOn({ ...streak, best: 12 }, day(10))).toBeNull();
+  });
+});
+
+describe('earnsFirstFreeze (STK-04, STK-06)', () => {
+  it('is true the day before the first milestone, for a player who never reached it', () => {
+    expect(earnsFirstFreeze({ current: 2, best: 2 })).toBe(true);
+    expect(earnsFirstFreeze({ current: 1, best: 1 })).toBe(false);
+    expect(earnsFirstFreeze({ current: 2, best: 5 })).toBe(false);
+    expect(earnsFirstFreeze({ current: 6, best: 6 })).toBe(false);
   });
 });

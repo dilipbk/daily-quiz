@@ -9,8 +9,12 @@ import { useChromeSize } from '../../design-system/use-large-text';
 import { domainOf } from '../../lib/domains';
 import type { OpenSession } from './open-sessions';
 import { quizQuery } from './queries';
+import { usePlayerType } from './player-type';
+import { useEight } from './use-eight';
+import { useLocalDay } from './use-local-day';
+import { usePlaces } from './use-places';
 
-function ContinueCard({ session, holdsPrimary }: { session: OpenSession; holdsPrimary: boolean }) {
+function ContinueCard({ session }: { session: OpenSession }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useUnistyles().theme;
@@ -19,19 +23,16 @@ function ContinueCard({ session, holdsPrimary }: { session: OpenSession; holdsPr
   const { icon, nameKey } = domainOf(session.domain);
   const domain = t(nameKey);
   // Named by its domain until its title loads, or when it can't: the card always shows.
-  const title = session.quizId
-    ? (quiz.data?.title ?? t('today.continue.quiz', { domain }))
-    : t('today.daily5.title');
+  const title = quiz.data?.title ?? t('today.continue.quiz', { domain });
   const words = { title, domain, at: session.at, total: session.total };
   return (
     <ModuleCard
       title={title}
       meta={t('today.continue.meta', words)}
-      label={t(holdsPrimary ? 'today.continue.words' : 'today.continue.label', words)}
+      label={t('today.continue.label', words)}
       art={<Icon name={icon} color={colors.textPrimary} size={size} />}
       tag={t('today.inProgress')}
       trailing="play"
-      primary={holdsPrimary ? t('today.continue.action', words) : undefined}
       onPress={() => {
         router.navigate(`/play/${session.sessionId}`);
       }}
@@ -39,27 +40,26 @@ function ContinueCard({ session, holdsPrimary }: { session: OpenSession; holdsPr
   );
 }
 
-/** "Pick up where you left off" (PLAY-07, §9.1 item 6): sessions left midway, still open. */
-export function PickUp({
-  sessions,
-  holdsPrimary,
-}: {
-  sessions: readonly OpenSession[];
-  holdsPrimary: boolean;
-}) {
+/** "Pick up where you left off" (PLAY-07): the quizzes left midway that Today has no place for. */
+export function PickUp() {
   const { t } = useTranslation();
+  const { date, now } = useLocalDay();
+  const type = usePlayerType(date);
+  const { explore: sessions } = usePlaces({
+    date,
+    now,
+    type,
+    daily: useEight(date),
+    canShare: false,
+  });
   if (sessions.length === 0) return null;
   return (
     <View style={styles.section}>
       <Text variant="headline" weight={700} accessibilityRole="header">
         {t('today.continue.title')}
       </Text>
-      {sessions.map((session, index) => (
-        <ContinueCard
-          key={session.sessionId}
-          session={session}
-          holdsPrimary={holdsPrimary && index === 0}
-        />
+      {sessions.map((session) => (
+        <ContinueCard key={session.sessionId} session={session} />
       ))}
     </View>
   );

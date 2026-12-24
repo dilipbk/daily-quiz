@@ -55,6 +55,11 @@ import {
   hundredDayStreakProgressFixture,
   newPlayerProgressFixture,
   progressQueryFixture,
+  buildingProgressFixture,
+  occasionalProgressFixture,
+  regularPlayedProgressFixture,
+  regularProgressFixture,
+  returningProgressFixture,
 } from './progress.ts';
 import { questionFixtures, questionSetFixture } from './questions.ts';
 import {
@@ -74,6 +79,8 @@ import {
   untimedSettingCompletionFixture,
   untimedSettingEvaluationFixture,
 } from './sessions.ts';
+
+import { todayFixtures } from './today.ts';
 
 // Fixtures for every endpoint (roadmap, ENG-04): a value for each thing an endpoint takes and
 // for what it answers, and a problem for every error code. They are data. Tests on both sides
@@ -174,6 +181,19 @@ export const fixtures: readonly Fixture[] = [
   of(endpoints.getProgress, 'response', hundredDayStreakProgressFixture, 'hundred-day-streak'),
   of(endpoints.getProgress, 'response', frozenStreakProgressFixture, 'frozen-streak'),
   of(endpoints.getProgress, 'response', daily5ProgressFixture, 'after-daily-5'),
+  of(endpoints.getProgress, 'response', buildingProgressFixture, 'building'),
+  of(endpoints.getProgress, 'response', occasionalProgressFixture, 'occasional'),
+  of(endpoints.getProgress, 'response', returningProgressFixture, 'returning'),
+  of(endpoints.getProgress, 'response', regularProgressFixture, 'regular'),
+  of(endpoints.getProgress, 'response', regularPlayedProgressFixture, 'regular-played'),
+
+  of(endpoints.getToday, 'query', progressQueryFixture),
+  of(endpoints.getToday, 'response', todayFixtures.firstDay, 'first-day'),
+  of(endpoints.getToday, 'response', todayFixtures.building, 'building'),
+  of(endpoints.getToday, 'response', todayFixtures.regular, 'regular'),
+  of(endpoints.getToday, 'response', todayFixtures.frozen, 'frozen'),
+  of(endpoints.getToday, 'response', todayFixtures.occasional, 'occasional'),
+  of(endpoints.getToday, 'response', todayFixtures.returning, 'returning'),
 
   of(endpoints.listChallenges, 'query', challengesQueryFixture),
   of(endpoints.listChallenges, 'response', toPlayChallengePageFixture, 'to-play'),
@@ -202,6 +222,7 @@ export const fixtures: readonly Fixture[] = [
 
 export {
   avatarFixture,
+  buildingProgressFixture,
   challengeFixtures,
   challengesQueryFixture,
   chosenProfileFixture,
@@ -235,6 +256,9 @@ export {
   lastQuizPageFixture,
   newPlayerProfileFixture,
   newPlayerProgressFixture,
+  occasionalProgressFixture,
+  regularPlayedProgressFixture,
+  regularProgressFixture,
   playerFixture,
   problemFixtures,
   progressQueryFixture,
@@ -246,8 +270,10 @@ export {
   quizSessionFixture,
   quizzesQueryFixture,
   refusedUsernameFixture,
+  returningProgressFixture,
   sessionParamsFixture,
   takenUsernameFixture,
+  todayFixtures,
   toPlayChallengePageFixture,
   untimedSettingCompletionFixture,
   untimedSettingEvaluationFixture,

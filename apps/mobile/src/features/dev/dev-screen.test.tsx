@@ -5,6 +5,11 @@ import { setScenario } from '../../lib/api';
 import { queryClient } from '../../lib/api/query-client';
 import { DevScreen } from './dev-screen';
 
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => undefined }),
+  getNetworkStateAsync: () => new Promise(() => undefined),
+}));
+
 const fetchMock = jest.spyOn(globalThis, 'fetch');
 
 afterEach(() => {

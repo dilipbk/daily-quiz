@@ -30,6 +30,7 @@ export const challengeFixtures = {
     opponent: { username: 'Sam' },
     quiz: famousFirsts,
     expiresAt: '2026-11-23T18:00:00.000Z',
+    theirs: { points: 640, correctCount: 4 },
   },
   /** §9.1 item 2: started and left, with Continue until it expires (PLAY-07). */
   inProgress: {
@@ -39,6 +40,7 @@ export const challengeFixtures = {
     opponent: { username: 'Amira' },
     quiz: worldCapitals,
     expiresAt: '2026-11-22T08:00:00.000Z',
+    theirs: { points: 905, correctCount: 6 },
   },
   /** "Waiting for someone to accept. You got 6 of 8. Ends in 3 days." (ADR 0117) */
   waitingForAnyone: {

@@ -1,8 +1,10 @@
 import { endpoints } from '@repo/contracts';
 import { createFakeServer, type Scenario } from '@repo/contracts/fake';
+import { addDays, localDateOrOffset } from '@repo/game-rules';
 import { onlineManager } from '@tanstack/react-query';
 
 import type { Transport } from '../lib/api/http-transport';
+import { deviceToday } from '../lib/local-day';
 import { createStore } from '../lib/storage';
 
 const wait = (ms: number, signal: AbortSignal) =>
@@ -32,10 +34,20 @@ export function resetFakeServer() {
 
 /** The fake server (ADR 0042) where the HTTP transport would be. It waits and fails as a network does. */
 export function fakeTransport(scenario?: Scenario): Transport {
-  const server = createFakeServer({ scenario, ledger, launchId });
+  const server = createFakeServer({
+    scenario,
+    ledger,
+    launchId,
+    dateBefore: (days) => addDays(deviceToday(), -days),
+    // Not corrected by `serverOffsetMs`: the fake's `serverTime` stands still.
+    completedOn: ({ completedAt, timeZone, utcOffsetMinutes }) =>
+      localDateOrOffset(Date.parse(completedAt), timeZone, utcOffsetMinutes),
+  });
   return async ({ endpoint, params, query, body, token, idempotencyKey, ifNoneMatch, signal }) => {
     // Airplane mode on a device is offline for the fake too.
     if (!onlineManager.isOnline()) throw new TypeError('Network request failed');
+    if (endpoint.id === endpoints.completeSession.id && server.sendMs > 0)
+      await wait(server.sendMs, signal);
     const answer = server.handle(endpoint, {
       params,
       query,

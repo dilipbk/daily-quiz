@@ -2,7 +2,8 @@ import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { PlaceholderScreen } from '../../../features/shell';
+import { UsernameCard } from '../../../features/daily';
+import { PlaceholderScreen, ToastHost } from '../../../features/shell';
 import { env } from '../../../lib/env';
 
 export { ErrorBoundary } from '../../../lib/errors/error-boundary';
@@ -10,13 +11,17 @@ export { ErrorBoundary } from '../../../lib/errors/error-boundary';
 export default function ProfileRoute() {
   const { t } = useTranslation();
   return (
-    <PlaceholderScreen>
-      {env.appEnv !== 'production' && (
-        <Link href="/dev" accessibilityRole="link" style={styles.link}>
-          {t('profile.developer')}
-        </Link>
-      )}
-    </PlaceholderScreen>
+    <>
+      <PlaceholderScreen>
+        <UsernameCard />
+        {env.appEnv !== 'production' && (
+          <Link href="/dev" accessibilityRole="link" style={styles.link}>
+            {t('profile.developer')}
+          </Link>
+        )}
+      </PlaceholderScreen>
+      <ToastHost />
+    </>
   );
 }
 
