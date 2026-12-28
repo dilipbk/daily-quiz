@@ -5,6 +5,7 @@
 | **Status** | Accepted |
 | **Date** | 2026-12-15 |
 | **Ticket** | `BE-05` (issue #60) |
+| **Amended** | 2026-12-28: the server holds a completion, not a session, to the player's local date (ADR 0121, decision 10). Decision 7 stands for starting a session. |
 | **Requirements** | DLY-01, DLY-02, DLY-07, DLY-08, OFF-01; spec §10.1, §10.6, §11.2, §19.2, §19.3; roadmap §4.3, §7 (Data, queries and concurrency; Caching); ADRs 0005, 0024, 0091, 0108, 0114; `docs/plans/BE-05.md` |
 
 > Finalises ADR 0024's S1, S9 and S10 and decides how a content version is made, as that ADR left to BE-05. Amends ADR 0108: a fourth kind, `daily` (its decision 2), and the import stores dailies.

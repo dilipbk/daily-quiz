@@ -13,8 +13,8 @@ import { pathToFileURL } from 'node:url';
  * Tables whose rows a dump must never hold, schema-qualified: `pg_dump` resolves an unqualified
  * pattern under the session's `search_path`, so a role, a `PGOPTIONS` or a conninfo that changes
  * it would make the exclusion match nothing, and the dump would still exit 0. A new entry needs
- * a ruling as these had. Session tokens are held in clear, and a device renews from its secret
- * (ADR 0106).
+ * a ruling as these had. A restore needs no session: a device starts one from its secret
+ * (ADRs 0106, 0140).
  */
 const EXCLUDED_TABLE_DATA: readonly string[] = [
   'public.rate_limit_windows',

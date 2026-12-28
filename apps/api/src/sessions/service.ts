@@ -12,6 +12,7 @@ import {
   dailyExpiresAt,
   isDailyOpen,
   isQualifyingSession,
+  localDateOf,
   localDateOrOffset,
   parseLocalDate,
   sessionXp,
@@ -23,7 +24,13 @@ import { ApiError } from '../http/problem.ts';
 import type { Logger } from '../observability/log.ts';
 import { lockPlayer } from '../players/index.ts';
 import { appendCredit, progressOf } from '../progress/index.ts';
-import { creditedInstant, isRanked, isTimed, signalsOf } from './plausibility.ts';
+import {
+  CLOCK_TOLERANCE_MS,
+  creditedInstant,
+  isRanked,
+  isTimed,
+  signalsOf,
+} from './plausibility.ts';
 import * as queries from './queries.ts';
 import { sessionToPlay } from './quiz-attempts.ts';
 
@@ -229,6 +236,16 @@ export async function completeSession(
 
   const { timeZone, utcOffsetMinutes } = completion;
   const { instantMs, inRange } = creditedInstant(completion, session.createdAt.getTime(), nowMs);
+  // DLY-02. The tolerance lets a phone a little fast play at its own midnight, and the offset one
+  // that knows a zone's new rules before this server does.
+  const latestMs = instantMs + CLOCK_TOLERANCE_MS;
+  const latestDates = [
+    localDateOrOffset(latestMs, timeZone, utcOffsetMinutes),
+    localDateOf(latestMs + utcOffsetMinutes * 60_000, 'UTC'),
+  ];
+  if (date !== null && latestDates.every((latest) => latest < date)) {
+    throw new ApiError('invalid_request', { detail: "The daily's date has not begun." });
+  }
   const signals = signalsOf({
     mode,
     completion: { ...completion, answers },

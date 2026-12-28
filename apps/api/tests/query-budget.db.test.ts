@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { GuestResponse, PlayMode, Session } from '@repo/contracts';
 import { completionFixture, globalDailySetFixture } from '@repo/contracts/fixtures';
 import { eq } from 'drizzle-orm';
@@ -356,7 +356,7 @@ describe('the budget of every request', () => {
           SELECT 'Anonymous', 'temp-' || id || '@guest.invalid', false, true, id FROM players
           ON CONFLICT DO NOTHING;
         INSERT INTO auth_sessions (token, user_id, expires_at)
-          SELECT 'seed-' || id, id, now() + interval '7 days' FROM auth_users ON CONFLICT DO NOTHING;
+          SELECT encode(sha256(id::text::bytea), 'hex'), id, now() + interval '7 days' FROM auth_users ON CONFLICT DO NOTHING;
         INSERT INTO device_credentials (device_id, player_id, secret_hash)
           SELECT 'seed-' || id, id, sha256(id::text::bytea) FROM players ON CONFLICT DO NOTHING;
         INSERT INTO profiles (player_id, daily_goal)
@@ -369,7 +369,7 @@ describe('the budget of every request', () => {
 
     const bySession = await explainOf(db, {
       sql: 'SELECT user_id FROM auth_sessions WHERE token = $1',
-      params: [`seed-${player}`],
+      params: [createHash('sha256').update(player).digest('hex')],
     });
     expectIndexUsed(bySession, 'auth_sessions_token_key');
     const byCredential = await explainOf(db, {

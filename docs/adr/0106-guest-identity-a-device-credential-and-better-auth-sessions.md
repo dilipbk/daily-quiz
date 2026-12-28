@@ -7,6 +7,8 @@
 | **Ticket** | `BE-03` (issue #42) |
 | **Requirements** | ONB-02, SEC-02, PRIV-08; roadmap §4.3 (Guest identity), §7; ADRs 0011, 0024 (S11), 0045, 0057, 0073, 0090, 0091, 0092 |
 
+> Partly superseded by ADR 0140 (2026-12-28): the database holds a session token only as its SHA-256, and our handler makes the token (decisions 4 and 8). The rest stands.
+>
 > Partly supersedes ADR 0057: its consequence "the app's client is pinned to the same version" becomes decision 9 below. Confirms ADR 0024's S11. Moves ADR 0011's "BE-03 confirms or replaces" the Google sign-in library to BE-16, since BE-03 touches no provider.
 
 ## Context

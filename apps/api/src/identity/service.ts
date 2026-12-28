@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { DailyGoalTier, Device, GuestRequest, GuestResponse, Player } from '@repo/contracts';
 import { inTransaction, type Db, type Executor } from '../db/client.ts';
 import type { Principal } from '../http/access.ts';
@@ -21,6 +21,22 @@ const NOT_READY_RETRY_SECONDS = 30;
 
 /** Thrown inside the create's transaction to roll back a player whose device another call won. */
 class LostRace extends Error {}
+
+const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * The headers with the bearer token as its hash, which is the only token Better Auth knows
+ * (ADR 0140). Anything else that could carry a token is dropped, cookies too: passed on, a stored
+ * hash would open its session.
+ */
+function withHashedBearer(from: Headers): Headers {
+  const [, token] = /^bearer (.+)$/i.exec(from.get('authorization') ?? '') ?? [];
+  const headers = new Headers(from);
+  headers.delete('authorization');
+  headers.delete('cookie');
+  if (token !== undefined) headers.set('authorization', `Bearer ${hashToken(token.trim())}`);
+  return headers;
+}
 
 export type IdentityService = ReturnType<typeof createIdentityService>;
 
@@ -80,11 +96,17 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
         throw new ApiError('device_credential_invalid');
       }
       const { internalAdapter } = await auth.$context;
-      const session = await internalAdapter.createSession(credential.userId);
+      const token = randomBytes(32).toString('base64url');
+      const session = await internalAdapter.createSession(
+        credential.userId,
+        false,
+        { token: hashToken(token) },
+        true, // Without it, the library's own token replaces ours.
+      );
       return {
         playerId: credential.playerId,
         isNew: created !== undefined,
-        session: { token: session.token, expiresAt: session.expiresAt.toISOString() },
+        session: { token, expiresAt: session.expiresAt.toISOString() },
         serverTime: new Date(nowMs).toISOString(),
       };
     },
@@ -109,14 +131,16 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
     principalOf: async (request: Request): Promise<Principal | null> => {
       if (!request.headers.has('authorization')) return null;
       requireReady();
-      const session = await auth.api.getSession({ headers: request.headers });
+      const session = await auth.api.getSession({
+        headers: withHashedBearer(request.headers),
+      });
       return session === null ? null : { kind: 'player', playerId: session.user.playerId };
     },
 
     /** Better Auth's own routes, for `mountAuthRoutes` (ADR 0107). */
     authHandler: (request: Request): Promise<Response> => {
       requireReady();
-      return auth.handler(request);
+      return auth.handler(new Request(request, { headers: withHashedBearer(request.headers) }));
     },
   };
 }

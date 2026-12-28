@@ -426,6 +426,99 @@ describe('the day a completion credits (STK-03, OFF-04, ADR 0005)', () => {
   });
 });
 
+describe('a daily is not completed before its date begins (DLY-02, ADR 0121)', () => {
+  /** 05:44 on 22 November in Kathmandu, the date of the daily these tests hold a day ahead. */
+  const NEXT_MORNING = '2026-11-21T23:59:00.000Z';
+  const NEXT = '2026-11-22';
+
+  it("DLY-02: tomorrow's daily finished today is refused and credits nothing, and completes once its date begins", async () => {
+    const player = await guest();
+    const sessionId = await open(player, NEXT);
+
+    expect(await refusal(send(player, sessionId))).toBe('invalid_request');
+    expect(await ledgers(player)).toEqual(NOTHING);
+
+    clock.ms = Date.parse(NEXT_MORNING) + MINUTE;
+    const result = await complete(player, sessionId, { body: endedAt(NEXT_MORNING) });
+    expect(result.creditedDate).toBe(NEXT);
+  });
+
+  it('OFF-01, OFF-03: a daily held a day ahead, finished offline on its date, is credited two days later', async () => {
+    const player = await guest();
+    const sessionId = await open(player, NEXT);
+    clock.ms = SOON + 72 * HOUR;
+    const result = await complete(player, sessionId, { body: endedAt(NEXT_MORNING) });
+    expect(result.creditedDate).toBe(NEXT);
+  });
+
+  it('OFF-04: a phone clock a day fast does not begin the date, whether or not its offset is known', async () => {
+    for (const serverOffsetMs of [-24 * HOUR, null]) {
+      const player = await guest();
+      const body = endedAt(iso(SOON + 24 * HOUR), { serverOffsetMs });
+      expect(await refusal(send(player, await open(player, NEXT), { body }))).toBe(
+        'invalid_request',
+      );
+    }
+  });
+
+  it("OFF-04: a phone clock a day slow, or fast, completes the date's own daily", async () => {
+    clock.ms = Date.parse(NEXT_MORNING) + MINUTE;
+    for (const slowMs of [24 * HOUR, -24 * HOUR]) {
+      for (const serverOffsetMs of [slowMs, null]) {
+        const player = await guest();
+        const body = endedAt(iso(Date.parse(NEXT_MORNING) - slowMs), { serverOffsetMs });
+        const result = await complete(player, await open(player, NEXT), { body });
+        expect(result.creditedDate).toBe(NEXT);
+      }
+    }
+  });
+
+  it('OFF-04: a clock three minutes fast at local midnight completes the new daily, credited to the date it is', async () => {
+    // It arrives at 23:58 in Kathmandu and claims 00:01.
+    clock.ms = Date.parse('2026-11-21T18:13:00.000Z');
+    const player = await guest();
+    const body = endedAt('2026-11-21T18:16:00.000Z');
+    const result = await complete(player, await open(player, NEXT), { body });
+    expect(result.creditedDate).toBe('2026-11-21');
+  });
+
+  it('DLY-02: more than five minutes before local midnight, the new daily is refused', async () => {
+    // 23:54 in Kathmandu.
+    clock.ms = Date.parse('2026-11-21T18:09:00.000Z');
+    const player = await guest();
+    const body = endedAt(iso(clock.ms));
+    expect(await refusal(send(player, await open(player, NEXT), { body }))).toBe('invalid_request');
+  });
+
+  it.each([
+    // 12:13Z on the 21st is 01:13 on the 22nd in Auckland.
+    { timeZone: 'Pacific/Auckland', utcOffsetMinutes: 780, begun: true },
+    { timeZone: 'Mars/Olympus', utcOffsetMinutes: 780, begun: true },
+    { timeZone: 'America/Los_Angeles', utcOffsetMinutes: -480, begun: false },
+    // A phone that knows of a zone's new rules before the server does.
+    { timeZone: 'America/Los_Angeles', utcOffsetMinutes: 780, begun: true },
+  ])(
+    'ADR 0003: the date begins where the player finishes: in $timeZone at $utcOffsetMinutes, begun is $begun',
+    async ({ timeZone, utcOffsetMinutes, begun }) => {
+      const player = await guest();
+      const sessionId = await open(player, NEXT);
+      // Arrives after a flight: the zone is the one the player finished in.
+      clock.ms = SOON + 12 * HOUR;
+      const body = { ...completionFixture, timeZone, utcOffsetMinutes };
+      const response = await send(player, sessionId, { body });
+      expect(response.status).toBe(begun ? 200 : 400);
+    },
+  );
+
+  it('OFF-03: a completed daily answers its stored result to a completion from before its date', async () => {
+    clock.ms = Date.parse(NEXT_MORNING) + MINUTE;
+    const player = await guest();
+    const sessionId = await open(player, NEXT);
+    const first = await complete(player, sessionId, { body: endedAt(NEXT_MORNING) });
+    expect(await complete(player, sessionId)).toEqual(first);
+  });
+});
+
 describe('the streak, whatever the order of arrival (STK-01, STK-02)', () => {
   it('STK-01: a second qualifying session on one local date adds XP and no streak day', async () => {
     const player = await guest();

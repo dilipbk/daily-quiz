@@ -17,7 +17,7 @@ export type Signal =
 /** Faster than a person reads a question and taps. */
 const FASTEST_ANSWER_MS = 200;
 /** How far outside the session's creation and the arrival a claimed instant is still believed. */
-const CLOCK_TOLERANCE_MS = 5 * 60_000;
+export const CLOCK_TOLERANCE_MS = 5 * 60_000;
 
 /** Whether answers are scored against the limit: the mode says so, not the device (ADR 0124). */
 export const isTimed = (mode: PlayMode): boolean => mode !== 'relaxed';

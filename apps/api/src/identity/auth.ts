@@ -31,7 +31,7 @@ export function createAuth(deps: {
       ipAddress: { disableIpTracking: true },
     },
     telemetry: { enabled: false },
-    // A fixed line: its message can quote a failed query's parameters, a session token among them.
+    // A fixed line: its message can quote a failed query's parameters, a token's hash among them.
     logger: {
       level: 'error',
       log: () => {

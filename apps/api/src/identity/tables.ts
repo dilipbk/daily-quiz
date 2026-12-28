@@ -34,6 +34,7 @@ export const authSessions = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`uuidv7()`),
+    /** The token's SHA-256 in hex (ADR 0140): the name is the library's. */
     token: text('token').notNull().unique('auth_sessions_token_key'),
     userId: uuid('user_id')
       .notNull()
