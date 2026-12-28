@@ -1,11 +1,14 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { GuestResponse } from '@repo/contracts';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createDb } from '../src/db/client.ts';
 import { createAuth } from '../src/identity/index.ts';
+import { startServer } from '../src/server.ts';
 import { inParallel, useTestDatabase } from './db/harness.ts';
+import { answersIn, open } from './sockets.ts';
 import { NOW, problemIn, recordingLogger, recordingReporter } from './support.ts';
 
 // Guest identity (roadmap §4.3, ADR 0106): the guest account is the account, and the device's
@@ -36,7 +39,7 @@ function api(options: Partial<Parameters<typeof createApp>[0]> = {}) {
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     );
-  return { send, auth };
+  return { send, auth, app };
 }
 
 /** A pair as a device makes one: an id, and 32 random bytes in base64url. */
@@ -62,6 +65,9 @@ async function asOwner<T extends object>(sql: string, values: unknown[] = []): P
     await client.end();
   }
 }
+
+/** What the database holds of a session token. */
+const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
 
 async function playerIdOf(send: ReturnType<typeof api>['send'], token: string): Promise<unknown> {
   const response = await send('GET', '/me', undefined, token);
@@ -93,7 +99,7 @@ describe('POST /auth/guest', () => {
     const first = await guest(send, pair);
     await asOwner(
       `UPDATE auth_sessions SET expires_at = now() - interval '1 second' WHERE token = $1`,
-      [first.session.token],
+      [hashOf(first.session.token)],
     );
 
     const expired = await send('GET', '/me', undefined, first.session.token);
@@ -112,7 +118,7 @@ describe('POST /auth/guest', () => {
     const pair = credential();
     const first = await guest(send, pair);
 
-    await (await auth.$context).internalAdapter.deleteSession(first.session.token);
+    await (await auth.$context).internalAdapter.deleteSession(hashOf(first.session.token));
 
     expect((await send('GET', '/me', undefined, first.session.token)).status).toBe(401);
     const second = await guest(send, pair);
@@ -146,6 +152,72 @@ describe('POST /auth/guest', () => {
     );
 
     expect(row?.secret_hash).toEqual(createHash('sha256').update(pair.deviceSecret).digest());
+  });
+
+  it('SEC-02: the database holds a session token only as its SHA-256, which opens no session', async () => {
+    const { send } = api();
+    const { playerId, session } = await guest(send, credential());
+
+    const stored = await asOwner<{ token: string }>(
+      `SELECT s.token FROM auth_sessions s JOIN auth_users u ON u.id = s.user_id
+        WHERE u.player_id = $1`,
+      [playerId],
+    );
+    expect(stored).toEqual([{ token: hashOf(session.token) }]);
+
+    // What a reader of the table could send, in each place a token is read.
+    const held = hashOf(session.token);
+    expect((await send('GET', '/me', undefined, held)).status).toBe(401);
+    const theirs = await send('GET', '/api/auth/get-session', undefined, held);
+    expect(await theirs.json()).toBeNull();
+    const own = await send('GET', '/api/auth/get-session', undefined, session.token);
+    expect(await own.json()).toMatchObject({ user: { playerId } });
+  });
+
+  it('SEC-02: a session cookie signed with the secret opens no session: only the bearer token does', async () => {
+    const { send, app } = api();
+    const { session } = await guest(send, credential());
+    const held = hashOf(session.token);
+    const signature = createHmac('sha256', SECRET).update(held).digest('base64');
+    const cookie = `better-auth.session_token=${encodeURIComponent(`${held}.${signature}`)}`;
+    const get = (path: string) =>
+      app.request(path, { headers: { Cookie: cookie, Authorization: 'none' } });
+
+    expect((await get('/me')).status).toBe(401);
+    expect(await (await get('/api/auth/get-session')).json()).toBeNull();
+  });
+
+  it('SEC-02: the database refuses a session token that is not a hash', async () => {
+    const { send } = api();
+    const { playerId } = await guest(send, credential());
+    await expect(
+      asOwner(
+        `INSERT INTO auth_sessions (token, user_id, expires_at)
+           SELECT $1, id, now() FROM auth_users WHERE player_id = $2`,
+        ['Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFy', playerId],
+      ),
+    ).rejects.toMatchObject({ constraint: 'auth_sessions_token_check' });
+  });
+
+  it('SEC-02: a session from before tokens were hashed stays open through the migration', async () => {
+    const { send } = api();
+    const { playerId } = await guest(send, credential());
+    const migrations = new URL('../migrations/', import.meta.url);
+    const file = readdirSync(migrations).find((name) => name.endsWith('_hash-session-tokens.sql'));
+    const [up = ''] = readFileSync(new URL(file ?? '', migrations), 'utf8').split('-- Down');
+    const token = 'Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFy';
+    await asOwner('ALTER TABLE auth_sessions DROP CONSTRAINT auth_sessions_token_check');
+    await asOwner(
+      `INSERT INTO auth_sessions (token, user_id, expires_at)
+         SELECT $1, id, now() + interval '1 day' FROM auth_users WHERE player_id = $2`,
+      [token, playerId],
+    );
+
+    // Several statements in one query run in one transaction, as the migrate command runs them.
+    await asOwner(up);
+
+    expect(await playerIdOf(send, token)).toBe(playerId);
+    expect((await send('GET', '/me', undefined, hashOf(token))).status).toBe(401);
   });
 
   it('ONB-02: 50 parallel calls with one credential make one player, with one user, credential and profile', async () => {
@@ -406,10 +478,28 @@ describe("Better Auth's routes (ADR 0107)", () => {
     expect(found.status).toBe(200);
     expect(found.headers.get('cache-control')).toBe('no-store');
     expect(await found.json()).toMatchObject({
-      session: { token: session.token },
+      session: { token: hashOf(session.token) },
       user: { isAnonymous: true, playerId },
     });
     expect(await (await send('GET', '/api/auth/get-session')).json()).toBeNull();
+  });
+
+  it('refuses a target with a user name and password, as every other route does', async () => {
+    const reporter = recordingReporter();
+    const { app } = api({ reporter });
+    const server = await startServer(app.fetch, { port: 0, hostname: '127.0.0.1' });
+    try {
+      const caller = await open(server.port, { halfOpen: false });
+      caller.socket.write(
+        'GET http://user:secret@localhost/api/auth/get-session HTTP/1.1\r\n' +
+          'Host: localhost\r\nConnection: close\r\n\r\n',
+      );
+      await caller.closed;
+      expect(answersIn(caller).statuses).toEqual(['HTTP/1.1 400']);
+      expect(reporter.reported).toEqual([]);
+    } finally {
+      await server.stop(0);
+    }
   });
 
   it.each([

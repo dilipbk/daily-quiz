@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import type { ApiEnv, AppDeps } from './app.ts';
 import { clientAddressOf } from './http/client-address.ts';
 import { ApiError } from './http/problem.ts';
-import { readTarget } from './http/validate.ts';
+import { checkTarget, readTarget } from './http/validate.ts';
 import { callerOf, checkRateLimit, limiterOf } from './rate-limit/limiter.ts';
 
 /** The limiter's and the log's name for Better Auth's routes. */
@@ -28,8 +28,9 @@ export function mountAuthRoutes(
       AUTH_ROUTES,
       callerOf(null, clientAddressOf(c, deps.clientIpHeader)),
     );
-    const { pathname } = readTarget(c.req.url);
-    if (!SERVED.includes(`${c.req.method} ${pathname}`)) throw new ApiError('not_found');
+    const url = readTarget(c.req.url);
+    checkTarget(url);
+    if (!SERVED.includes(`${c.req.method} ${url.pathname}`)) throw new ApiError('not_found');
     const response = await handler(c.req.raw);
     response.headers.set('Cache-Control', 'no-store');
     return response;

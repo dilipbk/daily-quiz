@@ -85,14 +85,13 @@ describe('the Better Auth Expo client against the API', () => {
     const first = await guest(device);
     token = first.session.token;
     const { data } = await auth.getSession();
-    expect(data?.session.token).toBe(first.session.token);
     expect(data?.user).toMatchObject({ playerId: first.playerId, isAnonymous: true });
 
     const second = await guest(device);
     expect(second.session.token).not.toBe(first.session.token);
     token = second.session.token;
     const renewed = await auth.getSession();
-    expect(renewed.data?.session.token).toBe(second.session.token);
+    expect(renewed.data?.session.id).not.toBe(data?.session.id);
     expect(renewed.data?.user.id).toBe(data?.user.id);
   });
 

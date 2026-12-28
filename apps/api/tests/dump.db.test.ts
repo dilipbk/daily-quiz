@@ -92,7 +92,7 @@ describe('the database dump (PRIV-08)', () => {
   });
 
   it('SEC-02: holds no session token, and does hold the device credential a restore needs', async () => {
-    const token = randomBytes(24).toString('hex');
+    const token = randomBytes(32).toString('hex');
     const deviceId = `device-${randomBytes(8).toString('hex')}`;
     await db.pool.query(
       `WITH player AS (INSERT INTO players DEFAULT VALUES RETURNING id),
