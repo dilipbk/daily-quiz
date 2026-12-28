@@ -7,6 +7,8 @@
 | **Ticket** | `CMS-01` (issue #46), pull request 1 of 2 |
 | **Requirements** | ADM-01, SAFE-07, A11Y-10, DLY-08; roadmap §7 (Security and privacy; Data, queries and concurrency); ADRs 0057, 0068, 0082, 0085, 0091, 0092, 0106, 0108; `docs/plans/CMS-01.md` D1, D2, D3, D7 to D10 |
 
+> Partly superseded by ADR 0141 (2026-12-28): the consequence "Expired `staff_sessions` rows stay until a sweep exists". A staff sign-in now deletes them. The rest stands.
+>
 > Amends ADR 0108: its accepted gap (the application's role could clear `retired_at`) closes, a version may carry `edited_by`, decision 8's "publish is a function with no route" ends, and decision 12's refusal gains a reason. Amends ADR 0092: a second pair of roles. The console itself, its mount and its client are ADR 0112's, in the second pull request.
 
 ## Context

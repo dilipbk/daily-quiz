@@ -153,8 +153,9 @@ describe('query counts and budgets', () => {
  */
 const HANDLER_BUDGETS: Readonly<Record<string, number>> = {
   getConfig: 1,
-  // A new guest: the limit, the lookup, one transaction of four inserts, the session.
-  authGuest: 9,
+  // A new guest: the limit, the lookup, one transaction of four inserts, the session. Then
+  // the sweep of expired sessions, which the answer doesn't wait for (ADR 0141).
+  authGuest: 10,
   // Better Auth reads a session in two statements; then the limit and the handler's one.
   getMe: 4,
   updateMe: 9,
@@ -198,8 +199,8 @@ const REPLAY_COMPLETION_BUDGET = 13;
 /** What a bearer token adds to a public endpoint: Better Auth's two reads of the session. */
 const SIGNED_IN_EXTRA = 2;
 
-/** A guest call for a device that has its player: the limit, the lookup, the session. */
-const GUEST_RENEWAL_BUDGET = 3;
+/** A guest call for a device that has its player: the limit, the lookup, the session, the sweep. */
+const GUEST_RENEWAL_BUDGET = 4;
 /** `GET /api/auth/get-session`: the limit, and Better Auth's two reads. */
 const GET_SESSION_BUDGET = 3;
 
@@ -225,31 +226,39 @@ async function sweptStore(pool: Pool, hashKey: Buffer): Promise<PostgresStore> {
   return store;
 }
 
-/** The real app on the counted pool, with the given store. */
+/** The real app on the counted pool, with the given store. Work that no answer waits for is counted too. */
 function appOn(rateLimitStore: RateLimitStore) {
   const drizzle = createDb(db.pool);
   const auth = createAuth({ db: drizzle, secret: 'a'.repeat(43), logger: silentLogger });
+  const work: Promise<void>[] = [];
   const app = createApp({
     commit: 'abc1234',
     now: () => NOW,
     rateLimitStore,
+    background: (started) => work.push(started),
     identity: { db: drizzle, auth, ready: () => true },
   });
-  return (path: string, headers: Record<string, string> = {}, method = 'GET', body?: unknown) =>
-    Promise.resolve(
-      app.request(
-        path,
-        {
-          method,
-          headers: {
-            ...headers,
-            ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-          },
-          body: body === undefined ? undefined : JSON.stringify(body),
+  return async (
+    path: string,
+    headers: Record<string, string> = {},
+    method = 'GET',
+    body?: unknown,
+  ) => {
+    const response = await app.request(
+      path,
+      {
+        method,
+        headers: {
+          ...headers,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
-        fromCaller,
-      ),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      fromCaller,
     );
+    await Promise.all(work);
+    return response;
+  };
 }
 
 /** The handlers whose budget a test below has measured; the last test compares it with the rows. */
@@ -265,6 +274,8 @@ describe('the budget of every request', () => {
         auth: createAuth({ db: drizzle, secret: 'a'.repeat(43), logger: silentLogger }),
         limitDevice: () => Promise.resolve(),
         ready: () => true,
+        logger: silentLogger,
+        background: () => undefined,
       }),
       db: drizzle,
       logger: silentLogger,
@@ -388,6 +399,14 @@ describe('the budget of every request', () => {
     for (const index of ['players_pkey', 'auth_users_player_id_key', 'profiles_pkey']) {
       expectIndexUsed(byPlayer, index);
     }
+
+    // The clean-up at a sign-in, as it was sent, while every session is live (ADR 0141).
+    const send = appOn(await sweptStore(db.pool, Buffer.alloc(32, 0x39)));
+    const pair = { deviceId: randomUUID(), deviceSecret: randomBytes(32).toString('base64url') };
+    const { queries } = await countQueries(db, () => send('/auth/guest', {}, 'POST', pair));
+    const sweep = queries.statements.find((text) => text.startsWith('delete from "auth_sessions"'));
+    const expired = await explainOf(db, { sql: sweep ?? '', params: [100] });
+    expectIndexUsed(expired, 'auth_sessions_expires_at_idx');
   });
 
   it('the catalogue keeps its budgets at a full page of 50 on 100,000 items, and walks its index', async () => {

@@ -280,10 +280,14 @@ export async function inParallel<T>(n: number, run: (i: number) => Promise<T>): 
 }
 
 /**
- * Waits until one session of the database waits for a lock in a statement like `pattern`. It asks
+ * Waits until `sessions` of the database wait for a lock in a statement like `pattern`. It asks
  * on the pool, because a transaction sees one unchanging snapshot of `pg_stat_activity`.
  */
-export async function waitingOnLock(db: TestDatabase, pattern: string): Promise<void> {
+export async function waitingOnLock(
+  db: TestDatabase,
+  pattern: string,
+  sessions = 1,
+): Promise<void> {
   await expect
     .poll(
       async () => {
@@ -296,5 +300,5 @@ export async function waitingOnLock(db: TestDatabase, pattern: string): Promise<
       },
       { timeout: 4_000, interval: 20 },
     )
-    .toBe(1);
+    .toBe(sessions);
 }

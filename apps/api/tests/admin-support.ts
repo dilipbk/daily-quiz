@@ -23,10 +23,12 @@ export interface Sent {
 export function adminApi(db: TestDatabase, origin = ORIGIN, adminReady = true) {
   const logger = recordingLogger();
   let now = NOW;
+  const work: Promise<void>[] = [];
   const app = createApp({
     commit: 'abc1234',
     now: () => now,
     logger,
+    background: (started) => work.push(started),
     identity: {
       db: createDb(db.pool),
       auth: createAuth({ db: createDb(db.pool), secret: 'a'.repeat(43), logger }),
@@ -56,6 +58,8 @@ export function adminApi(db: TestDatabase, origin = ORIGIN, adminReady = true) {
   return {
     send,
     logger,
+    /** Resolves once the work that no answer waits for has ended. */
+    settled: () => Promise.all(work),
     advance: (ms: number) => {
       now += ms;
     },

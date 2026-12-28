@@ -39,6 +39,12 @@ async function versionOf(id: string, version = 1, kind = 'question'): Promise<Co
   return (await response.json()) as ContentVersion;
 }
 
+async function signInAll(): Promise<void> {
+  rita = await signedIn(api, 'rita');
+  sam = await signedIn(api, 'sam');
+  ada = await signedIn(api, 'ada');
+}
+
 async function queue(query = ''): Promise<ReviewQueue> {
   const response = await api.send('GET', `/admin/review-queue${query}`, { cookie: rita });
   expect(response.status).toBe(200);
@@ -71,9 +77,7 @@ beforeAll(async () => {
     await staffMember(db, handle, role);
   }
   api = adminApi(db);
-  rita = await signedIn(api, 'rita');
-  sam = await signedIn(api, 'sam');
-  ada = await signedIn(api, 'ada');
+  await signInAll();
   const { added } = await importBank(createDb(db.pool), await loadContentFolder(content), today);
   questions = added.filter((item) => item.kind === 'question').map((item) => item.id);
   expect(questions.length).toBeGreaterThanOrEqual(8);
@@ -428,6 +432,9 @@ describe('edit', () => {
     const response = await later.send('POST', `${versionPath(id, 3)}/approve`, {
       cookie: await signedIn(later, 'rita'),
     });
+    // By that clock every open session had ended, so the sign-in deleted them (ADR 0141).
+    await later.settled();
+    await signInAll();
 
     expect(response.status).toBe(422);
     const problem = await problemIn(response);
@@ -560,7 +567,11 @@ describe('every admin endpoint', () => {
   it('stays inside its query budget (roadmap §7)', async () => {
     const id = questions[0] ?? '';
     const budget = (max: number, method: string, path: string, body?: unknown) =>
-      expectAtMostQueries(db, max, () => api.send(method, path, { cookie: ada, body }));
+      expectAtMostQueries(db, max, async () => {
+        const response = await api.send(method, path, { cookie: ada, body });
+        await api.settled();
+        return response;
+      });
 
     await budget(1, 'GET', '/admin/session');
     await budget(3, 'GET', '/admin/review-queue');
@@ -568,8 +579,9 @@ describe('every admin endpoint', () => {
     await budget(2, 'GET', '/admin/audit-log');
     const { file } = await versionOf(id);
     await budget(8, 'POST', `/admin/content/question/${id}/versions`, { file, baseVersion: 1 });
-    // The cookie's session, the counted attempt in its transaction, the member, the session.
-    await budget(11, 'POST', '/admin/session', { handle: 'ada', password: PASSWORD });
+    // The cookie's session, the counted attempt in its transaction, the member, the session. Then
+    // the sweep of expired sessions, which the answer doesn't wait for (ADR 0141).
+    await budget(12, 'POST', '/admin/session', { handle: 'ada', password: PASSWORD });
     // The session, the read before rendering, six in the transaction, the answer's read.
     expect((await budget(9, 'POST', `${versionPath(id)}/approve`)).status).toBe(200);
     await budget(7, 'POST', `${versionPath(id)}/reject`, { reason: 'other' });

@@ -1,5 +1,5 @@
 import type { AuditAction, StaffRole } from '@repo/contracts/admin';
-import { and, desc, eq, gt, inArray, isNull, lt, max, min, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, max, min, sql } from 'drizzle-orm';
 import type { Executor, Tx } from '../db/client.ts';
 import { adminAuditLog, staff, staffSessions } from './tables.ts';
 
@@ -68,6 +68,21 @@ export async function deleteSession(executor: Executor, tokenHash: Buffer): Prom
 
 export async function deleteSessionsOf(executor: Executor, handle: string): Promise<void> {
   await executor.delete(staffSessions).where(eq(staffSessions.handle, handle));
+}
+
+/** Deletes up to `limit` sessions that have ended by `now`, oldest first (ADR 0141). */
+export async function deleteExpiredSessions(
+  executor: Executor,
+  now: Date,
+  limit: number,
+): Promise<void> {
+  const expired = executor
+    .select({ ctid: sql`ctid` })
+    .from(staffSessions)
+    .where(lte(staffSessions.expiresAt, now))
+    .orderBy(asc(staffSessions.expiresAt))
+    .limit(limit);
+  await executor.delete(staffSessions).where(sql`ctid = ANY (ARRAY(${expired}))`);
 }
 
 export interface AuditRecord {

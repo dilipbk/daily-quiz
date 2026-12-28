@@ -1,13 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { DailyGoalTier, Device, GuestRequest, GuestResponse, Player } from '@repo/contracts';
 import { inTransaction, type Db, type Executor } from '../db/client.ts';
+import { SIGN_IN_SWEEP_ROWS, createSweep, type SweepDeps } from '../db/sweep.ts';
 import type { Principal } from '../http/access.ts';
 import { ApiError } from '../http/problem.ts';
 import { insertPlayer, lockPlayer } from '../players/index.ts';
 import type { Auth } from './auth.ts';
 import * as queries from './queries.ts';
 
-export interface IdentityDeps {
+export interface IdentityDeps extends SweepDeps {
   readonly db: Db;
   readonly auth: Auth;
   /** Counts a refused secret against its device, and throws `rate_limited` over the limit. */
@@ -40,7 +41,11 @@ function withHashedBearer(from: Headers): Headers {
 
 export type IdentityService = ReturnType<typeof createIdentityService>;
 
-export function createIdentityService({ db, auth, limitDevice, ready }: IdentityDeps) {
+export function createIdentityService({ db, auth, limitDevice, ready, ...deps }: IdentityDeps) {
+  const sweepSessions = createSweep(deps, () =>
+    queries.deleteExpiredSessions(db, SIGN_IN_SWEEP_ROWS),
+  );
+
   function requireReady(): void {
     if (!ready()) {
       throw new ApiError('service_unavailable', { retryAfterSeconds: NOT_READY_RETRY_SECONDS });
@@ -103,6 +108,7 @@ export function createIdentityService({ db, auth, limitDevice, ready }: Identity
         { token: hashToken(token) },
         true, // Without it, the library's own token replaces ours.
       );
+      sweepSessions();
       return {
         playerId: credential.playerId,
         isNew: created !== undefined,

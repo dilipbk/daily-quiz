@@ -97,6 +97,26 @@ describe('staff sign-in', () => {
     expect((await api.send('GET', '/admin/session', { cookie })).status).toBe(401);
   });
 
+  it('ADR 0141: a sign-in deletes the sessions that have ended, whoever held them, and keeps the open ones', async () => {
+    await staffMember(db, 'early');
+    await staffMember(db, 'later');
+    const api = adminApi(db);
+    await signedIn(api, 'early');
+    api.advance(TWELVE_HOURS_MS - 1);
+    const open = await signedIn(api, 'later');
+    await api.settled();
+    api.advance(1);
+
+    await signedIn(api, 'later');
+    await api.settled();
+
+    const { rows } = await db.staffPool.query(
+      `SELECT handle FROM staff_sessions WHERE handle IN ('early', 'later')`,
+    );
+    expect(rows).toEqual([{ handle: 'later' }, { handle: 'later' }]);
+    expect((await api.send('GET', '/admin/session', { cookie: open })).status).toBe(200);
+  });
+
   it('a write from another origin, or with none, is refused before anything is read', async () => {
     await staffMember(db, 'ida');
     const api = adminApi(db);
