@@ -40,6 +40,6 @@ Checked in the `better-auth` 1.7.30 source, with a search of its documentation, 
 - **BE-16:** a session that Better Auth makes itself, at a sign-in, is refused by the check. That ticket makes the session as `POST /auth/guest` does.
 - **Rolling back to the image before this one needs the down migration first.** While the check is there, that image can't make a session, so no device can sign in. The down migration drops the check and deletes the sessions, because that image would take a stored hash as a token. Each device then starts another session from its secret.
 - Session rows stay out of dumps: a restore doesn't need them.
-- An expired session's row is deleted only if its token is sent again. No sweep exists, as ADR 0106 says.
+- An expired session's row is deleted at a later sign-in (ADR 0141).
 - Nothing here follows the library's internals beyond the typed `createSession`. The identity tests fail if an upgrade stops honouring `override`.
 - **Revisit** when Better Auth can hash session tokens itself.

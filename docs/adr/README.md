@@ -82,6 +82,7 @@ The PM reserves numbers per ticket. A number can be in use on a branch that hasn
 | 0137 | the owner's decisions of 2026-12-22 on Today's full-page scene (in use) |
 | 0138–0139 | FE-30, on its own branch |
 | 0140 | hashed session tokens, from the comparison of the two quiz servers on 2026-12-28 (in use) |
+| 0141 | expired sessions, the follow-up to 0140 (in use) |
 
 ## Stack and spec-amendment decisions (FND-03)
 
@@ -356,3 +357,4 @@ Versions and compatibility facts in them come from the roadmap (checked 2026-11-
 | ADR | Decision |
 |---|---|
 | 0140 | The database holds a session token only as its SHA-256, made before Better Auth sees it |
+| 0141 | Expired auth and staff sessions are deleted at sign-in, up to 100 at a time, and the answer doesn't wait; no scheduled job |

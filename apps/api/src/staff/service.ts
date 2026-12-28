@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import type { AuditEntry, StaffRole, StaffSession } from '@repo/contracts/admin';
 import { maxPageSize } from '@repo/contracts';
 import { inTransaction, type Db } from '../db/client.ts';
+import { SIGN_IN_SWEEP_ROWS, createSweep, type SweepDeps } from '../db/sweep.ts';
 import type { Principal, Staff } from '../http/access.ts';
 import { ApiError } from '../http/problem.ts';
 import * as queries from './queries.ts';
@@ -110,7 +111,7 @@ export async function changeStaff(
   });
 }
 
-export interface StaffDeps {
+export interface StaffDeps extends SweepDeps {
   /** Connected as the admin role. */
   readonly db: Db;
   /** The origin the console is served from: the API's own (ADR 0111). */
@@ -122,7 +123,10 @@ export interface StaffDeps {
 
 export type StaffService = ReturnType<typeof createStaffService>;
 
-export function createStaffService({ db, origin, now, ready }: StaffDeps) {
+export function createStaffService({ db, origin, now, ready, ...deps }: StaffDeps) {
+  const sweepSessions = createSweep(deps, () =>
+    queries.deleteExpiredSessions(db, new Date(now()), SIGN_IN_SWEEP_ROWS),
+  );
   const sessionOf = (staff: Pick<Staff, 'handle' | 'role' | 'expiresAtMs'>): StaffSession => ({
     handle: staff.handle,
     role: staff.role,
@@ -169,6 +173,7 @@ export function createStaffService({ db, origin, now, ready }: StaffDeps) {
         });
         await queries.insertAudit(tx, { at, actor: handle, action: 'sign_in' });
       });
+      sweepSessions();
       return {
         session: sessionOf({ handle, role: member.role, expiresAtMs }),
         cookie: cookieOf(token, SESSION_MS / 1000, origin),

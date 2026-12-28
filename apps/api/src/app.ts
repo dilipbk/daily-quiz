@@ -8,6 +8,7 @@ import { createConfigService, defaultConfigValues } from './config/index.ts';
 import { contentHandlers, type PublishDeps } from './content/index.ts';
 import type { ConfigValues } from './config/index.ts';
 import { createIdentityService, type IdentityDeps } from './identity/index.ts';
+import type { SweepDeps } from './db/sweep.ts';
 import { nobody } from './http/access.ts';
 import type { ResolvePrincipal } from './http/access.ts';
 import { handleError, normaliseThrows } from './http/problem.ts';
@@ -42,6 +43,8 @@ export interface AppDeps {
   readonly resolvePrincipal: ResolvePrincipal;
   readonly rateLimitStore: RateLimitStore;
   readonly clientIpHeader: string | undefined;
+  /** Given work that no answer waits for, so that a test can. It never rejects. */
+  readonly background: (work: Promise<void>) => void;
 }
 
 /**
@@ -57,6 +60,7 @@ export function defaultDeps(): AppDeps {
     resolvePrincipal: nobody,
     rateLimitStore: createMemoryStore(), // the tests' default; main.ts wires Postgres's (ADR 0094)
     clientIpHeader: undefined, // none: the socket's address (ADR 0086)
+    background: () => undefined,
   };
 }
 
@@ -66,7 +70,7 @@ export interface AppOptions extends Partial<AppDeps> {
   /** What `GET /config` serves; default the constants of ADR 0088. */
   readonly configValues?: ConfigValues;
   /** The database and Better Auth; without them the identity endpoints answer 404. */
-  readonly identity?: Omit<IdentityDeps, 'limitDevice'>;
+  readonly identity?: Omit<IdentityDeps, 'limitDevice' | keyof SweepDeps>;
   /**
    * The admin role's database, the console's origin and where a publish puts media (ADR 0111);
    * without them every admin endpoint answers 404.
@@ -111,6 +115,8 @@ export function createApp({
     identityDeps &&
     createIdentityService({
       ...identityDeps,
+      logger: base.logger,
+      background: base.background,
       limitDevice: (deviceId) =>
         checkRateLimit(limiterOf(base), 'auth.guest', { kind: 'device', id: deviceId }),
     });
@@ -119,6 +125,8 @@ export function createApp({
     createStaffService({
       ...adminDeps,
       now: base.now,
+      logger: base.logger,
+      background: base.background,
     });
   const deps: AppDeps =
     identity && options.resolvePrincipal === undefined

@@ -1,8 +1,8 @@
 import type { DailyGoalTier, Device } from '@repo/contracts';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, lt, sql } from 'drizzle-orm';
 import type { Executor } from '../db/client.ts';
 import { players } from '../players/tables.ts';
-import { authUsers, deviceCredentials, profiles } from './tables.ts';
+import { authSessions, authUsers, deviceCredentials, profiles } from './tables.ts';
 
 /** A device's credential, with the auth user of its player. */
 export async function findCredential(executor: Executor, deviceId: string) {
@@ -54,6 +54,20 @@ export async function insertProfile(
   dailyGoal: DailyGoalTier,
 ): Promise<void> {
   await executor.insert(profiles).values({ playerId, dailyGoal });
+}
+
+/**
+ * Deletes up to `limit` expired sessions, oldest first (ADR 0141). By the database's clock,
+ * so a machine whose clock runs fast can't end a live one.
+ */
+export async function deleteExpiredSessions(executor: Executor, limit: number): Promise<void> {
+  const expired = executor
+    .select({ ctid: sql`ctid` })
+    .from(authSessions)
+    .where(lt(authSessions.expiresAt, sql`now()`))
+    .orderBy(asc(authSessions.expiresAt))
+    .limit(limit);
+  await executor.delete(authSessions).where(sql`ctid = ANY (ARRAY(${expired}))`);
 }
 
 export async function findPlayer(executor: Executor, playerId: string) {

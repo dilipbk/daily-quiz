@@ -9,6 +9,8 @@
 
 > Partly superseded by ADR 0140 (2026-12-28): the database holds a session token only as its SHA-256, and our handler makes the token (decisions 4 and 8). The rest stands.
 >
+> Partly superseded by ADR 0141 (2026-12-28): in the consequence "Abandoned guests and expired sessions stay until a sweep exists", only expired sessions, which a guest sign-in now deletes. Abandoned guests still stay.
+>
 > Partly supersedes ADR 0057: its consequence "the app's client is pinned to the same version" becomes decision 9 below. Confirms ADR 0024's S11. Moves ADR 0011's "BE-03 confirms or replaces" the Google sign-in library to BE-16, since BE-03 touches no provider.
 
 ## Context

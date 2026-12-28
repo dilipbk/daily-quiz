@@ -7,7 +7,7 @@ import { createApp } from '../src/app.ts';
 import { createDb } from '../src/db/client.ts';
 import { createAuth } from '../src/identity/index.ts';
 import { startServer } from '../src/server.ts';
-import { inParallel, useTestDatabase } from './db/harness.ts';
+import { countQueries, inParallel, useTestDatabase, waitingOnLock } from './db/harness.ts';
 import { answersIn, open } from './sockets.ts';
 import { NOW, problemIn, recordingLogger, recordingReporter } from './support.ts';
 
@@ -17,14 +17,16 @@ const db = useTestDatabase();
 
 const SECRET = Buffer.alloc(32, 0x61).toString('base64url');
 
-function api(options: Partial<Parameters<typeof createApp>[0]> = {}) {
-  const drizzle = createDb(db.pool);
+function api(options: Partial<Parameters<typeof createApp>[0]> = {}, pool = db.pool) {
+  const drizzle = createDb(pool);
   const logger = options.logger ?? recordingLogger();
   const auth = createAuth({ db: drizzle, secret: SECRET, logger });
+  const work: Promise<void>[] = [];
   const app = createApp({
     commit: 'abc1234',
     now: () => NOW,
     logger,
+    background: (started) => work.push(started),
     identity: { db: drizzle, auth, ready: () => true },
     ...options,
   });
@@ -39,7 +41,9 @@ function api(options: Partial<Parameters<typeof createApp>[0]> = {}) {
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     );
-  return { send, auth, app };
+  /** Resolves once the work that no answer waits for has ended. */
+  const settled = () => Promise.all(work);
+  return { send, auth, app, settled };
 }
 
 /** A pair as a device makes one: an id, and 32 random bytes in base64url. */
@@ -337,6 +341,133 @@ describe('POST /auth/guest', () => {
       expect(written).not.toContain(secret);
     }
     expect(logger.logged.length).toBeGreaterThan(0);
+  });
+});
+
+describe('SEC-02: a guest sign-in clears expired sessions (ADR 0141)', () => {
+  /** A guest signed in on `server` who also has `n` sessions that expired an hour ago. */
+  async function guestWithExpired(server: ReturnType<typeof api>, n: number) {
+    const pair = credential();
+    const signedIn = await guest(server.send, pair);
+    // Its own sweep, which must not meet the rows added next.
+    await server.settled();
+    await asOwner(
+      `INSERT INTO auth_sessions (token, user_id, expires_at)
+       SELECT encode(sha256(gen_random_uuid()::text::bytea), 'hex'), user_id, now() - interval '1 hour'
+         FROM auth_sessions, generate_series(1, $2) WHERE token = $1`,
+      [hashOf(signedIn.session.token), n],
+    );
+    return { ...signedIn, pair };
+  }
+
+  const expiredLeft = async () => {
+    const [row] = await asOwner<{ n: number }>(
+      'SELECT count(*)::int AS n FROM auth_sessions WHERE expires_at < now()',
+    );
+    return row?.n;
+  };
+
+  /** Runs `run` while another transaction holds every expired row, until `run` calls `release`. */
+  async function whileHeld(run: (release: () => Promise<unknown>) => Promise<void>) {
+    const owner = new Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    try {
+      await owner.query('BEGIN');
+      await owner.query('SELECT 1 FROM auth_sessions WHERE expires_at < now() FOR UPDATE');
+      await run(() => owner.query('ROLLBACK'));
+    } finally {
+      await owner.end();
+    }
+  }
+  const SWEEP = 'delete from "auth_sessions"%';
+
+  it('expired rows go, whoever they belonged to, and live ones stay', async () => {
+    const server = api();
+    const first = await guestWithExpired(server, 3);
+
+    const second = await guest(server.send, credential());
+    await server.settled();
+
+    expect(await expiredLeft()).toBe(0);
+    expect(await playerIdOf(server.send, first.session.token)).toBe(first.playerId);
+    expect(await playerIdOf(server.send, second.session.token)).toBe(second.playerId);
+  });
+
+  it('one sign-in deletes 100 at most, so a backlog goes over several', async () => {
+    const server = api();
+    const { pair } = await guestWithExpired(server, 250);
+
+    const left: unknown[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      await guest(server.send, pair);
+      await server.settled();
+      left.push(await expiredLeft());
+    }
+
+    expect(left).toEqual([150, 50, 0]);
+  });
+
+  it('two servers that sweep the same rows at once clear them, lose no live session and log nothing', async () => {
+    const logger = recordingLogger();
+    const one = api({ logger });
+    const two = api({ logger }, db.createPool());
+    const { pair, playerId } = await guestWithExpired(one, 100);
+    const signedIn: GuestResponse[] = [];
+
+    await whileHeld(async (release) => {
+      signedIn.push(await guest(one.send, pair), await guest(two.send, pair));
+      await waitingOnLock(db, SWEEP, 2);
+      await release();
+      await Promise.all([one.settled(), two.settled()]);
+    });
+
+    expect(await expiredLeft()).toBe(0);
+    for (const { session } of signedIn) {
+      expect(await playerIdOf(one.send, session.token)).toBe(playerId);
+    }
+    expect(logger.logged.filter(({ level }) => level !== 'info')).toEqual([]);
+  });
+
+  it('a sweep that is stuck holds up no sign-in, and no second one starts beside it', async () => {
+    const server = api();
+    const { pair } = await guestWithExpired(server, 1);
+
+    const { queries } = await countQueries(db, () =>
+      whileHeld(async (release) => {
+        await guest(server.send, pair);
+        await waitingOnLock(db, SWEEP);
+        await guest(server.send, pair);
+        await release();
+        await server.settled();
+      }),
+    );
+
+    expect(queries.statements.filter((text) => text.startsWith('delete'))).toHaveLength(1);
+    expect(await expiredLeft()).toBe(0);
+  });
+
+  it('a sweep that fails fails no sign-in, is logged without a value, and the next one runs', async () => {
+    const logger = recordingLogger();
+    const server = api({ logger });
+    const { pair } = await guestWithExpired(server, 1);
+    await asOwner('REVOKE DELETE ON auth_sessions FROM app_runtime');
+    try {
+      await guest(server.send, pair);
+      await server.settled();
+    } finally {
+      await asOwner('GRANT DELETE ON auth_sessions TO app_runtime');
+    }
+
+    expect(logger.logged.filter(({ level }) => level !== 'info')).toEqual([
+      {
+        level: 'warn',
+        msg: 'sign-in sweep failed',
+        fields: { error: 'Error', sqlstate: '42501' },
+      },
+    ]);
+    await guest(server.send, pair);
+    await server.settled();
+    expect(await expiredLeft()).toBe(0);
   });
 });
 
